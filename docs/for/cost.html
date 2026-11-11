@@ -15,15 +15,13 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="robots" content="index, follow">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/persona.css">
+<link rel="stylesheet" href="../persona.css">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How is it priced?", "acceptedAnswer": {"@type": "Answer", "text": "Per compute-second, on your own AWS bill, only while a warehouse is running. There are no credits and no per-seat fees."}}, {"@type": "Question", "name": "What am I actually paying for?", "acceptedAnswer": {"@type": "Answer", "text": "EC2 for the gateway, Fargate for the driver and executors when they run, and storage. All standard AWS line items."}}, {"@type": "Question", "name": "Does suspending really stop the cost?", "acceptedAnswer": {"@type": "Answer", "text": "Compute stops. Storage and the always-on pieces continue, and the cost center shows both."}}, {"@type": "Question", "name": "Can I see it before I commit?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Run it locally with the quickstart, or on your own account with the deploy guide."}}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Flashpoint", "item": "https://flashpointdb.com/"}, {"@type": "ListItem", "position": 2, "name": "for cost", "item": "https://flashpointdb.com/for/cost.html"}]}</script>
 </head>
 <body>
 <nav>
-  <a class="logo" href="/">FLASHPOINT<span>_</span></a>
+  <a class="logo" href="/">Flashpoint</a>
   <span class="sp"></span>
   <a class="n" href="/serverless-spark-connect.html">technical</a>
   <a href="platform-engineers.html">for Spark teams</a> &middot; <a href="security.html">for security</a>
@@ -45,13 +43,13 @@
     <h2><span>01 / the problem</span>You are paying for the shape, not the engine.</h2>
     <p class="lede">A large part of a platform bill buys the SQL surface and the operational visibility, not the bytes scanned. The compute is the part you could run yourself, in your account, on spot capacity, metered by the second.</p>
     <figure class="info"><svg viewBox="0 0 640 260" role="img" aria-label="A long red bar for managed platform credits above a short amber bar for the compute you actually use in your own account.">
-<g font-family="IBM Plex Mono, monospace">
-<text x="0" y="16" fill="#5b6f6d" font-size="11" letter-spacing="1.5">TODAY</text>
-<text x="0" y="62" fill="#94a8a6" font-size="12">Managed platform credits</text>
-<rect x="0" y="74" width="560" height="28" rx="4" fill="#f87171" fill-opacity=".85"/>
-<text x="0" y="146" fill="#94a8a6" font-size="12">Compute you actually use</text>
-<rect x="0" y="158" width="96" height="28" rx="4" fill="#f59e0b"/>
-<text x="112" y="178" fill="#5b6f6d" font-size="11">your own AWS account</text>
+<g font-family="ui-monospace, 'SF Mono', Menlo, monospace, monospace">
+<text x="0" y="16" fill="#6e6e73" font-size="11" letter-spacing="1.5">TODAY</text>
+<text x="0" y="62" fill="#a1a1a6" font-size="12">Managed platform credits</text>
+<rect x="0" y="74" width="560" height="28" rx="4" fill="#c0453c" fill-opacity=".85"/>
+<text x="0" y="146" fill="#a1a1a6" font-size="12">Compute you actually use</text>
+<rect x="0" y="158" width="96" height="28" rx="4" fill="#ff9f0a"/>
+<text x="112" y="178" fill="#6e6e73" font-size="11">your own AWS account</text>
 </g></svg></figure>
   </div>
 </section>
