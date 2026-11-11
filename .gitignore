@@ -39,3 +39,9 @@ infra/dev.tfvars
 
 # IP working notes — keep out of the public repo until a filing decision
 docs/ip-*.md
+
+# Local tooling output — never part of the site or the stack
+.lavish/
+.preview/
+infra/cloudflare/.terraform/
+infra/cloudflare/*.tfstate*

@@ -18,6 +18,11 @@
   --ink-mono: #d2d2d7;
 
   /* accents — Apple's dark-mode orange, used sparingly */
+  /* Interactive + brand: Apple's system blue. */
+  --accent: #2997ff;
+  --accent-strong: #0071e3;
+  --accent-wash: rgba(41, 151, 255, .1);
+  /* Semantic only: attention, not decoration. */
   --amber: #ff9f0a;
   --amber-glow: #ffb340;
   --amber-bg: rgba(255, 159, 10, .08);
@@ -73,7 +78,7 @@ img, svg { max-width: 100%; }
 a { color: var(--link); text-decoration: none; }
 a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
-:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; border-radius: 6px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
 [id] { scroll-margin-top: 76px; }
 
 /* ---------- chrome ---------- */
@@ -111,8 +116,8 @@ body > nav .logo::before, header.nav .logo::before {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: var(--amber);
-  box-shadow: 0 0 14px rgba(255, 159, 10, .55);
+  background: var(--accent);
+  box-shadow: 0 0 14px rgba(41, 151, 255, .5);
 }
 
 body > nav a, header.nav a { color: var(--ink-2); font-size: 12.5px; letter-spacing: -.005em; }
@@ -139,7 +144,7 @@ body > header p, .sub { color: var(--ink-2); font-size: 18px; line-height: 1.55;
   font-size: 11.5px;
   letter-spacing: .14em;
   text-transform: uppercase;
-  color: var(--amber);
+  color: var(--ink-2);
   margin: 0 0 14px;
 }
 
@@ -195,7 +200,7 @@ code {
   border: 1px solid var(--line-soft);
   border-radius: 7px;
   padding: 1px 6px;
-  color: var(--amber-glow);
+  color: var(--ink);
 }
 
 pre code { background: none; border: 0; padding: 0; color: inherit; font-size: inherit; }
@@ -211,7 +216,7 @@ pre code { background: none; border: 0; padding: 0; color: inherit; font-size: i
 .outcome .card span { color: var(--ink-3); font-size: 12.5px; }
 
 .step { padding: clamp(32px, 4vw, 44px) 0; border-top: 1px solid var(--line-soft); }
-.step .num { font-family: var(--mono); font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--amber); }
+.step .num { font-family: var(--mono); font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
 .step h2 { margin-top: 6px; }
 
 .note {
@@ -268,9 +273,9 @@ th { color: var(--ink-3); font-weight: 500; font-size: 12px; letter-spacing: .06
   border: 1px solid rgba(255, 255, 255, .18);
   cursor: pointer;
 }
-.btn:hover { background: rgba(255, 255, 255, .06); text-decoration: none; }
-.btn.primary, .btn.primary:hover { background: var(--ink); color: #000; border-color: transparent; }
-.btn.primary:hover { background: #fff; }
+.btn:hover { background: #0a84ff; color: #fff; text-decoration: none; }
+.btn.primary { background: var(--accent-strong); color: #fff; border-color: transparent; }
+.btn.primary:hover { background: #0a84ff; }
 
 footer {
   padding: 48px 0 64px;

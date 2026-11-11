@@ -34,20 +34,27 @@
 <style>
   :root{
     --black:#000;
-    --surface:#0a0a0b;
-    --surface-2:#101012;
-    --surface-3:#161618;
-    --hairline:rgba(255,255,255,.09);
-    --hairline-strong:rgba(255,255,255,.16);
+    --surface:#0e0e10;
+    --surface-2:#151517;
+    --surface-3:#1d1d1f;
+    --hairline:rgba(255,255,255,.1);
+    --hairline-strong:rgba(255,255,255,.18);
 
     --text:#f5f5f7;
     --text-2:#a1a1a6;
     --text-3:#6e6e73;
 
-    --ember:#ff9f0a;
-    --ember-dim:rgba(255,159,10,.5);
-    --ember-wash:rgba(255,159,10,.1);
+    /* Apple's system blue carries the brand and every interaction. */
+    --accent:#2997ff;
+    --accent-strong:#0071e3;
+    --accent-dim:rgba(41,151,255,.45);
+    --accent-wash:rgba(41,151,255,.1);
     --link:#2997ff;
+
+    /* Semantic only: green means good, orange means attention, red means bad. */
+    --good:#30d158;
+    --warn:#2997ff;
+    --bad:#ff453a;
 
     --r-sm:12px; --r:18px; --r-lg:28px;
     --ui:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;
@@ -68,12 +75,12 @@
   .mono{font-family:var(--mono)}
   .skip{position:absolute;left:-9999px;top:0;background:var(--text);color:#000;padding:10px 16px;z-index:100;border-radius:var(--r-sm)}
   .skip:focus{left:12px;top:12px}
-  :focus-visible{outline:2px solid var(--ember);outline-offset:3px;border-radius:6px}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
 
   /* ---------- type ---------- */
   .eyebrow{margin:0;font-size:13px;font-weight:500;letter-spacing:.01em;color:var(--text-3)}
-  .eyebrow .pip{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ember);
-                margin-right:9px;vertical-align:middle;box-shadow:0 0 12px var(--ember-dim)}
+  .eyebrow .pip{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);
+                margin-right:9px;vertical-align:middle;box-shadow:0 0 12px var(--accent-dim)}
   h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.032em;line-height:1.03;color:var(--text);text-wrap:balance}
   h1{font-size:clamp(38px,4.9vw,64px);line-height:1.06}
   h2{font-size:clamp(30px,3.7vw,48px);line-height:1.07}
@@ -91,8 +98,8 @@
   .nav-in{display:flex;align-items:center;gap:32px;height:52px}
   .logo{display:flex;align-items:center;gap:9px;color:var(--text);font-size:15px;font-weight:600;letter-spacing:-.02em}
   .logo:hover{text-decoration:none}
-  .logo .spark{width:9px;height:9px;border-radius:50%;background:var(--ember);
-               box-shadow:0 0 14px 1px rgba(255,159,10,.55)}
+  .logo .spark{width:9px;height:9px;border-radius:50%;background:var(--accent);
+               box-shadow:0 0 14px 1px rgba(41,151,255,.5)}
   nav.links{display:flex;gap:26px;font-size:12.5px}
   nav.links a{color:var(--text-2);letter-spacing:-.005em}
   nav.links a:hover{color:var(--text);text-decoration:none}
@@ -106,8 +113,8 @@
        border-radius:980px;font-size:15px;font-weight:500;letter-spacing:-.012em;cursor:pointer;
        border:1px solid transparent;transition:background .25s var(--ease),transform .25s var(--ease),border-color .25s var(--ease),color .25s var(--ease)}
   .btn:hover{text-decoration:none;transform:translateY(-1px)}
-  .btn-primary{background:var(--text);color:#000}
-  .btn-primary:hover{background:#fff}
+  .btn-primary{background:var(--accent-strong);color:#fff}
+  .btn-primary:hover{background:#0a84ff;color:#fff}
   .btn-ghost{border-color:var(--hairline-strong);color:var(--text);background:transparent}
   .btn-ghost:hover{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.28)}
   .btn-sm{height:32px;padding:0 16px;font-size:12.5px}
@@ -119,7 +126,7 @@
   /* ---------- hero ---------- */
   .hero{position:relative;padding:clamp(120px,15vw,168px) 0 0;overflow:hidden}
   .hero::before{content:"";position:absolute;inset:-20% 0 auto;height:820px;pointer-events:none;
-    background:radial-gradient(44% 38% at 50% 22%,rgba(255,159,10,.09),rgba(255,159,10,.02) 48%,transparent 70%)}
+    background:radial-gradient(44% 38% at 50% 22%,rgba(41,151,255,.11),rgba(41,151,255,.03) 48%,transparent 70%)}
   .hero .wrap{position:relative}
   .hero h1 .line{display:block}
   .hero h1 .line-2{background:linear-gradient(180deg,#8e8e93 0%,#48484a 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -127,7 +134,7 @@
   .hero .cta .more{margin-left:6px}
   .hero-figure{position:relative;margin:clamp(56px,7vw,88px) 0 0}
   .hero-figure::after{content:"";position:absolute;left:8%;right:8%;bottom:-40px;height:140px;
-    background:radial-gradient(50% 60% at 50% 50%,rgba(255,159,10,.18),transparent 70%);filter:blur(30px);pointer-events:none}
+    background:radial-gradient(50% 60% at 50% 50%,rgba(41,151,255,.18),transparent 70%);filter:blur(30px);pointer-events:none}
   .frame{position:relative;border-radius:var(--r-lg);overflow:hidden;background:var(--surface);
     border:1px solid var(--hairline);box-shadow:0 60px 140px rgba(0,0,0,.9);z-index:1}
   .frame img{width:100%}
@@ -169,11 +176,11 @@
   .ba-col ul{list-style:none;margin:0;padding:0}
   .ba-col li{position:relative;padding-left:24px;margin:15px 0;font-size:15.5px;color:var(--text-2);line-height:1.45}
   .ba-col li::before{position:absolute;left:0;top:0;color:var(--text-3);content:"—"}
-  .ba-col.after{border-color:rgba(255,159,10,.22);
-    background:linear-gradient(180deg,rgba(255,159,10,.055),rgba(255,159,10,.012) 60%,transparent),var(--surface)}
-  .ba-col.after h4{color:var(--ember)}
+  .ba-col.after{border-color:rgba(41,151,255,.28);
+    background:linear-gradient(180deg,rgba(41,151,255,.07),rgba(41,151,255,.015) 60%,transparent),var(--surface)}
+  .ba-col.after h4{color:var(--accent)}
   .ba-col.after li{color:var(--text)}
-  .ba-col.after li::before{content:"›";color:var(--ember);font-weight:600}
+  .ba-col.after li::before{content:"›";color:var(--accent);font-weight:600}
   @media(max-width:760px){.ba{grid-template-columns:minmax(0,1fr);margin-top:40px}}
 
   /* ---------- personas ---------- */
@@ -208,10 +215,10 @@
   .cmp .bar{height:6px;border-radius:3px;background:var(--surface-3);margin-top:26px;overflow:hidden}
   .cmp .bar i{display:block;height:100%;border-radius:3px;background:#3a3a3c;width:var(--w)}
   .cmp .note{margin:16px 0 0;font-size:13.5px;line-height:1.45;color:var(--text-3)}
-  .cmp.ours{border-color:rgba(255,159,10,.26);
-    background:linear-gradient(180deg,rgba(255,159,10,.06),rgba(255,159,10,.014) 55%,transparent),var(--surface)}
-  .cmp.ours .price{color:var(--ember)}
-  .cmp.ours .bar i{background:var(--ember);box-shadow:0 0 18px rgba(255,159,10,.5)}
+  .cmp.ours{border-color:rgba(41,151,255,.3);
+    background:linear-gradient(180deg,rgba(41,151,255,.075),rgba(41,151,255,.016) 55%,transparent),var(--surface)}
+  .cmp.ours .price{color:var(--accent)}
+  .cmp.ours .bar i{background:var(--accent);box-shadow:0 0 18px rgba(41,151,255,.45)}
   @media(max-width:760px){.compare{grid-template-columns:minmax(0,1fr);margin-top:40px}}
 
   /* ---------- profile ---------- */
@@ -240,13 +247,13 @@
   details.faq summary::after{content:"";margin-left:auto;width:9px;height:9px;flex:0 0 auto;
     border-right:1.5px solid var(--text-3);border-bottom:1.5px solid var(--text-3);
     transform:rotate(45deg) translateY(-3px);transition:transform .3s var(--ease)}
-  details.faq[open] summary::after{transform:rotate(225deg) translateY(-2px);border-color:var(--ember)}
+  details.faq[open] summary::after{transform:rotate(225deg) translateY(-2px);border-color:var(--accent)}
   details.faq summary:hover{color:#fff}
   details.faq p{margin:0;padding:0 40px 28px 0;color:var(--text-2);font-size:15.5px;line-height:1.6;max-width:75ch}
 
   /* ---------- waitlist ---------- */
   .waitlist{border-top:1px solid var(--hairline);
-    background:radial-gradient(60% 90% at 50% 0%,rgba(255,159,10,.07),transparent 70%)}
+    background:radial-gradient(60% 90% at 50% 0%,rgba(41,151,255,.09),transparent 70%)}
   .wl-in{max-width:620px;margin:0 auto;text-align:center}
   .wl-in h2{font-size:clamp(28px,3.4vw,40px)}
   form.wl{display:flex;gap:10px;margin-top:34px;align-items:center;justify-content:center;flex-wrap:wrap}
@@ -264,7 +271,7 @@
   .foot-top{display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:space-between;
     padding-bottom:26px;margin-bottom:26px;border-bottom:1px solid var(--hairline)}
   .foot-brand{display:flex;align-items:center;gap:8px;color:var(--text-2);font-size:13px;font-weight:500}
-  .foot-brand .spark{width:7px;height:7px;border-radius:50%;background:var(--ember)}
+  .foot-brand .spark{width:7px;height:7px;border-radius:50%;background:var(--accent)}
   .foot-links{display:flex;flex-wrap:wrap;gap:22px}
   footer a{color:var(--text-3)}
   footer a:hover{color:var(--text);text-decoration:none}
@@ -366,7 +373,7 @@
                     <text x="22" y="92" fill="#6e6e73" font-size="11.5" font-family="ui-monospace, SF Mono, Menlo, monospace">cluster · jobs · notebooks</text>
                     <rect x="0" y="128" width="248" height="54" rx="16" fill="#0a0a0b" stroke="rgba(255,255,255,.12)"/>
                     <text x="22" y="161" fill="#6e6e73" font-size="11.5" font-family="ui-monospace, SF Mono, Menlo, monospace">job logs</text>
-                    <line x1="256" y1="76" x2="336" y2="76" stroke="#ff9f0a" stroke-width="1.4" stroke-dasharray="3 5" stroke-opacity=".8"/>
+                    <line x1="256" y1="76" x2="336" y2="76" stroke="#2997ff" stroke-width="1.4" stroke-dasharray="3 5" stroke-opacity=".8"/>
                     <rect x="344" y="36" width="296" height="146" rx="16" fill="none" stroke="rgba(255,255,255,.16)" stroke-dasharray="5 6"/>
                     <text x="368" y="72" fill="#6e6e73" font-size="11" letter-spacing="1.4" font-family="ui-monospace, SF Mono, Menlo, monospace">WORKSHEET</text>
                     <text x="368" y="108" fill="#6e6e73" font-size="11" letter-spacing="1.4" font-family="ui-monospace, SF Mono, Menlo, monospace">QUERY PROFILE</text>
@@ -394,7 +401,7 @@
                     <text x="0" y="66" fill="#a1a1a6" font-size="12.5">Managed platform</text>
                     <rect x="0" y="78" width="560" height="22" rx="11" fill="#2c2c2e"/>
                     <text x="0" y="146" fill="#a1a1a6" font-size="12.5">Your own AWS account</text>
-                    <rect x="0" y="158" width="92" height="22" rx="11" fill="#ff9f0a"/>
+                    <rect x="0" y="158" width="92" height="22" rx="11" fill="#2997ff"/>
                     <text x="108" y="174" fill="#6e6e73" font-size="11.5">what you actually use</text>
                     <text x="0" y="250" fill="#a1a1a6" font-size="15">Same shape. A different owner and a different bill.</text>
                   </g>
@@ -425,7 +432,7 @@
                     <text x="200" y="195" fill="#6e6e73" font-size="11" font-family="ui-monospace, SF Mono, Menlo, monospace">Parquet, your bucket</text>
                     <rect x="18" y="106" width="104" height="52" rx="14" fill="#101012" stroke="rgba(255,255,255,.12)"/>
                     <text x="70" y="137" text-anchor="middle" fill="#f5f5f7" font-size="13">analyst</text>
-                    <line x1="122" y1="132" x2="146" y2="132" stroke="#ff9f0a" stroke-width="1.4"/>
+                    <line x1="122" y1="132" x2="146" y2="132" stroke="#2997ff" stroke-width="1.4"/>
                     <text x="18" y="196" fill="#6e6e73" font-size="11" font-family="ui-monospace, SF Mono, Menlo, monospace">no third party</text>
                     <text x="18" y="214" fill="#6e6e73" font-size="11" font-family="ui-monospace, SF Mono, Menlo, monospace">no data export</text>
                   </g>
@@ -553,7 +560,7 @@
           <title>Data stays in your VPC</title>
           <defs>
             <marker id="va" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-              <path d="M0 0 L10 5 L0 10 z" fill="#ff9f0a"/>
+              <path d="M0 0 L10 5 L0 10 z" fill="#2997ff"/>
             </marker>
           </defs>
           <g font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, sans-serif">
@@ -564,14 +571,14 @@
             <text x="62" y="146" text-anchor="middle" fill="#f5f5f7" font-size="12.5">notebook</text>
             <text x="62" y="164" text-anchor="middle" fill="#6e6e73" font-size="10" font-family="ui-monospace, SF Mono, Menlo, monospace">SQL client</text>
 
-            <line x1="118" y1="151" x2="160" y2="151" stroke="#ff9f0a" stroke-width="1.4" marker-end="url(#va)"/>
-            <text x="139" y="140" text-anchor="middle" fill="#ff9f0a" font-size="9.5" font-family="ui-monospace, SF Mono, Menlo, monospace">gRPC</text>
+            <line x1="118" y1="151" x2="160" y2="151" stroke="#2997ff" stroke-width="1.4" marker-end="url(#va)"/>
+            <text x="139" y="140" text-anchor="middle" fill="#2997ff" font-size="9.5" font-family="ui-monospace, SF Mono, Menlo, monospace">gRPC</text>
 
             <rect x="172" y="120" width="128" height="62" rx="14" fill="#0a0a0b" stroke="rgba(255,159,10,.34)"/>
             <text x="236" y="144" text-anchor="middle" fill="#f5f5f7" font-size="12.5">Gateway</text>
             <text x="236" y="162" text-anchor="middle" fill="#6e6e73" font-size="10" font-family="ui-monospace, SF Mono, Menlo, monospace">stateless REST</text>
 
-            <line x1="300" y1="151" x2="334" y2="151" stroke="#ff9f0a" stroke-width="1.4" marker-end="url(#va)"/>
+            <line x1="300" y1="151" x2="334" y2="151" stroke="#2997ff" stroke-width="1.4" marker-end="url(#va)"/>
 
             <rect x="344" y="56" width="184" height="120" rx="18" fill="none" stroke="rgba(255,255,255,.14)" stroke-dasharray="4 5"/>
             <text x="436" y="76" text-anchor="middle" fill="#6e6e73" font-size="10" font-family="ui-monospace, SF Mono, Menlo, monospace">ECS FARGATE</text>
@@ -600,12 +607,12 @@
       <div class="profile">
         <div class="prow">
           <span class="pname hot">HashAggregate</span>
-          <span class="pbar"><i style="--w:100%;--c:#ff9f0a"></i></span>
+          <span class="pbar"><i style="--w:100%;--c:#0a84ff"></i></span>
           <span class="pval">4.8 s</span>
         </div>
         <div class="prow">
           <span class="pname">BroadcastHashJoin</span>
-          <span class="pbar"><i style="--w:63%;--c:#ffb340"></i></span>
+          <span class="pbar"><i style="--w:63%;--c:#64b5ff"></i></span>
           <span class="pval">3.0 s</span>
         </div>
         <div class="prow">
@@ -654,10 +661,10 @@
             <text x="106" y="75" text-anchor="end" fill="#6e6e73" font-size="13" font-family="ui-monospace, SF Mono, Menlo, monospace">$0.21/h</text>
             <text x="106" y="245" text-anchor="end" fill="#6e6e73" font-size="13" font-family="ui-monospace, SF Mono, Menlo, monospace">$0</text>
             <polyline points="120,240 190,70 430,70 430,240 710,240 780,70 1000,70 1000,240 1040,240"
-                      fill="none" stroke="#ff9f0a" stroke-width="2.5" stroke-linejoin="round"/>
-            <text x="310" y="52" text-anchor="middle" fill="#ff9f0a" font-size="13" font-family="ui-monospace, SF Mono, Menlo, monospace">running</text>
+                      fill="none" stroke="#2997ff" stroke-width="2.5" stroke-linejoin="round"/>
+            <text x="310" y="52" text-anchor="middle" fill="#2997ff" font-size="13" font-family="ui-monospace, SF Mono, Menlo, monospace">running</text>
             <text x="570" y="222" text-anchor="middle" fill="#a1a1a6" font-size="13" font-family="ui-monospace, SF Mono, Menlo, monospace">suspended · $0</text>
-            <text x="890" y="52" text-anchor="middle" fill="#ff9f0a" font-size="13" font-family="ui-monospace, SF Mono, Menlo, monospace">running</text>
+            <text x="890" y="52" text-anchor="middle" fill="#2997ff" font-size="13" font-family="ui-monospace, SF Mono, Menlo, monospace">running</text>
             <text x="1040" y="276" text-anchor="end" fill="#6e6e73" font-size="11.5" font-family="ui-monospace, SF Mono, Menlo, monospace">time</text>
           </g>
         </svg>
@@ -683,7 +690,7 @@
           <title>Warehouse lifecycle</title>
           <defs>
             <marker id="la" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-              <path d="M0 0 L10 5 L0 10 z" fill="#ff9f0a"/>
+              <path d="M0 0 L10 5 L0 10 z" fill="#2997ff"/>
             </marker>
           </defs>
           <g font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, sans-serif">
@@ -691,13 +698,13 @@
             <text x="180" y="100" text-anchor="middle" fill="#f5f5f7" font-size="17" font-weight="600">Create</text>
             <text x="180" y="124" text-anchor="middle" fill="#6e6e73" font-size="12" font-family="ui-monospace, SF Mono, Menlo, monospace">tens of seconds on AWS</text>
 
-            <line x1="320" y1="108" x2="388" y2="108" stroke="#ff9f0a" stroke-width="1.6" stroke-opacity=".7" marker-end="url(#la)"/>
+            <line x1="320" y1="108" x2="388" y2="108" stroke="#2997ff" stroke-width="1.6" stroke-opacity=".7" marker-end="url(#la)"/>
 
             <rect x="400" y="60" width="280" height="96" rx="20" fill="#0f0b04" stroke="rgba(255,159,10,.4)"/>
-            <text x="540" y="100" text-anchor="middle" fill="#ff9f0a" font-size="17" font-weight="600">Run</text>
+            <text x="540" y="100" text-anchor="middle" fill="#2997ff" font-size="17" font-weight="600">Run</text>
             <text x="540" y="124" text-anchor="middle" fill="#c7a06a" font-size="12" font-family="ui-monospace, SF Mono, Menlo, monospace">metered per compute-second</text>
 
-            <line x1="680" y1="108" x2="748" y2="108" stroke="#ff9f0a" stroke-width="1.6" stroke-opacity=".7" marker-end="url(#la)"/>
+            <line x1="680" y1="108" x2="748" y2="108" stroke="#2997ff" stroke-width="1.6" stroke-opacity=".7" marker-end="url(#la)"/>
 
             <rect x="760" y="60" width="280" height="96" rx="20" fill="#0a0a0b" stroke="rgba(255,255,255,.12)"/>
             <text x="900" y="100" text-anchor="middle" fill="#f5f5f7" font-size="17" font-weight="600">Suspend</text>
