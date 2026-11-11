@@ -531,9 +531,9 @@
         </div>
         <div class="cmp ours">
           <div class="who">Flashpoint DB, one executor</div>
-          <div class="price">$0.08<small>/ hour</small></div>
-          <div class="bar"><i style="--w:4%"></i></div>
-          <p class="note">One executor on the rate card, no minimum; the driver meters separately.</p>
+          <div class="price">$0.21<small>/ hour</small></div>
+          <div class="bar"><i style="--w:11%"></i></div>
+          <p class="note">XS: driver plus one spot executor, no minimum. If Spot capacity is unavailable it runs $0.28/h.</p>
         </div>
       </div>
     </div>
@@ -651,7 +651,7 @@
           <g font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, sans-serif">
             <line x1="120" y1="70" x2="1040" y2="70" stroke="rgba(255,255,255,.1)" stroke-dasharray="3 6"/>
             <line x1="120" y1="240" x2="1040" y2="240" stroke="rgba(255,255,255,.16)"/>
-            <text x="106" y="75" text-anchor="end" fill="#6e6e73" font-size="13" font-family="ui-monospace, SF Mono, Menlo, monospace">$0.08/h</text>
+            <text x="106" y="75" text-anchor="end" fill="#6e6e73" font-size="13" font-family="ui-monospace, SF Mono, Menlo, monospace">$0.21/h</text>
             <text x="106" y="245" text-anchor="end" fill="#6e6e73" font-size="13" font-family="ui-monospace, SF Mono, Menlo, monospace">$0</text>
             <polyline points="120,240 190,70 430,70 430,240 710,240 780,70 1000,70 1000,240 1040,240"
                       fill="none" stroke="#ff9f0a" stroke-width="2.5" stroke-linejoin="round"/>
@@ -724,7 +724,7 @@
              per-second billing. Your data stays in open formats, so there is nothing to migrate back out of.</p></details>
         <details class="faq"><summary>What does it cost?</summary>
           <p>Per compute-second on a running warehouse. Suspended warehouses bill nothing. Sizes run on a
-             published rate card from $0.08/h for one executor. There are no credits and no per-seat fees.</p></details>
+             published rate card from $0.21/h for an XS warehouse (driver plus one spot executor). There are no credits and no per-seat fees.</p></details>
         <details class="faq"><summary>Where does my data live?</summary>
           <p>In your AWS account: Iceberg tables and Parquet results on your S3, catalog in your Glue, state
              in your DynamoDB. Nothing leaves the account.</p></details>

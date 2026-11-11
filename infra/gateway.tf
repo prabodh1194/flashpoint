@@ -131,11 +131,17 @@ resource "aws_iam_instance_profile" "gateway" {
 
 resource "aws_instance" "gateway" {
   ami                         = data.aws_ami.al2023_arm64.id
-  instance_type               = "t4g.small"
+  instance_type               = var.gateway_instance_type
   subnet_id                   = aws_subnet.public[0].id
   vpc_security_group_ids      = [aws_security_group.gateway.id]
   iam_instance_profile        = aws_iam_instance_profile.gateway.name
   associate_public_ip_address = true
+
+  # 8 GB gp3 is the floor: the gateway only holds the OS, uv and the repo.
+  root_block_device {
+    volume_size = 8
+    volume_type = "gp3"
+  }
 
   # Root EBS volume does NOT inherit instance tags — tag it explicitly so the
   # volume shows up in tag-based cost attribution (Cost Center view).

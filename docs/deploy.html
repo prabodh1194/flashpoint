@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Deploy — Flashpoint on AWS</title>
-<meta name="description" content="Boot the real Flashpoint stack on AWS with OpenTofu: a t4g.small EC2 gateway, Fargate Spark Connect drivers with spot executors, DynamoDB state, and a live Cost Center. ~15 minutes, ~$14/month baseline.">
+<meta name="description" content="Boot the real Flashpoint stack on AWS with OpenTofu: a t4g.micro EC2 gateway, Fargate Spark Connect drivers with spot executors, DynamoDB state, and a live Cost Center. ~15 minutes, ~$7/month baseline.">
 <link rel="canonical" href="https://flashpointdb.com/deploy.html">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Flashpoint DB">
@@ -83,15 +83,15 @@
 <header class="wrap">
   <div class="kicker">aws deploy · ~15 minutes · open tofu</div>
   <h1>Boot the real Flashpoint stack on AWS</h1>
-  <p>One OpenTofu apply creates the full production shape: a t4g.small EC2 gateway running the
+  <p>One OpenTofu apply creates the full production shape: a t4g.micro EC2 gateway running the
      FastAPI control plane, Spark Connect drivers on Fargate with spot executors, DynamoDB state,
      and a Cost Center fed by real Cost Explorer data. The booted gateway serves
      <code>main</code>, so this deploys the whole Cost Center feature.</p>
   <div class="outcome">
     <div class="card"><b>~15 min</b><span>apply → healthy gateway</span></div>
-    <div class="card"><b>1 × t4g.small</b><span>always-on gateway EC2</span></div>
-    <div class="card"><b>~$14/mo</b><span>baseline while idle</span></div>
-    <div class="card"><b>$0.08/h</b><span>XS warehouse while running</span></div>
+    <div class="card"><b>1 × t4g.micro</b><span>always-on gateway EC2</span></div>
+    <div class="card"><b>~$7/mo</b><span>baseline while idle</span></div>
+    <div class="card"><b>$0.21/h</b><span>XS warehouse while running</span></div>
   </div>
 </header>
 
@@ -105,7 +105,7 @@
       <li><code>aws</code> CLI with credentials for your AWS account (any profile works — the guide uses <code>personal-aws-iam</code>)</li>
       <li>Default region <code>us-east-1</code> (the infra is region-parameterized but dev is deployed there)</li>
       <li>Node 18+ for the web UI (local laptop only — nothing web-side runs on AWS)</li>
-      <li>Budget sanity: the always-on gateway costs ~$14/mo even when idle. Warehouses bill only while running.</li>
+      <li>Budget sanity: the always-on gateway costs ~$7/mo even when idle. Warehouses bill only while running.</li>
     </ul>
     <pre><span class="c"># check what you have</span>
 tofu --version
@@ -173,7 +173,7 @@ curl -s http://$(tofu output -raw gateway_public_ip):8080/healthz</pre>
          downloading. Check <code>journalctl -u flashpoint-gateway</code> and the cloud-init log
          <code>/var/log/cloud-init-output.log</code> via SSM.</p>
       <a class="ds" href="https://chat.deepseek.com/" target="_blank">Open DeepSeek chat</a>
-      <pre>Flashpoint deploy on AWS: I applied infra/ with OpenTofu, the t4g.small gateway instance is running, but curl http://[public-ip]:8080/healthz times out after 6+ minutes. I ran `aws ssm send-command` with `journalctl -u flashpoint-gateway -n 40` and it shows: [paste output]. What failed in gateway-init.sh / systemd?</pre>
+      <pre>Flashpoint deploy on AWS: I applied infra/ with OpenTofu, the gateway EC2 instance is running, but curl http://[public-ip]:8080/healthz times out after 6+ minutes. I ran `aws ssm send-command` with `journalctl -u flashpoint-gateway -n 40` and it shows: [paste output]. What failed in gateway-init.sh / systemd?</pre>
     </div>
   </section>
 
@@ -261,15 +261,15 @@ aws ecs describe-tasks --cluster flashpoint-dev-cluster --tasks $(aws ecs list-t
     <h2>What it costs &amp; full teardown</h2>
     <table>
       <tr><th>resource</th><th>detail</th><th>cost</th></tr>
-      <tr><td class="mono">gateway EC2</td><td>t4g.small, always on</td><td class="mono">~$12.26/mo</td></tr>
-      <tr><td class="mono">gateway EBS</td><td>20 GB gp3 root volume</td><td class="mono">~$1.60/mo</td></tr>
-      <tr><td class="mono">warehouses</td><td>XS = driver + 1 spot executor</td><td class="mono">~$0.08/h while running</td></tr>
+      <tr><td class="mono">gateway EC2</td><td>t4g.micro, always on</td><td class="mono">~$6.13/mo</td></tr>
+      <tr><td class="mono">gateway EBS</td><td>8 GB gp3 root volume</td><td class="mono">~$0.64/mo</td></tr>
+      <tr><td class="mono">warehouses</td><td>XS = driver + 1 spot executor</td><td class="mono">~$0.21/h while running</td></tr>
       <tr><td class="mono">infra pennies</td><td>ECR, S3, DynamoDB, log groups</td><td class="mono">~$0.10/mo</td></tr>
     </table>
     <p>Warehouses auto-suspend after their TTL (2h default) — usage meters keep accruing per
        session so Cost Center reconciles what actually ran. Pausing a demo without losing the
        stack is one command: <code>aws ec2 stop-instances</code> (keeps the EBS volume and boots
-       the already-installed gateway next time; the ~$1.60/mo volume charge stays).</p>
+       the already-installed gateway next time; the ~$0.64/mo volume charge stays).</p>
     <h2 style="font-size:17px;margin-top:24px">Full teardown → Flashpoint cost goes to $0</h2>
     <p><code>tofu destroy</code> removes the entire Flashpoint stack: gateway EC2 + its root EBS,
        ECS cluster and task definitions, DynamoDB tables, S3 bucket, ECR repo, log groups, and the
