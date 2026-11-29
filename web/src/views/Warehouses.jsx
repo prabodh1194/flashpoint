@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Zap, Play, Square, ChevronDown, Loader, RefreshCw, Plus } from 'lucide-react'
+import { Play, Square, ChevronDown, Loader, RefreshCw, Plus } from 'lucide-react'
 import { listWarehouses, createWarehouse, deleteWarehouse, suspendWarehouse, resumeWarehouse, resizeWarehouse, fetchHistory } from '../api'
 import { OfflineBanner } from '../components/OfflineBanner'
 
@@ -11,7 +11,6 @@ export function Warehouses({ gatewayOnline }) {
   const [warehouses, setWarehouses] = useState([])
   const [loading, setLoading] = useState(true)
   const [creating, setCreating] = useState(false)
-  const [newSize, setNewSize] = useState('XS')
   const [newName, setNewName] = useState('')
   const [showSizePicker, setShowSizePicker] = useState(false)
   const [queryCounts, setQueryCounts] = useState({})
@@ -34,7 +33,7 @@ export function Warehouses({ gatewayOnline }) {
     }
   }, [])
 
-  useEffect(() => { refresh() }, [refresh])
+  useEffect(() => { queueMicrotask(refresh) }, [refresh])
 
   const createNew = async (size) => {
     const name = newName.trim()

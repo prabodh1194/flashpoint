@@ -2,21 +2,30 @@
 
 import os
 
+
+def read_env(key: str, fallback: str) -> str:
+    if key in os.environ:
+        return os.environ[key]
+    return fallback
+
+
 CLUSTER = os.environ['FLASHPOINT_ECS_CLUSTER']
 TASK_DEF = os.environ['FLASHPOINT_DRIVER_TASK_DEF']
 EXECUTOR_TASK_DEF = os.environ['FLASHPOINT_EXECUTOR_TASK_DEF']
 SUBNETS = os.environ['FLASHPOINT_SUBNETS'].split(',')
 SECURITY_GROUP = os.environ['FLASHPOINT_SECURITY_GROUP']
-REGION = os.environ.get('AWS_DEFAULT_REGION', 'us-east-1')
-GRPC_PORT = int(os.environ.get('FLASHPOINT_GRPC_PORT', '15002'))
-WAREHOUSE_TTL_S = int(os.environ.get('FLASHPOINT_WAREHOUSE_TTL_S', str(2 * 3600)))
-MAX_WAREHOUSES = int(os.environ.get('FLASHPOINT_MAX_WAREHOUSES', '3'))
-SPARK_UI_PORT = int(os.environ.get('FLASHPOINT_SPARK_UI_PORT', '4040'))
+REGION = read_env('AWS_DEFAULT_REGION', 'us-east-1')
+GRPC_PORT = int(read_env('FLASHPOINT_GRPC_PORT', '15002'))
+WAREHOUSE_TTL_S = int(read_env('FLASHPOINT_WAREHOUSE_TTL_S', str(2 * 3600)))
+MAX_WAREHOUSES = int(read_env('FLASHPOINT_MAX_WAREHOUSES', '3'))
+SPARK_UI_PORT = int(read_env('FLASHPOINT_SPARK_UI_PORT', '4040'))
 
-QUERY_RESULTS_BUCKET = os.environ.get(
-    'FLASHPOINT_QUERY_RESULTS_BUCKET', 'flashpoint-dev-query-results'
-)
-QUERY_RESULT_TTL_DAYS = int(os.environ.get('FLASHPOINT_QUERY_RESULT_TTL_DAYS', '7'))
+WAREHOUSES_TABLE = read_env('FLASHPOINT_WAREHOUSES_TABLE', 'flashpoint-dev-warehouses')
+QUERIES_TABLE = read_env('FLASHPOINT_QUERIES_TABLE', 'flashpoint-dev-queries')
+METERS_TABLE = read_env('FLASHPOINT_METERS_TABLE', 'flashpoint-dev-meters')
+
+QUERY_RESULTS_BUCKET = read_env('FLASHPOINT_QUERY_RESULTS_BUCKET', 'flashpoint-dev-query-results')
+QUERY_RESULT_TTL_DAYS = int(read_env('FLASHPOINT_QUERY_RESULT_TTL_DAYS', '7'))
 
 SIZES: dict[str, int] = {'XS': 1, 'S': 2, 'M': 4, 'L': 8, 'XL': 16}
 
@@ -33,17 +42,10 @@ REAL_HOURLY_RATE: dict[str, float] = {
 }
 
 # Spark-only monthly ceiling for the try-it deployment (docs/try-it-design.md §2.6).
-# Fixed idle infra (~$16.50) is assumed spent before this envelope.
-SPARK_BUDGET_USD = float(os.environ.get('FLASHPOINT_SPARK_BUDGET_USD', '3.00'))
-SPARK_BUDGET_MARGIN_USD = float(os.environ.get('FLASHPOINT_SPARK_BUDGET_MARGIN_USD', '0.10'))
+SPARK_BUDGET_USD = float(read_env('FLASHPOINT_SPARK_BUDGET_USD', '3.00'))
+SPARK_BUDGET_MARGIN_USD = float(read_env('FLASHPOINT_SPARK_BUDGET_MARGIN_USD', '0.10'))
+MONTHLY_BUDGET_USD = float(read_env('FLASHPOINT_MONTHLY_BUDGET', '20.0'))
 
-# Monthly spend budget (USD) for the Cost Center projection warning.
-MONTHLY_BUDGET_USD = float(os.environ.get('FLASHPOINT_MONTHLY_BUDGET', '20.0'))
-
-# Sync-query deadline (seconds) — a hung driver must not wedge the API forever.
-# Try-it mode defaults tighter (docs/try-it-design.md §4).
-TRYIT_MODE = os.environ.get('FLASHPOINT_TRYIT', '0') == '1'
-SESSION_MAX_S = int(os.environ.get('FLASHPOINT_SESSION_MAX_S', '600'))
-QUERY_TIMEOUT_S = int(os.environ.get('FLASHPOINT_QUERY_TIMEOUT_S', '60' if TRYIT_MODE else '300'))
-
-METERS_TABLE = os.environ.get('FLASHPOINT_METERS_TABLE', 'flashpoint-dev-meters')
+TRYIT_MODE = read_env('FLASHPOINT_TRYIT', '0') == '1'
+SESSION_MAX_S = int(read_env('FLASHPOINT_SESSION_MAX_S', '600'))
+QUERY_TIMEOUT_S = int(read_env('FLASHPOINT_QUERY_TIMEOUT_S', '60' if TRYIT_MODE else '300'))

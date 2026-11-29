@@ -189,7 +189,6 @@ export function Worksheet({ gatewayOnline }) {
     }
   }
 
-  const isConnected = !!session
   const isLoading = running || connecting
 
    return (

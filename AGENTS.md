@@ -73,15 +73,16 @@ gRPC endpoint (`sc://<driver-ip>:15002`); the REST gateway is the control plane 
 ## Coding standard
 
 Clean Code: meaningful names; small single-responsibility functions; few arguments; no
-hidden side effects; command/query separation; DRY. Comments explain why, not what. Tests
-are first-class; TDD where practical.
+hidden side effects; command/query separation; DRY. Comments explain why, not what.
+Unit tests are banned — never add `gateway/tests/` or unit test suites; `scripts/e2e_demo.py`
+is the end-to-end verification path.
 
 ## Commands
 
 | Task | Command |
 |---|---|
 | Local e2e (laptop, AWS mocked) | `python3 scripts/e2e_demo.py` |
-| Gateway tests | `cd gateway && uv run pytest` |
+| Code-guard audit | `~/bin/code-guard` |
 | Gateway lint / format / types | `cd gateway && uv run ruff check . && uv run ruff format . && uv run ty check` |
 | Web dev server | `cd web && npm run dev` |
 | Web lint / build | `cd web && npm run lint && npm run build` |

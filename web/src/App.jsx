@@ -13,7 +13,7 @@ import { navigate, useHashRoute } from './router'
 const VALID_VIEWS = ['worksheet', 'warehouses', 'history', 'explorer', 'costs']
 
 // #/worksheets | #/warehouses | #/history | #/history/:queryId | #/explorer
-export function parseRoute(path) {
+function parseRoute(path) {
   const segs = path.split('/').filter(Boolean)
   const view = segs[0] || 'worksheet'
   if (!VALID_VIEWS.includes(view)) return { view: 'worksheet' }
@@ -44,7 +44,7 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    checkGateway()
+    queueMicrotask(checkGateway)
     const iv = setInterval(checkGateway, 15_000)
     return () => clearInterval(iv)
   }, [checkGateway])

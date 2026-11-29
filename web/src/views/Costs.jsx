@@ -72,7 +72,7 @@ export function Costs({ gatewayOnline }) {
     }
   }, [])
 
-  useEffect(() => { load() }, [load])
+  useEffect(() => { queueMicrotask(load) }, [load])
 
   const doSuspend = async (name) => {
     setSuspendName(name)

@@ -1,0 +1,76 @@
+"""Warehouse query routes — sync query, async submit, and cancel."""
+
+import threading
+import time
+
+from fastapi import APIRouter, HTTPException
+
+from application import query_runner, warehouse_lifecycle
+from config import QUERY_RESULT_TTL_DAYS
+from domain.models import QueryRequest, QueryResponse, pick
+from domain.state import QueryStatus
+from infrastructure import spark_client, store_queries, store_warehouses
+
+router = APIRouter(prefix='/warehouses', tags=['queries'])
+SECONDS_PER_DAY = 86400
+
+
+@router.post('/{name}/query', response_model=QueryResponse)
+def run_query(name: str, req: QueryRequest):
+    record = warehouse_lifecycle.require_running_warehouse(name)
+    return query_runner.execute_sync_query(name, record, req.sql)
+
+
+def _cached_async_response(qid: str, existing: dict) -> dict:
+    status = pick(existing, 'status', '')
+    if status == QueryStatus.DONE:
+        return {
+            'query_id': qid,
+            'status': QueryStatus.DONE,
+            'row_count': pick(existing, 'row_count', None),
+            'duration_ms': pick(existing, 'duration_ms', None),
+        }
+    if status in (QueryStatus.QUEUED, QueryStatus.RUNNING):
+        return {'query_id': qid, 'status': status}
+    return {}
+
+
+def _enqueue_async_query(qid: str, name: str, sql: str) -> dict:
+    ttl = int(time.time()) + QUERY_RESULT_TTL_DAYS * SECONDS_PER_DAY
+    store_queries.put_query_record(
+        qid,
+        {
+            'warehouse_name': name,
+            'sql': sql,
+            'status': QueryStatus.QUEUED,
+            'submitted_at': time.time(),
+            'ttl': ttl,
+        },
+    )
+    thread = threading.Thread(
+        target=query_runner.run_async_query, args=(qid, name, sql), daemon=True
+    )
+    thread.start()
+    return {'query_id': qid, 'status': QueryStatus.QUEUED}
+
+
+@router.post('/{name}/query/async')
+def run_query_async(name: str, req: QueryRequest):
+    warehouse_lifecycle.require_running_warehouse(name)
+    qid = query_runner.async_query_id(req.sql, name)
+    existing = store_queries.get_query_record(qid)
+    cached = _cached_async_response(qid, existing) if existing else {}
+    if cached:
+        return cached
+    return _enqueue_async_query(qid, name, req.sql)
+
+
+@router.post('/{name}/query/cancel')
+def cancel_query(name: str, qid: str = ''):
+    record = store_warehouses.get_warehouse(name)
+    if not record:
+        raise HTTPException(status_code=404, detail='warehouse not found')
+    spark_client.interrupt(name, qid)
+    if qid:
+        store_queries.update_query_status(qid, QueryStatus.CANCELLED)
+    return {'status': 'cancelled'}

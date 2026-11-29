@@ -4,28 +4,20 @@ FastAPI control plane on EC2 (`:8080`). Stateless; DynamoDB is the single source
 Owns warehouse lifecycle, query dispatch over Spark Connect, metering, cost center, and
 query-profile parsing. Milestones: Kindle (warehouse layer), Beacon (profile + cost APIs).
 
-Imports are flat siblings — run from `gateway/` (`uv run pytest` sets `pythonpath = ["."]`).
+Run from `gateway/` (`python main.py`, `python local_dev.py`).
 
 ## Modules
 
-| File | Role |
+| Path | Role |
 |---|---|
-| `main.py` | app wiring, startup reconcile, idle-warehouse reaper |
+| `main.py` | app wiring, startup reconcile, idle-warehouse reaper, budget guard |
 | `config.py` | env vars, sizes, hourly rates, timeouts, monthly budget |
-| `models.py` | Pydantic request/response models |
-| `store.py` | DynamoDB access: warehouses, queries, atomic claim, counts |
-| `routes_warehouses.py` | warehouse CRUD + suspend/resume/resize |
-| `routes_queries.py` | sync + async queries, cancel, `/queries/*`, `/history` |
-| `routes_costs.py` | `/resources`, `/costs` — Cost Center |
-| `cost_data.py` | AWS resource inventory + daily cost series |
-| `ecs_tasks.py` | ECS RunTask/StopTask for driver + executors |
-| `spark_client.py` | one cached SparkSession per warehouse; tags and interrupts |
-| `query_runner.py` | async query: Spark → Parquet → S3 → DynamoDB |
-| `dag.py` | Spark UI REST (`:4040`) → `{nodes, edges}` query profile |
-| `meters.py` | compute-second metering into DynamoDB |
-| `reconcile.py` | orphan-task cleanup + idle-TTL suspend |
-| `state.py` | ephemeral query-history ring buffer + `QueryStatus` |
 | `local_dev.py` | AWS-mocked local server; entry point for `scripts/e2e_demo.py` |
+| `domain/` | Pydantic models, ephemeral query state, DAG metric/treatment/transform, cost projections & console links |
+| `infrastructure/` | DynamoDB codec & stores, ECS task helpers, Spark Connect cache, Spark UI DAG client, AWS Cost data |
+| `application/` | metering, budget guard, reconciliation/reaper, query runner, warehouse lifecycle/ops, cost resources |
+| `api/` | FastAPI routers (`warehouses`, `queries`, `query_results`, `history`, `costs`) |
+| `dev/` | local-mode in-memory store, ECS, and Cost Center fakes |
 
 ## API surface
 
@@ -42,19 +34,16 @@ Imports are flat siblings — run from `gateway/` (`uv run pytest` sets `pythonp
 - Create is atomic: `put_warehouse_if_absent` claims the name with a conditional PutItem;
   a launch failure stops orphan tasks and deletes the record. `MAX_WAREHOUSES` (default 3)
   caps concurrently running warehouses.
-- Sync queries run on a daemon thread bounded by `QUERY_TIMEOUT_S` (300s); on timeout call
+- Sync queries run on a bounded thread (`QUERY_TIMEOUT_S`); on timeout call
   `spark_client.interrupt(name, qid)` and return 504. Never let a wedged driver block the
   API thread.
 - Async query IDs are content-addressed (`sql` + warehouse `created_at`) so a resubmit is a
   cache hit; records carry a `ttl` and expire after `QUERY_RESULT_TTL_DAYS`.
 - `pyspark` is pinned to the driver image's Spark version — bump both together.
-- `local_dev.py` patches `boto3` and the ECS helpers before importing app modules; keep its
-  imports below the patches. It substitutes deterministic fixtures for Cost Center data.
+- `local_dev.py` patches `boto3` and installs `dev/` fakes before importing `main`.
 - Metering starts at name-claim time (`session_started_at`), not at task RUNNING.
 
-## Tests
+## Verification
 
-`cd gateway && uv run pytest`. `tests/conftest.py` sets env vars and MagicMock-based AWS
-stubs; `tests/test_routes.py` and `tests/test_store.py` are the anchors. Lint:
-`uv run ruff check .`; types: `uv run ty check`. Add a test for every route or store
-behavior change.
+Unit tests are banned (`gateway/tests/` does not exist). Verify via `python3 scripts/e2e_demo.py`,
+`~/bin/code-guard`, `cd gateway && uv run ruff check . && uv run ty check`.

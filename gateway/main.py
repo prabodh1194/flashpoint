@@ -1,9 +1,4 @@
-"""Flashpoint gateway — EC2 control plane.
-
-State lives in DynamoDB. The gateway is stateless — restart it and it
-picks up where it left off. Executors run on Fargate Spot; the driver
-runs on-demand so Spot reclamation never kills the whole warehouse.
-"""
+"""Flashpoint gateway — EC2 control plane."""
 
 import asyncio
 import logging
@@ -13,26 +8,22 @@ import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-import reconcile as _reconcile_mod
-import routes_costs
-import routes_queries
-import routes_warehouses
-import spark_client
-import store
-from config import CLUSTER, WAREHOUSE_TTL_S
+from api import costs, history, queries, query_results, warehouses
+from application import reconcile
+from config import CLUSTER, WAREHOUSE_TTL_S, WAREHOUSES_TABLE
+from infrastructure import store_warehouses
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s')
 log = logging.getLogger(__name__)
+GATEWAY_PORT = 8080
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
-    log.info('Flashpoint gateway starting (cluster=%s, ttl=%ds)', CLUSTER, WAREHOUSE_TTL_S)
-    _reconcile_mod.reconcile(CLUSTER)
-    reaper = asyncio.create_task(
-        _reconcile_mod.reap_idle_warehouses(spark_client, WAREHOUSE_TTL_S, CLUSTER)
-    )
-    budget_guard = asyncio.create_task(_reconcile_mod.guard_budget(spark_client, CLUSTER))
+async def lifespan(fastapi_app: FastAPI):
+    log.info('Starting %s (cluster=%s, ttl=%ds)', fastapi_app.title, CLUSTER, WAREHOUSE_TTL_S)
+    reconcile.reconcile(CLUSTER)
+    reaper = asyncio.create_task(reconcile.reap_idle_warehouses(WAREHOUSE_TTL_S))
+    budget_guard = asyncio.create_task(reconcile.guard_budget())
     yield
     reaper.cancel()
     budget_guard.cancel()
@@ -48,21 +39,21 @@ app.add_middleware(
     allow_headers=['*'],
 )
 
-app.include_router(routes_warehouses.router)
-app.include_router(routes_queries.router)
-app.include_router(routes_queries.queries_router)
-app.include_router(routes_queries.history_router)
-app.include_router(routes_costs.router)
+app.include_router(warehouses.router)
+app.include_router(queries.router)
+app.include_router(query_results.router)
+app.include_router(history.router)
+app.include_router(costs.router)
 
 
-@app.get('/healthz')
+@app.api_route('/healthz', methods=['GET'])
 def health():
     return {
         'status': 'ok',
-        'warehouses': store.count_running_warehouses(),
-        'sessions_table': store._TABLE_NAME,
+        'warehouses': store_warehouses.count_running_warehouses(),
+        'sessions_table': WAREHOUSES_TABLE,
     }
 
 
 if __name__ == '__main__':
-    uvicorn.run('main:app', host='0.0.0.0', port=8080, log_level='info')
+    uvicorn.run('main:app', host='0.0.0.0', port=GATEWAY_PORT, log_level='info')

@@ -8,7 +8,7 @@ const DEFAULT = '/worksheets'
 
 export function currentPath() {
   const h = window.location.hash.replace(/^#/, '')
-  if (!h) return DEFAULT
+  if (h.length === 0) return DEFAULT
   return h.startsWith('/') ? h : `/${h}`
 }
 
