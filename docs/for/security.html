@@ -15,15 +15,13 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="robots" content="index, follow">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/persona.css">
+<link rel="stylesheet" href="../persona.css">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Do you see our data?", "acceptedAnswer": {"@type": "Answer", "text": "No. There is no hosted service in the path. The gateway, the compute and the results all run in your account."}}, {"@type": "Question", "name": "Where does state live?", "acceptedAnswer": {"@type": "Answer", "text": "In your DynamoDB, in your account. The gateway is stateless and rebuilds from that state."}}, {"@type": "Question", "name": "Can we run it without public access?", "acceptedAnswer": {"@type": "Answer", "text": "The deployment can sit in private subnets. Reaching the endpoint is your networking choice, not a requirement of the product."}}, {"@type": "Question", "name": "Is the source auditable?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. The control plane is MIT licensed and the deployment is plain OpenTofu, so reviewers can read every line."}}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Flashpoint", "item": "https://flashpointdb.com/"}, {"@type": "ListItem", "position": 2, "name": "for security", "item": "https://flashpointdb.com/for/security.html"}]}</script>
 </head>
 <body>
 <nav>
-  <a class="logo" href="/">FLASHPOINT<span>_</span></a>
+  <a class="logo" href="/">Flashpoint</a>
   <span class="sp"></span>
   <a class="n" href="/serverless-spark-connect.html">technical</a>
   <a href="platform-engineers.html">for Spark teams</a> &middot; <a href="cost.html">for cost</a>
@@ -45,20 +43,20 @@
     <h2><span>01 / the problem</span>A SaaS data platform is a third-party risk.</h2>
     <p class="lede">Every hosted warehouse adds a data processor to your register, an egress path to review, and a residency question to answer. For many teams the review alone costs more than the platform.</p>
     <figure class="info"><svg viewBox="0 0 640 280" role="img" aria-label="An analyst reaches into a dashed boundary labelled your AWS account, holding Spark and results. No third party is involved.">
-<g font-family="IBM Plex Mono, monospace">
-<rect x="150" y="20" width="478" height="228" rx="12" fill="none" stroke="#f59e0b" stroke-opacity=".45" stroke-dasharray="6 5"/>
-<text x="168" y="46" fill="#5b6f6d" font-size="11" letter-spacing="1">YOUR AWS ACCOUNT · VPC</text>
-<rect x="180" y="72" width="220" height="64" rx="8" fill="#101416" stroke="#233032"/>
-<text x="200" y="100" fill="#e9f1ef" font-family="-apple-system,sans-serif" font-size="14">Spark</text>
-<text x="200" y="120" fill="#94a8a6" font-size="11">your IAM, your S3</text>
-<rect x="180" y="152" width="220" height="64" rx="8" fill="#101416" stroke="#34d399" stroke-opacity=".5"/>
-<text x="200" y="180" fill="#e9f1ef" font-family="-apple-system,sans-serif" font-size="14">Results</text>
-<text x="200" y="200" fill="#94a8a6" font-size="11">your bucket</text>
-<rect x="18" y="106" width="110" height="52" rx="8" fill="#171d1f" stroke="#233032"/>
-<text x="40" y="136" fill="#e9f1ef" font-family="-apple-system,sans-serif" font-size="13">analyst</text>
-<line x1="128" y1="132" x2="148" y2="132" stroke="#f59e0b" stroke-width="1.6"/>
-<text x="18" y="196" fill="#5b6f6d" font-size="11">no third party</text>
-<text x="18" y="214" fill="#5b6f6d" font-size="11">no data export</text>
+<g font-family="ui-monospace, 'SF Mono', Menlo, monospace, monospace">
+<rect x="150" y="20" width="478" height="228" rx="12" fill="none" stroke="#2997ff" stroke-opacity=".45" stroke-dasharray="6 5"/>
+<text x="168" y="46" fill="#6e6e73" font-size="11" letter-spacing="1">YOUR AWS ACCOUNT · VPC</text>
+<rect x="180" y="72" width="220" height="64" rx="8" fill="#0a0a0b" stroke="#26262a"/>
+<text x="200" y="100" fill="#f5f5f7" font-family="-apple-system,sans-serif" font-size="14">Spark</text>
+<text x="200" y="120" fill="#a1a1a6" font-size="11">your IAM, your S3</text>
+<rect x="180" y="152" width="220" height="64" rx="8" fill="#0a0a0b" stroke="#30d158" stroke-opacity=".5"/>
+<text x="200" y="180" fill="#f5f5f7" font-family="-apple-system,sans-serif" font-size="14">Results</text>
+<text x="200" y="200" fill="#a1a1a6" font-size="11">your bucket</text>
+<rect x="18" y="106" width="110" height="52" rx="8" fill="#101012" stroke="#26262a"/>
+<text x="40" y="136" fill="#f5f5f7" font-family="-apple-system,sans-serif" font-size="13">analyst</text>
+<line x1="128" y1="132" x2="148" y2="132" stroke="#2997ff" stroke-width="1.6"/>
+<text x="18" y="196" fill="#6e6e73" font-size="11">no third party</text>
+<text x="18" y="214" fill="#6e6e73" font-size="11">no data export</text>
 </g></svg></figure>
   </div>
 </section>

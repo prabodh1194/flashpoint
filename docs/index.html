@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#000000">
 <title>Flashpoint DB: a Snowflake-grade warehouse on Apache Spark, in your AWS</title>
 <meta name="description" content="Flashpoint DB is a warehouse experience on stock Apache Spark: SQL worksheet, query profile, cost center. Per-second metering, suspended bills nothing, MIT licensed, runs in your own AWS account.">
 <link rel="canonical" href="https://flashpointdb.com/">
@@ -30,292 +31,379 @@
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
 }
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg-base:#0d0e10; --bg-surface:#13151a; --bg-raised:#1c1f27; --bg-overlay:#242834;
-    --border:#2a2f3d; --border-dim:#1e2230;
-    --text-primary:#e8eaf0; --text-secondary:#8b93a8; --text-dim:#5c6478; --text-mono:#c8cfe0;
-    --amber:#f59e0b; --amber-glow:#fbbf24; --amber-bg:rgba(245,158,11,.09); --amber-border:rgba(245,158,11,.28);
-    --red:#ef4444; --red-bg:rgba(239,68,68,.08);
-    --r-sm:3px; --r:6px; --r-lg:10px;
-    --ui:'IBM Plex Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
-    --mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
-    --s2:8px;--s3:12px;--s4:16px;--s6:24px;--s8:32px;--s12:48px;--s16:64px;--s24:112px;
+    --black:#000;
+    --surface:#0e0e10;
+    --surface-2:#151517;
+    --surface-3:#1d1d1f;
+    --hairline:rgba(255,255,255,.1);
+    --hairline-strong:rgba(255,255,255,.18);
+
+    --text:#f5f5f7;
+    --text-2:#a1a1a6;
+    --text-3:#6e6e73;
+
+    /* Apple's system blue carries the brand and every interaction. */
+    --accent:#2997ff;
+    --accent-strong:#0071e3;
+    --accent-dim:rgba(41,151,255,.45);
+    --accent-wash:rgba(41,151,255,.1);
+    --link:#2997ff;
+
+    /* Semantic only: green means good, orange means attention, red means bad. */
+    --good:#30d158;
+    --warn:#2997ff;
+    --bad:#ff453a;
+
+    --r-sm:12px; --r:18px; --r-lg:28px;
+    --ui:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;
+    --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+    --ease:cubic-bezier(.16,1,.3,1);
   }
   *{box-sizing:border-box}
-  html{scroll-behavior:smooth}
-  body{margin:0;background:var(--bg-base);color:var(--text-primary);font-family:var(--ui);
-       font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+  html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+  body{
+    margin:0;background:var(--black);color:var(--text);font-family:var(--ui);
+    font-size:17px;line-height:1.55;letter-spacing:-.011em;
+    -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+  }
   img{max-width:100%;display:block;height:auto}
-  a{color:var(--amber-glow);text-decoration:none}
-  a:hover{text-decoration:underline}
-  .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+  a{color:var(--link);text-decoration:none}
+  a:hover{text-decoration:underline;text-underline-offset:3px}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 24px}
   .mono{font-family:var(--mono)}
-  .skip{position:absolute;left:-9999px;top:0;background:var(--amber);color:#000;padding:10px 16px;z-index:100}
+  .skip{position:absolute;left:-9999px;top:0;background:var(--text);color:#000;padding:10px 16px;z-index:100;border-radius:var(--r-sm)}
   .skip:focus{left:12px;top:12px}
-  :focus-visible{outline:2px solid var(--amber-glow);outline-offset:2px;border-radius:var(--r-sm)}
-  .eyebrow{font-family:var(--mono);font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--amber);margin:0}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
 
-  /* nav */
-  header.nav{position:sticky;top:0;z-index:20;background:rgba(13,14,16,.92);backdrop-filter:blur(8px);
-             border-bottom:1px solid var(--border-dim)}
-  .nav-in{display:flex;align-items:center;gap:var(--s8);height:60px}
-  .logo{font-family:var(--mono);font-weight:600;font-size:14px;letter-spacing:.04em;color:var(--text-primary)}
-  .logo .cursor{color:var(--amber)}
-  nav.links{display:flex;gap:var(--s6);font-size:13.5px}
-  nav.links a{color:var(--text-secondary)}
-  nav.links a:hover{color:var(--text-primary)}
-  .nav-right{margin-left:auto;display:flex;align-items:center;gap:var(--s4);font-size:13.5px}
-  .nav-right a.ghost{color:var(--text-secondary)}
-  @media(max-width:900px){nav.links{display:none}}
+  /* ---------- type ---------- */
+  .eyebrow{margin:0;font-size:13px;font-weight:500;letter-spacing:.01em;color:var(--text-3)}
+  .eyebrow .pip{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);
+                margin-right:9px;vertical-align:middle;box-shadow:0 0 12px var(--accent-dim)}
+  h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.032em;line-height:1.03;color:var(--text);text-wrap:balance}
+  h1{font-size:clamp(38px,4.9vw,64px);line-height:1.06}
+  h2{font-size:clamp(30px,3.7vw,48px);line-height:1.07}
+  h3{font-size:22px;line-height:1.2;letter-spacing:-.02em}
+  .dim{color:var(--text-3)}
+  .lede{margin:20px 0 0;font-size:clamp(17px,1.55vw,21px);line-height:1.5;color:var(--text-2);max-width:60ch;letter-spacing:-.012em}
+  .center{text-align:center}
+  .center .lede{margin-left:auto;margin-right:auto}
 
-  /* buttons */
-  .btn{display:inline-flex;align-items:center;gap:8px;font:500 14px/1 var(--ui);padding:12px 18px;
-       border-radius:var(--r);border:1px solid var(--border);background:var(--bg-raised);color:var(--text-primary);cursor:pointer}
-  .btn:hover{border-color:var(--amber-border);color:var(--amber-glow);text-decoration:none}
-  .btn-primary{background:var(--amber);border-color:var(--amber);color:#1a1204;font-weight:600}
-  .btn-primary:hover{background:var(--amber-glow);border-color:var(--amber-glow);color:#1a1204}
+  /* ---------- nav ---------- */
+  header.nav{position:fixed;top:0;left:0;right:0;z-index:50;
+    background:rgba(0,0,0,.62);backdrop-filter:saturate(180%) blur(22px);-webkit-backdrop-filter:saturate(180%) blur(22px);
+    border-bottom:1px solid transparent;transition:border-color .3s ease,background .3s ease}
+  header.nav.scrolled{border-bottom-color:var(--hairline);background:rgba(0,0,0,.82)}
+  .nav-in{display:flex;align-items:center;gap:32px;height:52px}
+  .logo{display:flex;align-items:center;gap:9px;color:var(--text);font-size:15px;font-weight:600;letter-spacing:-.02em}
+  .logo:hover{text-decoration:none}
+  .logo .spark{width:9px;height:9px;border-radius:50%;background:var(--accent);
+               box-shadow:0 0 14px 1px rgba(41,151,255,.5)}
+  nav.links{display:flex;gap:26px;font-size:12.5px}
+  nav.links a{color:var(--text-2);letter-spacing:-.005em}
+  nav.links a:hover{color:var(--text);text-decoration:none}
+  .nav-right{margin-left:auto;display:flex;align-items:center;gap:20px;font-size:12.5px}
+  .nav-right a.plain{color:var(--text-2)}
+  .nav-right a.plain:hover{color:var(--text);text-decoration:none}
+  @media(max-width:900px){nav.links{display:none}.nav-in{gap:16px}}
 
-  /* hero */
-  .hero{padding:var(--s24) 0 var(--s16)}
-  .hero-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:var(--s12);align-items:center}
-  .hero h1{font-size:clamp(30px,4.4vw,52px);line-height:1.08;letter-spacing:-.025em;font-weight:600;margin:var(--s4) 0 0}
-  .hero h1 em{font-style:normal;color:var(--amber)}
-  .hero p.lede{margin:var(--s6) 0 0;font-size:17.5px;color:var(--text-secondary);max-width:56ch}
-  .hero .cta{display:flex;flex-wrap:wrap;gap:var(--s3);margin-top:var(--s8)}
-  .hero .cta .note{font-size:13px;color:var(--text-dim);align-self:center}
-  .shot{border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;background:#08090b}
-  .shot img{width:100%}
-  .shot figcaption{border-top:1px solid var(--border-dim);padding:9px 14px;font-family:var(--mono);
-                   font-size:11.5px;color:var(--text-dim);background:var(--bg-surface)}
+  /* ---------- buttons ---------- */
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:44px;padding:0 23px;
+       border-radius:980px;font-size:15px;font-weight:500;letter-spacing:-.012em;cursor:pointer;
+       border:1px solid transparent;transition:background .25s var(--ease),transform .25s var(--ease),border-color .25s var(--ease),color .25s var(--ease)}
+  .btn:hover{text-decoration:none;transform:translateY(-1px)}
+  .btn-primary{background:var(--accent-strong);color:#fff}
+  .btn-primary:hover{background:#0a84ff;color:#fff}
+  .btn-ghost{border-color:var(--hairline-strong);color:var(--text);background:transparent}
+  .btn-ghost:hover{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.28)}
+  .btn-sm{height:32px;padding:0 16px;font-size:12.5px}
+  .more{display:inline-flex;align-items:center;gap:5px;font-size:15px;color:var(--link)}
+  .more::after{content:"›";font-size:17px;line-height:1;transform:translateY(-1px);transition:transform .25s var(--ease)}
+  .more:hover::after{transform:translate(3px,-1px)}
+  .more:hover{text-decoration:none}
+
+  /* ---------- hero ---------- */
+  .hero{position:relative;padding:clamp(120px,15vw,168px) 0 0;overflow:hidden}
+  .hero::before{content:"";position:absolute;inset:-20% 0 auto;height:820px;pointer-events:none;
+    background:radial-gradient(44% 38% at 50% 22%,rgba(41,151,255,.11),rgba(41,151,255,.03) 48%,transparent 70%)}
+  .hero .wrap{position:relative}
+  .hero h1 .line{display:block}
+  .hero h1 .line-2{background:linear-gradient(180deg,#8e8e93 0%,#48484a 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero .cta{display:flex;flex-wrap:wrap;gap:14px;margin-top:38px;align-items:center}
+  .hero .cta .more{margin-left:6px}
+  .hero-figure{position:relative;margin:clamp(56px,7vw,88px) 0 0}
+  .hero-figure::after{content:"";position:absolute;left:8%;right:8%;bottom:-40px;height:140px;
+    background:radial-gradient(50% 60% at 50% 50%,rgba(41,151,255,.18),transparent 70%);filter:blur(30px);pointer-events:none}
+  .frame{position:relative;border-radius:var(--r-lg);overflow:hidden;background:var(--surface);
+    border:1px solid var(--hairline);box-shadow:0 60px 140px rgba(0,0,0,.9);z-index:1}
+  .frame img{width:100%}
+  .frame figcaption{border-top:1px solid var(--hairline);padding:13px 20px;font-size:12px;color:var(--text-3);
+    background:linear-gradient(180deg,#0e0e10,#0a0a0b);display:flex;gap:10px;align-items:center}
+  .frame figcaption .dot{width:6px;height:6px;border-radius:50%;background:#3a3a3c}
   figure{margin:0}
-  @media(max-width:960px){.hero-in{grid-template-columns:minmax(0,1fr)}}
 
-  /* facts */
-  .facts{border-top:1px solid var(--border-dim);border-bottom:1px solid var(--border-dim);background:var(--bg-surface)}
-  .facts-in{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
-  .fact{padding:var(--s6) var(--s6);border-left:1px solid var(--border-dim);min-width:0}
-  .fact:first-child{border-left:0;padding-left:0}
-  .fact .n{font-family:var(--mono);font-size:26px;font-weight:500;color:var(--amber-glow);letter-spacing:-.02em}
-  .fact .n em{font-style:normal;font-size:14px;color:var(--text-dim);margin-left:2px}
-  .fact .l{margin-top:2px;font-size:13px;color:var(--text-secondary)}
-  @media(max-width:820px){.facts-in{grid-template-columns:repeat(2,minmax(0,1fr))}.fact{padding:var(--s4) var(--s4)}
-    .fact:nth-child(odd){border-left:0;padding-left:0}}
-  @media(max-width:480px){.facts-in{grid-template-columns:minmax(0,1fr)}
-    .fact{border-left:0;padding-left:0;border-top:1px solid var(--border-dim)}.fact:first-child{border-top:0}}
+  /* ---------- statement ---------- */
+  .statement{padding:clamp(76px,9vw,118px) 0;border-top:1px solid var(--hairline)}
+  .statement-text{margin:24px 0 0;font-size:clamp(28px,4vw,52px);font-weight:600;letter-spacing:-.035em;line-height:1.1;text-wrap:balance}
 
-  /* sections */
-  section.band{padding:var(--s24) 0}
-  section.band + section.band{border-top:1px solid var(--border-dim)}
-  .sec-head{display:flex;align-items:baseline;gap:var(--s3);margin-bottom:var(--s6)}
-  .sec-num{font-family:var(--mono);font-size:12px;color:var(--amber);border:1px solid var(--amber-border);
-           background:var(--amber-bg);border-radius:var(--r-sm);padding:2px 8px}
-  h2{font-size:clamp(24px,3vw,34px);letter-spacing:-.02em;font-weight:600;margin:0;line-height:1.15}
-  h3{font-size:16px;font-weight:600;margin:0 0 var(--s2)}
-  .sec-lede{margin-top:var(--s4);font-size:17px;color:var(--text-secondary);max-width:64ch}
-  .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:var(--s16);align-items:center;margin-top:var(--s12)}
-  .split.rev{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
-  @media(max-width:960px){.split,.split.rev{grid-template-columns:minmax(0,1fr);gap:var(--s8)}}
-  ul.ticks{list-style:none;margin:0;padding:0}
-  ul.ticks li{position:relative;padding-left:26px;margin:12px 0;color:var(--text-secondary);font-size:15px}
-  ul.ticks li::before{content:"→";position:absolute;left:0;color:var(--amber);font-family:var(--mono)}
-  ul.ticks li strong{color:var(--text-primary);font-weight:600}
+  /* ---------- stats ---------- */
+  .stats{border-top:1px solid var(--hairline);border-bottom:1px solid var(--hairline);margin-top:clamp(72px,9vw,110px)}
+  .stats-in{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+  .stat{padding:44px 28px 44px 0;min-width:0}
+  .stat + .stat{padding-left:28px;border-left:1px solid var(--hairline)}
+  .stat .n{font-size:clamp(24px,2.6vw,32px);font-weight:600;letter-spacing:-.03em;color:var(--text);line-height:1}
+  .stat .n span{font-size:.52em;color:var(--text-3);letter-spacing:0;margin-left:2px}
+  .stat .l{margin-top:9px;font-size:13.5px;line-height:1.4;color:var(--text-3);max-width:24ch}
+  @media(max-width:820px){.stats-in{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .stat{padding:32px 20px 32px 0}.stat + .stat{padding-left:20px}
+    .stat:nth-child(3){border-left:0;padding-left:0}
+    .stat:nth-child(n+3){border-top:1px solid var(--hairline)}}
+  @media(max-width:480px){.stats-in{grid-template-columns:minmax(0,1fr)}
+    .stat{border-left:0!important;padding-left:0!important}
+    .stat + .stat{border-top:1px solid var(--hairline)}}
 
-  /* bar chart */
-  .chart{margin-top:var(--s12);max-width:820px}
-  .bar{display:grid;grid-template-columns:132px minmax(0,1fr) auto;gap:6px var(--s6);align-items:center;margin-top:var(--s6)}
-  .bar-name{font-size:14.5px;color:var(--text-secondary)}
-  .bar-name.ours{color:var(--text-primary);font-weight:600}
-  .bar-track{height:34px;background:var(--bg-raised);border:1px solid var(--border);border-radius:4px;overflow:hidden;min-width:0}
-  .bar-fill{display:block;height:100%;width:var(--w);min-width:6px;background:#f87171;border-radius:3px;transform-origin:left center}
-  .bar-fill.ours{background:var(--amber)}
-  .bar-val{font-family:var(--mono);font-size:15px;color:var(--text-secondary);white-space:nowrap}
-  .bar-val.ours{color:var(--amber-glow);font-weight:600}
-  .bar-note{grid-column:2 / 4;font-family:var(--mono);font-size:11.5px;color:var(--text-dim);margin:0}
-  .chart.in .bar-fill{animation:grow 1.2s cubic-bezier(.2,.8,.2,1) both}
-  .chart.in .bar:nth-of-type(2) .bar-fill{animation-delay:.2s}
-  @keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-  @media(max-width:600px){.bar{grid-template-columns:minmax(0,1fr) auto;gap:4px var(--s4)}.bar-track{grid-column:1 / -1}.bar-note{grid-column:1 / -1}}
-  /* cards + vpc */
-  .ba{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s4);margin-top:var(--s12)}
-  .ba-col{background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:var(--s8);min-width:0}
-  .ba-col h3{font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--text-dim);margin:0 0 var(--s4)}
+  /* ---------- sections ---------- */
+  section.band{padding:clamp(80px,9.5vw,128px) 0}
+  .band + .band{border-top:1px solid var(--hairline)}
+  .band .lede{margin-top:18px}
+  .sec-head{max-width:70ch}
+
+  /* before / after */
+  .ba{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:56px}
+  .ba-col{background:var(--surface);border:1px solid var(--hairline);border-radius:var(--r-lg);padding:34px;min-width:0}
+  .ba-col h4{margin:0 0 20px;font-size:12px;font-weight:500;letter-spacing:.09em;text-transform:uppercase;color:var(--text-3)}
   .ba-col ul{list-style:none;margin:0;padding:0}
-  .ba-col li{position:relative;padding-left:22px;margin:12px 0;font-size:15px;color:var(--text-secondary)}
-  .ba-col li::before{position:absolute;left:0;font-family:var(--mono);content:"·";color:var(--text-dim)}
-  .ba-col.after{border-color:var(--amber-border);background:var(--amber-bg)}
-  .ba-col.after h3{color:var(--amber)}
-  .ba-col.after li{color:var(--text-primary)}
-  .ba-col.after li::before{content:"→";color:var(--amber)}
-  @media(max-width:760px){.ba{grid-template-columns:minmax(0,1fr)}}
-  .chart-cap{font-family:var(--mono);font-size:12px;color:var(--text-dim);margin:var(--s4) 0 0;max-width:60ch}
-  .info{margin:var(--s8) 0 0}
-  .info svg{width:100%;height:auto;display:block}
-  .info figcaption{margin-top:var(--s2);font-size:12px;color:var(--text-dim);font-family:var(--mono)}
-  .info.wide{margin-top:var(--s12)}
-  .picks{display:flex;flex-wrap:wrap;gap:var(--s3);list-style:none;margin:var(--s6) 0 0;padding:0}
-  .picks li{font-size:14.5px;color:var(--text-secondary);background:var(--bg-surface);border:1px solid var(--border);border-radius:999px;padding:8px 16px}
-  .picks li strong{color:var(--amber-glow)}
-  .profile{border:1px solid var(--border);border-radius:var(--r-lg);background:var(--bg-surface);overflow:hidden;margin-top:var(--s12)}
-  .prow{display:grid;grid-template-columns:220px minmax(0,1fr) 92px;gap:var(--s6);align-items:center;padding:15px var(--s6);border-top:1px solid var(--border-dim)}
-  .prow:first-child{border-top:0}
-  .pname{font-size:14.5px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .pname.hot{color:var(--text-primary);font-weight:600}
-  .pbar{height:8px;background:var(--bg-raised);border-radius:4px;overflow:hidden;min-width:0}
-  .pbar i{display:block;height:100%;width:var(--w);background:var(--c);border-radius:4px}
-  .pval{font-family:var(--mono);font-size:14px;color:var(--text-primary);text-align:right;white-space:nowrap}
-  @media(max-width:700px){.prow{grid-template-columns:minmax(0,1fr) 72px;gap:6px var(--s4)}.pbar{grid-column:1 / -1}}
-  .vpc{margin:0}
-  .vpc svg{width:100%;height:auto;display:block}
+  .ba-col li{position:relative;padding-left:24px;margin:15px 0;font-size:15.5px;color:var(--text-2);line-height:1.45}
+  .ba-col li::before{position:absolute;left:0;top:0;color:var(--text-3);content:"—"}
+  .ba-col.after{border-color:rgba(41,151,255,.28);
+    background:linear-gradient(180deg,rgba(41,151,255,.07),rgba(41,151,255,.015) 60%,transparent),var(--surface)}
+  .ba-col.after h4{color:var(--accent)}
+  .ba-col.after li{color:var(--text)}
+  .ba-col.after li::before{content:"›";color:var(--accent);font-weight:600}
+  @media(max-width:760px){.ba{grid-template-columns:minmax(0,1fr);margin-top:40px}}
 
-  /* faq */
-  details.faq{border:1px solid var(--border);border-radius:var(--r);background:var(--bg-surface);margin:10px 0;padding:16px 18px}
-  details.faq summary{cursor:pointer;font-weight:600;font-size:15.5px;list-style:none;display:flex;gap:10px}
-  details.faq summary::-webkit-details-marker{display:none}
-  details.faq summary::before{content:"+";color:var(--amber);font-family:var(--mono)}
-  details.faq[open] summary::before{content:"−"}
-  details.faq p{margin:12px 0 0;color:var(--text-secondary);font-size:14.5px}
-
-  /* waitlist */
-  .waitlist{background:var(--bg-surface);border-top:1px solid var(--border-dim)}
-  .wl-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s12);align-items:center}
-  form.wl{display:flex;flex-wrap:wrap;gap:var(--s3);align-items:flex-start}
-  form.wl input[type=email]{flex:1 1 260px;padding:13px 16px;border-radius:var(--r);border:1px solid var(--border);
-    background:var(--bg-base);color:var(--text-primary);font:inherit;font-size:15px}
-  form.wl input[type=email]:invalid:not(:placeholder-shown){border-color:var(--red)}
-  .hp{position:absolute;left:-9999px}
-  .form-note{font-size:12.5px;color:var(--text-dim);margin-top:var(--s3)}
-  @media(max-width:900px){.wl-in{grid-template-columns:minmax(0,1fr);gap:var(--s8)}}
-
-  /* footer */
-  footer.band{border-top:1px solid var(--border-dim);padding:var(--s12) 0;font-size:13.5px;color:var(--text-dim)}
-  .foot-in{display:flex;flex-wrap:wrap;gap:var(--s6);align-items:center;justify-content:space-between}
-  .foot-links{display:flex;flex-wrap:wrap;gap:var(--s6)}
-  footer a{color:var(--text-secondary)}
-  footer a:hover{color:var(--text-primary)}
-  @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
-  /* persona carousel */
-  .carousel{margin-top:var(--s12);overflow:hidden}
-  .track{display:flex;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+  /* ---------- personas ---------- */
+  .carousel{margin:52px auto 0;max-width:720px;overflow:hidden}
+  .track{display:flex;transition:transform .6s var(--ease)}
   .slide{flex:0 0 100%;min-width:0}
-  .slide-in{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:var(--s12);align-items:center}
-  .persona h3{font-size:19px;margin:0 0 var(--s3)}
-  .persona p{color:var(--text-secondary);font-size:15px;margin:0 0 var(--s4);max-width:52ch}
-  .persona .out{font-family:var(--mono);font-size:13px;color:var(--amber-glow)}
-  .p-controls{display:flex;align-items:center;gap:var(--s3);margin-top:var(--s8)}
-  .p-nav{background:var(--bg-raised);border:1px solid var(--border);color:var(--text-primary);border-radius:var(--r);
-         width:36px;height:36px;cursor:pointer;font-size:15px;line-height:1}
-  .p-nav:hover{border-color:var(--amber-border);color:var(--amber-glow)}
-  .dot{width:9px;height:9px;padding:0;border-radius:50%;background:var(--bg-overlay);
-       border:1px solid var(--border);cursor:pointer}
-  .dot.on{background:var(--amber);border-color:var(--amber)}
-  @media(max-width:900px){.slide-in{grid-template-columns:minmax(0,1fr);gap:var(--s6)}}
+  .slide-in{display:grid;grid-template-columns:minmax(0,1fr);gap:36px;justify-items:center}
+  .persona{max-width:62ch;justify-self:start}
+  .persona h3{font-size:clamp(22px,2.1vw,27px)}
+  .persona p{color:var(--text-2);font-size:16.5px;margin:14px 0 0;max-width:46ch;line-height:1.5}
+  .persona .out{color:var(--text);font-weight:500;margin-top:18px}
+  .persona .more{margin-top:22px}
+  .p-controls{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:44px}
+  .p-nav{width:34px;height:34px;border-radius:50%;border:1px solid var(--hairline-strong);background:transparent;
+         color:var(--text-2);cursor:pointer;font-size:15px;line-height:1;transition:.25s var(--ease)}
+  .p-nav:hover{border-color:rgba(255,255,255,.4);color:var(--text)}
+  .dots{display:flex;gap:9px;margin-left:8px}
+  .dot-btn{width:7px;height:7px;padding:0;border-radius:50%;background:#3a3a3c;border:0;cursor:pointer;transition:.25s var(--ease)}
+  .dot-btn.on{background:var(--text);width:22px;border-radius:4px}
+  .diagram{margin:0;width:100%}
+  .carousel .diagram{max-width:680px}
+  #vpc .diagram{max-width:780px;margin-left:auto;margin-right:auto}
+  .diagram svg{width:100%;height:auto;display:block}
+  @media(max-width:900px){.slide-in{grid-template-columns:minmax(0,1fr);gap:32px}}
+
+  /* ---------- pricing compare ---------- */
+  .compare{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:56px}
+  .cmp{background:var(--surface);border:1px solid var(--hairline);border-radius:var(--r-lg);padding:34px;min-width:0}
+  .cmp .who{font-size:13px;color:var(--text-3);letter-spacing:.01em}
+  .cmp .price{margin-top:16px;font-size:clamp(38px,4.4vw,54px);font-weight:600;letter-spacing:-.04em;line-height:1}
+  .cmp .price small{font-size:.34em;font-weight:500;color:var(--text-3);letter-spacing:0;margin-left:6px}
+  .cmp .bar{height:6px;border-radius:3px;background:var(--surface-3);margin-top:26px;overflow:hidden}
+  .cmp .bar i{display:block;height:100%;border-radius:3px;background:#3a3a3c;width:var(--w)}
+  .cmp .note{margin:16px 0 0;font-size:13.5px;line-height:1.45;color:var(--text-3)}
+  .cmp.ours{border-color:rgba(41,151,255,.3);
+    background:linear-gradient(180deg,rgba(41,151,255,.075),rgba(41,151,255,.016) 55%,transparent),var(--surface)}
+  .cmp.ours .price{color:var(--accent)}
+  .cmp.ours .bar i{background:var(--accent);box-shadow:0 0 18px rgba(41,151,255,.45)}
+  @media(max-width:760px){.compare{grid-template-columns:minmax(0,1fr);margin-top:40px}}
+
+  /* ---------- profile ---------- */
+  .profile{border:1px solid var(--hairline);border-radius:var(--r-lg);background:var(--surface);overflow:hidden;margin-top:52px}
+  .prow{display:grid;grid-template-columns:210px minmax(0,1fr) 84px;gap:24px;align-items:center;
+        padding:16px 28px;border-top:1px solid var(--hairline)}
+  .prow:first-child{border-top:0}
+  .pname{font-size:14px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--mono);letter-spacing:-.01em}
+  .pname.hot{color:var(--text);font-weight:500}
+  .pbar{height:4px;background:var(--surface-3);border-radius:2px;overflow:hidden;min-width:0}
+  .pbar i{display:block;height:100%;width:var(--w);background:var(--c);border-radius:2px}
+  .pval{font-size:13.5px;color:var(--text);text-align:right;white-space:nowrap;font-family:var(--mono)}
+  @media(max-width:700px){.prow{grid-template-columns:minmax(0,1fr) 64px;gap:8px 18px;padding:15px 20px}.pbar{grid-column:1 / -1}}
+
+  .picks{display:flex;flex-wrap:wrap;gap:10px;list-style:none;margin:32px 0 0;padding:0}
+  .picks li{font-size:13.5px;color:var(--text-2);background:var(--surface);border:1px solid var(--hairline);
+            border-radius:980px;padding:8px 16px}
+  .picks li strong{color:var(--text);font-weight:500}
+
+  /* ---------- faq ---------- */
+  .faq-list{margin-top:44px;border-top:1px solid var(--hairline)}
+  details.faq{border-bottom:1px solid var(--hairline)}
+  details.faq summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:20px;
+    padding:26px 0;font-size:17px;font-weight:500;color:var(--text);letter-spacing:-.015em}
+  details.faq summary::-webkit-details-marker{display:none}
+  details.faq summary::after{content:"";margin-left:auto;width:9px;height:9px;flex:0 0 auto;
+    border-right:1.5px solid var(--text-3);border-bottom:1.5px solid var(--text-3);
+    transform:rotate(45deg) translateY(-3px);transition:transform .3s var(--ease)}
+  details.faq[open] summary::after{transform:rotate(225deg) translateY(-2px);border-color:var(--accent)}
+  details.faq summary:hover{color:#fff}
+  details.faq p{margin:0;padding:0 40px 28px 0;color:var(--text-2);font-size:15.5px;line-height:1.6;max-width:75ch}
+
+  /* ---------- waitlist ---------- */
+  .waitlist{border-top:1px solid var(--hairline);
+    background:radial-gradient(60% 90% at 50% 0%,rgba(41,151,255,.09),transparent 70%)}
+  .wl-in{max-width:620px;margin:0 auto;text-align:center}
+  .wl-in h2{font-size:clamp(28px,3.4vw,40px)}
+  form.wl{display:flex;gap:10px;margin-top:34px;align-items:center;justify-content:center;flex-wrap:wrap}
+  form.wl input[type=email]{flex:1 1 300px;height:46px;padding:0 20px;border-radius:980px;
+    border:1px solid var(--hairline-strong);background:var(--surface);color:var(--text);
+    font:inherit;font-size:15px;letter-spacing:-.01em;transition:border-color .25s var(--ease)}
+  form.wl input[type=email]::placeholder{color:var(--text-3)}
+  form.wl input[type=email]:focus{outline:none;border-color:rgba(255,255,255,.42)}
+  form.wl input[type=email]:invalid:not(:placeholder-shown){border-color:#ff453a}
+  .hp{position:absolute;left:-9999px}
+  .form-note{font-size:12.5px;line-height:1.5;color:var(--text-3);margin:18px auto 0;max-width:44ch}
+
+  /* ---------- footer ---------- */
+  footer.band{border-top:1px solid var(--hairline);padding:56px 0 64px;font-size:12px;color:var(--text-3);line-height:1.7}
+  .foot-top{display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:space-between;
+    padding-bottom:26px;margin-bottom:26px;border-bottom:1px solid var(--hairline)}
+  .foot-brand{display:flex;align-items:center;gap:8px;color:var(--text-2);font-size:13px;font-weight:500}
+  .foot-brand .spark{width:7px;height:7px;border-radius:50%;background:var(--accent)}
+  .foot-links{display:flex;flex-wrap:wrap;gap:22px}
+  footer a{color:var(--text-3)}
+  footer a:hover{color:var(--text);text-decoration:none}
+
+  /* ---------- motion ---------- */
+  .reveal{opacity:0;transform:translateY(26px);
+    transition:opacity .9s var(--ease),transform .9s var(--ease)}
+  .reveal.in{opacity:1;transform:none}
+  @media(prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .reveal{opacity:1;transform:none;transition:none}
+    *{animation:none!important}
+  }
 </style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
-<header class="nav">
+<header class="nav" id="nav">
   <div class="wrap nav-in">
-    <a class="logo" href="#top">FLASHPOINT&nbsp;DB<span class="cursor" aria-hidden="true">_</span></a>
+    <a class="logo" href="#top"><span class="spark" aria-hidden="true"></span>Flashpoint</a>
     <nav class="links" aria-label="Sections">
+      <a href="#who">Who it's for</a>
       <a href="#what">What changes</a>
-      <a href="#pricing">What it costs</a>
+      <a href="#pricing">Pricing</a>
       <a href="#vpc">Your VPC</a>
-      <a href="#profile">Query profile</a>
-      <a href="#cost">Cost</a>
       <a href="#faq">FAQ</a>
     </nav>
     <div class="nav-right">
-      <a class="ghost" href="https://github.com/prabodh1194/flashpoint">GitHub</a>
-      <a class="btn btn-primary" href="#waitlist">Join the waitlist</a>
+      <a class="plain" href="https://github.com/prabodh1194/flashpoint">GitHub</a>
+      <a class="btn btn-primary btn-sm" href="#waitlist">Join the waitlist</a>
     </div>
   </div>
 </header>
 
 <main id="main">
   <section class="hero" id="top">
-    <div class="wrap hero-in">
-      <div>
-        <p class="eyebrow">Warehouse UX · open engine · your AWS</p>
-        <h1>A Snowflake-grade warehouse. On stock Spark. <em>In your account.</em></h1>
-        <p class="lede">Warehouse UX on stock Apache Spark. Metered by the second. In your own AWS account.</p>
-        <div class="cta">
-          <a class="btn btn-primary" href="#waitlist">Join the waitlist</a>
-          <a class="btn" href="quickstart.html">Run it locally in 2 minutes</a>
-        </div>
+    <div class="wrap">
+      <p class="eyebrow center"><span class="pip" aria-hidden="true"></span>Warehouse UX on Apache Spark</p>
+      <h1 class="center" style="margin-top:22px">
+        <span class="line">Snowflake-grade warehouse.</span>
+        <span class="line line-2">On stock Spark, in your AWS.</span>
+      </h1>
+      <p class="lede center" style="margin-top:26px">
+        A worksheet, a query profile and a cost center for the engine you already run.
+        Metered per compute-second, inside your own AWS account.
+      </p>
+      <div class="cta center" style="justify-content:center">
+        <a class="btn btn-primary" href="#waitlist">Join the waitlist</a>
+        <a class="more" href="quickstart.html">Run it locally in two minutes</a>
       </div>
-      <figure class="shot">
+
+      <figure class="hero-figure frame">
         <img src="mock-worksheet.png" width="3360" height="1864"
              alt="The Flashpoint DB worksheet: SQL editor beside a results grid, with a running warehouse shown in the header.">
-        <figcaption>worksheet: SQL on the left, results on the right, compute metered underneath</figcaption>
+        <figcaption><span class="dot" aria-hidden="true"></span>Worksheet — SQL on the left, results on the right, compute metered underneath</figcaption>
       </figure>
     </div>
   </section>
 
-  <div class="facts">
-    <div class="wrap facts-in">
-      <div class="fact"><div class="n">~30<em>s</em></div><div class="l">cold start in our tests</div></div>
-      <div class="fact"><div class="n">in-VPC</div><div class="l">compute, state and results stay in your account</div></div>
-      <div class="fact"><div class="n">per-second</div><div class="l">metering, no minimum, $0 compute when suspended</div></div>
-      <div class="fact"><div class="n">MIT</div><div class="l">read the code, own the deployment</div></div>
+  <div class="stats">
+    <div class="wrap stats-in">
+      <div class="stat"><div class="n">~30<span>s</span></div><div class="l">Cold start in our tests</div></div>
+      <div class="stat"><div class="n">In-VPC</div><div class="l">Compute, state and results stay in your account</div></div>
+      <div class="stat"><div class="n">Per-second</div><div class="l">Metering, no minimum, $0 while suspended</div></div>
+      <div class="stat"><div class="n">MIT</div><div class="l">Read the code, own the deployment</div></div>
     </div>
   </div>
 
-  <section class="band" id="who">
+  <section class="statement reveal">
+    <div class="wrap center">
+      <p class="eyebrow">The idea</p>
+      <p class="statement-text">The engine you already trust.<br><span class="dim">The warehouse your team asked for.</span></p>
+      <p class="lede center" style="margin-top:24px">No migration, no new dialect, no lock-in — Spark underneath, a warehouse on top.</p>
+    </div>
+  </section>
+
+  <!-- personas -->
+  <section class="band reveal" id="who">
     <div class="wrap">
-      <div class="sec-head"><span class="sec-num">01</span><span class="eyebrow" style="color:var(--text-dim)">Who this is for</span></div>
-      <h2>Three teams, one product.</h2>
-      <p class="sec-lede">Flashpoint is for people who already run Spark, or already pay for the shape Snowflake
-         taught everyone to expect. Step through them.</p>
+      <div class="sec-head">
+        <p class="eyebrow">Who it's for</p>
+        <h2 style="margin-top:18px">Three teams. One product.</h2>
+        <p class="lede">For people who already run Spark, or already pay for the shape Snowflake taught
+           everyone to expect.</p>
+      </div>
 
       <div class="carousel" tabindex="0" role="region" aria-label="Buyer personas">
         <div class="track">
 
           <div class="slide" role="group" aria-label="Persona 1: you already run Spark">
             <div class="slide-in">
-              <figure class="info">
+              <figure class="diagram">
                 <svg viewBox="0 0 640 300" role="img" aria-label="A Spark cluster and job logs on the left, a dashed empty panel labelled worksheet, query profile and cost per query on the right.">
-                  <g font-family="IBM Plex Mono, monospace">
-                    <text x="0" y="16" fill="#5c6478" font-size="11" letter-spacing="1.5">TODAY</text>
-                    <rect x="0" y="40" width="240" height="74" rx="8" fill="#13151a" stroke="#2a2f3d"/>
-                    <text x="18" y="72" fill="#e8eaf0" font-family="IBM Plex Sans, sans-serif" font-size="15">Your Spark</text>
-                    <text x="18" y="92" fill="#8b93a8" font-size="11">cluster, jobs, notebooks</text>
-                    <rect x="0" y="128" width="240" height="48" rx="8" fill="#13151a" stroke="#2a2f3d"/>
-                    <text x="18" y="157" fill="#8b93a8" font-size="11">job logs</text>
-                    <line x1="240" y1="77" x2="330" y2="77" stroke="#f59e0b" stroke-width="1.6" stroke-dasharray="4 4"/>
-                    <rect x="330" y="40" width="310" height="136" rx="8" fill="none" stroke="#2a2f3d" stroke-dasharray="6 5"/>
-                    <text x="350" y="74" fill="#5c6478" font-size="11">WORKSHEET</text>
-                    <text x="350" y="108" fill="#5c6478" font-size="11">QUERY PROFILE</text>
-                    <text x="350" y="142" fill="#5c6478" font-size="11">COST PER QUERY</text>
-                    <text x="0" y="232" fill="#8b93a8" font-family="IBM Plex Sans, sans-serif" font-size="15">You have the engine. You are missing the warehouse.</text>
+                  <g font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, sans-serif">
+                    <text x="0" y="14" fill="#6e6e73" font-size="11" letter-spacing="1.6" font-family="ui-monospace, SF Mono, Menlo, monospace">TODAY</text>
+                    <rect x="0" y="36" width="248" height="80" rx="16" fill="#0a0a0b" stroke="rgba(255,255,255,.12)"/>
+                    <text x="22" y="70" fill="#f5f5f7" font-size="15" font-weight="600">Your Spark</text>
+                    <text x="22" y="92" fill="#6e6e73" font-size="11.5" font-family="ui-monospace, SF Mono, Menlo, monospace">cluster · jobs · notebooks</text>
+                    <rect x="0" y="128" width="248" height="54" rx="16" fill="#0a0a0b" stroke="rgba(255,255,255,.12)"/>
+                    <text x="22" y="161" fill="#6e6e73" font-size="11.5" font-family="ui-monospace, SF Mono, Menlo, monospace">job logs</text>
+                    <line x1="256" y1="76" x2="336" y2="76" stroke="#2997ff" stroke-width="1.4" stroke-dasharray="3 5" stroke-opacity=".8"/>
+                    <rect x="344" y="36" width="296" height="146" rx="16" fill="none" stroke="rgba(255,255,255,.16)" stroke-dasharray="5 6"/>
+                    <text x="368" y="72" fill="#6e6e73" font-size="11" letter-spacing="1.4" font-family="ui-monospace, SF Mono, Menlo, monospace">WORKSHEET</text>
+                    <text x="368" y="108" fill="#6e6e73" font-size="11" letter-spacing="1.4" font-family="ui-monospace, SF Mono, Menlo, monospace">QUERY PROFILE</text>
+                    <text x="368" y="144" fill="#6e6e73" font-size="11" letter-spacing="1.4" font-family="ui-monospace, SF Mono, Menlo, monospace">COST PER QUERY</text>
+                    <text x="0" y="246" fill="#a1a1a6" font-size="15">You have the engine. You are missing the warehouse.</text>
                   </g>
                 </svg>
               </figure>
               <div class="persona">
                 <h3>You already run Spark</h3>
-                <p>You have a cluster, jobs and notebooks. What you do not have is a worksheet, a query profile
-                   per query, or a way to see what each query cost.</p>
+                <p>You have a cluster, jobs and notebooks. What you do not have is a worksheet, a query
+                   profile per query, or a way to see what each query cost.</p>
                 <p class="out">A warehouse face on the Spark you already run.</p>
-                <p style="margin-top:14px"><a href="/for/platform-engineers.html">Read the full breakdown &rarr;</a></p>
+                <a class="more" href="/for/platform-engineers.html">Read the full breakdown</a>
               </div>
             </div>
           </div>
 
           <div class="slide" role="group" aria-label="Persona 2: the bill is the problem">
             <div class="slide-in">
-              <figure class="info">
-                <svg viewBox="0 0 640 300" role="img" aria-label="Two bars: a long red bar for managed platform credits, and a short amber bar for the compute you actually use in your own AWS account.">
-                  <g font-family="IBM Plex Mono, monospace">
-                    <text x="0" y="16" fill="#5c6478" font-size="11" letter-spacing="1.5">TODAY</text>
-                    <text x="0" y="64" fill="#8b93a8" font-size="12">Managed platform</text>
-                    <rect x="0" y="76" width="560" height="28" rx="4" fill="#f87171" fill-opacity=".85"/>
-                    <text x="0" y="140" fill="#8b93a8" font-size="12">Your own AWS account</text>
-                    <rect x="0" y="152" width="96" height="28" rx="4" fill="#f59e0b"/>
-                    <text x="112" y="172" fill="#5c6478" font-size="11">what you actually use</text>
-                    <text x="0" y="240" fill="#8b93a8" font-family="IBM Plex Sans, sans-serif" font-size="15">Same shape. A different owner and a different bill.</text>
+              <figure class="diagram">
+                <svg viewBox="0 0 640 300" role="img" aria-label="Two bars: a long grey bar for managed platform credits, and a short amber bar for the compute you actually use in your own AWS account.">
+                  <g font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, sans-serif">
+                    <text x="0" y="14" fill="#6e6e73" font-size="11" letter-spacing="1.6" font-family="ui-monospace, SF Mono, Menlo, monospace">TODAY</text>
+                    <text x="0" y="66" fill="#a1a1a6" font-size="12.5">Managed platform</text>
+                    <rect x="0" y="78" width="560" height="22" rx="11" fill="#2c2c2e"/>
+                    <text x="0" y="146" fill="#a1a1a6" font-size="12.5">Your own AWS account</text>
+                    <rect x="0" y="158" width="92" height="22" rx="11" fill="#2997ff"/>
+                    <text x="108" y="174" fill="#6e6e73" font-size="11.5">what you actually use</text>
+                    <text x="0" y="250" fill="#a1a1a6" font-size="15">Same shape. A different owner and a different bill.</text>
                   </g>
                 </svg>
               </figure>
@@ -324,29 +412,29 @@
                 <p>You pay a managed platform mostly to get the SQL surface and the profiles. The compute is the
                    part you could run yourself, in your account, on spot capacity.</p>
                 <p class="out">Same shape, metered on your AWS bill.</p>
-                <p style="margin-top:14px"><a href="/for/cost.html">Read the full breakdown &rarr;</a></p>
+                <a class="more" href="/for/cost.html">Read the full breakdown</a>
               </div>
             </div>
           </div>
 
           <div class="slide" role="group" aria-label="Persona 3: data cannot leave the account">
             <div class="slide-in">
-              <figure class="info">
+              <figure class="diagram">
                 <svg viewBox="0 0 640 300" role="img" aria-label="A client reaches into a dashed boundary labelled your AWS account VPC, which holds Spark and storage. No third party is involved.">
-                  <g font-family="IBM Plex Mono, monospace">
-                    <rect x="150" y="24" width="478" height="230" rx="12" fill="none" stroke="#f59e0b" stroke-opacity=".45" stroke-dasharray="6 5"/>
-                    <text x="168" y="50" fill="#5c6478" font-size="11" letter-spacing="1">YOUR AWS ACCOUNT · VPC</text>
-                    <rect x="180" y="76" width="220" height="66" rx="8" fill="#13151a" stroke="#2a2f3d"/>
-                    <text x="200" y="106" fill="#e8eaf0" font-family="IBM Plex Sans, sans-serif" font-size="14">Spark</text>
-                    <text x="200" y="126" fill="#8b93a8" font-size="11">your IAM, your S3</text>
-                    <rect x="180" y="158" width="220" height="66" rx="8" fill="#13151a" stroke="#34d399" stroke-opacity=".5"/>
-                    <text x="200" y="188" fill="#e8eaf0" font-family="IBM Plex Sans, sans-serif" font-size="14">Results</text>
-                    <text x="200" y="208" fill="#8b93a8" font-size="11">Parquet, your bucket</text>
-                    <rect x="18" y="112" width="110" height="54" rx="8" fill="#1c1f27" stroke="#2a2f3d"/>
-                    <text x="40" y="144" fill="#e8eaf0" font-family="IBM Plex Sans, sans-serif" font-size="13">analyst</text>
-                    <line x1="128" y1="139" x2="148" y2="139" stroke="#f59e0b" stroke-width="1.6"/>
-                    <text x="18" y="204" fill="#5c6478" font-size="11">no third party</text>
-                    <text x="18" y="222" fill="#5c6478" font-size="11">no data export</text>
+                  <g font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, sans-serif">
+                    <rect x="150" y="24" width="474" height="212" rx="20" fill="none" stroke="rgba(255,159,10,.38)" stroke-dasharray="5 6"/>
+                    <text x="172" y="50" fill="#6e6e73" font-size="10.5" letter-spacing="1.4" font-family="ui-monospace, SF Mono, Menlo, monospace">YOUR AWS ACCOUNT · VPC</text>
+                    <rect x="180" y="72" width="212" height="62" rx="14" fill="#0a0a0b" stroke="rgba(255,255,255,.12)"/>
+                    <text x="200" y="100" fill="#f5f5f7" font-size="14" font-weight="600">Spark</text>
+                    <text x="200" y="119" fill="#6e6e73" font-size="11" font-family="ui-monospace, SF Mono, Menlo, monospace">your IAM, your S3</text>
+                    <rect x="180" y="148" width="212" height="62" rx="14" fill="#0a0a0b" stroke="rgba(255,255,255,.12)"/>
+                    <text x="200" y="176" fill="#f5f5f7" font-size="14" font-weight="600">Results</text>
+                    <text x="200" y="195" fill="#6e6e73" font-size="11" font-family="ui-monospace, SF Mono, Menlo, monospace">Parquet, your bucket</text>
+                    <rect x="18" y="106" width="104" height="52" rx="14" fill="#101012" stroke="rgba(255,255,255,.12)"/>
+                    <text x="70" y="137" text-anchor="middle" fill="#f5f5f7" font-size="13">analyst</text>
+                    <line x1="122" y1="132" x2="146" y2="132" stroke="#2997ff" stroke-width="1.4"/>
+                    <text x="18" y="196" fill="#6e6e73" font-size="11" font-family="ui-monospace, SF Mono, Menlo, monospace">no third party</text>
+                    <text x="18" y="214" fill="#6e6e73" font-size="11" font-family="ui-monospace, SF Mono, Menlo, monospace">no data export</text>
                   </g>
                 </svg>
               </figure>
@@ -355,7 +443,7 @@
                 <p>Your security team treats a SaaS data platform as a third-party risk. A control plane in your
                    own account removes the conversation entirely.</p>
                 <p class="out">Runs in your VPC, on your IAM and your S3.</p>
-                <p style="margin-top:14px"><a href="/for/security.html">Read the full breakdown &rarr;</a></p>
+                <a class="more" href="/for/security.html">Read the full breakdown</a>
               </div>
             </div>
           </div>
@@ -364,22 +452,27 @@
         <div class="p-controls">
           <button class="p-nav prev" type="button" aria-label="Previous persona">&larr;</button>
           <button class="p-nav next" type="button" aria-label="Next persona">&rarr;</button>
-          <button class="dot on" type="button" role="tab" aria-label="Persona 1" aria-selected="true"></button>
-          <button class="dot" type="button" role="tab" aria-label="Persona 2" aria-selected="false"></button>
-          <button class="dot" type="button" role="tab" aria-label="Persona 3" aria-selected="false"></button>
+          <div class="dots" role="tablist" aria-label="Choose a persona">
+            <button class="dot-btn on" type="button" role="tab" aria-label="Persona 1" aria-selected="true"></button>
+            <button class="dot-btn" type="button" role="tab" aria-label="Persona 2" aria-selected="false"></button>
+            <button class="dot-btn" type="button" role="tab" aria-label="Persona 3" aria-selected="false"></button>
+          </div>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="band" id="what">
+  <!-- what changes -->
+  <section class="band reveal" id="what">
     <div class="wrap">
-      <div class="sec-head"><span class="sec-num">02</span><span class="eyebrow" style="color:var(--text-dim)">What changes</span></div>
-      <h2>You already run Spark. This gives it a warehouse face.</h2>
-      <p class="sec-lede">The engine stays Apache Spark. What changes is the layer your team works in.</p>
+      <div class="sec-head">
+        <p class="eyebrow">What changes</p>
+        <h2 style="margin-top:18px">You already run Spark.<br><span class="dim">This gives it a warehouse face.</span></h2>
+        <p class="lede">The engine stays Apache Spark. What changes is the layer your team works in.</p>
+      </div>
       <div class="ba">
         <div class="ba-col">
-          <h3>Spark today</h3>
+          <h4>Spark today</h4>
           <ul>
             <li>Notebooks stapled to a long-lived cluster</li>
             <li>Job logs instead of a query profile</li>
@@ -387,7 +480,7 @@
           </ul>
         </div>
         <div class="ba-col after">
-          <h3>Spark with Flashpoint</h3>
+          <h4>Spark with Flashpoint</h4>
           <ul>
             <li>A worksheet, and warehouses you create, suspend and resize</li>
             <li>An operator-tree query profile for every query</li>
@@ -398,15 +491,18 @@
     </div>
   </section>
 
-  <section class="band" id="stack">
+  <!-- stack -->
+  <section class="band reveal" id="stack">
     <div class="wrap">
-      <div class="sec-head"><span class="sec-num">03</span><span class="eyebrow" style="color:var(--text-dim)">Your stack</span></div>
-      <h2>It plugs into what you already run.</h2>
-      <p class="sec-lede">No new engine to learn and no rewrite. A warehouse exposes one Spark Connect endpoint and
-         one REST control plane, and everything else in your stack already speaks those.</p>
+      <div class="sec-head">
+        <p class="eyebrow">Your stack</p>
+        <h2 style="margin-top:18px">It plugs into what you already run.</h2>
+        <p class="lede">No new engine to learn and no rewrite. A warehouse exposes one Spark Connect endpoint and
+           one REST control plane, and everything else in your stack already speaks those.</p>
+      </div>
       <div class="ba">
         <div class="ba-col after">
-          <h3>Clients</h3>
+          <h4>Clients</h4>
           <ul>
             <li>Any Spark Connect client, including PySpark and notebooks</li>
             <li>SQL through the REST gateway, or straight to the endpoint</li>
@@ -414,7 +510,7 @@
           </ul>
         </div>
         <div class="ba-col">
-          <h3>Automation</h3>
+          <h4>Automation</h4>
           <ul>
             <li>Airflow, CI or a script drives lifecycle and queries over the REST API</li>
             <li>Every query profile is a stable URL you can paste into a PR or a ticket</li>
@@ -425,96 +521,118 @@
     </div>
   </section>
 
-  <section class="band" id="pricing">
+  <!-- pricing -->
+  <section class="band reveal" id="pricing">
     <div class="wrap">
-      <div class="sec-head"><span class="sec-num">04</span><span class="eyebrow" style="color:var(--text-dim)">What it costs</span></div>
-      <h2>An hour of the smallest size.</h2>
-      <p class="sec-lede">Per compute-second, and only while a warehouse runs. A suspended warehouse bills nothing.</p>
-      <div class="chart">
-        <div class="bar">
-          <span class="bar-name">Snowflake</span>
-          <span class="bar-track"><span class="bar-fill" style="--w:100%"></span></span>
-          <span class="bar-val">$2.00 / hour</span>
-          <span class="bar-note">1 credit/hour at list, 60-second minimum each start</span>
+      <div class="sec-head">
+        <p class="eyebrow">Pricing</p>
+        <h2 style="margin-top:18px">An hour of the smallest size.</h2>
+        <p class="lede">Per compute-second, and only while a warehouse runs. A suspended warehouse bills nothing.</p>
+      </div>
+      <div class="compare">
+        <div class="cmp">
+          <div class="who">Snowflake, smallest size</div>
+          <div class="price">$2.00<small>/ hour</small></div>
+          <div class="bar"><i style="--w:100%"></i></div>
+          <p class="note">1 credit per hour at list, with a 60-second minimum on every start.</p>
         </div>
-        <div class="bar">
-          <span class="bar-name ours">Flashpoint DB</span>
-          <span class="bar-track"><span class="bar-fill ours" style="--w:4%"></span></span>
-          <span class="bar-val ours">$0.08 / hour</span>
-          <span class="bar-note">one executor on the rate card, no minimum; the driver meters separately</span>
+        <div class="cmp ours">
+          <div class="who">Flashpoint DB, one executor</div>
+          <div class="price">$0.21<small>/ hour</small></div>
+          <div class="bar"><i style="--w:11%"></i></div>
+          <p class="note">XS: driver plus one spot executor, no minimum. If Spot capacity is unavailable it runs $0.28/h.</p>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="band" id="vpc">
+  <!-- vpc -->
+  <section class="band reveal" id="vpc">
     <div class="wrap">
-      <div class="sec-head"><span class="sec-num">05</span><span class="eyebrow" style="color:var(--text-dim)">Your VPC</span></div>
-      <h2>Data never leaves your account.</h2>
-      <p class="sec-lede">Gateway, driver, executors and results all run inside your VPC, on your IAM and your S3, reached over an endpoint you open.</p>
-      <figure class="vpc">
-            <svg viewBox="0 0 540 300" role="img" aria-label="A notebook connects over gRPC into your own AWS VPC, which holds the gateway, the Spark driver and executors, and S3.">
-              <title>Data stays in your VPC</title>
-              <defs><marker id="va" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#f59e0b"/></marker></defs>
-              <rect x="140" y="10" width="390" height="244" rx="12" fill="none" stroke="#f59e0b" stroke-opacity=".45" stroke-dasharray="6 5"/>
-              <text x="164" y="32" fill="#5c6478" font-family="IBM Plex Mono" font-size="10.5" letter-spacing="1">YOUR AWS ACCOUNT · VPC</text>
-              <rect x="6" y="120" width="112" height="60" rx="8" fill="#13151a" stroke="#2a2f3d"/>
-              <text x="62" y="145" text-anchor="middle" fill="#e8eaf0" font-family="IBM Plex Sans" font-size="12.5">notebook</text>
-              <text x="62" y="162" text-anchor="middle" fill="#8b93a8" font-family="IBM Plex Mono" font-size="10">SQL client</text>
-              <line x1="118" y1="150" x2="158" y2="150" stroke="#f59e0b" stroke-width="1.6" marker-end="url(#va)"/>
-              <text x="138" y="138" text-anchor="middle" fill="#fbbf24" font-family="IBM Plex Mono" font-size="10">gRPC</text>
-              <rect x="170" y="118" width="130" height="64" rx="8" fill="#13151a" stroke="#f59e0b" stroke-opacity=".4"/>
-              <text x="235" y="143" text-anchor="middle" fill="#e8eaf0" font-family="IBM Plex Sans" font-size="12.5">Gateway</text>
-              <text x="235" y="160" text-anchor="middle" fill="#8b93a8" font-family="IBM Plex Mono" font-size="10">stateless REST</text>
-              <line x1="300" y1="150" x2="328" y2="150" stroke="#f59e0b" stroke-width="1.6" marker-end="url(#va)"/>
-              <rect x="334" y="52" width="182" height="122" rx="10" fill="#0f1416" stroke="#2a2f3d" stroke-dasharray="4 4"/>
-              <text x="425" y="72" text-anchor="middle" fill="#8b93a8" font-family="IBM Plex Mono" font-size="10">ECS Fargate</text>
-              <rect x="346" y="82" width="158" height="38" rx="6" fill="#151c1f" stroke="#60a5fa" stroke-opacity=".5"/>
-              <text x="425" y="106" text-anchor="middle" fill="#e8eaf0" font-family="IBM Plex Sans" font-size="12">Driver · on-demand</text>
-              <rect x="346" y="126" width="158" height="38" rx="6" fill="#151c1f" stroke="#60a5fa" stroke-opacity=".5"/>
-              <text x="425" y="150" text-anchor="middle" fill="#e8eaf0" font-family="IBM Plex Sans" font-size="12">Executors · spot</text>
-              <line x1="425" y1="174" x2="425" y2="198" stroke="#2a2f3d" stroke-width="1.4"/>
-              <rect x="346" y="200" width="158" height="40" rx="6" fill="#13151a" stroke="#34d399" stroke-opacity=".5"/>
-              <text x="425" y="225" text-anchor="middle" fill="#a7f3d0" font-family="IBM Plex Sans" font-size="12">S3 · results</text>
-            </svg>
-          </figure>
+      <div class="sec-head">
+        <p class="eyebrow">Your VPC</p>
+        <h2 style="margin-top:18px">Data never leaves your account.</h2>
+        <p class="lede">Gateway, driver, executors and results all run inside your VPC, on your IAM and your S3,
+           reached over an endpoint you open.</p>
+      </div>
+      <figure class="diagram reveal" style="margin-top:52px">
+        <svg viewBox="0 0 560 300" role="img" aria-label="A notebook connects over gRPC into your own AWS VPC, which holds the gateway, the Spark driver and executors, and S3 for results.">
+          <title>Data stays in your VPC</title>
+          <defs>
+            <marker id="va" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M0 0 L10 5 L0 10 z" fill="#2997ff"/>
+            </marker>
+          </defs>
+          <g font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, sans-serif">
+            <rect x="146" y="14" width="398" height="240" rx="22" fill="none" stroke="rgba(255,159,10,.34)" stroke-dasharray="5 6"/>
+            <text x="170" y="40" fill="#6e6e73" font-size="10.5" letter-spacing="1.4" font-family="ui-monospace, SF Mono, Menlo, monospace">YOUR AWS ACCOUNT · VPC</text>
+
+            <rect x="6" y="122" width="112" height="58" rx="14" fill="#0a0a0b" stroke="rgba(255,255,255,.12)"/>
+            <text x="62" y="146" text-anchor="middle" fill="#f5f5f7" font-size="12.5">notebook</text>
+            <text x="62" y="164" text-anchor="middle" fill="#6e6e73" font-size="10" font-family="ui-monospace, SF Mono, Menlo, monospace">SQL client</text>
+
+            <line x1="118" y1="151" x2="160" y2="151" stroke="#2997ff" stroke-width="1.4" marker-end="url(#va)"/>
+            <text x="139" y="140" text-anchor="middle" fill="#2997ff" font-size="9.5" font-family="ui-monospace, SF Mono, Menlo, monospace">gRPC</text>
+
+            <rect x="172" y="120" width="128" height="62" rx="14" fill="#0a0a0b" stroke="rgba(255,159,10,.34)"/>
+            <text x="236" y="144" text-anchor="middle" fill="#f5f5f7" font-size="12.5">Gateway</text>
+            <text x="236" y="162" text-anchor="middle" fill="#6e6e73" font-size="10" font-family="ui-monospace, SF Mono, Menlo, monospace">stateless REST</text>
+
+            <line x1="300" y1="151" x2="334" y2="151" stroke="#2997ff" stroke-width="1.4" marker-end="url(#va)"/>
+
+            <rect x="344" y="56" width="184" height="120" rx="18" fill="none" stroke="rgba(255,255,255,.14)" stroke-dasharray="4 5"/>
+            <text x="436" y="76" text-anchor="middle" fill="#6e6e73" font-size="10" font-family="ui-monospace, SF Mono, Menlo, monospace">ECS FARGATE</text>
+            <rect x="356" y="86" width="160" height="36" rx="10" fill="#101012" stroke="rgba(255,255,255,.12)"/>
+            <text x="436" y="109" text-anchor="middle" fill="#f5f5f7" font-size="12">Driver · on-demand</text>
+            <rect x="356" y="128" width="160" height="36" rx="10" fill="#101012" stroke="rgba(255,255,255,.12)"/>
+            <text x="436" y="151" text-anchor="middle" fill="#f5f5f7" font-size="12">Executors · spot</text>
+
+            <line x1="436" y1="176" x2="436" y2="200" stroke="rgba(255,255,255,.18)" stroke-width="1.3"/>
+            <rect x="356" y="202" width="160" height="38" rx="10" fill="#0a0a0b" stroke="rgba(48,209,88,.34)"/>
+            <text x="436" y="226" text-anchor="middle" fill="#30d158" font-size="12">S3 · results</text>
+          </g>
+        </svg>
+      </figure>
     </div>
   </section>
 
-  <section class="band" id="profile">
+  <!-- profile -->
+  <section class="band reveal" id="profile">
     <div class="wrap">
-      <div class="sec-head"><span class="sec-num">06</span><span class="eyebrow" style="color:var(--text-dim)">The proof</span></div>
-      <h2>Where the query spent its time.</h2>
-      <p class="sec-lede">Not a job log. The operators ranked by duration, the slow one first.</p>
+      <div class="sec-head">
+        <p class="eyebrow">The proof</p>
+        <h2 style="margin-top:18px">Where the query spent its time.</h2>
+        <p class="lede">Not a job log. The operators ranked by duration, the slow one first.</p>
+      </div>
       <div class="profile">
         <div class="prow">
           <span class="pname hot">HashAggregate</span>
-          <span class="pbar"><i style="--w:100%;--c:#f59e0b"></i></span>
+          <span class="pbar"><i style="--w:100%;--c:#0a84ff"></i></span>
           <span class="pval">4.8 s</span>
         </div>
         <div class="prow">
           <span class="pname">BroadcastHashJoin</span>
-          <span class="pbar"><i style="--w:63%;--c:#fb923c"></i></span>
+          <span class="pbar"><i style="--w:63%;--c:#64b5ff"></i></span>
           <span class="pval">3.0 s</span>
         </div>
         <div class="prow">
           <span class="pname">Scan parquet · orders</span>
-          <span class="pbar"><i style="--w:7%;--c:#34d399"></i></span>
+          <span class="pbar"><i style="--w:7%;--c:#30d158"></i></span>
           <span class="pval">318 ms</span>
         </div>
         <div class="prow">
           <span class="pname">Scan parquet · customers</span>
-          <span class="pbar"><i style="--w:6%;--c:#34d399"></i></span>
+          <span class="pbar"><i style="--w:6%;--c:#30d158"></i></span>
           <span class="pval">301 ms</span>
         </div>
         <div class="prow">
           <span class="pname">Exchange</span>
-          <span class="pbar"><i style="--w:3%;--c:#60a5fa"></i></span>
+          <span class="pbar"><i style="--w:3%;--c:#0a84ff"></i></span>
           <span class="pval">155 ms</span>
         </div>
         <div class="prow">
           <span class="pname">AdaptiveSparkPlan</span>
-          <span class="pbar"><i style="--w:1%;--c:#8b93a8"></i></span>
+          <span class="pbar"><i style="--w:1%;--c:#48484a"></i></span>
           <span class="pval">29 ms</span>
         </div>
       </div>
@@ -526,23 +644,29 @@
     </div>
   </section>
 
-  <section class="band" id="cost">
+  <!-- cost -->
+  <section class="band reveal" id="cost">
     <div class="wrap">
-      <div class="sec-head"><span class="sec-num">07</span><span class="eyebrow" style="color:var(--text-dim)">The bill</span></div>
-      <h2>You pay for the seconds it runs.</h2>
-      <p class="sec-lede">Metered per compute-second while a warehouse is up. Suspended warehouses bill nothing.</p>
-      <figure class="info wide">
+      <div class="sec-head">
+        <p class="eyebrow">The bill</p>
+        <h2 style="margin-top:18px">You pay for the seconds it runs.</h2>
+        <p class="lede">Metered per compute-second while a warehouse is up. Suspended warehouses bill nothing.</p>
+      </div>
+      <figure class="diagram" style="margin-top:52px">
         <svg viewBox="0 0 1080 300" role="img" aria-label="Chart: metered spend sits at the running rate while a warehouse runs, drops to zero while it is suspended, and resumes when it starts again.">
           <title>You pay only while it runs</title>
-          <line x1="120" y1="70" x2="1040" y2="70" stroke="#1e2230" stroke-dasharray="3 5"/>
-          <line x1="120" y1="240" x2="1040" y2="240" stroke="#2a2f3d"/>
-          <text x="106" y="76" text-anchor="end" fill="#8b93a8" font-family="IBM Plex Mono" font-size="14">$0.08/h</text>
-          <text x="106" y="246" text-anchor="end" fill="#8b93a8" font-family="IBM Plex Mono" font-size="14">$0</text>
-          <polyline points="120,240 190,70 430,70 430,240 710,240 780,70 1000,70 1000,240 1040,240" fill="none" stroke="#f59e0b" stroke-width="3" stroke-linejoin="round"/>
-          <text x="310" y="52" text-anchor="middle" fill="#fbbf24" font-family="IBM Plex Mono" font-size="14">running</text>
-          <text x="570" y="222" text-anchor="middle" fill="#8b93a8" font-family="IBM Plex Mono" font-size="14">suspended · $0</text>
-          <text x="890" y="52" text-anchor="middle" fill="#fbbf24" font-family="IBM Plex Mono" font-size="14">running</text>
-          <text x="1040" y="282" text-anchor="end" fill="#5c6478" font-family="IBM Plex Mono" font-size="12">time</text>
+          <g font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, sans-serif">
+            <line x1="120" y1="70" x2="1040" y2="70" stroke="rgba(255,255,255,.1)" stroke-dasharray="3 6"/>
+            <line x1="120" y1="240" x2="1040" y2="240" stroke="rgba(255,255,255,.16)"/>
+            <text x="106" y="75" text-anchor="end" fill="#6e6e73" font-size="13" font-family="ui-monospace, SF Mono, Menlo, monospace">$0.21/h</text>
+            <text x="106" y="245" text-anchor="end" fill="#6e6e73" font-size="13" font-family="ui-monospace, SF Mono, Menlo, monospace">$0</text>
+            <polyline points="120,240 190,70 430,70 430,240 710,240 780,70 1000,70 1000,240 1040,240"
+                      fill="none" stroke="#2997ff" stroke-width="2.5" stroke-linejoin="round"/>
+            <text x="310" y="52" text-anchor="middle" fill="#2997ff" font-size="13" font-family="ui-monospace, SF Mono, Menlo, monospace">running</text>
+            <text x="570" y="222" text-anchor="middle" fill="#a1a1a6" font-size="13" font-family="ui-monospace, SF Mono, Menlo, monospace">suspended · $0</text>
+            <text x="890" y="52" text-anchor="middle" fill="#2997ff" font-size="13" font-family="ui-monospace, SF Mono, Menlo, monospace">running</text>
+            <text x="1040" y="276" text-anchor="end" fill="#6e6e73" font-size="11.5" font-family="ui-monospace, SF Mono, Menlo, monospace">time</text>
+          </g>
         </svg>
       </figure>
       <ul class="picks">
@@ -553,50 +677,61 @@
     </div>
   </section>
 
-  <section class="band" id="lifecycle">
+  <!-- lifecycle -->
+  <section class="band reveal" id="lifecycle">
     <div class="wrap">
-      <div class="sec-head"><span class="sec-num">08</span><span class="eyebrow" style="color:var(--text-dim)">Lifecycle</span></div>
-      <h2>Create it, run it, suspend it.</h2>
-      <p class="sec-lede">A warehouse starts on demand and stops when idle. You never manage a node.</p>
-      <figure class="info wide">
+      <div class="sec-head">
+        <p class="eyebrow">Lifecycle</p>
+        <h2 style="margin-top:18px">Create it, run it, suspend it.</h2>
+        <p class="lede">A warehouse starts on demand and stops when idle. You never manage a node.</p>
+      </div>
+      <figure class="diagram" style="margin-top:52px">
         <svg viewBox="0 0 1080 260" role="img" aria-label="A warehouse is created in about 30 seconds, runs metered per second, suspends to zero cost when idle, and resumes on activity.">
           <title>Warehouse lifecycle</title>
-          <defs><marker id="la" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#f59e0b"/></marker></defs>
+          <defs>
+            <marker id="la" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M0 0 L10 5 L0 10 z" fill="#2997ff"/>
+            </marker>
+          </defs>
+          <g font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, sans-serif">
+            <rect x="40" y="60" width="280" height="96" rx="20" fill="#0a0a0b" stroke="rgba(255,255,255,.12)"/>
+            <text x="180" y="100" text-anchor="middle" fill="#f5f5f7" font-size="17" font-weight="600">Create</text>
+            <text x="180" y="124" text-anchor="middle" fill="#6e6e73" font-size="12" font-family="ui-monospace, SF Mono, Menlo, monospace">tens of seconds on AWS</text>
 
-          <rect x="40" y="60" width="280" height="96" rx="10" fill="#13151a" stroke="#2a2f3d"/>
-          <text x="180" y="100" text-anchor="middle" fill="#e8eaf0" font-family="IBM Plex Sans" font-size="17" font-weight="600">Create</text>
-          <text x="180" y="124" text-anchor="middle" fill="#8b93a8" font-family="IBM Plex Mono" font-size="12.5">tens of seconds on AWS</text>
+            <line x1="320" y1="108" x2="388" y2="108" stroke="#2997ff" stroke-width="1.6" stroke-opacity=".7" marker-end="url(#la)"/>
 
-          <line x1="320" y1="108" x2="392" y2="108" stroke="#f59e0b" stroke-width="1.8" marker-end="url(#la)"/>
+            <rect x="400" y="60" width="280" height="96" rx="20" fill="#0f0b04" stroke="rgba(255,159,10,.4)"/>
+            <text x="540" y="100" text-anchor="middle" fill="#2997ff" font-size="17" font-weight="600">Run</text>
+            <text x="540" y="124" text-anchor="middle" fill="#c7a06a" font-size="12" font-family="ui-monospace, SF Mono, Menlo, monospace">metered per compute-second</text>
 
-          <rect x="400" y="60" width="280" height="96" rx="10" fill="#1b1407" stroke="#f59e0b"/>
-          <text x="540" y="100" text-anchor="middle" fill="#fbbf24" font-family="IBM Plex Sans" font-size="17" font-weight="600">Run</text>
-          <text x="540" y="124" text-anchor="middle" fill="#fbbf24" font-family="IBM Plex Mono" font-size="12.5">metered per compute-second</text>
+            <line x1="680" y1="108" x2="748" y2="108" stroke="#2997ff" stroke-width="1.6" stroke-opacity=".7" marker-end="url(#la)"/>
 
-          <line x1="680" y1="108" x2="752" y2="108" stroke="#f59e0b" stroke-width="1.8" marker-end="url(#la)"/>
+            <rect x="760" y="60" width="280" height="96" rx="20" fill="#0a0a0b" stroke="rgba(255,255,255,.12)"/>
+            <text x="900" y="100" text-anchor="middle" fill="#f5f5f7" font-size="17" font-weight="600">Suspend</text>
+            <text x="900" y="124" text-anchor="middle" fill="#6e6e73" font-size="12" font-family="ui-monospace, SF Mono, Menlo, monospace">$0 compute while idle</text>
 
-          <rect x="760" y="60" width="280" height="96" rx="10" fill="#13151a" stroke="#2a2f3d"/>
-          <text x="900" y="100" text-anchor="middle" fill="#e8eaf0" font-family="IBM Plex Sans" font-size="17" font-weight="600">Suspend</text>
-          <text x="900" y="124" text-anchor="middle" fill="#8b93a8" font-family="IBM Plex Mono" font-size="12.5">$0 compute while idle</text>
-
-          <path d="M900 156 V196 H540 V160" fill="none" stroke="#5a6d6d" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#la)"/>
-          <text x="720" y="216" text-anchor="middle" fill="#5c6478" font-family="IBM Plex Mono" font-size="12">resume on activity</text>
+            <path d="M900 156 V196 H540 V162" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="1.4" stroke-dasharray="5 5" marker-end="url(#la)"/>
+            <text x="720" y="218" text-anchor="middle" fill="#6e6e73" font-size="11.5" font-family="ui-monospace, SF Mono, Menlo, monospace">resume on activity</text>
+          </g>
         </svg>
       </figure>
     </div>
   </section>
 
-  <section class="band" id="faq">
+  <!-- faq -->
+  <section class="band reveal" id="faq">
     <div class="wrap">
-      <div class="sec-head"><span class="sec-num">09</span><span class="eyebrow" style="color:var(--text-dim)">Questions</span></div>
-      <h2>Straight answers.</h2>
-      <div style="margin-top:var(--s8)">
+      <div class="sec-head">
+        <p class="eyebrow">Questions</p>
+        <h2 style="margin-top:18px">Straight answers.</h2>
+      </div>
+      <div class="faq-list">
         <details class="faq"><summary>How close is it to Snowflake?</summary>
           <p>It copies the shape of the product: the warehouse, the worksheet, the query profile, the
              per-second billing. Your data stays in open formats, so there is nothing to migrate back out of.</p></details>
         <details class="faq"><summary>What does it cost?</summary>
           <p>Per compute-second on a running warehouse. Suspended warehouses bill nothing. Sizes run on a
-             published rate card from $0.08/h for one executor. There are no credits and no per-seat fees.</p></details>
+             published rate card from $0.21/h for an XS warehouse (driver plus one spot executor). There are no credits and no per-seat fees.</p></details>
         <details class="faq"><summary>Where does my data live?</summary>
           <p>In your AWS account: Iceberg tables and Parquet results on your S3, catalog in your Glue, state
              in your DynamoDB. Nothing leaves the account.</p></details>
@@ -607,43 +742,44 @@
     </div>
   </section>
 
-  <section class="waitlist" id="waitlist">
+  <!-- waitlist -->
+  <section class="waitlist band" id="waitlist">
     <div class="wrap wl-in">
-      <div>
-        <p class="eyebrow">Waitlist</p>
-        <h2 style="margin-top:var(--s3)">Be there when signup opens.</h2>
-        <p class="sec-lede" style="margin-top:var(--s4)">Early access opens in batches.
-           Leave an address and you will get one email when a batch opens, nothing else, and no newsletter.</p>
-      </div>
-      <div>
-        <form class="wl" action="#waitlist" method="post" aria-label="Join the waitlist">
-          <label class="hp" for="hp">Leave this field empty</label>
-          <input class="hp" id="hp" type="text" name="_gotcha" tabindex="-1" autocomplete="off">
-          <label class="hp" for="wl-email">Email address</label>
-          <input id="wl-email" type="email" name="email" required placeholder="you@company.com" autocomplete="email">
-          <button class="btn btn-primary" type="submit">Join the waitlist</button>
-        </form>
-        <p class="form-note">One email when signup opens. Addresses are stored with the mailing-list provider
-           and never sold or shared.</p>
-      </div>
+      <p class="eyebrow">Waitlist</p>
+      <h2 style="margin-top:16px">Be there when signup opens.</h2>
+      <p class="lede center" style="margin-top:18px">Early access opens in batches. Leave an address and you will
+         get one email when a batch opens — nothing else, no newsletter.</p>
+      <form class="wl" action="#waitlist" method="post" aria-label="Join the waitlist">
+        <label class="hp" for="hp">Leave this field empty</label>
+        <input class="hp" id="hp" type="text" name="_gotcha" tabindex="-1" autocomplete="off">
+        <label class="hp" for="wl-email">Email address</label>
+        <input id="wl-email" type="email" name="email" required placeholder="you@company.com" autocomplete="email">
+        <button class="btn btn-primary" type="submit">Join the waitlist</button>
+      </form>
+      <p class="form-note">One email when signup opens. Addresses are stored with the mailing-list provider
+         and never sold or shared.</p>
     </div>
   </section>
 </main>
 
 <footer class="band">
-  <div class="wrap foot-in">
-    <span class="mono">FLASHPOINT&nbsp;DB_</span>
-    <div class="foot-links">
-      <a href="quickstart.html">quickstart</a>
-      <a href="deploy.html">deploy</a>
-      <a href="mockups.html">ui mockups</a>
-      <a href="serverless-spark-connect.html">serverless spark</a>
-      <a href="snowflake-alternative.html">snowflake alternative</a>
-      <a href="https://github.com/prabodh1194/flashpoint">github</a>
+  <div class="wrap">
+    <div class="foot-top">
+      <div class="foot-brand"><span class="spark" aria-hidden="true"></span>Flashpoint DB</div>
+      <div class="foot-links">
+        <a href="quickstart.html">Quickstart</a>
+        <a href="deploy.html">Deploy</a>
+        <a href="mockups.html">UI mockups</a>
+        <a href="serverless-spark-connect.html">Serverless Spark</a>
+        <a href="snowflake-alternative.html">Snowflake alternative</a>
+        <a href="https://github.com/prabodh1194/flashpoint">GitHub</a>
+      </div>
     </div>
-    <span>MIT licensed · built on Apache Spark · not affiliated with the Apache Software Foundation. An independent, personal project, not affiliated with, endorsed by or supported by any employer or vendor.</span>
+    <p style="margin:0">MIT licensed · built on Apache Spark · not affiliated with the Apache Software Foundation.
+       An independent, personal project, not affiliated with, endorsed by or supported by any employer or vendor.</p>
   </div>
 </footer>
+
 <!-- Analytics: Umami Cloud (cookieless, free Hobby tier). OWNER: create the site, then uncomment
      this one line and paste the website id. Funnel events below no-op until window.umami exists.
 <script defer src="https://cloud.umami.is/script.js" data-website-id="REPLACE_WITH_UMAMI_WEBSITE_ID"></script>
@@ -659,7 +795,7 @@
       e.preventDefault();
       var input = f.querySelector('input[type=email]');
       var button = f.querySelector('button');
-      var note = f.parentNode.querySelector('.form-note');
+      var note = document.querySelector('.form-note');
       var email = (input.value || '').trim();
       if (!email) return;
       button.disabled = true;
@@ -688,31 +824,32 @@
   document.querySelectorAll('a[href*="quickstart.html"]').forEach(function (a) { a.addEventListener('click', function () { track('quickstart_click'); }); });
   document.querySelectorAll('a[href*="github.com"]').forEach(function (a) { a.addEventListener('click', function () { track('github_click'); }); });
   document.querySelectorAll('a[href*="#waitlist"]').forEach(function (a) { a.addEventListener('click', function () { track('cta_click'); }); });
+
+  // Nav: hairline appears once the page moves.
   (function () {
-    var charts = document.querySelectorAll('.chart');
-    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduce || !('IntersectionObserver' in window)) {
-      charts.forEach(function (c) { c.classList.add('in'); });
-      return;
-    }
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) {
-        if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
-      });
-    }, { threshold: 0.35 });
-    charts.forEach(function (c) { io.observe(c); });
+    var nav = document.getElementById('nav');
+    function onScroll() { nav.classList.toggle('scrolled', scrollY > 8); }
+    addEventListener('scroll', onScroll, { passive: true }); onScroll();
   })();
-</script>
-<!-- Cloudflare Web Analytics: cookieless, no banner, first-party provider. -->
-<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "bd7e87646c024b2aae6d5b8db9255ec0"}'></script>
-<script>
+
+  // Reveal: one shared observer, no layout thrash.
+  (function () {
+    var els = document.querySelectorAll('.reveal');
+    var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce || !('IntersectionObserver' in window)) { els.forEach(function (el) { el.classList.add('in'); }); return; }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+    }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
+    els.forEach(function (el) { io.observe(el); });
+  })();
+
   // Persona carousel: no dependencies, keyboard accessible, respects reduced motion.
   (function () {
     var root = document.querySelector('.carousel');
     if (!root) return;
     var track = root.querySelector('.track');
     var slides = root.querySelectorAll('.slide');
-    var dots = root.querySelectorAll('.dot');
+    var dots = root.querySelectorAll('.dot-btn');
     var i = 0;
     function go(n) {
       i = (n + slides.length) % slides.length;
@@ -733,5 +870,7 @@
     go(0);
   })();
 </script>
+<!-- Cloudflare Web Analytics: cookieless, no banner, first-party provider. -->
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "bd7e87646c024b2aae6d5b8db9255ec0"}'></script>
 </body>
 </html>

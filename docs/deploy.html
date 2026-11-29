@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Deploy — Flashpoint on AWS</title>
-<meta name="description" content="Boot the real Flashpoint stack on AWS with OpenTofu: a t4g.small EC2 gateway, Fargate Spark Connect drivers with spot executors, DynamoDB state, and a live Cost Center. ~15 minutes, ~$14/month baseline.">
+<meta name="description" content="Boot the real Flashpoint stack on AWS with OpenTofu: a t4g.micro EC2 gateway, Fargate Spark Connect drivers with spot executors, DynamoDB state, and a live Cost Center. ~15 minutes, ~$7/month baseline.">
 <link rel="canonical" href="https://flashpointdb.com/deploy.html">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Flashpoint DB">
@@ -18,20 +18,18 @@
 <meta name="twitter:image" content="https://flashpointdb.com/cost-center.png">
 <meta name="robots" content="index, follow">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg-base: #0d0e10; --bg-surface: #13151a; --bg-raised: #1c1f27; --bg-overlay: #242834;
-    --border: #2a2f3d; --border-dim: #1e2230;
-    --text-primary: #e8eaf0; --text-secondary: #8b93a8; --text-dim: #4e5568; --text-mono: #c8cfe0;
-    --amber: #f59e0b; --amber-glow: #fbbf24;
+    --bg-base: #000; --bg-surface: #0a0a0b; --bg-raised: #101012; --bg-overlay: #161618;
+    --border: #26262a; --border-dim: #191919;
+    --text-primary: #f5f5f7; --text-secondary: #a1a1a6; --text-dim: #6e6e73; --text-mono: #d2d2d7;
+    --amber: #ff9f0a; --amber-glow: #ffb340;
     --amber-bg: rgba(245,158,11,0.08); --amber-border: rgba(245,158,11,0.2);
-    --green: #22c55e; --green-bg: rgba(34,197,94,0.08); --green-border: rgba(34,197,94,0.25);
+    --green: #30d158; --green-bg: rgba(34,197,94,0.08); --green-border: rgba(34,197,94,0.25);
     --red: #ef4444;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: var(--bg-base); color: var(--text-primary); font-family: 'IBM Plex Sans', sans-serif; font-size: 15px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+  body { background: var(--bg-base); color: var(--text-primary); font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif, sans-serif; font-size: 15px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
   .wrap { max-width: 820px; margin: 0 auto; padding: 0 24px; }
   nav { display: flex; align-items: center; gap: 24px; padding: 16px 24px; border-bottom: 1px solid var(--border-dim); position: sticky; top: 0; background: var(--bg-base); z-index: 10; }
   nav .logo { font-weight: 600; letter-spacing: 0.5px; color: var(--text-primary); text-decoration: none; }
@@ -39,25 +37,25 @@
   nav a { color: var(--text-secondary); text-decoration: none; font-size: 13px; }
   nav a:hover { color: var(--amber); }
   header { padding: 56px 0 32px; }
-  header .kicker { color: var(--amber); font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 12px; }
+  header .kicker { color: var(--amber); font-family: ui-monospace, 'SF Mono', Menlo, monospace, monospace; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 12px; }
   header h1 { font-size: 34px; font-weight: 600; letter-spacing: -0.3px; margin-bottom: 12px; }
   header p { color: var(--text-secondary); max-width: 640px; }
   .outcome { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 24px 0; }
   .outcome .card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
-  .outcome .card b { display: block; font-size: 20px; color: var(--amber-glow); font-family: 'IBM Plex Mono', monospace; font-weight: 600; }
+  .outcome .card b { display: block; font-size: 20px; color: var(--amber-glow); font-family: ui-monospace, 'SF Mono', Menlo, monospace, monospace; font-weight: 600; }
   .outcome .card span { color: var(--text-secondary); font-size: 12.5px; }
   .step { padding: 36px 0; border-top: 1px solid var(--border-dim); }
-  .step .num { color: var(--amber); font-family: 'IBM Plex Mono', monospace; font-size: 13px; }
+  .step .num { color: var(--amber); font-family: ui-monospace, 'SF Mono', Menlo, monospace, monospace; font-size: 13px; }
   .step h2 { font-size: 20px; font-weight: 600; margin: 4px 0 10px; }
   .step > p { color: var(--text-secondary); margin-bottom: 14px; }
-  pre { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; overflow-x: auto; font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; line-height: 1.7; color: var(--text-mono); margin-bottom: 14px; }
+  pre { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; overflow-x: auto; font-family: ui-monospace, 'SF Mono', Menlo, monospace, monospace; font-size: 12.5px; line-height: 1.7; color: var(--text-mono); margin-bottom: 14px; }
   pre .c { color: var(--text-dim); }
-  code { font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; background: var(--bg-raised); border: 1px solid var(--border-dim); border-radius: 4px; padding: 1px 6px; color: var(--amber-glow); }
+  code { font-family: ui-monospace, 'SF Mono', Menlo, monospace, monospace; font-size: 12.5px; background: var(--bg-raised); border: 1px solid var(--border-dim); border-radius: 4px; padding: 1px 6px; color: var(--amber-glow); }
   .stuck { background: var(--amber-bg); border: 1px solid var(--amber-border); border-radius: 10px; padding: 16px 18px; margin-top: 16px; }
   .stuck .head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
   .stuck .head b { font-size: 13.5px; color: var(--amber-glow); }
   .stuck p { color: var(--text-secondary); font-size: 13px; margin-bottom: 10px; }
-  .stuck a.ds { display: inline-block; background: var(--amber); color: #0d0e10; font-weight: 600; font-size: 12.5px; text-decoration: none; padding: 7px 14px; border-radius: 6px; }
+  .stuck a.ds { display: inline-block; background: var(--amber); color: #000; font-weight: 600; font-size: 12.5px; text-decoration: none; padding: 7px 14px; border-radius: 6px; }
   .stuck a.ds:hover { background: var(--amber-glow); }
   .stuck pre { background: var(--bg-base); border-color: var(--amber-border); font-size: 12px; margin: 10px 0 0; white-space: pre-wrap; word-break: break-word; }
   .note { border: 1px solid var(--green-border); background: var(--green-bg); border-radius: 8px; padding: 12px 16px; font-size: 13.5px; color: var(--text-secondary); margin: 14px 0; }
@@ -67,15 +65,16 @@
   table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 14px 0; }
   th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border-dim); }
   th { color: var(--text-dim); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
-  td.mono { font-family: 'IBM Plex Mono', monospace; font-size: 13px; }
+  td.mono { font-family: ui-monospace, 'SF Mono', Menlo, monospace, monospace; font-size: 13px; }
   footer { padding: 40px 0 64px; color: var(--text-dim); font-size: 13px; }
   footer a { color: var(--text-secondary); text-decoration: none; }
   footer a:hover { color: var(--amber); }
 </style>
+<link rel="stylesheet" href="site.css">
 </head>
 <body>
 <nav>
-  <a class="logo" href="index.html">FLASHPOINT<span>_</span></a>
+  <a class="logo" href="index.html">Flashpoint</a>
   <a href="quickstart.html">quickstart</a>
   <a href="deploy.html">deploy</a>
   <a href="https://github.com/prabodh1194/flashpoint">github</a>
@@ -84,15 +83,15 @@
 <header class="wrap">
   <div class="kicker">aws deploy · ~15 minutes · open tofu</div>
   <h1>Boot the real Flashpoint stack on AWS</h1>
-  <p>One OpenTofu apply creates the full production shape: a t4g.small EC2 gateway running the
+  <p>One OpenTofu apply creates the full production shape: a t4g.micro EC2 gateway running the
      FastAPI control plane, Spark Connect drivers on Fargate with spot executors, DynamoDB state,
      and a Cost Center fed by real Cost Explorer data. The booted gateway serves
      <code>main</code>, so this deploys the whole Cost Center feature.</p>
   <div class="outcome">
     <div class="card"><b>~15 min</b><span>apply → healthy gateway</span></div>
-    <div class="card"><b>1 × t4g.small</b><span>always-on gateway EC2</span></div>
-    <div class="card"><b>~$14/mo</b><span>baseline while idle</span></div>
-    <div class="card"><b>$0.08/h</b><span>XS warehouse while running</span></div>
+    <div class="card"><b>1 × t4g.micro</b><span>always-on gateway EC2</span></div>
+    <div class="card"><b>~$7/mo</b><span>baseline while idle</span></div>
+    <div class="card"><b>$0.21/h</b><span>XS warehouse while running</span></div>
   </div>
 </header>
 
@@ -106,7 +105,7 @@
       <li><code>aws</code> CLI with credentials for your AWS account (any profile works — the guide uses <code>personal-aws-iam</code>)</li>
       <li>Default region <code>us-east-1</code> (the infra is region-parameterized but dev is deployed there)</li>
       <li>Node 18+ for the web UI (local laptop only — nothing web-side runs on AWS)</li>
-      <li>Budget sanity: the always-on gateway costs ~$14/mo even when idle. Warehouses bill only while running.</li>
+      <li>Budget sanity: the always-on gateway costs ~$7/mo even when idle. Warehouses bill only while running.</li>
     </ul>
     <pre><span class="c"># check what you have</span>
 tofu --version
@@ -174,7 +173,7 @@ curl -s http://$(tofu output -raw gateway_public_ip):8080/healthz</pre>
          downloading. Check <code>journalctl -u flashpoint-gateway</code> and the cloud-init log
          <code>/var/log/cloud-init-output.log</code> via SSM.</p>
       <a class="ds" href="https://chat.deepseek.com/" target="_blank">Open DeepSeek chat</a>
-      <pre>Flashpoint deploy on AWS: I applied infra/ with OpenTofu, the t4g.small gateway instance is running, but curl http://[public-ip]:8080/healthz times out after 6+ minutes. I ran `aws ssm send-command` with `journalctl -u flashpoint-gateway -n 40` and it shows: [paste output]. What failed in gateway-init.sh / systemd?</pre>
+      <pre>Flashpoint deploy on AWS: I applied infra/ with OpenTofu, the gateway EC2 instance is running, but curl http://[public-ip]:8080/healthz times out after 6+ minutes. I ran `aws ssm send-command` with `journalctl -u flashpoint-gateway -n 40` and it shows: [paste output]. What failed in gateway-init.sh / systemd?</pre>
     </div>
   </section>
 
@@ -243,7 +242,7 @@ aws ecs describe-tasks --cluster flashpoint-dev-cluster --tasks $(aws ecs list-t
           anything; once active, CE data has ~24h lag, so today's spend is fused from live
           per-warehouse meters.</li>
       <li><b>Budget projection</b> — trailing 7-day average × days in the calendar month, compared
-          against <code>FLASHPOINT_MONTHLY_BUDGET</code> (default $20). Spike days (over 1.5× the
+          against <code>FlashpointMONTHLY_BUDGET</code> (default $20). Spike days (over 1.5× the
           window average) render in red on the chart.</li>
     </ul>
     <div class="stuck">
@@ -262,15 +261,15 @@ aws ecs describe-tasks --cluster flashpoint-dev-cluster --tasks $(aws ecs list-t
     <h2>What it costs &amp; full teardown</h2>
     <table>
       <tr><th>resource</th><th>detail</th><th>cost</th></tr>
-      <tr><td class="mono">gateway EC2</td><td>t4g.small, always on</td><td class="mono">~$12.26/mo</td></tr>
-      <tr><td class="mono">gateway EBS</td><td>20 GB gp3 root volume</td><td class="mono">~$1.60/mo</td></tr>
-      <tr><td class="mono">warehouses</td><td>XS = driver + 1 spot executor</td><td class="mono">~$0.08/h while running</td></tr>
+      <tr><td class="mono">gateway EC2</td><td>t4g.micro, always on</td><td class="mono">~$6.13/mo</td></tr>
+      <tr><td class="mono">gateway EBS</td><td>8 GB gp3 root volume</td><td class="mono">~$0.64/mo</td></tr>
+      <tr><td class="mono">warehouses</td><td>XS = driver + 1 spot executor</td><td class="mono">~$0.21/h while running</td></tr>
       <tr><td class="mono">infra pennies</td><td>ECR, S3, DynamoDB, log groups</td><td class="mono">~$0.10/mo</td></tr>
     </table>
     <p>Warehouses auto-suspend after their TTL (2h default) — usage meters keep accruing per
        session so Cost Center reconciles what actually ran. Pausing a demo without losing the
        stack is one command: <code>aws ec2 stop-instances</code> (keeps the EBS volume and boots
-       the already-installed gateway next time; the ~$1.60/mo volume charge stays).</p>
+       the already-installed gateway next time; the ~$0.64/mo volume charge stays).</p>
     <h2 style="font-size:17px;margin-top:24px">Full teardown → Flashpoint cost goes to $0</h2>
     <p><code>tofu destroy</code> removes the entire Flashpoint stack: gateway EC2 + its root EBS,
        ECS cluster and task definitions, DynamoDB tables, S3 bucket, ECR repo, log groups, and the

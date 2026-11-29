@@ -18,18 +18,16 @@
 <meta name="twitter:image" content="https://flashpointdb.com/cost-center.png">
 <meta name="robots" content="index, follow">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg-base: #0d0e10; --bg-surface: #13151a; --bg-raised: #1c1f27; --bg-overlay: #242834;
-    --border: #2a2f3d; --border-dim: #1e2230;
-    --text-primary: #e8eaf0; --text-secondary: #8b93a8; --text-dim: #4e5568; --text-mono: #c8cfe0;
-    --amber: #f59e0b; --amber-glow: #fbbf24; --amber-dim: #78450a;
+    --bg-base: #000; --bg-surface: #0a0a0b; --bg-raised: #101012; --bg-overlay: #161618;
+    --border: #26262a; --border-dim: #191919;
+    --text-primary: #f5f5f7; --text-secondary: #a1a1a6; --text-dim: #6e6e73; --text-mono: #d2d2d7;
+    --amber: #ff9f0a; --amber-glow: #ffb340; --amber-dim: #78450a;
     --amber-bg: rgba(245,158,11,0.08); --amber-border: rgba(245,158,11,0.2);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: var(--bg-base); color: var(--text-primary); font-family: 'IBM Plex Sans', sans-serif; font-size: 15px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+  body { background: var(--bg-base); color: var(--text-primary); font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif, sans-serif; font-size: 15px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
   .wrap { max-width: 880px; margin: 0 auto; padding: 0 24px; }
   nav { display: flex; align-items: center; gap: 24px; padding: 16px 24px; border-bottom: 1px solid var(--border-dim); position: sticky; top: 0; background: var(--bg-base); z-index: 10; flex-wrap: wrap; }
   nav .logo { font-weight: 600; letter-spacing: 0.5px; color: var(--text-primary); text-decoration: none; }
@@ -38,7 +36,7 @@
   nav a.nav-link:hover { color: var(--amber); }
   nav .spacer { flex: 1; }
   header { padding: 72px 0 48px; }
-  header .kicker { color: var(--amber); font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 16px; }
+  header .kicker { color: var(--amber); font-family: ui-monospace, 'SF Mono', Menlo, monospace, monospace; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 16px; }
   header h1 { font-size: 44px; font-weight: 600; line-height: 1.15; letter-spacing: -0.5px; margin-bottom: 16px; }
   header p { color: var(--text-secondary); font-size: 17px; max-width: 660px; }
   .cta { display: flex; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
@@ -48,35 +46,35 @@
   .btn.primary:hover { background: rgba(245,158,11,0.14); }
   section { padding: 40px 0; border-top: 1px solid var(--border-dim); }
   h2 { font-size: 22px; font-weight: 600; margin-bottom: 20px; }
-  h2 .mono { color: var(--amber); font-family: 'IBM Plex Mono', monospace; font-size: 14px; margin-right: 10px; }
+  h2 .mono { color: var(--amber); font-family: ui-monospace, 'SF Mono', Menlo, monospace, monospace; font-size: 14px; margin-right: 10px; }
   h3 { font-size: 17px; font-weight: 600; margin: 28px 0 10px; }
   section p { color: var(--text-secondary); max-width: 720px; margin-bottom: 12px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
   .card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px; }
   .card h3 { font-size: 15px; margin: 0 0 8px; }
-  .card h3 span { color: var(--amber); font-family: 'IBM Plex Mono', monospace; font-size: 12px; margin-right: 8px; }
+  .card h3 span { color: var(--amber); font-family: ui-monospace, 'SF Mono', Menlo, monospace, monospace; font-size: 12px; margin-right: 8px; }
   .card p { color: var(--text-secondary); font-size: 13.5px; }
-  .card .tag { display: inline-block; font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--text-mono); background: var(--bg-overlay); border: 1px solid var(--border); border-radius: 4px; padding: 2px 8px; margin: 10px 4px 0 0; }
+  .card .tag { display: inline-block; font-family: ui-monospace, 'SF Mono', Menlo, monospace, monospace; font-size: 11px; color: var(--text-mono); background: var(--bg-overlay); border: 1px solid var(--border); border-radius: 4px; padding: 2px 8px; margin: 10px 4px 0 0; }
   figure { margin: 24px 0; }
   figure img { width: 100%; border: 1px solid var(--border); border-radius: 10px; display: block; }
-  figure figcaption { color: var(--text-dim); font-size: 13px; margin-top: 10px; font-family: 'IBM Plex Mono', monospace; }
+  figure figcaption { color: var(--text-dim); font-size: 13px; margin-top: 10px; font-family: ui-monospace, 'SF Mono', Menlo, monospace, monospace; }
   table { width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 12px; }
   th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border-dim); }
   th { color: var(--text-dim); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
-  td.mono, .mono-sm { font-family: 'IBM Plex Mono', monospace; font-size: 13px; }
+  td.mono, .mono-sm { font-family: ui-monospace, 'SF Mono', Menlo, monospace, monospace; font-size: 13px; }
   ul.plain { color: var(--text-secondary); margin: 0 0 16px 20px; }
   ul.plain li { margin-bottom: 6px; }
   .faq details { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; margin-bottom: 10px; }
   .faq summary { cursor: pointer; font-weight: 500; list-style: none; }
   .faq summary::-webkit-details-marker { display: none; }
-  .faq summary::before { content: "+ "; color: var(--amber); font-family: 'IBM Plex Mono', monospace; }
+  .faq summary::before { content: "+ "; color: var(--amber); font-family: ui-monospace, 'SF Mono', Menlo, monospace, monospace; }
   .faq details[open] summary::before { content: "\2212  "; }
   .faq details p { margin: 10px 0 0; font-size: 14px; color: var(--text-secondary); }
   .waitlist { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0 8px; max-width: 560px; }
   .waitlist input[type=email] { flex: 1 1 260px; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-raised); color: var(--text-primary); font-size: 14px; font-family: inherit; }
   .waitlist input[type=email]:focus { outline: none; border-color: var(--amber-border); }
   .note { color: var(--text-dim); font-size: 13px; max-width: 620px; }
-  .crumb { color: var(--text-dim); font-size: 12px; font-family: 'IBM Plex Mono', monospace; padding: 20px 0 0; }
+  .crumb { color: var(--text-dim); font-size: 12px; font-family: ui-monospace, 'SF Mono', Menlo, monospace, monospace; padding: 20px 0 0; }
   .crumb a { color: var(--text-secondary); text-decoration: none; }
   .crumb a:hover { color: var(--amber); }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -139,10 +137,12 @@
   ]
 }
 </script>
+<link rel="stylesheet" href="site.css">
+<style>body > nav{padding-inline:max(24px,calc((100vw - 880px)/2))}</style>
 </head>
 <body>
 <nav>
-  <a class="logo" href="index.html">FLASHPOINT<span>_</span></a>
+  <a class="logo" href="index.html">Flashpoint</a>
   <a class="nav-link" href="serverless-spark-connect.html">serverless spark</a>
   <a class="nav-link" href="snowflake-alternative.html">snowflake alternative</a>
   <a class="nav-link" href="quickstart.html">quickstart</a>

@@ -10,6 +10,7 @@ implementations without touching the routes. Production data comes from:
 """
 
 import datetime
+import time
 
 import boto3
 
@@ -25,7 +26,7 @@ _ce = boto3.client('ce', region_name=REGION)
 # Static on-demand hourly rates (USD) for the gateway EC2 + EBS — enough for
 # honest monthly estimates without the Pricing API (which we already can call
 # later; the gateway role has pricing:GetProducts).
-_INSTANCE_RATE = {'t4g.small': 0.0168}
+_INSTANCE_RATE = {'t4g.nano': 0.0042, 't4g.micro': 0.0084, 't4g.small': 0.0168}
 _EBS_GB_MO = 0.08  # gp3
 
 
@@ -93,12 +94,29 @@ def list_volumes() -> list[dict]:
     ]
 
 
+# GetCostAndUsage bills $0.01 per call, so a page that refreshes must not call
+# it every time. This caches a third-party read — not gateway state — and is
+# disposable by design: per process, short lived, and safe to lose.
+_COST_TTL_SECONDS = 300
+_cost_cache: dict[int, tuple[float, list[dict] | None]] = {}
+
+
 def get_daily_cost(days: int) -> list[dict] | None:
     """Daily cost series from Cost Explorer, or None when unavailable.
 
     Filtered by the Project tag; requires the tag to be activated as a cost
     allocation tag in Billing. Returns [{date, total_usd}, ...] ascending.
+    Cached for _COST_TTL_SECONDS because each miss costs a cent.
     """
+    cached = _cost_cache.get(days)
+    if cached and time.monotonic() - cached[0] < _COST_TTL_SECONDS:
+        return cached[1]
+    series = _fetch_daily_cost(days)
+    _cost_cache[days] = (time.monotonic(), series)
+    return series
+
+
+def _fetch_daily_cost(days: int) -> list[dict] | None:
     today = datetime.date.today()
     try:
         resp = _ce.get_cost_and_usage(
