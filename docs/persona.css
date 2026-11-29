@@ -2,25 +2,25 @@
    the three "for <role>" drill-downs. */
 
 :root {
-  --bg: #000;
-  --surf: #0a0a0b;
+  --bg: #000000;
+  --surf: #080809;
   --raised: #101012;
-  --line: rgba(255, 255, 255, .09);
-  --line2: rgba(255, 255, 255, .06);
-  --ink: #f5f5f7;
-  --ink2: #a1a1a6;
-  --dim: #6e6e73;
-  --accent: #2997ff;
-  --accent-strong: #0071e3;
-  --accent-wash: rgba(41, 151, 255, .1);
-  --amber: #ff9f0a;
-  --glow: #ffb340;
-  --bg2: rgba(41, 151, 255, .07);
-  --ab: rgba(41, 151, 255, .28);
+  --line: rgba(255, 255, 255, .10);
+  --line2: rgba(255, 255, 255, .07);
+  --ink: #ffffff;
+  --ink2: #b4b4bb;
+  --dim: #787880;
+  --accent: #FF6B00;
+  --accent-strong: #FF6B00;
+  --accent-wash: rgba(255, 107, 0, .10);
+  --amber: #FF6B00;
+  --glow: #FF8533;
+  --bg2: rgba(255, 107, 0, .08);
+  --ab: rgba(255, 107, 0, .34);
   --red: #ff453a;
   --green: #30d158;
-  --blue: #0a84ff;
-  --link: #2997ff;
+  --blue: #FF8533;
+  --link: #FF7A1A;
   --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
   --ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", Helvetica, Arial, sans-serif;
 }
@@ -76,7 +76,7 @@ nav .logo::before {
   height: 9px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 14px rgba(41, 151, 255, .5);
+  box-shadow: 0 0 14px rgba(255, 107, 0, .55);
 }
 
 nav .sp { flex: 1; }
@@ -124,13 +124,13 @@ h1 em { font-style: normal; color: var(--dim); }
   height: 44px;
   padding: 0 22px;
   border-radius: 980px;
-  font: 500 15px/1 var(--ui);
+  font: 600 15px/1 var(--ui);
   letter-spacing: -.012em;
-  background: var(--accent-strong);
-  color: #fff;
+  background: var(--accent);
+  color: #000;
   border: 0;
 }
-.btn:hover { background: #0a84ff; text-decoration: none; }
+.btn:hover { background: #FF8533; color: #000; text-decoration: none; }
 
 .cta .alt { color: var(--link); font-size: 15px; }
 
@@ -238,7 +238,7 @@ details.faq[open] summary::after { transform: rotate(225deg) translateY(-2px); b
 details.faq p { margin: 0 0 22px; color: var(--ink2); max-width: 70ch; }
 
 .waitlist {
-  background: radial-gradient(60% 90% at 50% 0%, rgba(41, 151, 255, .09), transparent 70%);
+  background: radial-gradient(60% 90% at 50% 0%, rgba(255, 107, 0, .10), transparent 70%);
 }
 .wl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: center; }
 

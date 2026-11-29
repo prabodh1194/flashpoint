@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 390" role="img" aria-label="Single-pass self-join fusion on 22.28 million rows of US Aviation Weather eliminates a full second table scan, a 200-partition shuffle, two sorts, and a SortMergeJoin, cutting wall time from 10.7 seconds to 3.24 seconds with exact output equivalence.">
+  <defs>
+    <marker id="w-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#ff453a"/>
+    </marker>
+    <marker id="w-org" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#FF6B00"/>
+    </marker>
+    <marker id="w-dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#787880"/>
+    </marker>
+  </defs>
+  <rect width="960" height="390" rx="18" fill="#000000"/>
+
+  <g font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="11" letter-spacing="1.4">
+    <text x="36" y="34" fill="#787880">STOCK CATALYST · 2 FULL SCANS + SORTMERGEJOIN</text>
+    <text x="512" y="34" fill="#FF6B00">SINGLE-PASS FUSION · 1 SCAN + BROADCAST(AIRPORTS)</text>
+  </g>
+  <line x1="480" y1="22" x2="480" y2="368" stroke="rgba(255,255,255,0.10)" stroke-dasharray="4 5"/>
+
+  <!-- LEFT: BASELINE -->
+  <g font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif">
+    <rect x="36" y="286" width="186" height="54" rx="10" fill="#080809" stroke="rgba(255,255,255,0.16)"/>
+    <text x="129" y="309" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="600">Scan #1: weather</text>
+    <text x="129" y="326" text-anchor="middle" fill="#b4b4bb" font-size="10" font-family="ui-monospace, Menlo, monospace">22.28M rows (2024 filter)</text>
+
+    <rect x="256" y="286" width="186" height="54" rx="10" fill="#120708" stroke="rgba(255,69,58,0.50)"/>
+    <text x="349" y="309" text-anchor="middle" fill="#ff453a" font-size="12" font-weight="600">Scan #2: weather</text>
+    <text x="349" y="326" text-anchor="middle" fill="#f5a5a0" font-size="10" font-family="ui-monospace, Menlo, monospace">22.28M rows (climo norm)</text>
+
+    <line x1="129" y1="286" x2="129" y2="254" stroke="#ff453a" stroke-width="1.4" marker-end="url(#w-red)"/>
+    <line x1="349" y1="286" x2="349" y2="254" stroke="#ff453a" stroke-width="1.4" marker-end="url(#w-red)"/>
+
+    <rect x="36" y="196" width="186" height="52" rx="10" fill="#080809" stroke="rgba(255,69,58,0.40)"/>
+    <text x="129" y="218" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="600">Exchange (200) + Sort</text>
+    <text x="129" y="235" text-anchor="middle" fill="#b4b4bb" font-size="10" font-family="ui-monospace, Menlo, monospace">2024 severe weather branch</text>
+
+    <rect x="256" y="196" width="186" height="52" rx="10" fill="#080809" stroke="rgba(255,69,58,0.40)"/>
+    <text x="349" y="218" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="600">HashAgg + Sort</text>
+    <text x="349" y="235" text-anchor="middle" fill="#b4b4bb" font-size="10" font-family="ui-monospace, Menlo, monospace">station x month x hour</text>
+
+    <path d="M129 196 V170 H200" fill="none" stroke="#ff453a" stroke-width="1.4"/>
+    <path d="M349 196 V170 H278" fill="none" stroke="#ff453a" stroke-width="1.4"/>
+
+    <rect x="96" y="114" width="286" height="54" rx="10" fill="#120708" stroke="rgba(255,69,58,0.55)"/>
+    <text x="239" y="137" text-anchor="middle" fill="#ff453a" font-size="12.5" font-weight="600">SortMergeJoin + Broadcast(airports)</text>
+    <text x="239" y="155" text-anchor="middle" fill="#f5a5a0" font-size="10" font-family="ui-monospace, Menlo, monospace">6 stages · 16 tasks · 250,388 shuffled rows</text>
+
+    <line x1="239" y1="114" x2="239" y2="88" stroke="#787880" stroke-width="1.4" marker-end="url(#w-dim)"/>
+    <rect x="96" y="52" width="286" height="32" rx="8" fill="#080809" stroke="rgba(255,255,255,0.16)"/>
+    <text x="239" y="72" text-anchor="middle" fill="#ffffff" font-size="11.5" font-family="ui-monospace, Menlo, monospace">10,698 ms wall · 30,178 ms exec</text>
+  </g>
+
+  <!-- RIGHT: SINGLE-PASS FUSION -->
+  <g font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif">
+    <rect x="516" y="286" width="224" height="54" rx="10" fill="#080809" stroke="rgba(48,209,88,0.48)"/>
+    <text x="628" y="309" text-anchor="middle" fill="#30d158" font-size="12" font-weight="600">Single Scan: weather</text>
+    <text x="628" y="326" text-anchor="middle" fill="#ffffff" font-size="10" font-family="ui-monospace, Menlo, monospace">22.28M rows read ONCE</text>
+
+    <line x1="628" y1="286" x2="628" y2="254" stroke="#FF6B00" stroke-width="1.5" marker-end="url(#w-org)"/>
+    <rect x="516" y="196" width="224" height="52" rx="10" fill="#140900" stroke="rgba(255,107,0,0.55)"/>
+    <text x="628" y="218" text-anchor="middle" fill="#FF6B00" font-size="12" font-weight="600">Conditional Cell HashAgg</text>
+    <text x="628" y="235" text-anchor="middle" fill="#fdba74" font-size="10" font-family="ui-monospace, Menlo, monospace">climo norm + 2024 severe sums</text>
+
+    <rect x="768" y="196" width="156" height="52" rx="10" fill="#080809" stroke="rgba(255,255,255,0.16)"/>
+    <text x="846" y="218" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="600">airports (82 KB)</text>
+    <text x="846" y="235" text-anchor="middle" fill="#30d158" font-size="10" font-family="ui-monospace, Menlo, monospace">/*+ BROADCAST */</text>
+
+    <path d="M628 196 V170 H690" fill="none" stroke="#FF6B00" stroke-width="1.5"/>
+    <path d="M846 196 V170 H780" fill="none" stroke="#30d158" stroke-width="1.5"/>
+
+    <rect x="572" y="114" width="300" height="54" rx="10" fill="#140900" stroke="rgba(255,107,0,0.65)"/>
+    <text x="722" y="137" text-anchor="middle" fill="#FF6B00" font-size="12.5" font-weight="600">BroadcastHashJoin (Zero SortMerge)</text>
+    <text x="722" y="155" text-anchor="middle" fill="#ffffff" font-size="10" font-family="ui-monospace, Menlo, monospace">4 stages · 9 tasks · 112,930 shuffled rows</text>
+
+    <line x1="722" y1="114" x2="722" y2="88" stroke="#FF6B00" stroke-width="1.5" marker-end="url(#w-org)"/>
+    <rect x="572" y="52" width="300" height="32" rx="8" fill="#06120a" stroke="rgba(48,209,88,0.45)"/>
+    <text x="722" y="72" text-anchor="middle" fill="#30d158" font-size="11.5" font-weight="600" font-family="ui-monospace, Menlo, monospace">3,235 ms wall (3.31x) · EXACT_MATCH: True</text>
+  </g>
+
+  <text x="36" y="366" fill="#787880" font-size="11" font-family="ui-monospace, Menlo, monospace">Arimancy/bts-flights-weather (22.28M rows) · exact row parity verified</text>
+  <text x="924" y="366" text-anchor="end" fill="#FF6B00" font-size="11" font-family="ui-monospace, Menlo, monospace">2.80x less executor compute · 2.22x fewer shuffle records</text>
+</svg>

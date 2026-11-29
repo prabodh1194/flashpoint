@@ -7,6 +7,7 @@ const STATUS_TOO_MANY = 429;
 const EV_WAITLIST_SIGNUP = "waitlist_signup";
 const EV_SCROLL_75 = "scroll_75";
 const EV_QUICKSTART = "quickstart_click";
+const EV_CASE_STUDY = "case_study_click";
 const EV_GITHUB = "github_click";
 const EV_CTA = "cta_click";
 
@@ -85,6 +86,7 @@ function trackLinkClick(ev) {
   if (link === null) return;
   const href = link.getAttribute("href") || "";
   if (href.includes("quickstart.html")) return trackEvent(EV_QUICKSTART);
+  if (href.includes("case-study.html")) return trackEvent(EV_CASE_STUDY);
   if (href.includes("github.com")) return trackEvent(EV_GITHUB);
   if (href.includes("#waitlist") || href.includes("#cta") || link.matches(".btn-primary, .btn.primary, a.btn")) {
     trackEvent(EV_CTA);

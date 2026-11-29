@@ -1,29 +1,28 @@
-/* Flashpoint DB — shared ultra-minimal AMOLED dark design system.
-   Pure #000 ground, #0a0a0b surfaces, subtle hairlines, #2997ff accent. */
+/* Flashpoint DB — ultra-minimal flat black & white design system with cosmic neon orange (#FF6B00). */
 
 :root {
-  --bg: #000;
-  --surface: #0a0a0b;
+  --bg: #000000;
+  --surface: #080809;
   --raised: #101012;
   --overlay: #161618;
-  --line: rgba(255, 255, 255, .09);
-  --line-soft: rgba(255, 255, 255, .06);
+  --line: rgba(255, 255, 255, .10);
+  --line-soft: rgba(255, 255, 255, .07);
 
-  --ink: #f5f5f7;
-  --ink-2: #a1a1a6;
-  --ink-3: #6e6e73;
-  --ink-mono: #d2d2d7;
+  --ink: #ffffff;
+  --ink-2: #b4b4bb;
+  --ink-3: #787880;
+  --ink-mono: #e4e4e7;
 
-  --accent: #2997ff;
-  --accent-strong: #0071e3;
-  --accent-wash: rgba(41, 151, 255, .08);
-  --accent-border: rgba(41, 151, 255, .28);
+  --accent: #FF6B00;
+  --accent-strong: #FF6B00;
+  --accent-wash: rgba(255, 107, 0, .09);
+  --accent-border: rgba(255, 107, 0, .34);
   --green: #30d158;
   --green-bg: rgba(48, 209, 88, .08);
   --green-border: rgba(48, 209, 88, .22);
   --red: #ff453a;
-  --blue: #0a84ff;
-  --link: #2997ff;
+  --blue: #FF8533;
+  --link: #FF7A1A;
 
   /* Compatibility aliases resolving cleanly to the minimal palette */
   --bg-base: var(--bg);
@@ -114,7 +113,7 @@ body > nav .logo::before, header.nav .logo::before {
   height: 8px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 12px rgba(41, 151, 255, .45);
+  box-shadow: 0 0 12px rgba(255, 107, 0, .55);
 }
 
 nav.links { display: flex; gap: 22px; }
@@ -205,8 +204,8 @@ section p { color: var(--ink-2); max-width: 66ch; margin: 0 0 14px; }
   transition: background .2s var(--ease), border-color .2s var(--ease), transform .2s var(--ease);
 }
 .btn:hover { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .32); text-decoration: none; transform: translateY(-1px); }
-.btn.primary { background: var(--accent-strong); color: #fff; border-color: transparent; }
-.btn.primary:hover { background: var(--blue); border-color: transparent; }
+.btn.primary { background: var(--accent); color: #000; font-weight: 600; border-color: transparent; }
+.btn.primary:hover { background: var(--blue); color: #000; border-color: transparent; }
 .btn:disabled { opacity: .6; cursor: default; transform: none; }
 
 /* ---------- cards, frames, code ---------- */
@@ -359,7 +358,7 @@ details.faq[open] summary::after, .faq details[open] summary::after { transform:
 details.faq p, .faq details p { margin: 0 0 20px; color: var(--ink-2); font-size: 15.5px; max-width: 72ch; }
 
 /* ---------- waitlist ---------- */
-.waitlist { background: radial-gradient(60% 90% at 50% 0%, rgba(41, 151, 255, .07), transparent 70%); }
+.waitlist { background: radial-gradient(60% 90% at 50% 0%, rgba(255, 107, 0, .09), transparent 70%); }
 .wl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; align-items: center; }
 @media (max-width: 820px) { .wl { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
 form.waitlist-form, form.cta, form.wlform { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 0; max-width: 520px; }
