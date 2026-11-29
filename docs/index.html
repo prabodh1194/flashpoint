@@ -787,9 +787,9 @@
       <h2 style="margin-top:16px">Be there when signup opens.</h2>
       <p class="lede center" style="margin-top:18px">Early access opens in batches. Leave an address and you will
          get one email when a batch opens — nothing else, no newsletter.</p>
-      <form class="wl" action="#waitlist" method="post" aria-label="Join the waitlist">
+      <form class="wl" action="https://waitlist.flashpointdb.com" method="post" aria-label="Join the waitlist">
         <label class="hp" for="hp">Leave this field empty</label>
-        <input class="hp" id="hp" type="text" name="_gotcha" tabindex="-1" autocomplete="off">
+        <input class="hp" id="hp" type="text" name="company_url" tabindex="-1" autocomplete="off">
         <label class="hp" for="wl-email">Email address</label>
         <input id="wl-email" type="email" name="email" required placeholder="you@company.com" autocomplete="email">
         <button class="btn btn-primary" type="submit">Join the waitlist</button>
@@ -824,47 +824,8 @@
      this one line and paste the website id. Funnel events below no-op until window.umami exists.
 <script defer src="https://cloud.umami.is/script.js" data-website-id="REPLACE_WITH_UMAMI_WEBSITE_ID"></script>
 -->
+<script defer src="/funnel.js"></script>
 <script>
-  // Waitlist endpoint: a Cloudflare Worker on our own account, backed by KV.
-  // It accepts JSON or form-encoded POSTs and dedupes by email.
-  var WAITLIST_ENDPOINT = 'https://waitlist.flashpointdb.com';
-  function track(name) { if (window.umami && window.umami.track) window.umami.track(name, { path: location.pathname }); }
-  document.querySelectorAll('form.wl').forEach(function (f) {
-    f.action = WAITLIST_ENDPOINT;
-    f.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var input = f.querySelector('input[type=email]');
-      var button = f.querySelector('button');
-      var note = f.parentNode.querySelector('.form-note');
-      var email = (input.value || '').trim();
-      if (!email) return;
-      button.disabled = true;
-      if (note) note.textContent = 'Adding you to the list...';
-      fetch(WAITLIST_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email }) })
-        .then(function (r) { return r.json().catch(function () { return {}; }); })
-        .then(function (d) {
-          if (d && d.ok) {
-            if (note) note.textContent = d.already ? 'You are already on the list.' : 'You are on the list. One email when signup opens.';
-            input.value = '';
-            track('waitlist_signup');
-          } else if (note) {
-            note.textContent = 'That address did not look right. Try again.';
-          }
-        })
-        .catch(function () { if (note) note.textContent = 'Could not reach the waitlist. Try again in a moment.'; })
-        .then(function () { button.disabled = false; });
-    });
-  });
-  var f75 = false;
-  addEventListener('scroll', function () {
-    if (f75) return;
-    var h = document.documentElement;
-    if ((h.scrollTop + innerHeight) / h.scrollHeight >= 0.75) { f75 = true; track('scroll_75'); }
-  }, { passive: true });
-  document.querySelectorAll('a[href*="quickstart.html"]').forEach(function (a) { a.addEventListener('click', function () { track('quickstart_click'); }); });
-  document.querySelectorAll('a[href*="github.com"]').forEach(function (a) { a.addEventListener('click', function () { track('github_click'); }); });
-  document.querySelectorAll('a[href*="#waitlist"]').forEach(function (a) { a.addEventListener('click', function () { track('cta_click'); }); });
-
   // Nav: hairline appears once the page moves.
   (function () {
     var nav = document.getElementById('nav');

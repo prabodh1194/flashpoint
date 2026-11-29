@@ -98,7 +98,7 @@
     <div>
       <form class="wlform" action="https://waitlist.flashpointdb.com" method="post" aria-label="Join the waitlist">
         <label class="hp" for="hp">Leave this field empty</label>
-        <input class="hp" id="hp" type="text" name="_gotcha" tabindex="-1" autocomplete="off">
+        <input class="hp" id="hp" type="text" name="company_url" tabindex="-1" autocomplete="off">
         <label class="hp" for="em">Email address</label>
         <input id="em" type="email" name="email" required placeholder="you@company.com" autocomplete="email">
         <button class="btn" type="submit">Join</button>
@@ -115,30 +115,7 @@
   <p style="margin-top:8px"><a href="/">home</a> &middot; <a href="cost.html">for cost</a> &middot; <a href="security.html">for security</a> &middot; <a href="/snowflake-alternative.html">Snowflake alternative</a> &middot; <a href="/serverless-spark-connect.html">technical</a> &middot; <a href="/quickstart.html">quickstart</a> &middot; <a href="/deploy.html">deploy</a></p>
 </footer>
 
-<script>
-  (function () {
-    var f = document.querySelector('form.wlform');
-    if (!f) return;
-    f.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var input = f.querySelector('input[type=email]');
-      var button = f.querySelector('button');
-      var note = f.parentNode.querySelector('.note');
-      var email = (input.value || '').trim();
-      if (!email) return;
-      button.disabled = true;
-      note.textContent = 'Adding you to the list...';
-      fetch('https://waitlist.flashpointdb.com', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email })
-      }).then(function (r) { return r.json().catch(function () { return {}; }); }).then(function (d) {
-        note.textContent = d && d.ok ? (d.already ? 'You are already on the list.' : 'You are on the list.') : 'That address did not look right.';
-        if (d && d.ok) input.value = '';
-      }).catch(function () { note.textContent = 'Could not reach the waitlist. Try again.'; })
-        .then(function () { button.disabled = false; });
-    });
-  })();
-</script>
+<script defer src="/funnel.js"></script>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "bd7e87646c024b2aae6d5b8db9255ec0"}'></script>
 </body>
 </html>
