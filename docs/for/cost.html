@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#000000">
 <title>Cut the warehouse bill without leaving SQL | Flashpoint DB</title>
 <meta name="description" content="Keep the SQL worksheet and query profiles. Move the compute to your own AWS account, metered per second, with a cost center that shows where the money went.">
 <link rel="canonical" href="https://flashpointdb.com/for/cost.html">
@@ -11,15 +12,19 @@
 <meta property="og:title" content="Cut the warehouse bill without leaving SQL | Flashpoint DB">
 <meta property="og:description" content="Keep the SQL worksheet and query profiles. Move the compute to your own AWS account, metered per second, with a cost center that shows where the money went.">
 <meta property="og:url" content="https://flashpointdb.com/for/cost.html">
-<meta property="og:image" content="https://flashpointdb.com/mock-worksheet.png">
+<meta property="og:image" content="https://flashpointdb.com/cost-center.png">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Cut the warehouse bill without leaving SQL | Flashpoint DB">
+<meta name="twitter:description" content="Keep the SQL worksheet and query profiles. Run compute in your own AWS account, metered per compute-second.">
+<meta name="twitter:image" content="https://flashpointdb.com/cost-center.png">
 <meta name="robots" content="index, follow">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../persona.css">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How is it priced?", "acceptedAnswer": {"@type": "Answer", "text": "Per compute-second, on your own AWS bill, only while a warehouse is running. There are no credits and no per-seat fees."}}, {"@type": "Question", "name": "What am I actually paying for?", "acceptedAnswer": {"@type": "Answer", "text": "EC2 for the gateway, Fargate for the driver and executors when they run, and storage. All standard AWS line items."}}, {"@type": "Question", "name": "Does suspending really stop the cost?", "acceptedAnswer": {"@type": "Answer", "text": "Compute stops. Storage and the always-on pieces continue, and the cost center shows both."}}, {"@type": "Question", "name": "Can I see it before I commit?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Run it locally with the quickstart, or on your own account with the deploy guide."}}]}</script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Flashpoint", "item": "https://flashpointdb.com/"}, {"@type": "ListItem", "position": 2, "name": "for cost", "item": "https://flashpointdb.com/for/cost.html"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Flashpoint DB", "item": "https://flashpointdb.com/"}, {"@type": "ListItem", "position": 2, "name": "For cost", "item": "https://flashpointdb.com/for/cost.html"}]}</script>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <nav>
   <a class="logo" href="/">Flashpoint</a>
   <span class="sp"></span>
@@ -28,6 +33,7 @@
   <a class="n" href="https://github.com/prabodh1194/flashpoint">github</a>
 </nav>
 
+<main id="main">
 <header class="wrap">
   <p class="kicker">For teams with a warehouse bill</p>
   <h1>Stop renting the shape. <em>Own the compute.</em></h1>
@@ -42,14 +48,14 @@
   <div class="wrap">
     <h2><span>01 / the problem</span>You are paying for the shape, not the engine.</h2>
     <p class="lede">A large part of a platform bill buys the SQL surface and the operational visibility, not the bytes scanned. The compute is the part you could run yourself, in your account, on spot capacity, metered by the second.</p>
-    <figure class="info"><svg viewBox="0 0 640 260" role="img" aria-label="A long red bar for managed platform credits above a short amber bar for the compute you actually use in your own account.">
-<g font-family="ui-monospace, 'SF Mono', Menlo, monospace, monospace">
+    <figure class="info"><svg viewBox="0 0 640 240" role="img" aria-label="A long grey bar for managed platform credits above a short blue bar for the compute you actually use in your own AWS account.">
+<g font-family="ui-monospace, 'SF Mono', Menlo, monospace">
 <text x="0" y="16" fill="#6e6e73" font-size="11" letter-spacing="1.5">TODAY</text>
 <text x="0" y="62" fill="#a1a1a6" font-size="12">Managed platform credits</text>
-<rect x="0" y="74" width="560" height="28" rx="4" fill="#c0453c" fill-opacity=".85"/>
-<text x="0" y="146" fill="#a1a1a6" font-size="12">Compute you actually use</text>
-<rect x="0" y="158" width="96" height="28" rx="4" fill="#2997ff"/>
-<text x="112" y="178" fill="#6e6e73" font-size="11">your own AWS account</text>
+<rect x="0" y="76" width="560" height="22" rx="11" fill="#2c2c2e"/>
+<text x="0" y="142" fill="#a1a1a6" font-size="12">Compute you actually use</text>
+<rect x="0" y="156" width="96" height="22" rx="11" fill="#2997ff"/>
+<text x="112" y="172" fill="#6e6e73" font-size="11">your own AWS account</text>
 </g></svg></figure>
   </div>
 </section>
@@ -96,11 +102,12 @@
     </div>
   </div>
 </section>
+</main>
 
 <footer class="wrap">
   <p>Flashpoint DB &middot; MIT licensed &middot; built on Apache Spark &middot; not affiliated with the Apache Software Foundation.
      Independent personal project, not affiliated with, endorsed by or supported by any employer or vendor.</p>
-  <p style="margin-top:8px"><a href="platform-engineers.html">for Spark teams</a> &middot; <a href="security.html">for security</a> &middot; <a href="/">home</a> &middot; <a href="/quickstart.html">quickstart</a> &middot; <a href="/serverless-spark-connect.html">technical</a></p>
+  <p style="margin-top:8px"><a href="/">home</a> &middot; <a href="platform-engineers.html">for Spark teams</a> &middot; <a href="security.html">for security</a> &middot; <a href="/snowflake-alternative.html">Snowflake alternative</a> &middot; <a href="/serverless-spark-connect.html">technical</a> &middot; <a href="/quickstart.html">quickstart</a> &middot; <a href="/deploy.html">deploy</a></p>
 </footer>
 
 <script>
@@ -110,16 +117,20 @@
     f.addEventListener('submit', function (e) {
       e.preventDefault();
       var input = f.querySelector('input[type=email]');
+      var button = f.querySelector('button');
       var note = f.parentNode.querySelector('.note');
       var email = (input.value || '').trim();
       if (!email) return;
+      button.disabled = true;
+      note.textContent = 'Adding you to the list...';
       fetch('https://waitlist.flashpointdb.com', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: email })
-      }).then(function (r) { return r.json(); }).then(function (d) {
+      }).then(function (r) { return r.json().catch(function () { return {}; }); }).then(function (d) {
         note.textContent = d && d.ok ? (d.already ? 'You are already on the list.' : 'You are on the list.') : 'That address did not look right.';
         if (d && d.ok) input.value = '';
-      }).catch(function () { note.textContent = 'Could not reach the waitlist. Try again.'; });
+      }).catch(function () { note.textContent = 'Could not reach the waitlist. Try again.'; })
+        .then(function () { button.disabled = false; });
     });
   })();
 </script>

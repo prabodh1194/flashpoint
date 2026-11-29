@@ -31,6 +31,34 @@
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
 }
 </script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "How close is it to Snowflake?",
+      "acceptedAnswer": { "@type": "Answer", "text": "It copies the shape of the product: the warehouse, the worksheet, the query profile, the per-second billing. Your data stays in open formats, so there is nothing to migrate back out of." }
+    },
+    {
+      "@type": "Question",
+      "name": "What does it cost?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Per compute-second on a running warehouse. Suspended warehouses bill nothing. Sizes run on a published rate card from $0.21/h for an XS warehouse (driver plus one spot executor). There are no credits and no per-seat fees." }
+    },
+    {
+      "@type": "Question",
+      "name": "Where does my data live?",
+      "acceptedAnswer": { "@type": "Answer", "text": "In your AWS account: Iceberg tables and Parquet results on your S3, catalog in your Glue, state in your DynamoDB. Nothing leaves the account." }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I use it from a notebook or pandas?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Yes, anything that speaks Spark Connect can attach to a warehouse's gRPC endpoint. The REST gateway is there for SQL and lifecycle calls." }
+    }
+  ]
+}
+</script>
 <style>
   :root{
     --black:#000;
@@ -334,9 +362,9 @@
 
   <div class="stats">
     <div class="wrap stats-in">
-      <div class="stat"><div class="n">~30<span>s</span></div><div class="l">Cold start in our tests</div></div>
+      <div class="stat"><div class="n">~30<span>s</span> / 2<span>m</span></div><div class="l">Warm resume vs. cold Fargate ECR boot</div></div>
       <div class="stat"><div class="n">In-VPC</div><div class="l">Compute, state and results stay in your account</div></div>
-      <div class="stat"><div class="n">Per-second</div><div class="l">Metering, no minimum, $0 while suspended</div></div>
+      <div class="stat"><div class="n">$0.21<span>/h</span></div><div class="l">XS on Spot, per-second, $0 while suspended</div></div>
       <div class="stat"><div class="n">MIT</div><div class="l">Read the code, own the deployment</div></div>
     </div>
   </div>
@@ -422,7 +450,7 @@
               <figure class="diagram">
                 <svg viewBox="0 0 640 300" role="img" aria-label="A client reaches into a dashed boundary labelled your AWS account VPC, which holds Spark and storage. No third party is involved.">
                   <g font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, sans-serif">
-                    <rect x="150" y="24" width="474" height="212" rx="20" fill="none" stroke="rgba(255,159,10,.38)" stroke-dasharray="5 6"/>
+                    <rect x="150" y="24" width="474" height="212" rx="20" fill="none" stroke="rgba(41,151,255,.35)" stroke-dasharray="5 6"/>
                     <text x="172" y="50" fill="#6e6e73" font-size="10.5" letter-spacing="1.4" font-family="ui-monospace, SF Mono, Menlo, monospace">YOUR AWS ACCOUNT · VPC</text>
                     <rect x="180" y="72" width="212" height="62" rx="14" fill="#0a0a0b" stroke="rgba(255,255,255,.12)"/>
                     <text x="200" y="100" fill="#f5f5f7" font-size="14" font-weight="600">Spark</text>
@@ -564,7 +592,7 @@
             </marker>
           </defs>
           <g font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, sans-serif">
-            <rect x="146" y="14" width="398" height="240" rx="22" fill="none" stroke="rgba(255,159,10,.34)" stroke-dasharray="5 6"/>
+            <rect x="146" y="14" width="398" height="240" rx="22" fill="none" stroke="rgba(41,151,255,.34)" stroke-dasharray="5 6"/>
             <text x="170" y="40" fill="#6e6e73" font-size="10.5" letter-spacing="1.4" font-family="ui-monospace, SF Mono, Menlo, monospace">YOUR AWS ACCOUNT · VPC</text>
 
             <rect x="6" y="122" width="112" height="58" rx="14" fill="#0a0a0b" stroke="rgba(255,255,255,.12)"/>
@@ -574,7 +602,7 @@
             <line x1="118" y1="151" x2="160" y2="151" stroke="#2997ff" stroke-width="1.4" marker-end="url(#va)"/>
             <text x="139" y="140" text-anchor="middle" fill="#2997ff" font-size="9.5" font-family="ui-monospace, SF Mono, Menlo, monospace">gRPC</text>
 
-            <rect x="172" y="120" width="128" height="62" rx="14" fill="#0a0a0b" stroke="rgba(255,159,10,.34)"/>
+            <rect x="172" y="120" width="128" height="62" rx="14" fill="#0a0a0b" stroke="rgba(41,151,255,.38)"/>
             <text x="236" y="144" text-anchor="middle" fill="#f5f5f7" font-size="12.5">Gateway</text>
             <text x="236" y="162" text-anchor="middle" fill="#6e6e73" font-size="10" font-family="ui-monospace, SF Mono, Menlo, monospace">stateless REST</text>
 
@@ -636,6 +664,11 @@
           <span class="pval">29 ms</span>
         </div>
       </div>
+      <figure class="frame" style="margin-top:32px">
+        <img src="profile-tree.png" width="2000" height="1333" loading="lazy"
+             alt="Flashpoint DB query profile operator tree showing per-node duration and time share.">
+        <figcaption><span class="dot" aria-hidden="true"></span>Operator tree — bottleneck stages ranked first, shareable by URL</figcaption>
+      </figure>
       <ul class="picks">
         <li>Find the slow step, not the slow job</li>
         <li>Share any query as a link</li>
@@ -652,7 +685,12 @@
         <h2 style="margin-top:18px">You pay for the seconds it runs.</h2>
         <p class="lede">Metered per compute-second while a warehouse is up. Suspended warehouses bill nothing.</p>
       </div>
-      <figure class="diagram" style="margin-top:52px">
+      <figure class="frame" style="margin-top:52px">
+        <img src="cost-center.png" loading="lazy"
+             alt="Flashpoint DB Cost Center showing budget projection, daily spend chart, resource inventory, and per-warehouse spend.">
+        <figcaption><span class="dot" aria-hidden="true"></span>Cost Center — live warehouse meters fused with AWS Cost Explorer</figcaption>
+      </figure>
+      <figure class="diagram" style="margin-top:32px">
         <svg viewBox="0 0 1080 300" role="img" aria-label="Chart: metered spend sits at the running rate while a warehouse runs, drops to zero while it is suspended, and resumes when it starts again.">
           <title>You pay only while it runs</title>
           <g font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, sans-serif">
@@ -700,9 +738,9 @@
 
             <line x1="320" y1="108" x2="388" y2="108" stroke="#2997ff" stroke-width="1.6" stroke-opacity=".7" marker-end="url(#la)"/>
 
-            <rect x="400" y="60" width="280" height="96" rx="20" fill="#0f0b04" stroke="rgba(255,159,10,.4)"/>
+            <rect x="400" y="60" width="280" height="96" rx="20" fill="#0a0a0b" stroke="rgba(41,151,255,.42)"/>
             <text x="540" y="100" text-anchor="middle" fill="#2997ff" font-size="17" font-weight="600">Run</text>
-            <text x="540" y="124" text-anchor="middle" fill="#c7a06a" font-size="12" font-family="ui-monospace, SF Mono, Menlo, monospace">metered per compute-second</text>
+            <text x="540" y="124" text-anchor="middle" fill="#a1a1a6" font-size="12" font-family="ui-monospace, SF Mono, Menlo, monospace">metered per compute-second</text>
 
             <line x1="680" y1="108" x2="748" y2="108" stroke="#2997ff" stroke-width="1.6" stroke-opacity=".7" marker-end="url(#la)"/>
 
@@ -767,9 +805,11 @@
     <div class="foot-top">
       <div class="foot-brand"><span class="spark" aria-hidden="true"></span>Flashpoint DB</div>
       <div class="foot-links">
+        <a href="for/platform-engineers.html">For Spark teams</a>
+        <a href="for/cost.html">For cost</a>
+        <a href="for/security.html">For security</a>
         <a href="quickstart.html">Quickstart</a>
         <a href="deploy.html">Deploy</a>
-        <a href="mockups.html">UI mockups</a>
         <a href="serverless-spark-connect.html">Serverless Spark</a>
         <a href="snowflake-alternative.html">Snowflake alternative</a>
         <a href="https://github.com/prabodh1194/flashpoint">GitHub</a>
@@ -795,7 +835,7 @@
       e.preventDefault();
       var input = f.querySelector('input[type=email]');
       var button = f.querySelector('button');
-      var note = document.querySelector('.form-note');
+      var note = f.parentNode.querySelector('.form-note');
       var email = (input.value || '').trim();
       if (!email) return;
       button.disabled = true;
