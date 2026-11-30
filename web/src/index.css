@@ -3,32 +3,32 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
-  --bg-base:       #0d0e10;
-  --bg-surface:    #13151a;
-  --bg-raised:     #1c1f27;
-  --bg-overlay:    #242834;
-  --border:        #2a2f3d;
-  --border-dim:    #1e2230;
+  --bg-base:       #000000;
+  --bg-surface:    #080809;
+  --bg-raised:     #101012;
+  --bg-overlay:    #161618;
+  --border:        rgba(255, 255, 255, 0.12);
+  --border-dim:    rgba(255, 255, 255, 0.07);
 
-  --text-primary:  #e8eaf0;
-  --text-secondary:#8b93a8;
-  --text-dim:      #4e5568;
-  --text-mono:     #c8cfe0;
+  --text-primary:  #ffffff;
+  --text-secondary:#b4b4bb;
+  --text-dim:      #787880;
+  --text-mono:     #e4e4e7;
 
-  --amber:         #f59e0b;
-  --amber-glow:    #fbbf24;
-  --amber-dim:     #78450a;
-  --amber-bg:      rgba(245, 158, 11, 0.08);
-  --amber-border:  rgba(245, 158, 11, 0.2);
+  --amber:         #FF6B00;
+  --amber-glow:    #FF8533;
+  --amber-dim:     rgba(255, 107, 0, 0.22);
+  --amber-bg:      rgba(255, 107, 0, 0.09);
+  --amber-border:  rgba(255, 107, 0, 0.34);
 
-  --green:   #22c55e;
-  --red:     #ef4444;
-  --blue:    #3b82f6;
-  --purple:  #a78bfa;
+  --green:   #30d158;
+  --red:     #ff453a;
+  --blue:    #FF8533;
+  --purple:  #FFA366;
 
-  --radius-sm: 3px;
-  --radius:    6px;
-  --radius-lg: 10px;
+  --radius-sm: 4px;
+  --radius:    8px;
+  --radius-lg: 12px;
 
   --font-ui:   'IBM Plex Sans', sans-serif;
   --font-mono: 'IBM Plex Mono', monospace;
@@ -41,23 +41,23 @@
 }
 
 :root[data-theme="light"] {
-  --bg-base:       #f0f1f5;
-  --bg-surface:    #fafbfc;
+  --bg-base:       #ffffff;
+  --bg-surface:    #fafafa;
   --bg-raised:     #ffffff;
-  --bg-overlay:    #f4f5f8;
-  --border:        #dde0e8;
-  --border-dim:    #e8eaef;
+  --bg-overlay:    #f4f4f5;
+  --border:        #e4e4e7;
+  --border-dim:    #f4f4f5;
 
-  --text-primary:  #1a1d27;
-  --text-secondary:#4e5568;
-  --text-dim:      #9aa0b4;
-  --text-mono:     #2d3348;
+  --text-primary:  #000000;
+  --text-secondary:#52525b;
+  --text-dim:      #a1a1aa;
+  --text-mono:     #18181b;
 
-  --amber:         #d97706;
-  --amber-glow:    #f59e0b;
-  --amber-dim:     #fde68a;
-  --amber-bg:      rgba(217, 119, 6, 0.06);
-  --amber-border:  rgba(217, 119, 6, 0.25);
+  --amber:         #FF5500;
+  --amber-glow:    #FF6B00;
+  --amber-dim:     rgba(255, 85, 0, 0.18);
+  --amber-bg:      rgba(255, 85, 0, 0.08);
+  --amber-border:  rgba(255, 85, 0, 0.3);
 
   color-scheme: light;
 }

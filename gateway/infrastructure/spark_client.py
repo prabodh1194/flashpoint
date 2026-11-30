@@ -44,3 +44,47 @@ def interrupt(name: str, qid: str = '') -> None:
             spark.interruptAll()
     except Exception as exc:  # code-guard: keep
         log.warning('Failed to interrupt query for %s: %s', name, exc)
+
+
+def read_explain(endpoint: str, name: str, sql: str) -> str:
+    spark = get_session(endpoint, name)
+    try:
+        rows = spark.sql(f'EXPLAIN FORMATTED {sql}').collect()
+        return str(rows[0][0]) if rows else ''
+    except Exception as exc:  # code-guard: keep
+        log.warning('EXPLAIN FORMATTED failed: %s', exc)
+        return ''
+
+
+def _get_or_reset_val(spark, key: str) -> str:
+    try:
+        return str(spark.conf.get(key))
+    except Exception:  # code-guard: keep
+        return 'false' if key.startswith('spark.flashpoint.') else ''
+
+
+def _apply_one_conf(spark, key: str, val: str) -> str:
+    old = _get_or_reset_val(spark, key)
+    spark.conf.set(key, val)
+    return old
+
+
+def apply_conf(endpoint: str, name: str, spark_conf: dict[str, str]) -> dict[str, str]:
+    spark = get_session(endpoint, name)
+    return {key: _apply_one_conf(spark, key, val) for key, val in spark_conf.items()}
+
+
+def _restore_one_conf(spark, key: str, old_val: str) -> None:
+    try:
+        if old_val:
+            spark.conf.set(key, old_val)
+        else:
+            spark.conf.unset(key)
+    except Exception as exc:  # code-guard: keep
+        log.debug('Failed resetting conf %s: %s', key, exc)
+
+
+def restore_conf(endpoint: str, name: str, previous: dict[str, str]) -> None:
+    spark = get_session(endpoint, name)
+    for key, old_val in previous.items():
+        _restore_one_conf(spark, key, old_val)

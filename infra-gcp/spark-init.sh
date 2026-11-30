@@ -1,0 +1,127 @@
+#!/bin/bash
+set -euo pipefail
+
+SPARK_VERSION="4.0.2"
+COMET_VERSION="0.16.0"
+SPARK_DIR="/opt/spark"
+ROLE="${role}"
+MASTER_HOST="${master_host}"
+BUCKET="${bucket}"
+
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -y
+apt-get install -y openjdk-17-jdk-headless curl ca-certificates python3 python3-pip
+
+if [ ! -d "$SPARK_DIR" ]; then
+  curl -fsSL "https://archive.apache.org/dist/spark/spark-$${SPARK_VERSION}/spark-$${SPARK_VERSION}-bin-hadoop3.tgz" -o /tmp/spark.tgz
+  mkdir -p "$SPARK_DIR"
+  tar -xzf /tmp/spark.tgz -C "$SPARK_DIR" --strip-components=1
+  rm -f /tmp/spark.tgz
+fi
+
+# Bundled DataFusion Comet (x86_64 libcomet.so) + Spark Connect + GCS connector on static classpath.
+COMET_JAR="$SPARK_DIR/jars/comet-spark-spark4.0_2.13-$${COMET_VERSION}.jar"
+if [ ! -f "$COMET_JAR" ]; then
+  curl -fsSL "https://repo1.maven.org/maven2/org/apache/datafusion/comet-spark-spark4.0_2.13/$${COMET_VERSION}/comet-spark-spark4.0_2.13-$${COMET_VERSION}.jar" -o "$COMET_JAR"
+fi
+
+GCS_JAR="$SPARK_DIR/jars/gcs-connector-hadoop3-latest.jar"
+if [ ! -f "$GCS_JAR" ]; then
+  curl -fsSL "https://storage.googleapis.com/hadoop-lib/gcs/gcs-connector-hadoop3-latest.jar" -o "$GCS_JAR"
+fi
+
+# Download optional Flashpoint SparkPlan extensions JAR if published to the workspace bucket
+gsutil cp "gs://$${BUCKET}/jars/flashpoint-plan-ext-0.1.0.jar" "$SPARK_DIR/jars/flashpoint-plan-ext-0.1.0.jar" 2>/dev/null || true
+
+LOCAL_IP=$(curl -fsSL -H "Metadata-Flavor: Google" http://metadata.google.internal/computeMetadata/v1/instance/network-interfaces/0/ip)
+
+cat > "$SPARK_DIR/conf/spark-defaults.conf" <<EOF
+spark.hadoop.fs.gs.impl                           com.google.cloud.hadoop.fs.gcs.GoogleHadoopFileSystem
+spark.hadoop.fs.AbstractFileSystem.gs.impl        com.google.cloud.hadoop.fs.gcs.GoogleHadoopFS
+spark.hadoop.fs.gs.auth.type                      APPLICATION_DEFAULT
+spark.sql.warehouse.dir                           gs://$${BUCKET}/warehouse
+spark.driver.memory                               ${driver_mem}
+spark.executor.memory                             ${executor_mem}
+spark.memory.offHeap.enabled                      true
+spark.memory.offHeap.size                         4g
+EOF
+
+cat > "$SPARK_DIR/conf/spark-env.sh" <<EOF
+export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+export SPARK_LOCAL_IP=$${LOCAL_IP}
+EOF
+chmod +x "$SPARK_DIR/conf/spark-env.sh"
+
+if [ "$ROLE" = "driver" ]; then
+  cat > /etc/systemd/system/flashpoint-spark-master.service <<UNIT
+[Unit]
+Description=Spark Standalone Master
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=forking
+Environment=SPARK_HOME=$SPARK_DIR
+ExecStart=$SPARK_DIR/sbin/start-master.sh --host $LOCAL_IP --port 7077 --webui-port 8080
+ExecStop=$SPARK_DIR/sbin/stop-master.sh
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+
+  CONNECT_JAR=$(ls "$SPARK_DIR"/jars/spark-connect_*.jar 2>/dev/null | head -n1 || true)
+  if [ -n "$CONNECT_JAR" ]; then
+    CONNECT_CMD="$SPARK_DIR/bin/spark-submit --master spark://$LOCAL_IP:7077 --class org.apache.spark.sql.connect.service.SparkConnectServer"
+    CONNECT_PKG="$CONNECT_JAR"
+  else
+    CONNECT_CMD="$SPARK_DIR/bin/spark-submit --master spark://$LOCAL_IP:7077 --class org.apache.spark.sql.connect.service.SparkConnectServer --packages org.apache.spark:spark-connect_2.13:$${SPARK_VERSION}"
+    CONNECT_PKG=""
+  fi
+
+  cat > /etc/systemd/system/flashpoint-spark-connect.service <<UNIT
+[Unit]
+Description=Spark Connect Server (Spark 4.0.2 + Comet 0.16.0)
+After=flashpoint-spark-master.service
+Requires=flashpoint-spark-master.service
+
+[Service]
+Type=simple
+Environment=HOME=/root
+Environment=SPARK_HOME=$SPARK_DIR
+ExecStart=$CONNECT_CMD --conf spark.connect.grpc.binding.port=15002 --conf spark.ui.port=4040 --conf spark.executor.memory=${executor_mem} --conf spark.plugins=org.apache.spark.CometPlugin --conf spark.shuffle.manager=org.apache.spark.sql.comet.execution.shuffle.CometShuffleManager --conf spark.comet.enabled=true --conf spark.comet.exec.enabled=true --conf spark.comet.scan.enabled=true --conf spark.comet.scan.impl=native_datafusion --conf spark.comet.exec.shuffle.enabled=true --conf spark.comet.exec.shuffle.mode=auto --conf spark.comet.cast.allowIncompatible=true --conf spark.comet.explainFallback.enabled=true $CONNECT_PKG
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+
+  systemctl daemon-reload
+  systemctl enable flashpoint-spark-master flashpoint-spark-connect
+  systemctl start flashpoint-spark-master
+  sleep 3
+  systemctl start flashpoint-spark-connect
+else
+  cat > /etc/systemd/system/flashpoint-spark-worker.service <<UNIT
+[Unit]
+Description=Spark Standalone Worker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=forking
+Environment=SPARK_HOME=$SPARK_DIR
+ExecStart=$SPARK_DIR/sbin/start-worker.sh spark://$MASTER_HOST:7077
+ExecStop=$SPARK_DIR/sbin/stop-worker.sh
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+
+  systemctl daemon-reload
+  systemctl enable flashpoint-spark-worker
+  systemctl start flashpoint-spark-worker
+fi

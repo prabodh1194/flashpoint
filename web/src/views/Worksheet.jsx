@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect, useMemo } from 'react'
-import { Play, Plus, ChevronDown, Clock, Rows, Database, Cpu, Hash, X, Loader, Unplug } from 'lucide-react'
-import { createWarehouse, deleteWarehouse, runQuery } from '../api'
+import { Play, Plus, ChevronDown, Clock, Rows, Database, Cpu, Hash, X, Loader, Unplug, Sparkles } from 'lucide-react'
+import { createWarehouse, deleteWarehouse, deletePlan, optimizeQuery, runQuery } from '../api'
 import { QueryDag } from '../components/QueryDag'
+import { PlanDiff } from '../components/PlanDiff'
 import { OfflineBanner } from '../components/OfflineBanner'
 
 // Lightweight SQL highlighter — zero deps, one pass, good enough for a
@@ -98,9 +99,11 @@ ORDER BY bucket`
 export function Worksheet({ gatewayOnline }) {
   const [sql, setSql] = useState(PLACEHOLDER)
   const [running, setRunning] = useState(false)
+  const [optimizing, setOptimizing] = useState(false)
   const [connecting, setConnecting] = useState(false)
   const [results, setResults] = useState(null)
   const [profile, setProfile] = useState(null)
+  const [planDiff, setPlanDiff] = useState(null)
   const [resultTab, setResultTab] = useState('results')
   const [stats, setStats] = useState(null)
   const [error, setError] = useState(null)
@@ -122,16 +125,17 @@ export function Worksheet({ gatewayOnline }) {
     setSession(null)
     setResults(null)
     setProfile(null)
+    setPlanDiff(null)
     setStats(null)
     setError(null)
   }
 
   // Live elapsed-seconds while a query is running (for the flow strip).
   useEffect(() => {
-    if (!running) return
+    if (!running && !optimizing) return
     const iv = setInterval(() => setElapsed(t => t + 1), 1000)
     return () => clearInterval(iv)
-  }, [running])
+  }, [running, optimizing])
 
   // Keep the highlight layer scrolled in lockstep with the (transparent) editor.
   const syncScroll = () => {
@@ -142,25 +146,24 @@ export function Worksheet({ gatewayOnline }) {
     }
   }
 
+  const ensureWarehouse = async () => {
+    if (session) return session
+    setConnecting(true)
+    try {
+      const wh = await createWarehouse(`ws-${Date.now().toString(36)}`)
+      setSession(wh)
+      return wh
+    } finally {
+      setConnecting(false)
+    }
+  }
+
   const run = async () => {
     setRunning(true)
     setElapsed(0)
     setError(null)
-
     try {
-      let activeWarehouse = session
-
-      // Auto-connect on first run
-      if (!activeWarehouse) {
-        setConnecting(true)
-        try {
-          activeWarehouse = await createWarehouse(`ws-${Date.now().toString(36)}`)
-          setSession(activeWarehouse)
-        } finally {
-          setConnecting(false)
-        }
-      }
-
+      const activeWarehouse = await ensureWarehouse()
       const result = await runQuery(activeWarehouse.name, sql.trim())
       setStats({
         duration: result.duration_ms,
@@ -170,17 +173,16 @@ export function Worksheet({ gatewayOnline }) {
         tasks: '—',
         executors: '—',
         endpoint: activeWarehouse.endpoint,
+        optimized: result.optimized,
+        strategy: result.strategy,
       })
       setResults({ columns: result.columns, rows: result.rows })
       setProfile(result.profile || null)
       setResultTab('results')
     } catch (err) {
       setError(err.message)
-      // A failed run must not leave a stale profile/results from a previous
-      // query on screen — the current query's profile is simply unknown.
       setProfile(null)
       setResults(null)
-      // If session is gone, clear it so next run reconnects
       if (err.message?.includes('session not found') || err.message?.includes('session not running')) {
         setSession(null)
       }
@@ -189,7 +191,30 @@ export function Worksheet({ gatewayOnline }) {
     }
   }
 
-  const isLoading = running || connecting
+  const optimize = async () => {
+    setOptimizing(true)
+    setElapsed(0)
+    setError(null)
+    try {
+      const wh = await ensureWarehouse()
+      const diff = await optimizeQuery(wh.name, sql.trim())
+      setPlanDiff(diff)
+      if (diff.bespoke_profile) setProfile(diff.bespoke_profile)
+      setResultTab('plan')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setOptimizing(false)
+    }
+  }
+
+  const unpin = async (qid) => {
+    if (!session) return
+    await deletePlan(session.name, qid).catch(() => {})
+    setPlanDiff((prev) => (prev ? { ...prev, pinned: false } : null))
+  }
+
+  const isLoading = running || optimizing || connecting
 
    return (
     <div style={s.root}>
@@ -250,18 +275,30 @@ export function Worksheet({ gatewayOnline }) {
           disabled={isLoading || !gatewayOnline}
           title={!gatewayOnline ? 'Gateway offline — run `tofu apply` to wake it' : undefined}
         >
-          {isLoading
+          {running || connecting
             ? <Loader size={12} style={{ animation: 'spin 1s linear infinite' }} />
             : <Play size={12} fill="currentColor" />}
           {!gatewayOnline ? 'Offline' : connecting ? 'Connecting…' : running ? 'Running…' : 'Run'}
           {!isLoading && gatewayOnline && <span style={s.kbd}>⌘↵</span>}
         </button>
 
+        <button
+          style={{ ...s.optBtn, ...(isLoading || !gatewayOnline ? s.runBtnOffline : {}) }}
+          onClick={optimize}
+          disabled={isLoading || !gatewayOnline}
+          title="Synthesize bespoke physical SparkPlan, SHA-256 verify, and auto-pin speedup"
+        >
+          {optimizing
+            ? <Loader size={12} style={{ animation: 'spin 1s linear infinite' }} />
+            : <Sparkles size={12} />}
+          {optimizing ? 'Optimizing…' : 'Optimize Plan'}
+        </button>
+
         <FlowStrip
           gatewayOnline={gatewayOnline}
           connecting={connecting}
-          running={running}
-          hasResults={!!results}
+          running={running || optimizing}
+          hasResults={!!results || !!planDiff}
           hasProfile={!!profile}
           elapsed={elapsed}
         />
@@ -270,26 +307,35 @@ export function Worksheet({ gatewayOnline }) {
       </div>
 
       {/* Results */}
-      {(results || error) && (
+      {(results || planDiff || error) && (
         <div style={s.resultsPane}>
           {error ? (
             <ErrorMsg msg={error} onDismiss={() => setError(null)} />
           ) : (
             <>
               <div style={s.resultTabs}>
-                <ResultTab active={resultTab === 'results'} onClick={() => setResultTab('results')}>
-                  Results
-                </ResultTab>
+                {results && (
+                  <ResultTab active={resultTab === 'results'} onClick={() => setResultTab('results')}>
+                    Results
+                  </ResultTab>
+                )}
                 {profile && (
                   <ResultTab active={resultTab === 'profile'} onClick={() => setResultTab('profile')}>
                     Query Profile
                   </ResultTab>
                 )}
+                {planDiff && (
+                  <ResultTab active={resultTab === 'plan'} onClick={() => setResultTab('plan')}>
+                    Plan Diff ({planDiff.speedup}×)
+                  </ResultTab>
+                )}
               </div>
               <div style={s.resultBody}>
-                {resultTab === 'results'
-                  ? <ResultTable results={results} />
-                  : <QueryDag profile={profile} />}
+                {resultTab === 'results' && results && <ResultTable results={results} />}
+                {resultTab === 'profile' && <QueryDag profile={profile} />}
+                {resultTab === 'plan' && planDiff && (
+                  <PlanDiff plan={planDiff} onApplySql={(nextSql) => setSql(nextSql)} onUnpin={unpin} />
+                )}
               </div>
             </>
           )}
@@ -360,6 +406,12 @@ function StatBar({ stats }) {
       {stats.queryId && <><Sep /><Stat icon={<Hash size={11} />} value={stats.queryId} /></>}
       {stats.bytes !== '—' && <><Sep /><Stat icon={<Database size={11} />} value={stats.bytes} /></>}
       {stats.executors !== '—' && <><Sep /><Stat icon={<Cpu size={11} />} value={`${stats.executors}×exec`} /></>}
+      {stats.optimized && (
+        <>
+          <Sep />
+          <span style={stS.pinned}>pinned{stats.strategy ? ` · ${stats.strategy}` : ''}</span>
+        </>
+      )}
     </div>
   )
 }
@@ -467,12 +519,18 @@ const s = {
   },
   runBtn: {
     display: 'flex', alignItems: 'center', gap: 6, height: 28, padding: '0 12px',
-    background: 'var(--amber)', color: '#0d0e10', border: 'none',
+    background: 'var(--amber)', color: '#000000', border: 'none',
     borderRadius: 'var(--radius-sm)', cursor: 'pointer', fontSize: 12,
     fontWeight: 600, fontFamily: 'var(--font-ui)', letterSpacing: '0.01em',
     transition: 'opacity 0.12s',
   },
   runBtnRunning: { opacity: 0.6, cursor: 'not-allowed' },
+  optBtn: {
+    display: 'flex', alignItems: 'center', gap: 6, height: 28, padding: '0 11px',
+    background: 'var(--amber-bg)', color: 'var(--amber)', border: '1px solid var(--amber-border)',
+    borderRadius: 'var(--radius-sm)', cursor: 'pointer', fontSize: 12,
+    fontWeight: 500, fontFamily: 'var(--font-ui)', transition: 'opacity 0.12s',
+  },
   runBtnOffline: { background: 'var(--bg-raised)', color: 'var(--text-dim)', border: '1px solid var(--border)', cursor: 'not-allowed', fontWeight: 400 },
   kbd: { fontFamily: 'var(--font-mono)', fontSize: 10, opacity: 0.5, marginLeft: 2 },
   resultsPane: { flex: '1 1 120px', display: 'flex', flexDirection: 'column', overflow: 'hidden', background: 'var(--bg-base)' },
@@ -517,6 +575,11 @@ const stS = {
     color: 'var(--text-secondary)', fontSize: 11, fontFamily: 'var(--font-mono)',
   },
   icon: { color: 'var(--text-dim)', display: 'flex' },
+  pinned: {
+    padding: '1px 7px', borderRadius: 'var(--radius-sm)', fontSize: 10,
+    fontFamily: 'var(--font-mono)', color: 'var(--amber)',
+    background: 'var(--amber-bg)', border: '1px solid var(--amber-border)',
+  },
 }
 
 const rtS = {
@@ -578,7 +641,7 @@ const flowS = {
   cur: {
     padding: '2px 8px', borderRadius: 100,
     border: '1px solid var(--amber-border)', background: 'var(--amber)',
-    color: '#1c1405', fontWeight: 600, whiteSpace: 'nowrap',
+    color: '#000000', fontWeight: 600, whiteSpace: 'nowrap',
   },
   red: {
     padding: '2px 8px', borderRadius: 100,

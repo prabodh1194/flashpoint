@@ -6,7 +6,7 @@ from decimal import Decimal
 
 import boto3
 
-from config import METERS_TABLE, QUERIES_TABLE, WAREHOUSES_TABLE
+from config import METERS_TABLE, PLANS_TABLE, QUERIES_TABLE, WAREHOUSES_TABLE
 
 dynamodb = boto3.resource('dynamodb')
 
@@ -28,6 +28,10 @@ def queries_table():
 
 def meters_table():
     return dynamodb.Table(METERS_TABLE)
+
+
+def plans_table():
+    return dynamodb.Table(PLANS_TABLE)
 
 
 def to_ddb(value):

@@ -64,17 +64,16 @@ Then explore the rest at your own pace:
 ```
 flashpoint/
 ├── gateway/           EC2-hosted control plane (FastAPI)
-│   ├── main.py        ← app wiring + startup reconcile + idle reaper
-│   ├── routes_*.py    ← warehouses, queries, costs + history routes
-│   ├── store.py       ← DynamoDB persistence — the single source of truth
-│   ├── dag.py         ← Spark UI REST → {nodes, edges} query profile
-│   └── local_dev.py   ← AWS-mocked local server entry point
+│   ├── infrastructure/ ← DynamoDB stores, Spark Connect, DAG client
+│   ├── api/            ← routes, plan synthesis + SHA-256 verification (plans.py, plan_llm.py)
+│   └── local_dev.py    ← AWS-mocked local server entry point
 │
 ├── driver/            Spark container image
-│   ├── Dockerfile     ← Spark 4.0.2, JDK 17, ARM64
-│   ├── entrypoint.sh  ← SPARK_ROLE=driver: master → SparkConnectServer
-│   │                     SPARK_ROLE=executor: worker → join master
-│   └── smoke_test.py  ← spark.sql('select 1') over gRPC
+│   ├── Dockerfile      ← Spark 4.0.2, JDK 17, ARM64 + Maven ext build
+│   ├── ext/            ← FlashpointPlanExtensions (SparkSessionExtensions JAR)
+│   ├── entrypoint.sh   ← SPARK_ROLE=driver: master → SparkConnectServer
+│   │                      SPARK_ROLE=executor: worker → join master
+│   └── smoke_test.py   ← spark.sql('select 1') over gRPC
 │
 ├── web/               React + Vite UI (inline styles + CSS vars, Lucide icons)
 │   └── src/
@@ -82,17 +81,18 @@ flashpoint/
 │       ├── router.js         ← zero-dep hash routing (#/history/:queryId)
 │       ├── api.js            ← fetch() wrapper for gateway REST
 │       ├── views/            ← Worksheet, Warehouses, History, QueryProfile, DataExplorer, Costs
-│       └── components/       ← Sidebar, Topbar, QueryDag, OfflineBanner
+│       └── components/       ← Sidebar, Topbar, QueryDag, PlanDiff, OfflineBanner
 │
-├── infra/             OpenTofu IaC (VPC, ECS, ECR, DynamoDB, gateway EC2)
+├── infra/             OpenTofu AWS IaC (VPC, ECS, ECR, DynamoDB, gateway EC2)
 │   ├── ecs.tf          ← driver + executor task defs
 │   ├── gateway.tf      ← EC2 instance + IAM + user-data
-│   ├── dynamodb.tf     ← warehouses + meters + queries tables
+│   ├── dynamodb.tf     ← warehouses + meters + queries + plans tables
 │   ├── vpc.tf          ← public subnets, IGW
 │   └── gateway-init.sh ← boot script: install deps → clone → systemd service
 │
-├── scripts/           e2e_demo.py (local end-to-end), teardown.sh (zero-spend destroy)
-└── docs/              ADRs, deep dives, static product pages
+├── infra-gcp/         OpenTofu GCP IaC (GCE driver/workers, Firestore, GCS, Artifact Registry)
+├── scripts/           e2e_demo.py (local end-to-end), teardown.sh / teardown-gcp.sh
+└── docs/              ADRs, deep dives, static product pages & case studies
 ```
 
 ## Request Lifecycle
@@ -103,10 +103,17 @@ flashpoint/
                        →  gateway ecs.run_task(executor×N, SPARK_MASTER_URL)
                        →  store in DynamoDB  →  return warehouse_id + endpoint
 
-2. RUN QUERY
+2. RUN QUERY (AUTO-PINNED WHEN VERIFIED)
    UI POST /warehouses/{id}/query {sql}
-     →  gateway: SparkSession.builder.remote("sc://driver-ip:15002").getOrCreate()
-     →  spark.sql(sql).collect()  [gRPC to driver SparkConnectServer]
-     →  driver schedules work on registered workers
+     →  gateway checks DynamoDB plans table for active pinned bespoke plan by qid
+     →  applies allowlisted spark.flashpoint.* / spark.sql.* conf, executes via gRPC, restores conf
+     →  automatic rollback to baseline SQL if pinned execution drifts
      →  gateway polls :4040 REST API for DAG  →  return columns + rows + profile
+
+3. OPTIMIZE & SHA-256 VERIFY
+   UI POST /warehouses/{id}/query/optimize {sql}
+     →  runs baseline SQL + reads EXPLAIN FORMATTED + Spark :4040 DAG
+     →  synthesizes bespoke SQL/conf candidate (LLM or heuristic fallback)
+     →  verifies candidate SHA-256 == baseline SHA-256 and bespoke_ms <= baseline_ms
+     →  pins verified plan in DynamoDB and returns baseline-vs-bespoke diff to Worksheet
 ```

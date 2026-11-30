@@ -5,9 +5,10 @@ import time
 
 from fastapi import APIRouter, HTTPException
 
+from api import plans
 from application import query_runner, warehouse_lifecycle
 from config import QUERY_RESULT_TTL_DAYS
-from domain.models import QueryRequest, QueryResponse, pick
+from domain.models import OptimizeResponse, QueryRequest, QueryResponse, pick
 from domain.state import QueryStatus
 from infrastructure import spark_client, store_queries, store_warehouses
 
@@ -18,7 +19,7 @@ SECONDS_PER_DAY = 86400
 @router.post('/{name}/query', response_model=QueryResponse)
 def run_query(name: str, req: QueryRequest):
     record = warehouse_lifecycle.require_running_warehouse(name)
-    return query_runner.execute_sync_query(name, record, req.sql)
+    return plans.execute_sync_with_plan(name, record, req.sql)
 
 
 def _cached_async_response(qid: str, existing: dict) -> dict:
@@ -63,6 +64,25 @@ def run_query_async(name: str, req: QueryRequest):
     if cached:
         return cached
     return _enqueue_async_query(qid, name, req.sql)
+
+
+@router.post('/{name}/query/optimize', response_model=OptimizeResponse)
+def optimize_query(name: str, req: QueryRequest):
+    record = warehouse_lifecycle.require_running_warehouse(name)
+    return plans.optimize_sync_query(name, record, req.sql)
+
+
+@router.api_route('/{name}/plans', methods=['GET'])
+def get_warehouse_plans(name: str):
+    warehouse_lifecycle.require_warehouse(name)
+    return {'plans': store_queries.list_plans(name)}
+
+
+@router.delete('/{name}/plans/{qid}')
+def remove_plan(name: str, qid: str):
+    warehouse_lifecycle.require_warehouse(name)
+    store_queries.delete_plan(qid)
+    return {'status': 'deleted', 'query_id': qid}
 
 
 @router.post('/{name}/query/cancel')

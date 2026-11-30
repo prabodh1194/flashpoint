@@ -47,3 +47,16 @@ resource "aws_dynamodb_table" "queries" {
 
   tags = local.tags
 }
+
+resource "aws_dynamodb_table" "plans" {
+  name         = "${local.prefix}-plans"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "qid"
+
+  attribute {
+    name = "qid"
+    type = "S"
+  }
+
+  tags = local.tags
+}

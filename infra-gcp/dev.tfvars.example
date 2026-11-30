@@ -1,0 +1,11 @@
+project_id            = "gen-lang-client-0006564151"
+region                = "us-central1"
+zone                  = "us-central1-a"
+env                   = "dev"
+gateway_enabled       = false
+spark_cluster_enabled = true
+driver_machine_type   = "n2d-standard-4"
+worker_machine_type   = "n2d-standard-4"
+worker_count          = 3
+spot_workers          = true
+enable_firestore      = false

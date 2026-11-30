@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" role="img" aria-label="Speedup decomposition on 141.2M GCP rows showing off-the-shelf Comet alone achieves 1.42x to 1.91x while pure JVM FlashpointPlanExtensions hooks achieve 3.81x to 4.36x, and stacking both yields 5.61x to 6.23x.">
+  <rect width="960" height="400" rx="18" fill="#000000"/>
+
+  <g font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif">
+    <text x="32" y="34" fill="#787880" font-size="11" letter-spacing="1.4" font-family="ui-monospace, Menlo, monospace">ATTRIBUTION · OFF-THE-SHELF COMET SIMD vs FLASHPOINT PHYSICAL PLAN HOOKS (141.2M ROWS)</text>
+
+    <!-- Left column labels -->
+    <text x="32" y="72" fill="#ffffff" font-size="14" font-weight="600">Workload A: 141.2M-Row Corridor Join (sha a0ba9bead05b)</text>
+    <text x="928" y="72" text-anchor="end" fill="#787880" font-size="11" font-family="ui-monospace, Menlo, monospace">Wall ms (shorter = faster)</text>
+
+    <!-- Row A1: JVM Stock Cold -->
+    <text x="32" y="103" fill="#b4b4bb" font-size="12" font-family="ui-monospace, Menlo, monospace">JVM Stock (cold)</text>
+    <rect x="235" y="90" width="490" height="16" rx="8" fill="#18181b"/>
+    <rect x="235" y="90" width="490" height="16" rx="8" fill="#3f3f46"/>
+    <text x="738" y="103" fill="#b4b4bb" font-size="12" font-family="ui-monospace, Menlo, monospace">40,370.7 ms · 2,401 MB shuf</text>
+
+    <!-- Row A2: Off-the-shelf Comet Alone -->
+    <text x="32" y="133" fill="#b4b4bb" font-size="12" font-family="ui-monospace, Menlo, monospace">Comet Alone (off-the-shelf)</text>
+    <rect x="235" y="120" width="490" height="16" rx="8" fill="#18181b"/>
+    <rect x="235" y="120" width="286" height="16" rx="8" fill="#52525b"/>
+    <text x="738" y="133" fill="#b4b4bb" font-size="12" font-family="ui-monospace, Menlo, monospace">23,528.1 ms · 2,285 MB shuf</text>
+
+    <!-- Row A3: Pure JVM + Flashpoint Hooks -->
+    <text x="32" y="163" fill="#ffffff" font-size="12" font-weight="600" font-family="ui-monospace, Menlo, monospace">Pure JVM + Flashpoint Hooks</text>
+    <rect x="235" y="150" width="490" height="16" rx="8" fill="#18181b"/>
+    <rect x="235" y="150" width="129" height="16" rx="8" fill="#FF6B00"/>
+    <text x="738" y="163" fill="#FF6B00" font-size="12" font-weight="600" font-family="ui-monospace, Menlo, monospace">10,592.2 ms · 32.4 MB (3.81x)</text>
+
+    <!-- Row A4: Stacked Hooks + Comet -->
+    <text x="32" y="193" fill="#ffffff" font-size="12" font-weight="600" font-family="ui-monospace, Menlo, monospace">Hooks + Comet SIMD (stacked)</text>
+    <rect x="235" y="180" width="490" height="16" rx="8" fill="#18181b"/>
+    <rect x="235" y="180" width="79" height="16" rx="8" fill="#30d158"/>
+    <text x="738" y="193" fill="#30d158" font-size="12" font-weight="600" font-family="ui-monospace, Menlo, monospace">6,485.2 ms · 21.9 MB (6.23x)</text>
+
+    <line x1="32" y1="216" x2="928" y2="216" stroke="rgba(255,255,255,0.1)"/>
+
+    <!-- Workload B -->
+    <text x="32" y="246" fill="#ffffff" font-size="14" font-weight="600">Workload B: 141.2M Hourly Join + COUNT(DISTINCT) (sha e6bb9df92342)</text>
+
+    <!-- Row B1: JVM Heavy Stock -->
+    <text x="32" y="277" fill="#b4b4bb" font-size="12" font-family="ui-monospace, Menlo, monospace">JVM Heavy Stock (14 stages)</text>
+    <rect x="235" y="264" width="490" height="16" rx="8" fill="#18181b"/>
+    <rect x="235" y="264" width="490" height="16" rx="8" fill="#3f3f46"/>
+    <text x="738" y="277" fill="#b4b4bb" font-size="12" font-family="ui-monospace, Menlo, monospace">76,530.9 ms · 3,010 MB shuf</text>
+
+    <!-- Row B2: Comet Heavy Stock -->
+    <text x="32" y="307" fill="#b4b4bb" font-size="12" font-family="ui-monospace, Menlo, monospace">Comet Alone (off-the-shelf)</text>
+    <rect x="235" y="294" width="490" height="16" rx="8" fill="#18181b"/>
+    <rect x="235" y="294" width="256" height="16" rx="8" fill="#52525b"/>
+    <text x="738" y="307" fill="#b4b4bb" font-size="12" font-family="ui-monospace, Menlo, monospace">39,974.9 ms · 2,262 MB shuf</text>
+
+    <!-- Row B3: Pure JVM Heavy Hooks -->
+    <text x="32" y="337" fill="#ffffff" font-size="12" font-weight="600" font-family="ui-monospace, Menlo, monospace">Pure JVM + Flashpoint Hooks</text>
+    <rect x="235" y="324" width="490" height="16" rx="8" fill="#18181b"/>
+    <rect x="235" y="324" width="112" height="16" rx="8" fill="#FF6B00"/>
+    <text x="738" y="337" fill="#FF6B00" font-size="12" font-weight="600" font-family="ui-monospace, Menlo, monospace">17,550.8 ms · 301.5 MB (4.36x)</text>
+
+    <!-- Row B4: Stacked Heavy Hooks + Comet -->
+    <text x="32" y="367" fill="#ffffff" font-size="12" font-weight="600" font-family="ui-monospace, Menlo, monospace">Hooks + Comet SIMD (stacked)</text>
+    <rect x="235" y="354" width="490" height="16" rx="8" fill="#18181b"/>
+    <rect x="235" y="354" width="87" height="16" rx="8" fill="#30d158"/>
+    <text x="738" y="367" fill="#30d158" font-size="12" font-weight="600" font-family="ui-monospace, Menlo, monospace">13,651.0 ms · 191.9 MB (5.61x)</text>
+  </g>
+</svg>

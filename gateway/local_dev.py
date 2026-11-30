@@ -13,6 +13,7 @@ LOCAL_DEFAULTS = {
     'FLASHPOINT_WAREHOUSES_TABLE': 'local-warehouses',
     'FLASHPOINT_METERS_TABLE': 'local-meters',
     'FLASHPOINT_QUERIES_TABLE': 'local-queries',
+    'FLASHPOINT_PLANS_TABLE': 'local-plans',
     'FLASHPOINT_QUERY_RESULTS_BUCKET': 'local-bucket',
     'AWS_ACCESS_KEY_ID': 'local',
     'AWS_SECRET_ACCESS_KEY': 'local',
@@ -27,6 +28,7 @@ import uvicorn  # noqa: E402
 
 from dev.local_costs import install_local_costs  # noqa: E402
 from dev.local_ecs import install_local_ecs  # noqa: E402
+from dev.local_plans import install_local_plans  # noqa: E402
 from dev.local_queries import install_local_queries  # noqa: E402
 from dev.local_store import install_local_store  # noqa: E402
 from main import GATEWAY_PORT, app  # noqa: E402
@@ -36,6 +38,7 @@ BANNER_WIDTH = 50
 install_local_ecs()
 install_local_store()
 install_local_queries()
+install_local_plans()
 install_local_costs()
 
 print('─' * BANNER_WIDTH)

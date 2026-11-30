@@ -412,12 +412,12 @@ function maxMetric(nodes, key) {
   return best
 }
 
-// cool → amber → red by percentage of total time
+// cool -> neon orange -> hot red by percentage of total time
 function heat(pct) {
   if (pct == null) return 'var(--border)'
   const t = Math.min(1, pct / 60)  // 60%+ is fully hot
-  if (t < 0.5) return mix([90, 96, 112], [245, 158, 11], t / 0.5)
-  return mix([245, 158, 11], [239, 68, 68], (t - 0.5) / 0.5)
+  if (t < 0.5) return mix([110, 110, 118], [255, 107, 0], t / 0.5)
+  return mix([255, 107, 0], [255, 69, 58], (t - 0.5) / 0.5)
 }
 function mix(a, b, t) {
   const c = i => Math.round(a[i] + (b[i] - a[i]) * t)

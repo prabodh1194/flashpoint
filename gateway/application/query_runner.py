@@ -4,13 +4,12 @@ import concurrent.futures
 import hashlib
 import logging
 import time
-from dataclasses import dataclass
 
 import boto3
 from fastapi import HTTPException
 
 import config
-from domain.models import QueryResponse, pick
+from domain.models import QueryResponse, SyncQueryData, pick
 from domain.state import QueryStatus, record_history
 from infrastructure import dag_client, spark_client, store_queries, store_warehouses
 
@@ -22,13 +21,6 @@ MS_PER_SECOND = 1000
 MAX_ERROR_LEN = 1000
 HTTP_GATEWAY_TIMEOUT = 504
 QUERY_TIMEOUT_S = config.QUERY_TIMEOUT_S
-
-
-@dataclass(frozen=True, kw_only=True)
-class SyncQueryData:
-    columns: list[str]
-    rows: list[list[str]]
-    duration_ms: int
 
 
 def query_id(sql: str) -> str:
@@ -63,34 +55,44 @@ def _collect_rows(spark, sql: str, qid: str) -> SyncQueryData:
     return SyncQueryData(columns=list(df.columns), rows=rows, duration_ms=duration_ms)
 
 
-def _record_sync_success(
-    qid: str, sql: str, name: str, started: float, data: SyncQueryData, profile: dict
-) -> None:
+def record_sync_success(
+    sql: str, name: str, data: SyncQueryData, profile: dict, strategy: str = ''
+) -> QueryResponse:
+    """Attach timing/profile to query history and build QueryResponse."""
+    qid, started = query_id(sql), time.time() - (data.duration_ms / MS_PER_SECOND)
     if profile:
         profile['duration_ms'] = data.duration_ms
     entry = record_history(qid, sql, name, 'success', started)
     entry['duration_ms'] = data.duration_ms
     entry['row_count'] = len(data.rows)
     entry['profile'] = profile or None
-    log.info(
-        'Query %s on warehouse %s: %dms, %d rows\n%s',
-        qid,
-        name,
-        data.duration_ms,
-        len(data.rows),
-        sql,
+    log.info('Query %s on %s: %dms, %d rows', qid, name, data.duration_ms, len(data.rows))
+    return QueryResponse(
+        query_id=qid,
+        columns=data.columns,
+        rows=data.rows,
+        duration_ms=data.duration_ms,
+        row_count=len(data.rows),
+        profile=profile or None,
+        optimized=bool(strategy),
+        strategy=strategy or None,
     )
+
+
+def run_bounded_sql(name: str, endpoint: str, sql: str, qid: str) -> SyncQueryData:
+    """Execute SQL once on Spark Connect under QUERY_TIMEOUT_S without recording history."""
+    spark = spark_client.get_session(endpoint, name)
+    pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+    future = pool.submit(_collect_rows, spark, sql, qid)
+    pool.shutdown(wait=False)
+    return future.result(timeout=QUERY_TIMEOUT_S)
 
 
 def _run_bounded_sync(
     name: str, endpoint: str, sql: str, qid: str, started: float
 ) -> SyncQueryData:
-    spark = spark_client.get_session(endpoint, name)
-    pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
-    future = pool.submit(_collect_rows, spark, sql, qid)
-    pool.shutdown(wait=False)
     try:
-        return future.result(timeout=QUERY_TIMEOUT_S)
+        return run_bounded_sql(name, endpoint, sql, qid)
     except concurrent.futures.TimeoutError as exc:
         spark_client.interrupt(name, qid)
         record_history(qid, sql, name, 'failed', started)['error'] = (
@@ -105,21 +107,11 @@ def _run_bounded_sync(
 
 
 def execute_sync_query(name: str, warehouse: dict, sql: str) -> QueryResponse:
-    """Run SQL on a bounded worker thread; interrupt Spark and return 504 on timeout."""
-    qid = query_id(sql)
-    started = time.time()
+    """Run baseline SQL synchronously with bounded timeout and attach Spark UI DAG profile."""
+    qid, started = query_id(sql), time.time()
     data = _run_bounded_sync(name, warehouse['endpoint'], sql, qid, started)
-    sid = spark_client.session_id(name)
-    profile = fetch_query_dag(warehouse, sid) if sid else {}
-    _record_sync_success(qid, sql, name, started, data, profile)
-    return QueryResponse(
-        query_id=qid,
-        columns=data.columns,
-        rows=data.rows,
-        duration_ms=data.duration_ms,
-        row_count=len(data.rows),
-        profile=profile or None,
-    )
+    profile = fetch_query_dag(warehouse, spark_client.session_id(name) or '')
+    return record_sync_success(sql, name, data, profile)
 
 
 def _execute_async_sql(qid: str, warehouse_name: str, sql: str) -> None:

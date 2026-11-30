@@ -49,6 +49,7 @@ exec "${SPARK_HOME}/bin/spark-submit" \
   --conf spark.executor.memory="${SPARK_EXECUTOR_MEMORY:-6g}" \
   --conf spark.executor.cores="${SPARK_EXECUTOR_CORES:-2}" \
   --conf spark.dynamicAllocation.enabled=false \
+  --conf spark.sql.extensions=io.flashpoint.FlashpointPlanExtensions \
   --conf spark.ui.enabled=true \
   --conf spark.ui.port=4040 \
   "${SPARK_HOME}/jars/spark-connect_*.jar"

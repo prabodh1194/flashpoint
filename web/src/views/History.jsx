@@ -195,7 +195,7 @@ const s = {
     background: 'rgba(255,255,255,0.012)',
   },
   selectedRow: {
-    background: 'rgba(245,158,11,0.06)',
+    background: 'var(--amber-bg)',
     borderLeft: '2px solid var(--amber)',
   },
   sqlCell: {

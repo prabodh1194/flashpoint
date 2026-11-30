@@ -91,6 +91,7 @@ resource "aws_iam_role_policy" "gateway_ecs" {
           aws_dynamodb_table.warehouses.arn,
           aws_dynamodb_table.meters.arn,
           aws_dynamodb_table.queries.arn,
+          aws_dynamodb_table.plans.arn,
         ]
       },
       {
@@ -158,6 +159,7 @@ resource "aws_instance" "gateway" {
     warehouses_table     = aws_dynamodb_table.warehouses.name
     meters_table       = aws_dynamodb_table.meters.name
     queries_table      = aws_dynamodb_table.queries.name
+    plans_table        = aws_dynamodb_table.plans.name
     query_results_bucket = aws_s3_bucket.query_results.bucket
   }))
 

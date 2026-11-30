@@ -5,5 +5,5 @@ button:hover {
 }
 
 textarea::selection {
-  background: rgba(245, 158, 11, 0.25);
+  background: rgba(255, 107, 0, 0.28);
 }

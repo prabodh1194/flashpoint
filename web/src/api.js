@@ -31,6 +31,8 @@ export const suspendWarehouse = (name) => _request('POST', `/warehouses/${name}/
 export const resumeWarehouse = (name) => _request('POST', `/warehouses/${name}/resume`)
 export const resizeWarehouse = (name, size) => _request('POST', `/warehouses/${name}/resize`, { size })
 export const runQuery = (name, sql) => _request('POST', `/warehouses/${name}/query`, { sql })
+export const optimizeQuery = (name, sql) => _request('POST', `/warehouses/${name}/query/optimize`, { sql })
+export const deletePlan = (name, qid) => _request('DELETE', `/warehouses/${name}/plans/${qid}`)
 export const listWarehouses = () => _request('GET', '/warehouses')
 export const fetchHistory = () => _request('GET', '/history')
 export const fetchResources = () => _request('GET', '/resources')

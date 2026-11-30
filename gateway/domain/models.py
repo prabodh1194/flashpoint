@@ -12,6 +12,13 @@ def pick(row: dict, key: str, fallback):
 
 
 @dataclass(frozen=True, kw_only=True)
+class SyncQueryData:
+    columns: list[str]
+    rows: list[list[str]]
+    duration_ms: int
+
+
+@dataclass(frozen=True, kw_only=True)
 class LaunchResult:
     task_arn: str
     task_ip: str
@@ -117,3 +124,20 @@ class QueryResponse(BaseModel):
     duration_ms: int
     row_count: int
     profile: QueryProfile | None = None
+    optimized: bool = False
+    strategy: str | None = None
+
+
+class OptimizeResponse(BaseModel):
+    query_id: str
+    baseline_ms: int
+    bespoke_ms: int
+    speedup: float
+    strategy: str
+    rationale: str
+    bespoke_sql: str
+    spark_conf: dict[str, str]
+    verified_sha: str
+    pinned: bool
+    baseline_profile: QueryProfile | None = None
+    bespoke_profile: QueryProfile | None = None

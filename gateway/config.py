@@ -23,6 +23,10 @@ SPARK_UI_PORT = int(read_env('FLASHPOINT_SPARK_UI_PORT', '4040'))
 WAREHOUSES_TABLE = read_env('FLASHPOINT_WAREHOUSES_TABLE', 'flashpoint-dev-warehouses')
 QUERIES_TABLE = read_env('FLASHPOINT_QUERIES_TABLE', 'flashpoint-dev-queries')
 METERS_TABLE = read_env('FLASHPOINT_METERS_TABLE', 'flashpoint-dev-meters')
+PLANS_TABLE = read_env('FLASHPOINT_PLANS_TABLE', 'flashpoint-dev-plans')
+
+LLM_BASE_URL = read_env('FLASHPOINT_LLM_BASE_URL', 'https://api.deepseek.com/v1/chat/completions')
+LLM_MODEL = read_env('FLASHPOINT_LLM_MODEL', 'deepseek-chat')
 
 QUERY_RESULTS_BUCKET = read_env('FLASHPOINT_QUERY_RESULTS_BUCKET', 'flashpoint-dev-query-results')
 QUERY_RESULT_TTL_DAYS = int(read_env('FLASHPOINT_QUERY_RESULT_TTL_DAYS', '7'))

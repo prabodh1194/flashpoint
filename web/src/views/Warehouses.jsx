@@ -211,7 +211,7 @@ function StatusBadge({ status }) {
     running:   { bg: 'rgba(34,197,94,0.1)',   border: 'rgba(34,197,94,0.3)',   color: '#22c55e', dot: true },
     suspended: { bg: 'rgba(139,147,168,0.1)', border: 'rgba(139,147,168,0.2)', color: '#8b93a8', dot: false },
     stopping:  { bg: 'rgba(239,68,68,0.08)',  border: 'rgba(239,68,68,0.25)',  color: 'var(--red)', dot: false },
-    resuming:  { bg: 'rgba(245,158,11,0.08)', border: 'rgba(245,158,11,0.25)', color: 'var(--amber)', dot: false },
+    resuming:  { bg: 'var(--amber-bg)', border: 'var(--amber-border)', color: 'var(--amber)', dot: false },
   }
   const c = cfg[status] ?? cfg.suspended
   return (
