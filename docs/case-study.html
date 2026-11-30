@@ -37,7 +37,7 @@
       <a href="#gcp">141M GCP</a>
       <a href="#gallery">Benchmarks</a>
       <a href="#tree">Operator Tree</a>
-      <a href="#verifier">Verifier</a>
+      <a href="#verifier">Verifier &amp; Cost</a>
     </nav>
     <div class="nav-right">
       <a href="serverless-spark-connect.html">Architecture</a>
@@ -131,9 +131,14 @@
   <section id="verifier" class="reveal center">
     <div class="wrap">
       <p class="eyebrow">Shipped inside Flashpoint</p>
-      <h2>Synthesize. Verify SHA-256.<br><em>Auto-pin or roll back.</em></h2>
+      <h2>$0.007 to verify.<br><em>Pays back by Run #2.</em></h2>
+      <p class="sub">Our full 4-node 141.2M-row GCP benchmark cost &#8377;21.40 (~$0.25). Pinned plans cut 100 recurring runs by 83%.</p>
 
       <figure class="diagram">
+        <img src="case-study-economics.svg" width="960" height="360" loading="lazy" alt="Plan generation unit economics: $0.0073 one-time verification + <$0.001 LLM breaks even by Run 2 (34% cheaper) and saves 83% at 100 runs.">
+      </figure>
+
+      <figure class="diagram" style="margin-top:24px">
         <img src="case-study-verifier-loop.svg" width="960" height="300" loading="lazy" alt="Closed-loop plan synthesis, SHA-256 parity gate, DynamoDB pinning, and automatic drift rollback.">
       </figure>
 
