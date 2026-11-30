@@ -108,6 +108,27 @@ resource "aws_iam_role" "spark_task" {
   tags = local.tags
 }
 
+resource "aws_iam_role_policy" "spark_task" {
+  name = "${local.prefix}-spark-task-policy"
+  role = aws_iam_role.spark_task.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:ListBucket"]
+        Resource = [aws_s3_bucket.query_results.arn, "${aws_s3_bucket.query_results.arn}/*"]
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["glue:GetDatabase", "glue:GetDatabases", "glue:GetTable", "glue:GetTables", "glue:GetPartition", "glue:GetPartitions"]
+        Resource = "*"
+      }
+    ]
+  })
+}
+
 # Driver task definition — Spark Connect gRPC server
 resource "aws_ecs_task_definition" "driver" {
   family                   = "${local.prefix}-driver"
@@ -137,8 +158,9 @@ resource "aws_ecs_task_definition" "driver" {
     ]
 
     environment = [
-      { name = "SPARK_ROLE",          value = "driver" },
-      { name = "SPARK_DRIVER_MEMORY", value = "12g" }
+      { name = "SPARK_ROLE",            value = "driver" },
+      { name = "SPARK_DRIVER_MEMORY",   value = "12g" },
+      { name = "FLASHPOINT_WAREHOUSE_S3", value = "s3a://${aws_s3_bucket.query_results.bucket}/iceberg" }
     ]
 
     logConfiguration = {

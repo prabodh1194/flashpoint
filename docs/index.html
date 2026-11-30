@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#000000">
-<title>Flashpoint DB: a Snowflake-grade warehouse on Apache Spark, in your AWS</title>
-<meta name="description" content="Flashpoint DB is a warehouse experience on stock Apache Spark: SQL worksheet, query profile, cost center. Per-second metering, suspended bills nothing, MIT licensed, runs in your own AWS account.">
+<title>Flashpoint DB: Snowflake-grade warehouse on Apache Spark (AWS &amp; GCP)</title>
+<meta name="description" content="Flashpoint DB is a warehouse experience on Apache Spark running on lowest-common-denominator Spot compute and bucket storage across AWS and GCP: SQL worksheet, query profile, per-second metering, MIT licensed.">
 <link rel="canonical" href="https://flashpointdb.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Flashpoint DB">
-<meta property="og:title" content="Flashpoint DB: a Snowflake-grade warehouse on Apache Spark, in your AWS">
-<meta property="og:description" content="A warehouse experience on stock Apache Spark: SQL worksheet, query profile, cost center. Per-second metering, in your own AWS account.">
+<meta property="og:title" content="Flashpoint DB: Snowflake-grade warehouse on Apache Spark (AWS &amp; GCP)">
+<meta property="og:description" content="Spot compute + S3/GCS bucket storage across AWS and GCP: SQL worksheet, query profile, and per-second cost center.">
 <meta property="og:url" content="https://flashpointdb.com/">
 <meta property="og:image" content="https://flashpointdb.com/mock-worksheet.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Flashpoint DB: a Snowflake-grade warehouse on Apache Spark">
-<meta name="twitter:description" content="SQL worksheet, query profile and cost center on stock Apache Spark, in your own AWS account.">
+<meta name="twitter:title" content="Flashpoint DB: Snowflake-grade warehouse on Apache Spark (AWS &amp; GCP)">
+<meta name="twitter:description" content="SQL worksheet, query profile and cost center on Spot Spark compute + bucket storage in AWS and GCP.">
 <meta name="twitter:image" content="https://flashpointdb.com/mock-worksheet.png">
 <meta name="robots" content="index, follow">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -25,9 +25,9 @@
   "@type": "SoftwareApplication",
   "name": "Flashpoint DB",
   "applicationCategory": "DeveloperApplication",
-  "operatingSystem": "Cloud (AWS)",
+  "operatingSystem": "Cloud (AWS, GCP)",
   "url": "https://flashpointdb.com/",
-  "description": "A warehouse experience on stock Apache Spark, run in your own AWS account: SQL worksheet, query profile and cost center.",
+  "description": "A warehouse experience on Apache Spark running on Spot workers and bucket storage across AWS and GCP: SQL worksheet, query profile and cost center.",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
 }
 </script>
@@ -49,7 +49,7 @@
     {
       "@type": "Question",
       "name": "Where does my data live?",
-      "acceptedAnswer": { "@type": "Answer", "text": "In your AWS account: Iceberg tables and Parquet results on your S3, catalog in your Glue, state in your DynamoDB. Nothing leaves the account." }
+      "acceptedAnswer": { "@type": "Answer", "text": "In your own cloud account (AWS or GCP): Iceberg and Parquet data on S3 or GCS bucket storage, catalog metadata in Glue or Iceberg, and state in your account. Nothing leaves your VPC." }
     },
     {
       "@type": "Question",
@@ -339,14 +339,14 @@
 <main id="main">
   <section class="hero" id="top">
     <div class="wrap">
-      <p class="eyebrow center"><span class="pip" aria-hidden="true"></span>Warehouse UX on Apache Spark</p>
+      <p class="eyebrow center"><span class="pip" aria-hidden="true"></span>Spot Compute + Bucket Storage &middot; AWS &amp; GCP</p>
       <h1 class="center" style="margin-top:22px">
-        <span class="line">Snowflake-grade warehouse.</span>
-        <span class="line line-2">On stock Spark, in your AWS.</span>
+        <span class="line">Snowflake ergonomics.</span>
+        <span class="line line-2">Lowest-common-infra Spark.</span>
       </h1>
       <p class="lede center" style="margin-top:26px">
-        A worksheet, a query profile and a cost center for the engine you already run.
-        Metered per compute-second, inside your own AWS account.
+        Spot workers and object storage (S3 or GCS) inside your own VPC.
+        Zero vendor lock-in, metered per compute-second across AWS and GCP.
       </p>
       <div class="cta center" style="justify-content:center">
         <a class="btn btn-primary" href="#waitlist">Join the waitlist</a>
@@ -363,10 +363,10 @@
 
   <div class="stats">
     <div class="wrap stats-in">
-      <div class="stat"><div class="n">~30<span>s</span> / 2<span>m</span></div><div class="l">Warm resume vs. cold Fargate ECR boot</div></div>
-      <div class="stat"><div class="n">In-VPC</div><div class="l">Compute, state and results stay in your account</div></div>
+      <div class="stat"><div class="n">Spot + S3/GCS</div><div class="l">Lowest-common-denominator infra across AWS &amp; GCP</div></div>
+      <div class="stat"><div class="n">In-VPC</div><div class="l">Compute, state and buckets stay in your cloud</div></div>
       <div class="stat"><div class="n">$0.21<span>/h</span></div><div class="l">XS on Spot, per-second, $0 while suspended</div></div>
-      <div class="stat"><div class="n">MIT</div><div class="l">Read the code, own the deployment</div></div>
+      <div class="stat"><div class="n">MIT</div><div class="l">OpenTofu for AWS &amp; GCP</div></div>
     </div>
   </div>
 
@@ -424,23 +424,23 @@
           <div class="slide" role="group" aria-label="Persona 2: the bill is the problem">
             <div class="slide-in">
               <figure class="diagram">
-                <svg viewBox="0 0 640 300" role="img" aria-label="Two bars: a long grey bar for managed platform credits, and a short neon orange bar for the compute you actually use in your own AWS account.">
+                <svg viewBox="0 0 640 300" role="img" aria-label="Two bars: a long grey bar for managed platform credits, and a short neon orange bar for Spot compute and bucket storage you actually use in your own cloud account.">
                   <g font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, sans-serif">
                     <text x="0" y="14" fill="#6e6e73" font-size="11" letter-spacing="1.6" font-family="ui-monospace, SF Mono, Menlo, monospace">TODAY</text>
                     <text x="0" y="66" fill="#a1a1a6" font-size="12.5">Managed platform</text>
                     <rect x="0" y="78" width="560" height="22" rx="11" fill="#2c2c2e"/>
-                    <text x="0" y="146" fill="#a1a1a6" font-size="12.5">Your own AWS account</text>
+                    <text x="0" y="146" fill="#a1a1a6" font-size="12.5">Spot compute + bucket storage (AWS / GCP)</text>
                     <rect x="0" y="158" width="92" height="22" rx="11" fill="#FF6B00"/>
                     <text x="108" y="174" fill="#6e6e73" font-size="11.5">what you actually use</text>
-                    <text x="0" y="250" fill="#a1a1a6" font-size="15">Same shape. A different owner and a different bill.</text>
+                    <text x="0" y="250" fill="#a1a1a6" font-size="15">Lowest common infrastructure. Portable across clouds.</text>
                   </g>
                 </svg>
               </figure>
               <div class="persona">
                 <h3>The bill is the problem</h3>
-                <p>You pay a managed platform mostly to get the SQL surface and the profiles. The compute is the
-                   part you could run yourself, in your account, on spot capacity.</p>
-                <p class="out">Same shape, metered on your AWS bill.</p>
+                <p>You pay a managed platform mostly to get the SQL surface and the profiles. All Flashpoint needs
+                   is Spot workers and an S3 or GCS bucket in your own account.</p>
+                <p class="out">Same shape, metered on your AWS or GCP bill.</p>
                 <a class="more" href="/for/cost.html">Read the full breakdown</a>
               </div>
             </div>
@@ -449,16 +449,16 @@
           <div class="slide" role="group" aria-label="Persona 3: data cannot leave the account">
             <div class="slide-in">
               <figure class="diagram">
-                <svg viewBox="0 0 640 300" role="img" aria-label="A client reaches into a dashed boundary labelled your AWS account VPC, which holds Spark and storage. No third party is involved.">
+                <svg viewBox="0 0 640 300" role="img" aria-label="A client reaches into a dashed boundary labelled your cloud VPC, which holds Spot Spark workers and bucket storage. No third party is involved.">
                   <g font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, sans-serif">
                     <rect x="150" y="24" width="474" height="212" rx="20" fill="none" stroke="rgba(255,107,0,.38)" stroke-dasharray="5 6"/>
-                    <text x="172" y="50" fill="#787880" font-size="10.5" letter-spacing="1.4" font-family="ui-monospace, SF Mono, Menlo, monospace">YOUR AWS ACCOUNT · VPC</text>
+                    <text x="172" y="50" fill="#787880" font-size="10.5" letter-spacing="1.4" font-family="ui-monospace, SF Mono, Menlo, monospace">YOUR CLOUD ACCOUNT · VPC</text>
                     <rect x="180" y="72" width="212" height="62" rx="14" fill="#080809" stroke="rgba(255,255,255,.14)"/>
-                    <text x="200" y="100" fill="#ffffff" font-size="14" font-weight="600">Spark</text>
-                    <text x="200" y="119" fill="#787880" font-size="11" font-family="ui-monospace, SF Mono, Menlo, monospace">your IAM, your S3</text>
+                    <text x="200" y="100" fill="#ffffff" font-size="14" font-weight="600">Spot Workers</text>
+                    <text x="200" y="119" fill="#787880" font-size="11" font-family="ui-monospace, SF Mono, Menlo, monospace">your IAM, AWS or GCP</text>
                     <rect x="180" y="148" width="212" height="62" rx="14" fill="#080809" stroke="rgba(255,255,255,.14)"/>
-                    <text x="200" y="176" fill="#ffffff" font-size="14" font-weight="600">Results</text>
-                    <text x="200" y="195" fill="#787880" font-size="11" font-family="ui-monospace, SF Mono, Menlo, monospace">Parquet, your bucket</text>
+                    <text x="200" y="176" fill="#ffffff" font-size="14" font-weight="600">Bucket Storage</text>
+                    <text x="200" y="195" fill="#787880" font-size="11" font-family="ui-monospace, SF Mono, Menlo, monospace">Parquet / Iceberg, S3 or GCS</text>
                     <rect x="18" y="106" width="104" height="52" rx="14" fill="#101012" stroke="rgba(255,255,255,.14)"/>
                     <text x="70" y="137" text-anchor="middle" fill="#ffffff" font-size="13">analyst</text>
                     <line x1="122" y1="132" x2="146" y2="132" stroke="#FF6B00" stroke-width="1.4"/>
@@ -470,8 +470,8 @@
               <div class="persona">
                 <h3>Data cannot leave the account</h3>
                 <p>Your security team treats a SaaS data platform as a third-party risk. A control plane in your
-                   own account removes the conversation entirely.</p>
-                <p class="out">Runs in your VPC, on your IAM and your S3.</p>
+                   own VPC removes the conversation entirely.</p>
+                <p class="out">Runs on your IAM, your Spot workers, and your S3 or GCS bucket.</p>
                 <a class="more" href="/for/security.html">Read the full breakdown</a>
               </div>
             </div>
@@ -513,7 +513,7 @@
           <ul>
             <li>A worksheet, and warehouses you create, suspend and resize</li>
             <li>An operator-tree query profile for every query</li>
-            <li>Per-second metering, and a cost center beside the AWS bill</li>
+            <li>Per-second metering, and a cost center beside your cloud bill</li>
           </ul>
         </div>
       </div>
@@ -543,7 +543,7 @@
           <ul>
             <li>Airflow, CI or a script drives lifecycle and queries over the REST API</li>
             <li>Every query profile is a stable URL you can paste into a PR or a ticket</li>
-            <li>Metering per warehouse, readable next to the AWS bill</li>
+            <li>Metering per warehouse, readable next to your cloud bill</li>
           </ul>
         </div>
       </div>
@@ -581,12 +581,11 @@
       <div class="sec-head">
         <p class="eyebrow">Your VPC</p>
         <h2 style="margin-top:18px">Data never leaves your account.</h2>
-        <p class="lede">Gateway, driver, executors and results all run inside your VPC, on your IAM and your S3,
-           reached over an endpoint you open.</p>
+        <p class="lede">Flashpoint targets the lowest common infrastructure across clouds: Spot workers plus S3 or GCS bucket storage inside your own VPC, with zero proprietary lock-in.</p>
       </div>
       <figure class="diagram reveal" style="margin-top:52px">
-        <svg viewBox="0 0 560 300" role="img" aria-label="A notebook connects over gRPC into your own AWS VPC, which holds the gateway, the Spark driver and executors, and S3 for results.">
-          <title>Data stays in your VPC</title>
+        <svg viewBox="0 0 560 300" role="img" aria-label="A notebook connects over gRPC into your own AWS or GCP VPC, which holds the gateway, the Spark driver and Spot workers, and S3 or GCS bucket storage.">
+          <title>Lowest-common-infra across AWS and GCP</title>
           <defs>
             <marker id="va" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
               <path d="M0 0 L10 5 L0 10 z" fill="#FF6B00"/>
@@ -594,7 +593,7 @@
           </defs>
           <g font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, sans-serif">
             <rect x="146" y="14" width="398" height="240" rx="22" fill="none" stroke="rgba(255,107,0,.38)" stroke-dasharray="5 6"/>
-            <text x="170" y="40" fill="#787880" font-size="10.5" letter-spacing="1.4" font-family="ui-monospace, SF Mono, Menlo, monospace">YOUR AWS ACCOUNT · VPC</text>
+            <text x="170" y="40" fill="#787880" font-size="10.5" letter-spacing="1.4" font-family="ui-monospace, SF Mono, Menlo, monospace">YOUR CLOUD ACCOUNT · AWS OR GCP VPC</text>
 
             <rect x="6" y="122" width="112" height="58" rx="14" fill="#080809" stroke="rgba(255,255,255,.14)"/>
             <text x="62" y="146" text-anchor="middle" fill="#ffffff" font-size="12.5">notebook</text>
@@ -610,15 +609,15 @@
             <line x1="300" y1="151" x2="334" y2="151" stroke="#FF6B00" stroke-width="1.4" marker-end="url(#va)"/>
 
             <rect x="344" y="56" width="184" height="120" rx="18" fill="none" stroke="rgba(255,255,255,.14)" stroke-dasharray="4 5"/>
-            <text x="436" y="76" text-anchor="middle" fill="#6e6e73" font-size="10" font-family="ui-monospace, SF Mono, Menlo, monospace">ECS FARGATE</text>
+            <text x="436" y="76" text-anchor="middle" fill="#6e6e73" font-size="10" font-family="ui-monospace, SF Mono, Menlo, monospace">FARGATE SPOT / GCE SPOT</text>
             <rect x="356" y="86" width="160" height="36" rx="10" fill="#101012" stroke="rgba(255,255,255,.12)"/>
             <text x="436" y="109" text-anchor="middle" fill="#f5f5f7" font-size="12">Driver · on-demand</text>
             <rect x="356" y="128" width="160" height="36" rx="10" fill="#101012" stroke="rgba(255,255,255,.12)"/>
-            <text x="436" y="151" text-anchor="middle" fill="#f5f5f7" font-size="12">Executors · spot</text>
+            <text x="436" y="151" text-anchor="middle" fill="#f5f5f7" font-size="12">Workers ×N · Spot</text>
 
             <line x1="436" y1="176" x2="436" y2="200" stroke="rgba(255,255,255,.18)" stroke-width="1.3"/>
             <rect x="356" y="202" width="160" height="38" rx="10" fill="#0a0a0b" stroke="rgba(48,209,88,.34)"/>
-            <text x="436" y="226" text-anchor="middle" fill="#30d158" font-size="12">S3 · results</text>
+            <text x="436" y="226" text-anchor="middle" fill="#30d158" font-size="12">S3 / GCS · bucket storage</text>
           </g>
         </svg>
       </figure>
@@ -690,7 +689,7 @@
       <figure class="frame" style="margin-top:52px">
         <img src="cost-center.png" loading="lazy"
              alt="Flashpoint DB Cost Center showing budget projection, daily spend chart, resource inventory, and per-warehouse spend.">
-        <figcaption><span class="dot" aria-hidden="true"></span>Cost Center — live warehouse meters fused with AWS Cost Explorer</figcaption>
+        <figcaption><span class="dot" aria-hidden="true"></span>Cost Center — live warehouse meters beside your cloud billing export</figcaption>
       </figure>
       <figure class="diagram" style="margin-top:32px">
         <svg viewBox="0 0 1080 300" role="img" aria-label="Chart: metered spend sits at the running rate while a warehouse runs, drops to zero while it is suspended, and resumes when it starts again.">
@@ -712,7 +711,7 @@
       <ul class="picks">
         <li>Per compute-second, no minimum</li>
         <li>Suspended is <strong>$0 compute</strong></li>
-        <li>Live meters beside the AWS bill</li>
+        <li>Live meters beside your cloud bill</li>
       </ul>
     </div>
   </section>
@@ -736,7 +735,7 @@
           <g font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, sans-serif">
             <rect x="40" y="60" width="280" height="96" rx="20" fill="#080809" stroke="rgba(255,255,255,.14)"/>
             <text x="180" y="100" text-anchor="middle" fill="#ffffff" font-size="17" font-weight="600">Create</text>
-            <text x="180" y="124" text-anchor="middle" fill="#787880" font-size="12" font-family="ui-monospace, SF Mono, Menlo, monospace">tens of seconds on AWS</text>
+            <text x="180" y="124" text-anchor="middle" fill="#787880" font-size="12" font-family="ui-monospace, SF Mono, Menlo, monospace">tens of seconds on Spot</text>
 
             <line x1="320" y1="108" x2="388" y2="108" stroke="#FF6B00" stroke-width="1.6" stroke-opacity=".8" marker-end="url(#la)"/>
 
@@ -773,8 +772,7 @@
           <p>Per compute-second on a running warehouse. Suspended warehouses bill nothing. Sizes run on a
              published rate card from $0.21/h for an XS warehouse (driver plus one spot executor). There are no credits and no per-seat fees.</p></details>
         <details class="faq"><summary>Where does my data live?</summary>
-          <p>In your AWS account: Iceberg tables and Parquet results on your S3, catalog in your Glue, state
-             in your DynamoDB. Nothing leaves the account.</p></details>
+          <p>In your own cloud account (AWS or GCP): Iceberg and Parquet data on S3 or GCS bucket storage, catalog metadata in Glue or Iceberg, and state in your account. Nothing leaves your VPC.</p></details>
         <details class="faq"><summary>Can I use it from a notebook or pandas?</summary>
           <p>Yes, anything that speaks Spark Connect can attach to a warehouse's gRPC endpoint. The REST
              gateway is there for SQL and lifecycle calls.</p></details>

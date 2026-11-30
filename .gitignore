@@ -40,6 +40,10 @@ infra/dev.tfvars
 # IP working notes — keep out of the public repo until a filing decision
 docs/ip-*.md
 
+# Build output, agent scratch
+driver/ext/target/
+.pi/
+
 # Local tooling output — never part of the site or the stack
 .lavish/
 .preview/

@@ -34,6 +34,9 @@ export const runQuery = (name, sql) => _request('POST', `/warehouses/${name}/que
 export const optimizeQuery = (name, sql) => _request('POST', `/warehouses/${name}/query/optimize`, { sql })
 export const deletePlan = (name, qid) => _request('DELETE', `/warehouses/${name}/plans/${qid}`)
 export const listWarehouses = () => _request('GET', '/warehouses')
+export const fetchCatalog = (name) => _request('GET', `/warehouses/${name}/catalog`)
+export const previewCatalogTable = (name, database, table) =>
+  _request('POST', `/warehouses/${name}/catalog/preview`, { database, table, limit: 20 })
 export const fetchHistory = () => _request('GET', '/history')
 export const fetchResources = () => _request('GET', '/resources')
 export const fetchCosts = (days = DEFAULT_COST_DAYS) => _request('GET', `/costs?days=${days}`)

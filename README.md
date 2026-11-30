@@ -1,28 +1,24 @@
 # Flashpoint
 
-Serverless multi-node Apache Spark on AWS, with a Snowflake-equivalent UI. Clients connect over
-Spark Connect (gRPC).
+Serverless multi-node Apache Spark on lowest-common-denominator cloud infrastructure (**Spot compute workers + S3/GCS bucket storage across AWS and GCP**), with a Snowflake-equivalent UI. Clients connect over SQL REST or Spark Connect (gRPC).
 
 ## Architecture
 
 ```
 Client (SQL / DataFrame)
-   │ gRPC (Spark Connect)
-Gateway            warehouse routing, auth, HA    (EC2, stateless)
+   │ REST :8080 or Spark Connect gRPC :15002
+Gateway            warehouse routing, auth, HA    (stateless FastAPI)
    │
-Spark driver       ECS Fargate                  (container)
+Spark driver       On-demand node                 (Spark 4.0.2 + Scala extensions)
    │
-Executors          ECS Fargate                  (auto-scaled)
+Workers ×N         Fargate Spot / GCE Spot        (ephemeral compute)
    │
-Shuffle            local ephemeral → async flush → S3 Files
+Storage            S3 (AWS) / GCS (GCP) buckets   (Parquet & Iceberg tables)
    │
-State              DynamoDB (warehouse + warehouse metadata)
-   │
-Tables             Iceberg on S3 Files, catalog in AWS Glue
+State              DynamoDB / durable metadata    (warehouses, meters, queries)
 ```
 
-Shuffle approach: write to local ephemeral storage, async-flush to S3 Files for durability; recover
-from S3 Files on executor loss instead of recomputing.
+Multi-cloud lowest-common-infra: Flashpoint avoids cloud-locked managed Spark engines and runs anywhere Spot instances and object storage exist (`infra/` for AWS, `infra-gcp/` for GCP).
 
 ## Status
 
@@ -30,31 +26,21 @@ Actively developing. Tracking: https://github.com/users/prabodh1194/projects/3
 
 | Milestone | Scope |
 |-----------|-------|
-| Ember | Driver, multi-node executors, hybrid shuffle, Snowflake benchmark |
-| Kindle | Warehouse manager, router, metering, warehouse sizing |
-| Forge | Iceberg, Glue catalog, IAM tenant isolation |
+| Ember | Driver, multi-node Spot executors, hybrid shuffle, distributed benchmarks |
+| Kindle | Warehouse manager, router, per-second metering, warehouse sizing |
+| Forge | Iceberg / bucket catalogs, multi-tenant RBAC & isolation |
 | Beacon | UI: worksheet, query-profile DAG, warehouse manager, data explorer |
 
 ## Key dependencies
 
-- ECS Fargate: serverless container compute for driver and executors.
-- S3 Files: NFS v4.1/4.2 over S3 for shuffle persistence.
-- DynamoDB: warehouse state and warehouse configuration.
-- Apache Spark Connect: gRPC client/server protocol.
-- OpenTofu: infrastructure-as-code for all AWS resources.
+- Spot compute (`ECS Fargate Spot` on AWS, `Compute Engine Spot` on GCP) for workers.
+- Bucket storage (`Amazon S3` or `Google Cloud Storage`) for Parquet, Iceberg, and query results.
+- Apache Spark 4.0.2 + Spark Connect (`:15002`) + custom Scala physical-plan extensions (`driver/ext/`).
+- OpenTofu: infrastructure-as-code for AWS (`infra/`) and GCP (`infra-gcp/`).
 
-## Try it locally
+## Try locally or deploy to cloud
 
-Everything runs on a laptop — AWS mocked. `scripts/e2e_demo.py` boots a local Spark Connect
-server, seeds demo data (1M customers × 10M orders), starts the gateway, and runs the
-join/group-by query with a 21-node query profile:
-
-```
-python3 scripts/e2e_demo.py
-```
-
-Step-by-step manual instructions (including troubleshooting per step):
-[docs/quickstart.html](docs/quickstart.html). Landing page: <https://prabodh1194.github.io/flashpoint/>.
+`scripts/e2e_demo.py` verifies the REST control plane, Spark Connect execution, catalog browser, and RBAC locally (`python3 scripts/e2e_demo.py`). For cloud deployment, see [docs/deploy.html](docs/deploy.html) (`infra/` for AWS or `infra-gcp/` for GCP, plus `scripts/teardown.sh` / `scripts/teardown-gcp.sh`). Landing page & benchmarks: <https://flashpointdb.com/>.
 
 ## Related work
 

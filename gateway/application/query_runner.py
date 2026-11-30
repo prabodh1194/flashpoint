@@ -10,7 +10,7 @@ from fastapi import HTTPException
 
 import config
 from domain.models import QueryResponse, SyncQueryData, pick
-from domain.state import QueryStatus, record_history
+from domain.state import QueryStatus, query_cost, record_history
 from infrastructure import dag_client, spark_client, store_queries, store_warehouses
 
 log = logging.getLogger(__name__)
@@ -58,21 +58,31 @@ def _collect_rows(spark, sql: str, qid: str) -> SyncQueryData:
 def record_sync_success(
     sql: str, name: str, data: SyncQueryData, profile: dict, strategy: str = ''
 ) -> QueryResponse:
-    """Attach timing/profile to query history and build QueryResponse."""
+    """Attach timing, per-query cost, and DAG profile to history and QueryResponse."""
     qid, started = query_id(sql), time.time() - (data.duration_ms / MS_PER_SECOND)
+    wh = store_warehouses.get_warehouse(name)
+    qcost = query_cost(str(pick(wh, 'size', 'XS')) if wh else 'XS', data.duration_ms)
     if profile:
         profile['duration_ms'] = data.duration_ms
     entry = record_history(qid, sql, name, 'success', started)
-    entry['duration_ms'] = data.duration_ms
-    entry['row_count'] = len(data.rows)
-    entry['profile'] = profile or None
-    log.info('Query %s on %s: %dms, %d rows', qid, name, data.duration_ms, len(data.rows))
+    entry.update(
+        {
+            'duration_ms': data.duration_ms,
+            'row_count': len(data.rows),
+            'profile': profile or None,
+            'compute_seconds': qcost.compute_seconds,
+            'estimated_cost_usd': qcost.estimated_cost_usd,
+        }
+    )
+    log.info('Query %s on %s: %dms ($%.6f)', qid, name, data.duration_ms, qcost.estimated_cost_usd)
     return QueryResponse(
         query_id=qid,
         columns=data.columns,
         rows=data.rows,
         duration_ms=data.duration_ms,
         row_count=len(data.rows),
+        compute_seconds=qcost.compute_seconds,
+        estimated_cost_usd=qcost.estimated_cost_usd,
         profile=profile or None,
         optimized=bool(strategy),
         strategy=strategy or None,

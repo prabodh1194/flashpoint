@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 490" role="img" aria-label="Comparison of Spark 4.0.2 physical operator trees on 19.7M NYC Taxi rows: Stock SortMergeJoin shuffles 107.45 MB across 200 partitions, while DirectBroadcastRule eliminates the left shuffle and drops shuffle volume to 4.53 MB.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 490" role="img" aria-label="Comparison of Spark 4.0.2 physical operator trees on 280.64M NYC Taxi rows on GCP Spot cluster: Stock SortMergeJoin shuffles 4,150.6 MB of FHVHV records and sorts for 11.7 CPU-minutes, while DirectBroadcastRule eliminates the left shuffle and cuts total shuffle 15.1x.">
   <defs>
     <marker id="arw-dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
       <path d="M0 0 L10 5 L0 10 z" fill="#787880"/>
@@ -9,94 +9,79 @@
     <marker id="arw-org" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
       <path d="M0 0 L10 5 L0 10 z" fill="#FF6B00"/>
     </marker>
-    <marker id="arw-grn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M0 0 L10 5 L0 10 z" fill="#30d158"/>
-    </marker>
   </defs>
   <rect width="960" height="490" rx="18" fill="#000000"/>
 
-  <!-- Column headers -->
   <g font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="11" letter-spacing="1.4">
-    <text x="36" y="34" fill="#787880">STOCK CATALYST · 113-LINE PHYSICAL PLAN</text>
+    <text x="36" y="34" fill="#787880">STOCK CATALYST (SQL #8 ON 280.64M GCP ROWS)</text>
     <text x="504" y="34" fill="#FF6B00">DIRECT SPARKPLAN HOOK · ZERO LEFT SHUFFLE</text>
   </g>
   <line x1="480" y1="22" x2="480" y2="468" stroke="rgba(255,255,255,0.10)" stroke-dasharray="4 5"/>
 
   <!-- LEFT COLUMN: STOCK CATALYST -->
   <g font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif">
-    <!-- Left leaf: Mar FHVHV -->
     <rect x="36" y="366" width="184" height="58" rx="10" fill="#080809" stroke="rgba(255,255,255,0.16)"/>
-    <text x="128" y="390" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="600">Scan Mar FHVHV</text>
-    <text x="128" y="408" text-anchor="middle" fill="#b4b4bb" font-size="10.5" font-family="ui-monospace, Menlo, monospace">13.4M rows · 5.32M filtered</text>
+    <text x="128" y="390" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="600">Scan 2024 FHVHV</text>
+    <text x="128" y="408" text-anchor="middle" fill="#b4b4bb" font-size="10.5" font-family="ui-monospace, Menlo, monospace">239.47M rows · Stage 14</text>
 
-    <!-- Redundant Shuffle + Sort -->
     <line x1="128" y1="366" x2="128" y2="334" stroke="#ff453a" stroke-width="1.5" marker-end="url(#arw-red)"/>
     <rect x="36" y="266" width="184" height="62" rx="10" fill="#120708" stroke="rgba(255,69,58,0.55)"/>
-    <text x="128" y="290" text-anchor="middle" fill="#ff453a" font-size="12" font-weight="600">Exchange (200) + Sort</text>
-    <text x="128" y="308" text-anchor="middle" fill="#f5a5a0" font-size="10.5" font-family="ui-monospace, Menlo, monospace">L035-L039 · 102.9 MB shuffle</text>
+    <text x="128" y="290" text-anchor="middle" fill="#ff453a" font-size="12" font-weight="600">Exchange + Sort (11.7m)</text>
+    <text x="128" y="308" text-anchor="middle" fill="#f5a5a0" font-size="10.5" font-family="ui-monospace, Menlo, monospace">4,150.6 MB fact shuffle</text>
 
-    <!-- Right leaf: Feb Yellow -->
     <rect x="254" y="366" width="188" height="58" rx="10" fill="#080809" stroke="rgba(255,255,255,0.16)"/>
-    <text x="348" y="390" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="600">Scan + Agg Feb Yellow</text>
-    <text x="348" y="408" text-anchor="middle" fill="#b4b4bb" font-size="10.5" font-family="ui-monospace, Menlo, monospace">6.3M rows -> 226k corridors</text>
+    <text x="348" y="390" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="600">Agg 2024 Yellow</text>
+    <text x="348" y="408" text-anchor="middle" fill="#b4b4bb" font-size="10.5" font-family="ui-monospace, Menlo, monospace">41.17M -> 14.94M hrs</text>
 
     <line x1="348" y1="366" x2="348" y2="334" stroke="#787880" stroke-width="1.5" marker-end="url(#arw-dim)"/>
     <rect x="254" y="266" width="188" height="62" rx="10" fill="#080809" stroke="rgba(255,69,58,0.35)"/>
-    <text x="348" y="290" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="600">Exchange (200) + Sort</text>
-    <text x="348" y="308" text-anchor="middle" fill="#b4b4bb" font-size="10.5" font-family="ui-monospace, Menlo, monospace">L072-L076 · 4.53 MB shuffle</text>
+    <text x="348" y="290" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="600">Exchange (100) + Sort</text>
+    <text x="348" y="308" text-anchor="middle" fill="#b4b4bb" font-size="10.5" font-family="ui-monospace, Menlo, monospace">252.7 MB shuffle</text>
 
-    <!-- SortMergeJoin -->
     <path d="M128 266 V236 H204" fill="none" stroke="#ff453a" stroke-width="1.5"/>
     <path d="M348 266 V236 H272" fill="none" stroke="#787880" stroke-width="1.5"/>
     <rect x="116" y="176" width="244" height="58" rx="10" fill="#120708" stroke="rgba(255,69,58,0.55)"/>
-    <text x="238" y="200" text-anchor="middle" fill="#ff453a" font-size="13" font-weight="600">SortMergeJoin (L078)</text>
-    <text x="238" y="218" text-anchor="middle" fill="#f5a5a0" font-size="10.5" font-family="ui-monospace, Menlo, monospace">107.45 MB shuffled across 200 tasks</text>
+    <text x="238" y="200" text-anchor="middle" fill="#ff453a" font-size="13" font-weight="600">SortMergeJoin (Stage 18)</text>
+    <text x="238" y="218" text-anchor="middle" fill="#f5a5a0" font-size="10.5" font-family="ui-monospace, Menlo, monospace">1,072.5s stage CPU · 5.26 GB shuf</text>
 
-    <!-- Final HashAgg + Top 25 -->
     <line x1="238" y1="176" x2="238" y2="144" stroke="#787880" stroke-width="1.5" marker-end="url(#arw-dim)"/>
     <rect x="116" y="78" width="244" height="60" rx="10" fill="#080809" stroke="rgba(255,255,255,0.16)"/>
-    <text x="238" y="102" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="600">HashAggregate + Top-25</text>
-    <text x="238" y="120" text-anchor="middle" fill="#b4b4bb" font-size="10.5" font-family="ui-monospace, Menlo, monospace">16,517 ms exec · 6,290 ms warm</text>
+    <text x="238" y="102" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="600">DENSE_RANK + COUNT(DISTINCT)</text>
+    <text x="238" y="120" text-anchor="middle" fill="#b4b4bb" font-size="10.5" font-family="ui-monospace, Menlo, monospace">124,797 ms wall · 1,411s exec</text>
   </g>
 
   <!-- RIGHT COLUMN: DIRECT SPARKPLAN HOOK -->
   <g font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif">
-    <!-- Left leaf: Mar FHVHV (streams directly!) -->
     <rect x="504" y="366" width="188" height="58" rx="10" fill="#080809" stroke="rgba(48,209,88,0.45)"/>
-    <text x="598" y="390" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="600">Scan Mar FHVHV</text>
-    <text x="598" y="408" text-anchor="middle" fill="#30d158" font-size="10.5" font-family="ui-monospace, Menlo, monospace">5.32M rows · streams in-place</text>
+    <text x="598" y="390" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="600">Scan 2024 FHVHV</text>
+    <text x="598" y="408" text-anchor="middle" fill="#30d158" font-size="10.5" font-family="ui-monospace, Menlo, monospace">239.47M rows · local stream</text>
 
-    <!-- Bypass badge -->
     <rect x="504" y="274" width="188" height="46" rx="10" fill="#06120a" stroke="rgba(48,209,88,0.35)" stroke-dasharray="4 4"/>
-    <text x="598" y="295" text-anchor="middle" fill="#30d158" font-size="11.5" font-weight="600">0 MB Left Shuffle</text>
-    <text x="598" y="311" text-anchor="middle" fill="#86efac" font-size="10" font-family="ui-monospace, Menlo, monospace">L035 + L039 stripped by rule</text>
+    <text x="598" y="295" text-anchor="middle" fill="#30d158" font-size="11.5" font-weight="600">0 MB Left Fact Shuffle</text>
+    <text x="598" y="311" text-anchor="middle" fill="#86efac" font-size="10" font-family="ui-monospace, Menlo, monospace">11.7m Sort stripped cleanly</text>
 
-    <!-- Right leaf: CachedBroadcastLeafExec -->
     <rect x="724" y="366" width="200" height="58" rx="10" fill="#080809" stroke="rgba(255,107,0,0.45)"/>
-    <text x="824" y="390" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="600">Agg Feb Yellow (226k)</text>
-    <text x="824" y="408" text-anchor="middle" fill="#FF6B00" font-size="10.5" font-family="ui-monospace, Menlo, monospace">4.53 MB · BroadcastStageCache</text>
+    <text x="824" y="390" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="600">Agg Yellow Corridors</text>
+    <text x="824" y="408" text-anchor="middle" fill="#FF6B00" font-size="10.5" font-family="ui-monospace, Menlo, monospace">BroadcastStageCache hit</text>
 
     <line x1="824" y1="366" x2="824" y2="334" stroke="#FF6B00" stroke-width="1.5" marker-end="url(#arw-org)"/>
     <rect x="724" y="266" width="200" height="62" rx="10" fill="#140900" stroke="rgba(255,107,0,0.55)"/>
     <text x="824" y="290" text-anchor="middle" fill="#FF6B00" font-size="12" font-weight="600">CachedBroadcastLeafExec</text>
-    <text x="824" y="308" text-anchor="middle" fill="#fdba74" font-size="10.5" font-family="ui-monospace, Menlo, monospace">HashedRelation reused on hits</text>
+    <text x="824" y="308" text-anchor="middle" fill="#fdba74" font-size="10.5" font-family="ui-monospace, Menlo, monospace">[FP-SWAP-HIT] HashedRelation</text>
 
-    <!-- BroadcastHashJoin -->
     <line x1="598" y1="366" x2="598" y2="320" stroke="#30d158" stroke-width="1.5"/>
     <path d="M598 274 V236 H660" fill="none" stroke="#30d158" stroke-width="1.6"/>
     <path d="M824 266 V236 H764" fill="none" stroke="#FF6B00" stroke-width="1.6"/>
     <rect x="586" y="176" width="250" height="58" rx="10" fill="#140900" stroke="rgba(255,107,0,0.65)"/>
     <text x="711" y="200" text-anchor="middle" fill="#FF6B00" font-size="13" font-weight="600">BroadcastHashJoin (BuildRight)</text>
-    <text x="711" y="218" text-anchor="middle" fill="#ffffff" font-size="10.5" font-family="ui-monospace, Menlo, monospace">map-side probe · zero sort</text>
+    <text x="711" y="218" text-anchor="middle" fill="#ffffff" font-size="10.5" font-family="ui-monospace, Menlo, monospace">map-side probe · zero fact sort</text>
 
-    <!-- Final HashAgg + Top 25 -->
     <line x1="711" y1="176" x2="711" y2="144" stroke="#FF6B00" stroke-width="1.5" marker-end="url(#arw-org)"/>
     <rect x="586" y="78" width="250" height="60" rx="10" fill="#080809" stroke="rgba(255,107,0,0.45)"/>
-    <text x="711" y="102" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="600">HashAggregate + Top-25</text>
-    <text x="711" y="120" text-anchor="middle" fill="#FF6B00" font-size="10.5" font-family="ui-monospace, Menlo, monospace">4,506 ms exec · sha=704d60709447</text>
+    <text x="711" y="102" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="600">DENSE_RANK + COUNT(DISTINCT)</text>
+    <text x="711" y="120" text-anchor="middle" fill="#FF6B00" font-size="10.5" font-family="ui-monospace, Menlo, monospace">36,620 ms wall · 339s exec · exact SHA</text>
   </g>
 
-  <!-- Footer callout -->
-  <text x="36" y="464" fill="#787880" font-size="11" font-family="ui-monospace, Menlo, monospace">Spark 4.0.2 · local[4] · default 10 MiB autoBroadcastJoinThreshold · AQE enabled</text>
-  <text x="924" y="464" text-anchor="end" fill="#FF6B00" font-size="11" font-family="ui-monospace, Menlo, monospace">23.7x less shuffle · 3.67x less compute</text>
+  <text x="36" y="464" fill="#787880" font-size="11" font-family="ui-monospace, Menlo, monospace">Spark 4.0.2 · 4-node GCP Spot Cluster over GCS · AQE enabled · sha fda85eadf412</text>
+  <text x="924" y="464" text-anchor="end" fill="#FF6B00" font-size="11" font-family="ui-monospace, Menlo, monospace">15.1x less shuffle · 4.17x less exec · 3.41x faster</text>
 </svg>

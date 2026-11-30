@@ -1,0 +1,202 @@
+package io.flashpoint
+
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicReference
+import org.apache.spark.sql.SparkSession
+import org.apache.spark.sql.execution.{QueryExecution, SortExec, SparkPlan}
+import org.apache.spark.sql.execution.adaptive.{AdaptiveSparkPlanExec, BroadcastQueryStageExec, QueryStageExec}
+import org.apache.spark.sql.execution.aggregate.HashAggregateExec
+import org.apache.spark.sql.execution.exchange.{BroadcastExchangeExec, ShuffleExchangeExec}
+import org.apache.spark.sql.execution.joins.{BroadcastHashJoinExec, BroadcastNestedLoopJoinExec, HashedRelationBroadcastMode, SortMergeJoinExec}
+import org.apache.spark.sql.util.QueryExecutionListener
+import scala.util.Try
+
+object FlashpointConf {
+  def bool(spark: SparkSession, key: String, default: Boolean = false): Boolean =
+    Try(spark.conf.get(key, default.toString).trim.toBoolean).getOrElse(default)
+
+  def intVal(spark: SparkSession, key: String, default: Int = 0): Int =
+    Try(spark.conf.get(key, default.toString).trim.toInt).getOrElse(default)
+
+  def longVal(spark: SparkSession, key: String, default: Long = 0L): Long =
+    Try(spark.conf.get(key, default.toString).trim.toLong).getOrElse(default)
+}
+
+case class TelemetrySnapshot(
+    wallMs: Double,
+    sortMs: Long,
+    aggMs: Long,
+    shuffleWrittenMb: Double,
+    spillMb: Double,
+    bottleneck: String,
+    armed: Seq[String]
+) {
+  def toJson: String = {
+    val armedJson = armed.map(s => s"\"$s\"").mkString("[", ",", "]")
+    s"""{"wall_ms":$wallMs,"sort_ms":$sortMs,"agg_ms":$aggMs,"shuffle_written_mb":$shuffleWrittenMb,"spill_mb":$spillMb,"bottleneck":"$bottleneck","armed":$armedJson}"""
+  }
+}
+
+/** Hooks Spark SQL QueryExecution telemetry to identify bottleneck operators and
+ *  automatically arm BroadcastStageCache, DirectBroadcast, RangeBucket, and tight shuffle hooks.
+ */
+object FlashpointTelemetryHook {
+  private val attachedSessions = new ConcurrentHashMap[Int, java.lang.Boolean]()
+  private val lastSnapshotRef = new AtomicReference[TelemetrySnapshot](
+    TelemetrySnapshot(0.0, 0L, 0L, 0.0, 0.0, "none", Nil)
+  )
+  private val maxCacheBytes = 128L * 1024L * 1024L
+
+  def lastSnapshot: TelemetrySnapshot = lastSnapshotRef.get()
+
+  def ensureAttached(spark: SparkSession): Unit = {
+    val key = System.identityHashCode(spark)
+    if (attachedSessions.putIfAbsent(key, java.lang.Boolean.TRUE) == null) {
+      spark.listenerManager.register(new TelemetryListener(spark))
+    }
+  }
+
+  private def flattenPlan(plan: SparkPlan): Seq[SparkPlan] = {
+    val buf = scala.collection.mutable.ArrayBuffer.empty[SparkPlan]
+    val seen = new java.util.IdentityHashMap[SparkPlan, java.lang.Boolean]()
+    def visit(node: SparkPlan): Unit = {
+      if (node == null || seen.containsKey(node)) return
+      seen.put(node, java.lang.Boolean.TRUE)
+      buf += node
+      node match {
+        case a: AdaptiveSparkPlanExec => visit(a.executedPlan)
+        case q: QueryStageExec        => visit(q.plan)
+        case _                        => ()
+      }
+      node.children.foreach(visit)
+    }
+    visit(plan)
+    buf.toSeq
+  }
+
+  private def metricVal(node: SparkPlan, name: String): Long =
+    node.metrics.get(name).map(_.value).filter(_ >= 0L).getOrElse(0L)
+
+  private def pickBottleneck(
+      hasBnlj: Boolean,
+      sortMs: Long,
+      aggMs: Long,
+      shuffleBytes: Long
+  ): String = {
+    if (hasBnlj) "BroadcastNestedLoopJoin"
+    else if (sortMs >= aggMs && sortMs > 100L) "SortExec"
+    else if (aggMs > 100L) "HashAggregate"
+    else if (shuffleBytes > 0L) "ShuffleExchange"
+    else "Scan"
+  }
+
+  private def warmBroadcastStageCache(nodes: Seq[SparkPlan]): Int = {
+    var cached = 0
+    nodes.foreach {
+      case bq: BroadcastQueryStageExec if bq.isMaterialized =>
+        bq.broadcast match {
+          case be @ BroadcastExchangeExec(mode: HashedRelationBroadcastMode, child) =>
+            val dataBytes = metricVal(be, "dataSize")
+            if (dataBytes <= maxCacheBytes) {
+              val key = BroadcastStageCache.cacheKey(mode, child)
+              if (BroadcastStageCache.get(key).isEmpty) {
+                Try(be.executeBroadcast[Any]()).foreach { bc =>
+                  BroadcastStageCache.put(key, bc)
+                  cached += 1
+                }
+              }
+            }
+          case _ => ()
+        }
+      case _ => ()
+    }
+    cached
+  }
+
+  private def applyAutoTuning(
+      spark: SparkSession,
+      nodes: Seq[SparkPlan],
+      sortMs: Long,
+      shuffleBytes: Long
+  ): Seq[String] = {
+    val armed = scala.collection.mutable.ArrayBuffer.empty[String]
+    val conf = spark.conf
+
+    if (nodes.exists(_.isInstanceOf[BroadcastNestedLoopJoinExec]) && conf.get("spark.flashpoint.rangeEquiJoin", "false") != "true") {
+      conf.set("spark.flashpoint.rangeEquiJoin", "true")
+      armed += "rangeEquiJoin"
+    }
+
+    val hasSmj = nodes.exists(_.isInstanceOf[SortMergeJoinExec])
+    if (hasSmj && (sortMs >= 250L || shuffleBytes >= 16L * 1024L * 1024L)) {
+      if (conf.get("spark.flashpoint.directBroadcastJoin", "false") != "true") {
+        conf.set("spark.flashpoint.directBroadcastJoin", "true")
+        armed += "directBroadcastJoin"
+      }
+      if (FlashpointConf.longVal(spark, "spark.flashpoint.runtimeBroadcastMb") <= 0L) {
+        conf.set("spark.flashpoint.runtimeBroadcastMb", "128")
+        armed += "runtimeBroadcastMb=128"
+      }
+    }
+
+    if (nodes.exists(_.isInstanceOf[BroadcastHashJoinExec]) && conf.get("spark.flashpoint.runtimeFilter", "false") != "true") {
+      conf.set("spark.flashpoint.runtimeFilter", "true")
+      armed += "runtimeFilter"
+    }
+
+    val cachedCount = warmBroadcastStageCache(nodes)
+    if (cachedCount > 0 && conf.get("spark.flashpoint.reuseBroadcast", "false") != "true") {
+      conf.set("spark.flashpoint.reuseBroadcast", "true")
+      armed += s"reuseBroadcast(cached=$cachedCount)"
+    }
+
+    val smallOverPartitioned = nodes.exists {
+      case sh: ShuffleExchangeExec =>
+        sh.outputPartitioning.numPartitions >= 64 &&
+        metricVal(sh, "shuffleBytesWritten") > 0L &&
+        metricVal(sh, "shuffleBytesWritten") < 16L * 1024L * 1024L &&
+        metricVal(sh, "shuffleRecordsWritten") < 500000L
+      case _ => false
+    }
+    if (smallOverPartitioned && FlashpointConf.intVal(spark, "spark.flashpoint.tightShufflePartitions") <= 0) {
+      conf.set("spark.flashpoint.tightShufflePartitions", "16")
+      armed += "tightShufflePartitions=16"
+    }
+    armed.toSeq
+  }
+
+  private class TelemetryListener(spark: SparkSession) extends QueryExecutionListener {
+    override def onSuccess(funcName: String, qe: QueryExecution, durationNs: Long): Unit = {
+      val nodes = flattenPlan(qe.executedPlan)
+      val sortMs = nodes.collect { case s: SortExec => metricVal(s, "sortTime") }.sum
+      val aggMs = nodes.collect { case a: HashAggregateExec => metricVal(a, "aggTime") }.sum
+      val shuffleBytes = nodes.collect { case sh: ShuffleExchangeExec => metricVal(sh, "shuffleBytesWritten") }.sum
+      val spillBytes = nodes.map(n => metricVal(n, "spillSize")).sum
+      val hasBnlj = nodes.exists(_.isInstanceOf[BroadcastNestedLoopJoinExec])
+      val autoEnabled = FlashpointConf.bool(spark, "spark.flashpoint.autoTelemetry")
+
+      val armed =
+        if (autoEnabled) applyAutoTuning(spark, nodes, sortMs, shuffleBytes)
+        else Nil
+
+      val round1 = (v: Double) => math.round(v * 10.0) / 10.0
+      val round2 = (v: Double) => math.round(v * 100.0) / 100.0
+      val snap = TelemetrySnapshot(
+        wallMs = round1(durationNs / 1e6),
+        sortMs = sortMs,
+        aggMs = aggMs,
+        shuffleWrittenMb = round2(shuffleBytes / 1048576.0),
+        spillMb = round2(spillBytes / 1048576.0),
+        bottleneck = pickBottleneck(hasBnlj, sortMs, aggMs, shuffleBytes),
+        armed = armed
+      )
+      lastSnapshotRef.set(snap)
+      Try(spark.conf.set("spark.flashpoint.lastTelemetryJson", snap.toJson))
+      if (autoEnabled || armed.nonEmpty) {
+        println(s"[FP-TELEMETRY] ${snap.toJson}")
+      }
+    }
+
+    override def onFailure(funcName: String, qe: QueryExecution, exception: Exception): Unit = ()
+  }
+}

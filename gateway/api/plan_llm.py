@@ -60,21 +60,51 @@ def _filter_safe_conf(raw_conf: object) -> dict[str, str]:
     }
 
 
+_HEURISTIC_STRATEGIES = [
+    (
+        'BroadcastNestedLoopJoin',
+        'range_bucket_equi_hook',
+        'Rewrote range join via RangeBucketOptimizerRule.',
+    ),
+    (
+        'SortMergeJoin',
+        'direct_broadcast_hook',
+        'Bypassed SortMergeJoin shuffle via FlashpointPlanExtensions hooks.',
+    ),
+    (
+        'Exchange',
+        'shuffle_partition_tighten',
+        'Tightened isolated partial-aggregate shuffle partitions.',
+    ),
+]
+
+
+_HEURISTIC_CONF = {
+    'spark.flashpoint.directBroadcastJoin': 'true',
+    'spark.flashpoint.reuseBroadcast': 'true',
+    'spark.flashpoint.rangeEquiJoin': 'true',
+    'spark.flashpoint.runtimeFilter': 'true',
+    'spark.flashpoint.runtimeBroadcastMb': '128',
+    'spark.flashpoint.autoTelemetry': 'true',
+    'spark.flashpoint.tightShufflePartitions': '16',
+}
+
+
 def _heuristic_plan(sql: str, explain_text: str) -> dict:
-    strategy = 'broadcast_reuse_pin'
-    rationale = 'Enabled CachedBroadcastLeafExec cross-query reuse.'
-    if 'SortMergeJoin' in explain_text:
-        strategy = 'direct_broadcast_hook'
-        rationale = 'Bypassed SortMergeJoin shuffle via FlashpointPlanExtensions hooks.'
-    elif 'Exchange' in explain_text:
-        strategy = 'shuffle_partition_tighten'
-        rationale = 'Tightened isolated partial-aggregate shuffle partitions.'
-    conf = {
-        'spark.flashpoint.directBroadcastJoin': 'true',
-        'spark.flashpoint.reuseBroadcast': 'true',
-        'spark.flashpoint.tightShufflePartitions': '4',
+    strategy, rationale = (
+        'broadcast_reuse_pin',
+        'Enabled CachedBroadcastLeafExec cross-query reuse.',
+    )
+    for marker, cand_strategy, cand_rationale in _HEURISTIC_STRATEGIES:
+        if marker in explain_text:
+            strategy, rationale = cand_strategy, cand_rationale
+            break
+    return {
+        'bespoke_sql': sql,
+        'spark_conf': _HEURISTIC_CONF,
+        'strategy': strategy,
+        'rationale': rationale,
     }
-    return {'bespoke_sql': sql, 'spark_conf': conf, 'strategy': strategy, 'rationale': rationale}
 
 
 _HTTP_ERROR_STATUS = 400

@@ -5,12 +5,12 @@ Read top to bottom: **1 → 2 → 3 → (4 → 5, with 6 as side note) → 7**
 ```mermaid
 flowchart TD
     CLIENTS["1. SQL Clients & BI Tools<br/>Notebooks · dashboards · ad-hoc"]
-    GW["2. Gateway (EC2 :8080)<br/>FastAPI · warehouse routing · query dispatch"]
+    GW["2. Gateway (:8080)<br/>FastAPI · warehouse routing · query dispatch"]
     GRPC["3. Spark Connect gRPC<br/>client protocol"]
-    DRIVER["4. Spark Driver (Fargate)<br/>SparkConnectServer :15002 · 4vCPU/16GB"]
-    EXEC["5. Executors ×N (Fargate Spot)<br/>Spark Workers · auto-scale · 2vCPU/8GB"]
-    DDB["6. DynamoDB<br/>warehouse state + meters"]
-    STORAGE["7. Apache Iceberg on S3<br/>Glue Catalog · ACID · time travel"]
+    DRIVER["4. Spark Driver (On-Demand)<br/>SparkConnectServer :15002 · UI :4040"]
+    EXEC["5. Workers ×N (Fargate Spot / GCE Spot)<br/>Ephemeral executors"]
+    DDB["6. State Store<br/>DynamoDB / metadata store · meters"]
+    STORAGE["7. Bucket Storage (S3 / GCS)<br/>Parquet & Iceberg tables"]
 
     CLIENTS -->|REST| GW
     GW --> GRPC

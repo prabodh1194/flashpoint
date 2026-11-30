@@ -69,16 +69,29 @@ def _spark_env() -> dict[str, str]:
     return env
 
 
+def _extension_args() -> list[str]:
+    ext_jar = os.path.join(ROOT, 'driver', 'ext', 'target', 'flashpoint-plan-ext-0.1.0.jar')
+    if not os.path.exists(ext_jar):
+        return []
+    return [
+        '--jars', ext_jar,
+        '--conf', 'spark.sql.extensions=io.flashpoint.FlashpointPlanExtensions',
+        '--conf', 'spark.flashpoint.autoTelemetry=true',
+    ]
+
+
 def _spark_cmd() -> list[str]:
     spark_home = subprocess.check_output(
         [VENV_PY, '-c', 'import pyspark, os; print(os.path.dirname(pyspark.__file__))'],
         text=True,
     ).strip()
+    ext_args = _extension_args()
     return [
         os.path.join(spark_home, 'bin', 'spark-class'),
         'org.apache.spark.deploy.SparkSubmit',
         '--master', 'local[*]',
         '--conf', f'spark.ui.port={SPARK_UI_PORT}',
+        *ext_args,
         '--class', 'org.apache.spark.sql.connect.service.SparkConnectServer',
         'spark-internal',
     ]

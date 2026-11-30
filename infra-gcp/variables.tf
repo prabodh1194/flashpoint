@@ -83,6 +83,12 @@ variable "spot_workers" {
   description = "Run Spark worker VMs on GCP Spot (preemptible) capacity"
 }
 
+variable "enable_log_retention_bucket" {
+  type        = bool
+  default     = false
+  description = "Create a custom 1-day retention Cloud Logging bucket (disable for rapid re-create after teardown)"
+}
+
 variable "enable_firestore" {
   type        = bool
   default     = true

@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#000000">
-<title>Deploy — Flashpoint DB on AWS with OpenTofu | Flashpoint DB</title>
-<meta name="description" content="Boot the real Flashpoint DB stack on AWS with OpenTofu: a t4g.micro EC2 gateway, Fargate Spark Connect drivers with spot executors, DynamoDB state, and a live Cost Center.">
+<title>Deploy — Flashpoint DB on AWS &amp; GCP with OpenTofu | Flashpoint DB</title>
+<meta name="description" content="Boot Flashpoint DB on AWS or GCP with OpenTofu: lowest-common-denominator Spot workers, S3 or GCS bucket storage, Spark Connect drivers, and a live Cost Center.">
 <link rel="canonical" href="https://flashpointdb.com/deploy.html">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Flashpoint DB">
-<meta property="og:title" content="Deploy — Flashpoint DB on AWS with OpenTofu">
-<meta property="og:description" content="Boot the real stack on AWS: EC2 gateway, Fargate Spark Connect drivers with spot executors, DynamoDB state, live Cost Center.">
+<meta property="og:title" content="Deploy — Flashpoint DB on AWS &amp; GCP with OpenTofu">
+<meta property="og:description" content="Boot the real stack on AWS or GCP: Spot workers, S3/GCS bucket storage, Spark Connect driver, live Cost Center.">
 <meta property="og:url" content="https://flashpointdb.com/deploy.html">
 <meta property="og:image" content="https://flashpointdb.com/cost-center.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Deploy — Flashpoint DB on AWS with OpenTofu">
-<meta name="twitter:description" content="Boot the real stack on AWS in about 15 minutes, with a live Cost Center.">
+<meta name="twitter:title" content="Deploy — Flashpoint DB on AWS &amp; GCP with OpenTofu">
+<meta name="twitter:description" content="Boot Flashpoint DB on AWS (infra/) or GCP (infra-gcp/) in about 15 minutes with OpenTofu.">
 <meta name="twitter:image" content="https://flashpointdb.com/cost-center.png">
 <meta name="robots" content="index, follow">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -24,8 +24,8 @@
 {
   "@context": "https://schema.org",
   "@type": "TechArticle",
-  "headline": "Deploy Flashpoint DB on AWS with OpenTofu",
-  "description": "One OpenTofu apply boots the EC2 gateway, ECS Fargate Spark Connect drivers with Spot executors, DynamoDB state, and Cost Center.",
+  "headline": "Deploy Flashpoint DB on AWS and GCP with OpenTofu",
+  "description": "One OpenTofu apply boots Spot workers, bucket storage (S3 or GCS), Spark Connect drivers, and the gateway in your AWS or GCP account.",
   "url": "https://flashpointdb.com/deploy.html"
 }
 </script>
@@ -35,7 +35,7 @@
   "@type": "BreadcrumbList",
   "itemListElement": [
     { "@type": "ListItem", "position": 1, "name": "Flashpoint DB", "item": "https://flashpointdb.com/" },
-    { "@type": "ListItem", "position": 2, "name": "Deploy on AWS", "item": "https://flashpointdb.com/deploy.html" }
+    { "@type": "ListItem", "position": 2, "name": "Deploy on AWS & GCP", "item": "https://flashpointdb.com/deploy.html" }
   ]
 }
 </script>
@@ -56,14 +56,14 @@
   <div class="wrap"><p class="crumb"><a href="/">flashpoint</a> / deploy</p></div>
 
   <header class="wrap">
-    <p class="kicker">AWS deploy · ~15 minutes · OpenTofu</p>
-    <h1>Boot the real stack <em>on your AWS account.</em></h1>
-    <p class="sub">One OpenTofu apply creates the production shape: a t4g.micro EC2 gateway, Spark Connect drivers on Fargate with spot executors, DynamoDB state, and a Cost Center fed by Cost Explorer.</p>
+    <p class="kicker">AWS &amp; GCP deploy · ~15 minutes · OpenTofu</p>
+    <h1>Boot the real stack <em>on Spot compute + buckets.</em></h1>
+    <p class="sub">Pick AWS (<code>infra/</code>) or GCP (<code>infra-gcp/</code>). Both wire lowest-common-denominator primitives: Spot Spark workers, an S3 or GCS bucket, and a stateless FastAPI gateway.</p>
     <div class="outcome">
-      <div class="card"><b>~15 min</b><span>apply → healthy gateway</span></div>
-      <div class="card"><b>1 × t4g.micro</b><span>always-on gateway EC2</span></div>
-      <div class="card"><b>~$7/mo</b><span>baseline while idle</span></div>
-      <div class="card"><b>$0.21/h</b><span>XS warehouse on Spot</span></div>
+      <div class="card"><b>AWS · infra/</b><span>ECS Fargate Spot + S3 + DynamoDB</span></div>
+      <div class="card"><b>GCP · infra-gcp/</b><span>GCE Spot VMs + GCS + Spark Standalone</span></div>
+      <div class="card"><b>$0 idle compute</b><span>suspend tears down Spot workers</span></div>
+      <div class="card"><b>zero lock-in</b><span>teardown scripts return bill to $0</span></div>
     </div>
   </header>
 
@@ -73,31 +73,30 @@
       <h2>Prerequisites</h2>
       <ul class="tight">
         <li><code>tofu</code> (OpenTofu 1.x) — <a href="https://opentofu.org/docs/cli/install/">install</a></li>
-        <li><code>aws</code> CLI with credentials for your AWS account (any profile works — the guide uses <code>personal-aws-iam</code>)</li>
-        <li>Default region <code>us-east-1</code> (the infra is region-parameterized; dev deploys there)</li>
-        <li>Node 18+ for the web UI (local laptop only — nothing web-side runs on AWS)</li>
-        <li>Budget sanity: the always-on gateway costs ~$7/mo even when idle. Warehouses bill only while running.</li>
+        <li>Cloud CLI: <code>aws</code> credentials (for <code>infra/</code>) or <code>gcloud</code> project auth (for <code>infra-gcp/</code>)</li>
+        <li>Node 18+ if running the Vite UI locally against the live gateway</li>
       </ul>
-      <pre><span class="c"># check what you have</span>
+      <pre><span class="c"># check OpenTofu + cloud auth</span>
 tofu --version
-aws --version
-aws sts get-caller-identity <span class="c"># confirms the profile resolves</span></pre>
-      <div class="stuck">
-        <div class="head"><b>Stuck?</b></div>
-        <p><code>aws sts get-caller-identity</code> fails → export your AWS profile or configure <code>~/.aws/config</code>.</p>
-        <a class="ds" href="https://chat.deepseek.com/" target="_blank" rel="noopener">Open DeepSeek chat</a>
-        <pre>I'm deploying the flashpoint repo's infra/ with OpenTofu. `aws sts get-caller-identity` fails with "Unable to locate credentials" on macOS. My AWS CLI profile is named [profile-name]. What should I set so `tofu apply -var-file=dev.tfvars` picks it up?</pre>
-      </div>
+aws sts get-caller-identity   <span class="c"># if deploying AWS (infra/)</span>
+gcloud auth list              <span class="c"># if deploying GCP (infra-gcp/)</span></pre>
     </section>
 
     <section class="step" id="step-1">
       <span class="num">step 1</span>
-      <h2>One apply</h2>
-      <p>State is local (<code>infra/terraform.tfstate</code>, gitignored). On a fresh clone the first apply builds the stack; on an existing state it reconciles drift:</p>
-      <pre>cd infra
+      <h2>One apply (AWS or GCP)</h2>
+      <p>State is local (gitignored). Apply either cloud stack with one command:</p>
+      <pre><span class="c"># Option A: AWS (ECS Fargate Spot + S3 + DynamoDB)</span>
+cd infra
+tofu init
+tofu apply -var-file=dev.tfvars -auto-approve
+
+<span class="c"># Option B: GCP (GCE Spot workers + GCS bucket + Spark Connect)</span>
+cd infra-gcp
+cp dev.tfvars.example dev.tfvars   <span class="c"># set project_id, worker_count</span>
 tofu init
 tofu apply -var-file=dev.tfvars -auto-approve</pre>
-      <div class="note"><b>What pins the gateway code?</b> <code>dev.tfvars</code> has a <code>gateway_branch</code> setting. On first boot the EC2 instance clones that branch from GitHub and runs it.</div>
+      <div class="note"><b>Spot quota note on GCP:</b> default projects often cap a single machine family at 16 vCPUs in a zone (`worker_count = 3` on `n2d-standard-4` gives 1 driver + 3 Spot workers = 16 vCPUs).</div>
     </section>
 
     <section class="step" id="step-2">
@@ -155,16 +154,19 @@ curl -s -X POST $GATEWAY/warehouses/demo/query -H 'Content-Type: application/jso
           <tr><td class="mono">infra pennies</td><td>ECR, S3, DynamoDB, log groups</td><td class="mono">~$0.10/mo</td></tr>
         </tbody>
       </table>
-      <p><code>tofu destroy</code> (or <code>scripts/teardown.sh</code>) removes the entire stack so Flashpoint spend returns to $0:</p>
-      <pre>cd infra
-tofu destroy -var-file=dev.tfvars -auto-approve</pre>
+      <p>Both clouds include a full zero-spend teardown script:</p>
+      <pre><span class="c"># AWS zero-spend teardown</span>
+bash scripts/teardown.sh
+
+<span class="c"># GCP zero-spend teardown (verifies 0 VMs, 0 disks, 0 buckets)</span>
+bash scripts/teardown-gcp.sh</pre>
     </section>
 
     <section class="step" id="next">
       <span class="num">next</span>
       <h2>What now?</h2>
       <ul class="tight">
-        <li>Compare the same query locally (<a href="quickstart.html">Quickstart</a>) vs. AWS — profile and cost both.</li>
+        <li>Read the <a href="case-study.html">distributed cloud case studies</a> on multi-node GCP Spot + GCS.</li>
         <li>Read the <a href="serverless-spark-connect.html">Serverless Spark Connect deep dive</a>.</li>
       </ul>
     </section>

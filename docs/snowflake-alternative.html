@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#000000">
-<title>A Snowflake alternative on AWS, built on Spark | Flashpoint DB</title>
-<meta name="description" content="A Snowflake-shaped warehouse on AWS: create a warehouse, run SQL in a worksheet, read the query profile, and pay only while compute runs. Built on Apache Spark.">
+<title>A Snowflake alternative on Spot compute &amp; Spark (AWS &amp; GCP) | Flashpoint DB</title>
+<meta name="description" content="A Snowflake-shaped warehouse on AWS or GCP: Spot workers, S3/GCS bucket storage, SQL worksheet, query profile, and per-second billing. Built on Apache Spark.">
 <link rel="canonical" href="https://flashpointdb.com/snowflake-alternative.html">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Flashpoint DB">
-<meta property="og:title" content="A Snowflake alternative on AWS, built on Spark | Flashpoint DB">
-<meta property="og:description" content="A Snowflake-shaped warehouse on AWS: SQL worksheet, query profile, per-second metering. Built on Apache Spark.">
+<meta property="og:title" content="A Snowflake alternative on Spot compute &amp; Spark (AWS &amp; GCP) | Flashpoint DB">
+<meta property="og:description" content="Spot compute + S3/GCS bucket storage across AWS and GCP: SQL worksheet, query profile, per-second metering. Built on Apache Spark.">
 <meta property="og:url" content="https://flashpointdb.com/snowflake-alternative.html">
 <meta property="og:image" content="https://flashpointdb.com/cost-center.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="A Snowflake alternative on AWS, built on Spark | Flashpoint DB">
-<meta name="twitter:description" content="A Snowflake-shaped warehouse on AWS: SQL worksheet, query profile, per-second metering. Built on Apache Spark.">
+<meta name="twitter:title" content="A Snowflake alternative on Spot compute &amp; Spark (AWS &amp; GCP) | Flashpoint DB">
+<meta name="twitter:description" content="Spot compute + S3/GCS bucket storage across AWS and GCP: SQL worksheet, query profile, per-second metering. Built on Apache Spark.">
 <meta name="twitter:image" content="https://flashpointdb.com/cost-center.png">
 <meta name="robots" content="index, follow">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -26,9 +26,9 @@
   "@type": "SoftwareApplication",
   "name": "Flashpoint DB",
   "applicationCategory": "DeveloperApplication",
-  "operatingSystem": "Cloud (AWS)",
+  "operatingSystem": "Cloud (AWS, GCP)",
   "url": "https://flashpointdb.com/",
-  "description": "A Snowflake-shaped warehouse on AWS built on Apache Spark: SQL worksheet, query profile, warehouse manager, and cost center, billed only while compute runs.",
+  "description": "A Snowflake-shaped warehouse on Spot compute and bucket storage (AWS and GCP) built on Apache Spark: SQL worksheet, query profile, warehouse manager, and cost center.",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
 }
 </script>
@@ -38,7 +38,7 @@
   "@type": "BreadcrumbList",
   "itemListElement": [
     { "@type": "ListItem", "position": 1, "name": "Flashpoint DB", "item": "https://flashpointdb.com/" },
-    { "@type": "ListItem", "position": 2, "name": "A Snowflake alternative on AWS", "item": "https://flashpointdb.com/snowflake-alternative.html" }
+    { "@type": "ListItem", "position": 2, "name": "A Snowflake alternative on AWS & GCP", "item": "https://flashpointdb.com/snowflake-alternative.html" }
   ]
 }
 </script>
@@ -47,11 +47,11 @@
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
-    { "@type": "Question", "name": "How close is it to Snowflake?", "acceptedAnswer": { "@type": "Answer", "text": "Flashpoint copies the shape of the product (warehouses, worksheets, query profiles, per-second billing) and keeps your data in open formats on your own AWS account, so there is nothing to migrate back out of." } },
-    { "@type": "Question", "name": "How is Flashpoint different from Databricks?", "acceptedAnswer": { "@type": "Answer", "text": "Databricks is a full managed platform with notebooks, governance and a large surface. Flashpoint is a small, open control plane for one loop: create a warehouse, run SQL, read the query profile, pay for the compute you used. It is self-hosted on your AWS account and MIT licensed." } },
-    { "@type": "Question", "name": "Can I run it myself?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. The quickstart runs the whole stack locally with AWS mocked, and the deploy guide brings up the real thing in your own account with OpenTofu. The hosted try-it opens in batches." } },
+    { "@type": "Question", "name": "How close is it to Snowflake?", "acceptedAnswer": { "@type": "Answer", "text": "Flashpoint copies the shape of the product (warehouses, worksheets, query profiles, per-second billing) and keeps your data in open formats on your own S3 or GCS bucket across AWS or GCP, so there is nothing to migrate back out of." } },
+    { "@type": "Question", "name": "How is Flashpoint different from Databricks?", "acceptedAnswer": { "@type": "Answer", "text": "Databricks is a full managed platform with notebooks, governance and a large surface. Flashpoint is a small, open control plane running on lowest-common-denominator Spot workers and bucket storage in your AWS or GCP account, MIT licensed." } },
+    { "@type": "Question", "name": "Can I run it myself?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. OpenTofu modules exist for both AWS (infra/) and GCP (infra-gcp/), and the hosted try-it opens in batches." } },
     { "@type": "Question", "name": "How is it priced?", "acceptedAnswer": { "@type": "Answer", "text": "Per compute-second, and only while a warehouse is running. Suspending a warehouse drops it to zero. There are no credits, no contracts and no per-seat fees; the Cost Center shows daily spend, live meters and a projection against a monthly budget." } },
-    { "@type": "Question", "name": "Is my data portable?", "acceptedAnswer": { "@type": "Answer", "text": "Query results are Parquet on S3, in open formats you can read with any compatible engine, so leaving does not mean exporting from a proprietary store." } }
+    { "@type": "Question", "name": "Is my data portable?", "acceptedAnswer": { "@type": "Answer", "text": "Tables and query results are open Iceberg/Parquet on S3 or GCS object storage, readable with any compatible engine across AWS and GCP." } }
   ]
 }
 </script>
@@ -70,31 +70,31 @@
 </nav>
 
 <main id="main">
-  <div class="wrap"><p class="crumb"><a href="/">flashpoint</a> / a snowflake alternative on aws</p></div>
+  <div class="wrap"><p class="crumb"><a href="/">flashpoint</a> / a snowflake alternative on aws &amp; gcp</p></div>
 
   <header class="wrap center" style="padding-top:clamp(64px,9vw,112px)">
-    <p class="kicker">Snowflake alternative · AWS · self-hosted</p>
+    <p class="kicker">Snowflake alternative · Spot + bucket storage · AWS &amp; GCP</p>
     <h1>Snowflake ergonomics.<br><em>Your Apache Spark.</em></h1>
-    <p class="sub">Create a warehouse, run SQL, inspect the plan, pay per compute-second inside your AWS account.</p>
+    <p class="sub">Create a warehouse, run SQL, inspect the plan, pay per compute-second on Spot compute and bucket storage in your AWS or GCP account.</p>
     <div class="cta">
       <a class="btn primary" href="#waitlist">Join the waitlist</a>
-      <a class="btn" href="quickstart.html">Run locally</a>
-      <a class="alt" href="case-study.html">141M-row case study &rsaquo;</a>
+      <a class="btn" href="deploy.html">Deploy guide</a>
+      <a class="alt" href="case-study.html">Distributed GCP benchmark &rsaquo;</a>
     </div>
   </header>
 
   <section id="why">
     <div class="wrap">
       <h2><span class="mono">01</span>Why not cluster-managed Spark</h2>
-      <p>If you already run Apache Spark on AWS, you have chosen between a long-lived EMR cluster and a managed workspace. Both are cluster-shaped: you think in clusters, tune nodes, and monitor idle spend.</p>
-      <p>Flashpoint starts from the other direction. It is warehouse-shaped: pick a T-shirt size, run SQL, read the profile. When idle, the warehouse suspends and compute stops.</p>
-      <h3>Three ways to run Spark on AWS</h3>
+      <p>If you already run Apache Spark on AWS or GCP, you have chosen between a long-lived EMR/Dataproc cluster and a managed workspace. Both are cluster-shaped and couple your team to one cloud's control plane.</p>
+      <p>Flashpoint targets the lowest common denominator across every cloud: Spot workers plus S3 or GCS bucket storage. Pick a T-shirt size, run SQL, read the profile. When idle, the warehouse suspends and compute stops.</p>
+      <h3>Three ways to run Spark in the cloud</h3>
       <table>
-        <thead><tr><th>Approach</th><th>What you manage</th><th>Unit you think in</th></tr></thead>
+        <thead><tr><th>Approach</th><th>What you manage</th><th>Substrate</th></tr></thead>
         <tbody>
-          <tr><td>EMR cluster</td><td>Cluster lifecycle, nodes, scaling, idle cost</td><td>Nodes and hours</td></tr>
-          <tr><td>EMR Serverless</td><td>Job submissions and worker config</td><td>Applications and jobs</td></tr>
-          <tr><td class="mono">Flashpoint DB</td><td>Nothing — create a warehouse and run SQL</td><td>Warehouses and queries</td></tr>
+          <tr><td>EMR / Dataproc cluster</td><td>Cluster lifecycle, nodes, scaling, idle cost</td><td>Single-cloud managed clusters</td></tr>
+          <tr><td>Cloud Serverless jobs</td><td>Per-job submissions and Spark tuning</td><td>Single-cloud proprietary jobs API</td></tr>
+          <tr><td class="mono">Flashpoint DB</td><td>Nothing — create a warehouse and run SQL</td><td>Spot workers + S3 / GCS buckets (AWS &amp; GCP)</td></tr>
         </tbody>
       </table>
     </div>
@@ -103,7 +103,7 @@
   <section id="databricks">
     <div class="wrap">
       <h2><span class="mono">02</span>A Databricks alternative, without the platform</h2>
-      <p>Databricks is a broad managed platform. Flashpoint DB is a focused, open control plane for one loop: create a warehouse, run SQL, inspect the profile, and pay AWS directly for compute.</p>
+      <p>Databricks is a broad managed platform. Flashpoint DB is a focused, open control plane for one loop: create a warehouse, run SQL, inspect the profile, and pay AWS or GCP directly for compute.</p>
       <div class="grid">
         <div class="card">
           <h3><span>01</span>One loop</h3>
@@ -111,11 +111,11 @@
         </div>
         <div class="card">
           <h3><span>02</span>MIT licensed</h3>
-          <p>The entire control plane lives in a public repository and deploys to your account with OpenTofu.</p>
+          <p>The entire control plane lives in a public repository and deploys to your AWS or GCP account with OpenTofu.</p>
         </div>
         <div class="card">
-          <h3><span>03</span>AWS native</h3>
-          <p>ECS Fargate for compute, S3 for Iceberg and results, DynamoDB for state, Glue for the catalog.</p>
+          <h3><span>03</span>Lowest common infra</h3>
+          <p>Fargate Spot or GCE Spot workers, S3 or GCS buckets for Parquet &amp; Iceberg, and state in your own cloud VPC.</p>
         </div>
       </div>
     </div>
@@ -123,7 +123,7 @@
 
   <section id="serverless-sql">
     <div class="wrap">
-      <h2><span class="mono">03</span>A serverless SQL warehouse on AWS</h2>
+      <h2><span class="mono">03</span>A serverless SQL warehouse on Spot + Buckets</h2>
       <ul class="ticks">
         <li><strong>No cluster to size.</strong> T-shirt sizes map to executor counts; resizing adds or removes executors live.</li>
         <li><strong>No idle bill.</strong> Suspended warehouses bill $0 compute, and an idle reaper enforces TTLs automatically.</li>
@@ -157,7 +157,7 @@
           <tr><td>Worksheet</td><td>SQL editor with results grid</td></tr>
           <tr><td>Query Profile</td><td>Operator tree with per-node time, rows and treatments</td></tr>
           <tr><td>Auto-suspend</td><td>Idle TTL reaper suspends the warehouse to $0 compute</td></tr>
-          <tr><td>Query History</td><td>Parquet results on S3, 7-day expiry</td></tr>
+          <tr><td>Query History</td><td>Parquet results on S3 or GCS bucket storage</td></tr>
           <tr><td>Credits</td><td>Compute-seconds metered directly in the Cost Center</td></tr>
         </tbody>
       </table>
@@ -174,15 +174,15 @@
       <div class="faq">
         <details>
           <summary>How close is it to Snowflake?</summary>
-          <p>Flashpoint copies the shape of the product (warehouses, worksheets, query profiles, per-second billing) and keeps your data in open formats on your own AWS account, so there is nothing to migrate back out of.</p>
+          <p>Flashpoint copies the shape of the product (warehouses, worksheets, query profiles, per-second billing) and keeps your data in open formats on your own S3 or GCS bucket across AWS or GCP, so there is nothing to migrate back out of.</p>
         </details>
         <details>
           <summary>How is Flashpoint different from Databricks?</summary>
-          <p>Databricks is a full managed platform with notebooks, governance and a large surface. Flashpoint is a small, open control plane for one loop: create a warehouse, run SQL, read the query profile, pay for the compute you used. It is self-hosted on your AWS account and MIT licensed.</p>
+          <p>Databricks is a full managed platform with notebooks, governance and a large surface. Flashpoint is a small, open control plane running on lowest-common-denominator Spot workers and bucket storage in your AWS or GCP account, MIT licensed.</p>
         </details>
         <details>
           <summary>Can I run it myself?</summary>
-          <p>Yes. The quickstart runs the whole stack locally with AWS mocked, and the deploy guide brings up the real thing in your own account with OpenTofu.</p>
+          <p>Yes. OpenTofu modules exist for both AWS (<code>infra/</code>) and GCP (<code>infra-gcp/</code>), alongside the local quickstart.</p>
         </details>
         <details>
           <summary>How is it priced?</summary>
@@ -190,7 +190,7 @@
         </details>
         <details>
           <summary>Is my data portable?</summary>
-          <p>Query results are Parquet on S3, in open formats you can read with any compatible engine.</p>
+          <p>Tables and query results are open Iceberg/Parquet on S3 or GCS bucket storage, readable with any compatible engine.</p>
         </details>
       </div>
     </div>

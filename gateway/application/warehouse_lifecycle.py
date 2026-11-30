@@ -6,9 +6,11 @@ from fastapi import HTTPException
 
 from application import meters
 from domain.models import WarehouseResponse, pick
+from domain.state import IDENT_RE, collect_spark_catalog
 from infrastructure import ecs_tasks, spark_client, store_warehouses
 
 log = logging.getLogger(__name__)
+_MAX_PREVIEW_ROWS = 100
 
 
 def warehouse_response(record: dict, status: str) -> WarehouseResponse:
@@ -19,6 +21,7 @@ def warehouse_response(record: dict, status: str) -> WarehouseResponse:
         status=status,
         size=record['size'],
         executor_count=record['executor_count'],
+        owner=str(pick(record, 'owner', 'default')),
     )
 
 
@@ -73,3 +76,20 @@ def delete_warehouse(name: str) -> None:
     log.info(
         'Deleted warehouse %s (driver + %d executors stopped)', name, len(record['executor_arns'])
     )
+
+
+def list_catalog(record: dict) -> dict:
+    """Inspect live Spark/Iceberg namespaces, tables, and column schemas over Spark Connect."""
+    spark = spark_client.get_session(record['endpoint'], record['name'])
+    return {'databases': collect_spark_catalog(spark)}
+
+
+def preview_table(record: dict, database: str, table: str, limit: int) -> dict:
+    """Return bounded sample rows for a catalog table using validated identifiers."""
+    if not IDENT_RE.match(database) or not IDENT_RE.match(table):
+        raise HTTPException(status_code=400, detail='invalid database or table identifier')
+    spark = spark_client.get_session(record['endpoint'], record['name'])
+    capped = max(1, min(limit, _MAX_PREVIEW_ROWS))
+    ref = table if database == 'temp' else f'{database}.{table}'
+    df = spark.table(ref).limit(capped)
+    return {'columns': list(df.columns), 'rows': [[str(v) for v in row] for row in df.collect()]}

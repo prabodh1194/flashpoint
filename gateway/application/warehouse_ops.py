@@ -15,12 +15,13 @@ log = logging.getLogger(__name__)
 SPARK_MASTER_PORT = 7077
 
 
-def _claim_warehouse(name: str, size: str, executor_count: int) -> None:
+def _claim_warehouse(name: str, size: str, executor_count: int, owner: str = 'default') -> None:
     now = time.time()
     record: dict = {
         'status': 'provisioning',
         'size': size,
         'executor_count': executor_count,
+        'owner': owner.strip() or 'default',
         'created_at': now,
         'session_started_at': now,
         'last_metered_at': now,
@@ -54,7 +55,7 @@ def _validate_create(requested_size: str) -> str:
 
 
 def _running_response(
-    name: str, size: str, count: int, launched: LaunchResult
+    name: str, size: str, count: int, launched: LaunchResult, owner: str = 'default'
 ) -> WarehouseResponse:
     return WarehouseResponse(
         name=name,
@@ -63,13 +64,15 @@ def _running_response(
         status='running',
         size=size,
         executor_count=count,
+        owner=owner,
     )
 
 
-def create_warehouse(name: str, requested_size: str) -> WarehouseResponse:
+def create_warehouse(name: str, requested_size: str, owner: str = 'default') -> WarehouseResponse:
     size = _validate_create(requested_size)
     count = config.SIZES[size]
-    _claim_warehouse(name, size, count)
+    clean_owner = owner.strip() or 'default'
+    _claim_warehouse(name, size, count, clean_owner)
     launched = _launch_or_rollback(name, count)
     store_warehouses.update_warehouse_status(
         name,
@@ -79,7 +82,7 @@ def create_warehouse(name: str, requested_size: str) -> WarehouseResponse:
         task_ip=launched.task_ip,
         endpoint=launched.endpoint,
     )
-    return _running_response(name, size, count, launched)
+    return _running_response(name, size, count, launched, clean_owner)
 
 
 def _launch_and_record_resumed(record: dict, name: str) -> WarehouseResponse:

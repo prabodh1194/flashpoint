@@ -3,13 +3,19 @@
 import threading
 import time
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Header, HTTPException
 
 from api import plans
 from application import query_runner, warehouse_lifecycle
 from config import QUERY_RESULT_TTL_DAYS
 from domain.models import OptimizeResponse, QueryRequest, QueryResponse, pick
-from domain.state import QueryStatus
+from domain.state import (
+    WRITE_ROLES,
+    QueryStatus,
+    assert_sql_allowed,
+    assert_tenant_owner,
+    assert_tenant_role,
+)
 from infrastructure import spark_client, store_queries, store_warehouses
 
 router = APIRouter(prefix='/warehouses', tags=['queries'])
@@ -17,8 +23,15 @@ SECONDS_PER_DAY = 86400
 
 
 @router.post('/{name}/query', response_model=QueryResponse)
-def run_query(name: str, req: QueryRequest):
+def run_query(
+    name: str,
+    req: QueryRequest,
+    x_flashpoint_tenant: str = Header(default='default'),
+    x_flashpoint_role: str = Header(default='admin'),
+):
+    assert_sql_allowed(req.sql, x_flashpoint_role)
     record = warehouse_lifecycle.require_running_warehouse(name)
+    assert_tenant_owner(record, x_flashpoint_tenant, x_flashpoint_role)
     return plans.execute_sync_with_plan(name, record, req.sql)
 
 
@@ -67,8 +80,15 @@ def run_query_async(name: str, req: QueryRequest):
 
 
 @router.post('/{name}/query/optimize', response_model=OptimizeResponse)
-def optimize_query(name: str, req: QueryRequest):
+def optimize_query(
+    name: str,
+    req: QueryRequest,
+    x_flashpoint_tenant: str = Header(default='default'),
+    x_flashpoint_role: str = Header(default='admin'),
+):
+    assert_tenant_role(x_flashpoint_role, WRITE_ROLES)
     record = warehouse_lifecycle.require_running_warehouse(name)
+    assert_tenant_owner(record, x_flashpoint_tenant, x_flashpoint_role)
     return plans.optimize_sync_query(name, record, req.sql)
 
 

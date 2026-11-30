@@ -56,10 +56,17 @@ def read_explain(endpoint: str, name: str, sql: str) -> str:
         return ''
 
 
+_NUMERIC_FLASHPOINT_CONFS = frozenset(
+    {'spark.flashpoint.tightShufflePartitions', 'spark.flashpoint.runtimeBroadcastMb'}
+)
+
+
 def _get_or_reset_val(spark, key: str) -> str:
     try:
         return str(spark.conf.get(key))
     except Exception:  # code-guard: keep
+        if key in _NUMERIC_FLASHPOINT_CONFS:
+            return '0'
         return 'false' if key.startswith('spark.flashpoint.') else ''
 
 

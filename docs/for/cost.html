@@ -5,22 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#000000">
 <title>Cut the warehouse bill without leaving SQL | Flashpoint DB</title>
-<meta name="description" content="Keep the SQL worksheet and query profiles. Move the compute to your own AWS account, metered per second, with a cost center that shows where the money went.">
+<meta name="description" content="Keep the SQL worksheet and query profiles. Run Spark on Spot workers and bucket storage in your own AWS or GCP account, metered per second, with a cost center that shows where the money went.">
 <link rel="canonical" href="https://flashpointdb.com/for/cost.html">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Flashpoint DB">
 <meta property="og:title" content="Cut the warehouse bill without leaving SQL | Flashpoint DB">
-<meta property="og:description" content="Keep the SQL worksheet and query profiles. Move the compute to your own AWS account, metered per second, with a cost center that shows where the money went.">
+<meta property="og:description" content="Keep the SQL worksheet and query profiles. Run compute on Spot workers and bucket storage in your own AWS or GCP account, metered per second.">
 <meta property="og:url" content="https://flashpointdb.com/for/cost.html">
 <meta property="og:image" content="https://flashpointdb.com/cost-center.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Cut the warehouse bill without leaving SQL | Flashpoint DB">
-<meta name="twitter:description" content="Keep the SQL worksheet and query profiles. Run compute in your own AWS account, metered per compute-second.">
+<meta name="twitter:description" content="Keep the SQL worksheet and query profiles. Run compute on Spot workers in your own AWS or GCP account, metered per compute-second.">
 <meta name="twitter:image" content="https://flashpointdb.com/cost-center.png">
 <meta name="robots" content="index, follow">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../persona.css">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How is it priced?", "acceptedAnswer": {"@type": "Answer", "text": "Per compute-second, on your own AWS bill, only while a warehouse is running. There are no credits and no per-seat fees."}}, {"@type": "Question", "name": "What am I actually paying for?", "acceptedAnswer": {"@type": "Answer", "text": "EC2 for the gateway, Fargate for the driver and executors when they run, and storage. All standard AWS line items."}}, {"@type": "Question", "name": "Does suspending really stop the cost?", "acceptedAnswer": {"@type": "Answer", "text": "Compute stops. Storage and the always-on pieces continue, and the cost center shows both."}}, {"@type": "Question", "name": "Can I see it before I commit?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Run it locally with the quickstart, or on your own account with the deploy guide."}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How is it priced?", "acceptedAnswer": {"@type": "Answer", "text": "Per compute-second, on your own AWS or GCP bill, only while a warehouse is running. There are no credits and no per-seat fees."}}, {"@type": "Question", "name": "What am I actually paying for?", "acceptedAnswer": {"@type": "Answer", "text": "A lightweight gateway, Spot workers plus an on-demand Spark driver while running, and S3 or GCS bucket storage. All standard cloud line items."}}, {"@type": "Question", "name": "Does suspending really stop the cost?", "acceptedAnswer": {"@type": "Answer", "text": "Compute stops. Bucket storage and the always-on pieces continue, and the cost center shows both."}}, {"@type": "Question", "name": "Can I see it before I commit?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Run it locally with the quickstart, or on your own AWS or GCP account with the deploy guide."}}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Flashpoint DB", "item": "https://flashpointdb.com/"}, {"@type": "ListItem", "position": 2, "name": "For cost", "item": "https://flashpointdb.com/for/cost.html"}]}</script>
 </head>
 <body>
@@ -48,14 +48,14 @@
   <div class="wrap">
     <h2><span>01 / the problem</span>You are paying for the shape, not the engine.</h2>
     <p class="lede">A large part of a platform bill buys the SQL surface and the operational visibility, not the bytes scanned. The compute is the part you could run yourself, in your account, on spot capacity, metered by the second.</p>
-    <figure class="info"><svg viewBox="0 0 640 240" role="img" aria-label="A long grey bar for managed platform credits above a short blue bar for the compute you actually use in your own AWS account.">
+    <figure class="info"><svg viewBox="0 0 640 240" role="img" aria-label="A long grey bar for managed platform credits above a short orange bar for Spot compute and bucket storage you actually use in your own AWS or GCP account.">
 <g font-family="ui-monospace, 'SF Mono', Menlo, monospace">
 <text x="0" y="16" fill="#6e6e73" font-size="11" letter-spacing="1.5">TODAY</text>
 <text x="0" y="62" fill="#a1a1a6" font-size="12">Managed platform credits</text>
 <rect x="0" y="76" width="560" height="22" rx="11" fill="#2c2c2e"/>
-<text x="0" y="142" fill="#a1a1a6" font-size="12">Compute you actually use</text>
+<text x="0" y="142" fill="#a1a1a6" font-size="12">Spot compute + bucket storage</text>
 <rect x="0" y="156" width="96" height="22" rx="11" fill="#FF6B00"/>
-<text x="112" y="172" fill="#6e6e73" font-size="11">your own AWS account</text>
+<text x="112" y="172" fill="#6e6e73" font-size="11">AWS / GCP own account</text>
 </g></svg></figure>
   </div>
 </section>
@@ -65,7 +65,7 @@
     <h2><span>02 / what changes</span>Same facts, better surface</h2>
     <div class="ba">
       <div class="ba-col"><h3>Today</h3><ul><li>Credits you have to forecast and explain</li><li>A bill that lags and cannot be attributed</li><li>Idle capacity you keep paying for</li></ul></div>
-      <div class="ba-col after"><h3>With Flashpoint</h3><ul><li>Your AWS bill, at per-second granularity</li><li>Live meters beside Cost Explorer</li><li>Suspend and compute stops</li></ul></div>
+      <div class="ba-col after"><h3>With Flashpoint</h3><ul><li>Spot workers + S3/GCS, at per-second granularity</li><li>Live meters beside your cloud bill</li><li>Suspend and compute stops</li></ul></div>
     </div>
   </div>
 </section>
@@ -73,14 +73,14 @@
 <section>
   <div class="wrap">
     <h2><span>03 / how it works</span>Three steps</h2>
-    <div class="grid2"><div class="card"><h3>Size it</h3><p>XS is one executor. Grow when a query needs it, shrink when it does not.</p></div><div class="card"><h3>Run it</h3><p>Metering starts at creation and is written per running warehouse, not per credit.</p></div><div class="card"><h3>See it</h3><p>The cost center fuses live meters with Cost Explorer and projects the month against a budget.</p></div></div>
+    <div class="grid2"><div class="card"><h3>Size it</h3><p>XS is one Spot executor. Grow when a query needs it, shrink when it does not.</p></div><div class="card"><h3>Run it</h3><p>Metering starts at creation and is written per running warehouse, not per credit.</p></div><div class="card"><h3>See it</h3><p>The cost center fuses live meters with cloud billing exports and projects the month against a budget.</p></div></div>
   </div>
 </section>
 
 <section>
   <div class="wrap">
     <h2><span>04 / questions</span>Straight answers</h2>
-    <details class="faq"><summary>How is it priced?</summary><p>Per compute-second, on your own AWS bill, only while a warehouse is running. There are no credits and no per-seat fees.</p></details><details class="faq"><summary>What am I actually paying for?</summary><p>EC2 for the gateway, Fargate for the driver and executors when they run, and storage. All standard AWS line items.</p></details><details class="faq"><summary>Does suspending really stop the cost?</summary><p>Compute stops. Storage and the always-on pieces continue, and the cost center shows both.</p></details><details class="faq"><summary>Can I see it before I commit?</summary><p>Yes. Run it locally with the quickstart, or on your own account with the deploy guide.</p></details>
+    <details class="faq"><summary>How is it priced?</summary><p>Per compute-second, on your own AWS or GCP bill, only while a warehouse is running. There are no credits and no per-seat fees.</p></details><details class="faq"><summary>What am I actually paying for?</summary><p>A lightweight gateway, Spot workers plus an on-demand Spark driver while running, and S3 or GCS bucket storage. All standard cloud line items.</p></details><details class="faq"><summary>Does suspending really stop the cost?</summary><p>Compute stops. Bucket storage and the always-on pieces continue, and the cost center shows both.</p></details><details class="faq"><summary>Can I see it before I commit?</summary><p>Yes. Run it locally with the quickstart, or on your own AWS or GCP account with the deploy guide.</p></details>
   </div>
 </section>
 

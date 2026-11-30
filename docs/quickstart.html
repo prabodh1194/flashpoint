@@ -58,12 +58,12 @@
   <header class="wrap">
     <p class="kicker">Local e2e · ~10 minutes · laptop only</p>
     <h1>Quickstart: run the whole demo <em>on your laptop.</em></h1>
-    <p class="sub">Boot a local Spark Connect server, seed demo data (1M customers × 10M orders), start the gateway, and inspect a 21-node query profile. All AWS calls are mocked locally.</p>
+    <p class="sub">Boot a local Spark Connect server, seed demo data (1M customers × 10M orders), start the gateway, and inspect a 21-node query profile. All cloud calls are mocked locally.</p>
     <div class="outcome">
       <div class="card"><b>21</b><span>nodes in the query profile</span></div>
       <div class="card"><b>10M</b><span>orders + 1M customers seeded</span></div>
       <div class="card"><b>2–3s</b><span>join query on the demo cluster</span></div>
-      <div class="card"><b>0 AWS</b><span>everything mocked locally</span></div>
+      <div class="card"><b>0 cloud</b><span>everything mocked locally</span></div>
     </div>
   </header>
 
@@ -156,7 +156,7 @@ s.range(10000000).selectExpr(
     \"CAST(date_add(CAST('2024-01-01' AS DATE), CAST(id % 365 AS INT)) AS STRING) AS order_date\",
 ).write.mode('overwrite').parquet('/tmp/spark-data/orders')
 print('seeded')"</pre>
-      <p>Terminal C — boot the gateway (AWS mocked, in-memory store):</p>
+      <p>Terminal C — boot the gateway (cloud mocked, in-memory store):</p>
       <pre>cd gateway
 .venv/bin/python local_dev.py</pre>
       <div class="note"><b>Why register views through the gateway?</b> Spark Connect sessions are isolated: a view registered from your seeding client is invisible to the gateway's session.</div>
@@ -200,7 +200,7 @@ lsof -nP -iTCP:8080  -sTCP:LISTEN | awk 'NR==2{print $2}' | xargs kill</pre>
         <li>Open the gateway's interactive docs: <code>http://localhost:8080/docs</code> — warehouse CRUD, sync + async queries.</li>
         <li>Watch the Spark UI live at <code>http://localhost:4040</code> while a query runs.</li>
         <li>Read the query profile pipeline: <code>gateway/infrastructure/dag_client.py</code> and <code>gateway/domain/dag_transform.py</code>.</li>
-        <li>Deploy on real AWS infrastructure: <a href="deploy.html">AWS deploy guide</a>.</li>
+        <li>Deploy on real AWS or GCP Spot infrastructure: <a href="deploy.html">AWS &amp; GCP deploy guide</a>.</li>
       </ul>
     </section>
   </div>

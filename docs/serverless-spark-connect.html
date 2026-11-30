@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#000000">
-<title>Serverless Spark Connect on AWS ECS | Flashpoint DB</title>
-<meta name="description" content="Run Spark Connect on AWS ECS Fargate with a Snowflake-style SQL worksheet, operator-tree query profiles, and per-second billing. No cluster management or Spark version lock-in.">
+<title>Serverless Spark Connect on Spot Workers (AWS &amp; GCP) | Flashpoint DB</title>
+<meta name="description" content="Run Spark Connect on lowest-common-denominator Spot compute and S3 or GCS bucket storage across AWS and GCP: Snowflake-style SQL worksheet, operator-tree query profiles, and per-second billing.">
 <link rel="canonical" href="https://flashpointdb.com/serverless-spark-connect.html">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Flashpoint DB">
-<meta property="og:title" content="Serverless Spark Connect on AWS ECS | Flashpoint DB">
-<meta property="og:description" content="Run Spark Connect on AWS ECS Fargate with a Snowflake-style SQL workspace, query profiles, and per-second billing in your own VPC.">
+<meta property="og:title" content="Serverless Spark Connect on Spot Workers (AWS &amp; GCP) | Flashpoint DB">
+<meta property="og:description" content="Run Spark Connect on Fargate Spot or GCE Spot workers backed by S3 or GCS buckets with a Snowflake-style SQL workspace and query profiles.">
 <meta property="og:url" content="https://flashpointdb.com/serverless-spark-connect.html">
 <meta property="og:image" content="https://flashpointdb.com/profile-tree.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Serverless Spark Connect on AWS ECS | Flashpoint DB">
-<meta name="twitter:description" content="Run Spark Connect on AWS ECS Fargate with a SQL worksheet, query profiles, and per-second metering.">
+<meta name="twitter:title" content="Serverless Spark Connect on Spot Workers (AWS &amp; GCP) | Flashpoint DB">
+<meta name="twitter:description" content="Run Spark Connect on Spot workers and bucket storage (AWS &amp; GCP) with a SQL worksheet, query profiles, and per-second metering.">
 <meta name="twitter:image" content="https://flashpointdb.com/profile-tree.png">
 <meta name="robots" content="index, follow">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -26,9 +26,9 @@
   "@type": "SoftwareApplication",
   "name": "Flashpoint DB",
   "applicationCategory": "DeveloperApplication",
-  "operatingSystem": "Cloud (AWS)",
+  "operatingSystem": "Cloud (AWS, GCP)",
   "url": "https://flashpointdb.com/",
-  "description": "Spark Connect on AWS ECS Fargate with a SQL worksheet, query profile and cost center. No cluster management, no version lock-in.",
+  "description": "Spark Connect on Spot compute (AWS ECS Fargate Spot or GCP Spot GCE) and bucket storage (S3 or GCS) with a SQL worksheet, query profile and cost center.",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
 }
 </script>
@@ -38,7 +38,7 @@
   "@type": "BreadcrumbList",
   "itemListElement": [
     { "@type": "ListItem", "position": 1, "name": "Flashpoint DB", "item": "https://flashpointdb.com/" },
-    { "@type": "ListItem", "position": 2, "name": "Serverless Spark Connect on ECS", "item": "https://flashpointdb.com/serverless-spark-connect.html" }
+    { "@type": "ListItem", "position": 2, "name": "Serverless Spark Connect on Spot Workers", "item": "https://flashpointdb.com/serverless-spark-connect.html" }
   ]
 }
 </script>
@@ -47,10 +47,10 @@
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
-    { "@type": "Question", "name": "What is Spark Connect on ECS?", "acceptedAnswer": { "@type": "Answer", "text": "Spark Connect is Apache Spark's client-server protocol. Flashpoint runs the server side as an ECS Fargate task: one on-demand driver plus spot executors, addressed over gRPC, created and suspended on demand." } },
-    { "@type": "Question", "name": "Do I manage the cluster?", "acceptedAnswer": { "@type": "Answer", "text": "No. The gateway launches the driver and executors, waits for gRPC to answer, returns the endpoint, and suspends the warehouse on an idle TTL. Suspended warehouses bill nothing." } },
+    { "@type": "Question", "name": "How does Spark Connect run across AWS and GCP?", "acceptedAnswer": { "@type": "Answer", "text": "Spark Connect is Apache Spark's client-server protocol. Flashpoint pairs an on-demand driver with Spot workers (Fargate Spot on AWS, Spot GCE on GCP) reading S3 or GCS bucket storage over standard OpenTofu modules." } },
+    { "@type": "Question", "name": "Do I manage the cluster?", "acceptedAnswer": { "@type": "Answer", "text": "No. The gateway launches the driver and Spot workers, waits for gRPC to answer, returns the endpoint, and suspends the warehouse on an idle TTL. Suspended warehouses bill nothing." } },
     { "@type": "Question", "name": "Am I locked to a Spark version?", "acceptedAnswer": { "@type": "Answer", "text": "No. The driver image pins its own Spark version and the gateway's client pin tracks it, and the protocol is stock Spark Connect, so any compatible client can attach." } },
-    { "@type": "Question", "name": "What does it cost?", "acceptedAnswer": { "@type": "Answer", "text": "Per compute-second while a warehouse runs, on your own AWS bill. Suspended warehouses bill nothing, and the Cost Center shows live meters beside Cost Explorer." } }
+    { "@type": "Question", "name": "What does it cost?", "acceptedAnswer": { "@type": "Answer", "text": "Per compute-second while a warehouse runs, on your own AWS or GCP bill. Suspended warehouses bill nothing, and the Cost Center shows live meters beside your cloud billing export." } }
   ]
 }
 </script>
@@ -78,12 +78,12 @@
 <main id="main">
   <section class="hero center" style="border-top:0">
     <div class="wrap">
-      <p class="eyebrow">Spark Connect · AWS ECS · SQL</p>
-      <h1>Spark Connect on ECS.<br><em>Zero cluster management.</em></h1>
-      <p class="sub">A Snowflake-style SQL workspace in your AWS account on stock Apache Spark.</p>
+      <p class="eyebrow">Spark Connect · Spot Compute + Bucket Storage · AWS &amp; GCP</p>
+      <h1>Spark Connect on Spot compute.<br><em>Zero cluster management.</em></h1>
+      <p class="sub">A Snowflake-style SQL workspace in your AWS or GCP account on lowest-common-denominator infrastructure.</p>
       <div class="hero-cta">
         <a class="btn primary" href="#cta">Join the waitlist</a>
-        <a class="alt" href="quickstart.html">or run it locally</a>
+        <a class="alt" href="deploy.html">deploy on AWS or GCP</a>
       </div>
       <figure class="shot" style="margin-top:48px">
         <img src="profile-tree.png" width="2000" height="1333"
@@ -97,9 +97,9 @@
     <div class="wrap">
       <p class="eyebrow">01 / Architecture</p>
       <h2>The client is decoupled from the cluster.</h2>
-      <p class="lede">Spark Connect splits the client from the server. Clients submit SQL over REST to the stateless EC2 gateway, or connect directly over gRPC :15002 to the on-demand ECS Fargate driver.</p>
+      <p class="lede">Spark Connect splits the client from the server. Clients submit SQL over REST to the stateless gateway, or connect directly over gRPC :15002 to the on-demand driver and Spot workers over S3 or GCS bucket storage.</p>
       <figure class="diagram">
-        <svg viewBox="0 0 900 310" role="img" aria-label="Client connects over REST :8080 to the stateless EC2 gateway, which dispatches Spark Connect gRPC :15002 to the ECS Fargate driver and Spot executors, backed by S3 and DynamoDB.">
+        <svg viewBox="0 0 900 310" role="img" aria-label="Client connects over REST :8080 to the stateless gateway, which dispatches Spark Connect gRPC :15002 to the driver and Spot workers, backed by S3 or GCS bucket storage.">
           <defs>
             <marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
               <path d="M0 0 L10 5 L0 10 z" fill="#FF6B00"/>
@@ -120,7 +120,7 @@
           <text x="325" y="118" text-anchor="middle" fill="#ffffff" font-family="-apple-system,sans-serif" font-size="14" font-weight="600">Gateway</text>
           <text x="325" y="138" text-anchor="middle" fill="#b4b4bb" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="11">stateless · FastAPI</text>
           <text x="325" y="154" text-anchor="middle" fill="#787880" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="11">launch · suspend · meter</text>
-          <text x="325" y="176" text-anchor="middle" fill="#FF6B00" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="10.5">running on EC2</text>
+          <text x="325" y="176" text-anchor="middle" fill="#FF6B00" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="10.5">AWS EC2 or GCP VM</text>
 
           <line x1="414" y1="139" x2="478" y2="139" stroke="#FF6B00" stroke-width="1.5" marker-end="url(#arw)"/>
           <text x="446" y="128" text-anchor="middle" fill="#FF6B00" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="10.5">gRPC :15002</text>
@@ -129,25 +129,25 @@
           <text x="344" y="26" text-anchor="middle" fill="#787880" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="10">optional direct Spark Connect gRPC (:15002) to driver</text>
 
           <rect x="482" y="56" width="230" height="166" rx="14" fill="#080809" stroke="rgba(255,255,255,.14)" stroke-dasharray="4 4"/>
-          <text x="597" y="78" text-anchor="middle" fill="#787880" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="10.5">ECS FARGATE</text>
+          <text x="597" y="78" text-anchor="middle" fill="#787880" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="10.5">SPOT COMPUTE (AWS / GCP)</text>
           <rect x="500" y="92" width="194" height="48" rx="10" fill="#101012" stroke="rgba(255,107,0,.35)"/>
           <text x="597" y="113" text-anchor="middle" fill="#f5f5f7" font-family="-apple-system,sans-serif" font-size="12.5" font-weight="600">Driver · on-demand</text>
           <text x="597" y="130" text-anchor="middle" fill="#a1a1a6" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="10">Spark Connect :15002 · UI :4040</text>
           <rect x="500" y="152" width="194" height="48" rx="10" fill="#101012" stroke="rgba(255,255,255,.1)"/>
-          <text x="597" y="173" text-anchor="middle" fill="#f5f5f7" font-family="-apple-system,sans-serif" font-size="12.5" font-weight="600">Executors × N · spot</text>
-          <text x="597" y="190" text-anchor="middle" fill="#a1a1a6" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="10">2 vCPU / 8 GB each</text>
+          <text x="597" y="173" text-anchor="middle" fill="#f5f5f7" font-family="-apple-system,sans-serif" font-size="12.5" font-weight="600">Workers × N · spot</text>
+          <text x="597" y="190" text-anchor="middle" fill="#a1a1a6" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="10">Fargate Spot / GCE Spot</text>
 
           <line x1="716" y1="139" x2="778" y2="139" stroke="#30d158" stroke-width="1.5" marker-end="url(#arw)"/>
           <rect x="782" y="96" width="102" height="86" rx="12" fill="#08080a" stroke="rgba(48,209,88,.35)"/>
-          <text x="833" y="128" text-anchor="middle" fill="#30d158" font-family="-apple-system,sans-serif" font-size="13" font-weight="600">Amazon S3</text>
-          <text x="833" y="148" text-anchor="middle" fill="#a1a1a6" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="10">Iceberg · Glue</text>
-          <text x="833" y="164" text-anchor="middle" fill="#6e6e73" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="10">7-day results</text>
+          <text x="833" y="128" text-anchor="middle" fill="#30d158" font-family="-apple-system,sans-serif" font-size="13" font-weight="600">S3 / GCS</text>
+          <text x="833" y="148" text-anchor="middle" fill="#a1a1a6" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="10">Parquet · Iceberg</text>
+          <text x="833" y="164" text-anchor="middle" fill="#6e6e73" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="10">bucket storage</text>
 
           <line x1="325" y1="196" x2="325" y2="246" stroke="#6e6e73" stroke-width="1.4" marker-end="url(#arwd)"/>
           <rect x="240" y="250" width="170" height="42" rx="10" fill="#08080a" stroke="rgba(255,255,255,.12)"/>
-          <text x="325" y="275" text-anchor="middle" fill="#a1a1a6" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="11">DynamoDB state</text>
+          <text x="325" y="275" text-anchor="middle" fill="#a1a1a6" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="11">DynamoDB / state store</text>
         </svg>
-        <figcaption>client (REST :8080) → gateway (EC2) → ECS driver (:15002 gRPC) + spot executors → S3; state in DynamoDB</figcaption>
+        <figcaption>client (REST :8080) → gateway → driver (:15002 gRPC) + Spot workers → S3 / GCS buckets</figcaption>
       </figure>
     </div>
   </section>
@@ -176,13 +176,13 @@ spark.sql(<span class="s">"SELECT region, sum(amount) FROM orders GROUP BY regio
       <div class="grid3">
         <div class="card">
           <div class="ic">01</div>
-          <h3>Managed ECS orchestration</h3>
-          <p>The gateway runs the driver and spot executors, waits for gRPC, returns the endpoint, and suspends on an idle TTL. You never open the ECS console.</p>
+          <h3>Spot workers + bucket storage</h3>
+          <p>The gateway provisions an on-demand driver plus Fargate Spot or GCE Spot workers over S3 or GCS, then suspends on an idle TTL.</p>
         </div>
         <div class="card">
           <div class="ic">02</div>
           <h3>Snowflake-like SQL workspace</h3>
-          <p>Worksheet, query profiles, history and a cost center in the box, on your own AWS bill, metered per compute-second.</p>
+          <p>Worksheet, query profiles, history and a cost center in the box, on your own AWS or GCP bill, metered per compute-second.</p>
         </div>
         <div class="card">
           <div class="ic">03</div>
@@ -198,13 +198,13 @@ spark.sql(<span class="s">"SELECT region, sum(amount) FROM orders GROUP BY regio
             <li><strong>Warehouse lifecycle:</strong> create, suspend, resume and resize on demand.</li>
             <li><strong>SQL worksheet</strong> with results in the grid, and history you can reload.</li>
             <li><strong>Query profiles</strong> as an operator tree, straight from the Spark UI.</li>
-            <li><strong>Per-second metering</strong> and a cost center beside AWS Cost Explorer.</li>
+            <li><strong>Per-second metering</strong> and a cost center beside your cloud billing export.</li>
             <li><strong>Spark Connect</strong> endpoints for notebooks and DataFrame code.</li>
           </ul>
         </div>
         <figure class="shot">
           <img src="hld-dark.svg" loading="lazy" alt="Flashpoint DB high-level architecture diagram.">
-          <figcaption>one control plane, on-demand compute, state in DynamoDB</figcaption>
+          <figcaption>one control plane, Spot workers, S3 or GCS buckets across AWS and GCP</figcaption>
         </figure>
       </div>
     </div>
@@ -215,14 +215,14 @@ spark.sql(<span class="s">"SELECT region, sum(amount) FROM orders GROUP BY regio
       <p class="eyebrow">04 / FAQ</p>
       <h2>Questions, answered flatly.</h2>
       <div style="margin-top:20px">
-        <details class="faq"><summary>What is Spark Connect on ECS?</summary>
-          <p>Spark Connect is Apache Spark's client-server protocol. Flashpoint runs the server side as an ECS Fargate task: one on-demand driver plus spot executors, addressed over gRPC, created and suspended on demand.</p></details>
+        <details class="faq"><summary>How does Spark Connect run across AWS and GCP?</summary>
+          <p>Spark Connect is Apache Spark's client-server protocol. Flashpoint pairs an on-demand driver with Spot workers (Fargate Spot on AWS, Spot GCE on GCP) reading S3 or GCS bucket storage over standard OpenTofu modules.</p></details>
         <details class="faq"><summary>Do I manage the cluster?</summary>
-          <p>No. The gateway launches the driver and executors, waits for gRPC to answer, returns the endpoint, and suspends the warehouse on an idle TTL. Suspended warehouses bill nothing.</p></details>
+          <p>No. The gateway launches the driver and Spot workers, waits for gRPC to answer, returns the endpoint, and suspends the warehouse on an idle TTL. Suspended warehouses bill nothing.</p></details>
         <details class="faq"><summary>Am I locked to a Spark version?</summary>
           <p>No. The driver image pins its own Spark version and the gateway's client pin tracks it, and the protocol is stock Spark Connect, so any compatible client can attach.</p></details>
         <details class="faq"><summary>What does it cost?</summary>
-          <p>Per compute-second while a warehouse runs, on your own AWS bill. Suspended warehouses bill nothing, and the Cost Center shows live meters beside Cost Explorer.</p></details>
+          <p>Per compute-second while a warehouse runs, on your own AWS or GCP bill. Suspended warehouses bill nothing, and the Cost Center shows live meters beside your billing export.</p></details>
       </div>
     </div>
   </section>

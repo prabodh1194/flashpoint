@@ -32,7 +32,7 @@
 
   <!-- Box 2: Gateway -->
   <rect x="280" y="108" width="200" height="52" rx="8" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.5" filter="url(#shadow)"/>
-  <text x="380" y="130" text-anchor="middle" fill="#991b1b" font-size="13" font-weight="700">2. Gateway (EC2)</text>
+  <text x="380" y="130" text-anchor="middle" fill="#991b1b" font-size="13" font-weight="700">2. Gateway (:8080)</text>
   <text x="380" y="146" text-anchor="middle" fill="#dc2626" font-size="9">Warehouse routing · query dispatch</text>
 
   <!-- Arrow 2→3 -->
@@ -47,21 +47,21 @@
 
   <!-- Box 4: Spark Driver -->
   <rect x="260" y="270" width="240" height="60" rx="8" fill="#fff7ed" stroke="#fdba74" stroke-width="1.5" filter="url(#shadow)"/>
-  <text x="380" y="294" text-anchor="middle" fill="#9a3412" font-size="13" font-weight="700">4. Spark Driver (Fargate)</text>
-  <text x="380" y="312" text-anchor="middle" fill="#ea580c" font-size="9">SparkConnectServer :15002 · 4vCPU / 16GB</text>
+  <text x="380" y="294" text-anchor="middle" fill="#9a3412" font-size="13" font-weight="700">4. Spark Driver (On-Demand)</text>
+  <text x="380" y="312" text-anchor="middle" fill="#ea580c" font-size="9">SparkConnectServer :15002 · AWS / GCP</text>
 
   <!-- Arrow 4→5 (right) -->
   <line x1="500" y1="300" x2="544" y2="300" stroke="#93c5fd" stroke-width="1.5" marker-end="url(#arrBlue)"/>
 
   <!-- Box 5: Executors -->
   <rect x="550" y="270" width="180" height="60" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5" filter="url(#shadow)"/>
-  <text x="640" y="294" text-anchor="middle" fill="#1e3a5f" font-size="13" font-weight="700">5. Executors ×N</text>
-  <text x="640" y="312" text-anchor="middle" fill="#2563eb" font-size="9">Spark Workers · Spot · 2vCPU/8GB</text>
+  <text x="640" y="294" text-anchor="middle" fill="#1e3a5f" font-size="13" font-weight="700">5. Workers ×N</text>
+  <text x="640" y="312" text-anchor="middle" fill="#2563eb" font-size="9">Fargate Spot / GCE Spot</text>
 
   <!-- Box 6: DynamoDB (left side) -->
   <rect x="30" y="276" width="160" height="48" rx="8" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.5" filter="url(#shadow)"/>
-  <text x="110" y="298" text-anchor="middle" fill="#991b1b" font-size="13" font-weight="700">6. DynamoDB</text>
-  <text x="110" y="314" text-anchor="middle" fill="#dc2626" font-size="9">warehouse state + meters</text>
+  <text x="110" y="298" text-anchor="middle" fill="#991b1b" font-size="13" font-weight="700">6. State Store</text>
+  <text x="110" y="314" text-anchor="middle" fill="#dc2626" font-size="9">DynamoDB / metadata + meters</text>
 
   <!-- Dotted arrow 6→4 (DynamoDB → Driver) -->
   <line x1="190" y1="300" x2="256" y2="300" stroke="#fca5a5" stroke-width="1" stroke-dasharray="5,3" marker-end="url(#arrRed)"/>
@@ -76,8 +76,8 @@
 
   <!-- Box 7: Iceberg -->
   <rect x="230" y="376" width="300" height="60" rx="8" fill="#fef3c7" stroke="#fcd34d" stroke-width="1.5" filter="url(#shadow)"/>
-  <text x="380" y="400" text-anchor="middle" fill="#78350f" font-size="14" font-weight="700">7. Apache Iceberg on S3</text>
-  <text x="380" y="420" text-anchor="middle" fill="#b45309" font-size="9">Glue Catalog · ACID · time travel</text>
+  <text x="380" y="400" text-anchor="middle" fill="#78350f" font-size="14" font-weight="700">7. Bucket Storage (S3 / GCS)</text>
+  <text x="380" y="420" text-anchor="middle" fill="#b45309" font-size="9">Parquet &amp; Iceberg tables · zero lock-in</text>
 
   <!-- Key -->
   <rect x="200" y="470" width="360" height="74" rx="8" fill="#fafafa" stroke="#e5e7eb" stroke-width="1"/>

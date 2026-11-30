@@ -74,10 +74,17 @@ class WarehouseResponse(BaseModel):
     status: str
     size: str = 'XS'
     executor_count: int = 1
+    owner: str = 'default'
 
 
 class QueryRequest(BaseModel):
     sql: str
+
+
+class CatalogPreviewRequest(BaseModel):
+    database: str = 'default'
+    table: str
+    limit: int = 20
 
 
 class ResizeRequest(BaseModel):
@@ -123,6 +130,8 @@ class QueryResponse(BaseModel):
     rows: list[list]
     duration_ms: int
     row_count: int
+    compute_seconds: float = 0.0
+    estimated_cost_usd: float = 0.0
     profile: QueryProfile | None = None
     optimized: bool = False
     strategy: str | None = None

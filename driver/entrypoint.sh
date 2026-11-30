@@ -37,6 +37,16 @@ until curl -sf "http://${IP}:8080/json/" >/dev/null 2>&1; do
 done
 echo "Master ready at ${MASTER_URL}"
 
+ICEBERG_ARGS=()
+if [ -n "${FLASHPOINT_WAREHOUSE_S3:-}" ]; then
+  ICEBERG_ARGS+=(
+    --conf spark.sql.catalog.iceberg=org.apache.iceberg.spark.SparkCatalog
+    --conf spark.sql.catalog.iceberg.warehouse="${FLASHPOINT_WAREHOUSE_S3}"
+    --conf spark.sql.catalog.iceberg.catalog-impl=org.apache.iceberg.aws.glue.GlueCatalog
+    --conf spark.sql.catalog.iceberg.io-impl=org.apache.iceberg.aws.s3.S3FileIO
+  )
+fi
+
 exec "${SPARK_HOME}/bin/spark-submit" \
   --class org.apache.spark.sql.connect.service.SparkConnectServer \
   --master "${MASTER_URL}" \
@@ -49,7 +59,12 @@ exec "${SPARK_HOME}/bin/spark-submit" \
   --conf spark.executor.memory="${SPARK_EXECUTOR_MEMORY:-6g}" \
   --conf spark.executor.cores="${SPARK_EXECUTOR_CORES:-2}" \
   --conf spark.dynamicAllocation.enabled=false \
+  --conf spark.shuffle.spill.compress=true \
+  --conf spark.shuffle.compress=true \
+  --conf spark.io.compression.codec=lz4 \
   --conf spark.sql.extensions=io.flashpoint.FlashpointPlanExtensions \
+  --conf spark.flashpoint.autoTelemetry=true \
   --conf spark.ui.enabled=true \
   --conf spark.ui.port=4040 \
+  "${ICEBERG_ARGS[@]}" \
   "${SPARK_HOME}/jars/spark-connect_*.jar"

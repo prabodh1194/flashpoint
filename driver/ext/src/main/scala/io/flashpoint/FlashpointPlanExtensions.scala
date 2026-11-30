@@ -18,6 +18,7 @@ import org.apache.spark.sql.execution.exchange.{BroadcastExchangeExec, ENSURE_RE
 import org.apache.spark.sql.execution.joins.{BroadcastHashJoinExec, BroadcastKeyExtractor, HashedRelationBroadcastMode, SortMergeJoinExec}
 import org.apache.spark.sql.types.{BinaryType, IntegerType, LongType}
 import org.apache.spark.util.sketch.BloomFilter
+import scala.util.Try
 
 object BroadcastStageCache {
   private val cache = new ConcurrentHashMap[String, Broadcast[Any]]()
@@ -26,10 +27,9 @@ object BroadcastStageCache {
   def clear(): Unit = cache.clear()
 
   def normalizePlan(plan: SparkPlan): SparkPlan = plan.transformUp {
-    case q: QueryStageExec => q.plan
+    case q: BroadcastQueryStageExec => q.broadcast
     case w: WholeStageCodegenExec => w.child
     case i: InputAdapter => i.child
-    case c: ColumnarToRowExec => c.child
     case a: AQEShuffleReadExec => a.child
     case sh: ShuffleExchangeExec => sh.outputPartitioning match {
       case hp: HashPartitioning => ShuffleExchangeExec(HashPartitioning(hp.expressions, 1), sh.child, sh.shuffleOrigin, None)
@@ -38,9 +38,12 @@ object BroadcastStageCache {
   }
 
   def cacheKey(mode: HashedRelationBroadcastMode, child: SparkPlan): String = {
-    val scans = normalizePlan(child).collect { case l: LeafExecNode => l.simpleStringWithNodeId().replaceAll("#\\d+L?", "#") }
-    val norm = normalizePlan(child).canonicalized.toString.replaceAll("\\[plan_id=\\d+\\]", "")
-    s"${mode.canonicalized}::${scans.mkString("|")}::${norm.take(240)}"
+    val normChild = Try(normalizePlan(child)).getOrElse(child)
+    val scans = normChild.collect { case l: LeafExecNode => l.simpleStringWithNodeId().replaceAll("#\\d+L?", "#") }
+    val norm = Try(normChild.canonicalized.toString.replaceAll("\\[plan_id=\\d+\\]", ""))
+      .getOrElse(normChild.collect { case n => n.nodeName }.mkString("->"))
+    val modeKey = Try(mode.canonicalized.toString).getOrElse(mode.toString)
+    s"$modeKey::${scans.mkString("|")}::${norm.take(240)}"
   }
 }
 
@@ -77,8 +80,8 @@ case class DirectBroadcastRule(spark: SparkSession) extends Rule[SparkPlan] {
   }
 
   override def apply(plan: SparkPlan): SparkPlan = {
-    val enabled = spark.conf.get("spark.flashpoint.directBroadcastJoin", "false").toBoolean
-    if (!enabled) return plan
+    FlashpointTelemetryHook.ensureAttached(spark)
+    if (!FlashpointConf.bool(spark, "spark.flashpoint.directBroadcastJoin")) return plan
     plan.transformUp {
       case SortMergeJoinExec(leftKeys, rightKeys, jt, cond, left, right, _)
           if (jt == Inner || jt == LeftOuter || jt == LeftSemi || jt == LeftAnti) && hasAggregate(right) =>
@@ -104,12 +107,16 @@ case class DirectBroadcastRule(spark: SparkSession) extends Rule[SparkPlan] {
 }
 
 case class RuntimeAqeBroadcastSwitchRule(spark: SparkSession) extends Rule[SparkPlan] {
-  private def isMaterializedSmall(plan: SparkPlan, maxBytes: Long): Boolean = plan match {
+  private def materializedBytes(plan: SparkPlan): Option[Long] = plan match {
     case SortExec(_, false, AQEShuffleReadExec(sq: ShuffleQueryStageExec, _), _) if sq.isMaterialized =>
-      sq.mapStats.exists(_.bytesByPartitionId.sum <= maxBytes)
+      sq.mapStats.map(_.bytesByPartitionId.sum)
     case SortExec(_, false, sq: ShuffleQueryStageExec, _) if sq.isMaterialized =>
-      sq.mapStats.exists(_.bytesByPartitionId.sum <= maxBytes)
-    case _ => false
+      sq.mapStats.map(_.bytesByPartitionId.sum)
+    case AQEShuffleReadExec(sq: ShuffleQueryStageExec, _) if sq.isMaterialized =>
+      sq.mapStats.map(_.bytesByPartitionId.sum)
+    case sq: ShuffleQueryStageExec if sq.isMaterialized =>
+      sq.mapStats.map(_.bytesByPartitionId.sum)
+    case _ => None
   }
 
   private def unwrapStageOrSort(plan: SparkPlan): SparkPlan = plan match {
@@ -117,28 +124,56 @@ case class RuntimeAqeBroadcastSwitchRule(spark: SparkSession) extends Rule[Spark
     case p => p
   }
 
+  private def toBroadcastJoin(
+      lk: Seq[org.apache.spark.sql.catalyst.expressions.Expression],
+      rk: Seq[org.apache.spark.sql.catalyst.expressions.Expression],
+      jt: org.apache.spark.sql.catalyst.plans.JoinType,
+      cond: Option[org.apache.spark.sql.catalyst.expressions.Expression],
+      left: SparkPlan,
+      right: SparkPlan,
+      buildSide: org.apache.spark.sql.catalyst.optimizer.BuildSide
+  ): BroadcastHashJoinExec = {
+    val (streamPlan, buildRaw, buildKeys) = buildSide match {
+      case BuildRight => (unwrapStageOrSort(left), unwrapStageOrSort(right), rk)
+      case BuildLeft  => (unwrapStageOrSort(right), unwrapStageOrSort(left), lk)
+    }
+    val mode = HashedRelationBroadcastMode(
+      BindReferences.bindReferences(buildKeys, buildRaw.output),
+      isNullAware = false
+    )
+    val bx = BroadcastExchangeExec(mode, buildRaw)
+    buildSide match {
+      case BuildRight => BroadcastHashJoinExec(lk, rk, jt, BuildRight, cond, streamPlan, bx, isNullAwareAntiJoin = false)
+      case BuildLeft  => BroadcastHashJoinExec(lk, rk, jt, BuildLeft, cond, bx, streamPlan, isNullAwareAntiJoin = false)
+    }
+  }
+
   override def apply(plan: SparkPlan): SparkPlan = {
-    val limitMb = spark.conf.get("spark.flashpoint.runtimeBroadcastMb", "0").toLong
+    val autoEnabled = FlashpointConf.bool(spark, "spark.flashpoint.autoTelemetry")
+    val explicitMb = FlashpointConf.longVal(spark, "spark.flashpoint.runtimeBroadcastMb")
+    val limitMb = if (explicitMb > 0) explicitMb else if (autoEnabled) 96L else 0L
     if (limitMb <= 0) return plan
     val maxBytes = limitMb * 1024L * 1024L
     plan.transformUp {
-      case SortMergeJoinExec(lk, rk, jt, cond, left, right, _)
-          if (jt == Inner || jt == LeftOuter) && isMaterializedSmall(right, maxBytes) =>
-        val rightBuild = unwrapStageOrSort(right)
-        val mode = HashedRelationBroadcastMode(
-          BindReferences.bindReferences(rk, rightBuild.output),
-          isNullAware = false
-        )
-        val bx = BroadcastExchangeExec(mode, rightBuild)
-        BroadcastHashJoinExec(lk, rk, jt, BuildRight, cond, unwrapStageOrSort(left), bx, isNullAwareAntiJoin = false)
+      case smj @ SortMergeJoinExec(lk, rk, jt, cond, left, right, _) =>
+        val rightSmall = (jt == Inner || jt == LeftOuter || jt == LeftSemi || jt == LeftAnti) &&
+          materializedBytes(right).exists(_ <= maxBytes)
+        val leftSmall = (jt == Inner || jt == RightOuter) &&
+          materializedBytes(left).exists(_ <= maxBytes)
+        if (rightSmall && (!leftSmall || materializedBytes(right).getOrElse(Long.MaxValue) <= materializedBytes(left).getOrElse(Long.MaxValue))) {
+          toBroadcastJoin(lk, rk, jt, cond, left, right, BuildRight)
+        } else if (leftSmall) {
+          toBroadcastJoin(lk, rk, jt, cond, left, right, BuildLeft)
+        } else {
+          smj
+        }
     }
   }
 }
 
 case class ReuseBroadcastSwapRule(spark: SparkSession) extends Rule[SparkPlan] {
   override def apply(plan: SparkPlan): SparkPlan = {
-    val enabled = spark.conf.get("spark.flashpoint.reuseBroadcast", "false").toBoolean
-    if (!enabled) return plan
+    if (!FlashpointConf.bool(spark, "spark.flashpoint.reuseBroadcast")) return plan
     plan.transformUp {
       case BroadcastHashJoinExec(lk, rk, jt, BuildRight, cond, left, be @ BroadcastExchangeExec(mode: HashedRelationBroadcastMode, child), isNullAware) =>
         val key = BroadcastStageCache.cacheKey(mode, child)
@@ -156,8 +191,7 @@ case class ReuseBroadcastSwapRule(spark: SparkSession) extends Rule[SparkPlan] {
 
 case class ReuseBroadcastCaptureRule(spark: SparkSession) extends Rule[SparkPlan] {
   override def apply(plan: SparkPlan): SparkPlan = {
-    val enabled = spark.conf.get("spark.flashpoint.reuseBroadcast", "false").toBoolean
-    if (!enabled) return plan
+    if (!FlashpointConf.bool(spark, "spark.flashpoint.reuseBroadcast")) return plan
     plan.foreach {
       case bq: BroadcastQueryStageExec if bq.isMaterialized =>
         println(s"[FP-CAPTURE] materialized broadcast!")
@@ -237,8 +271,7 @@ case class RuntimeBroadcastFilterRule(
   }
 
   override def apply(plan: SparkPlan): SparkPlan = {
-    val enabled = spark.conf.get("spark.flashpoint.runtimeFilter", "false").toBoolean
-    if (!enabled) return plan
+    if (!FlashpointConf.bool(spark, "spark.flashpoint.runtimeFilter")) return plan
     plan.transformDown {
       case bhj: BroadcastHashJoinExec if isSafeToFilterStreamSide(bhj) =>
         val (buildPlan, streamPlan, buildKeys, streamKeys) = bhj.buildSide match {
@@ -294,7 +327,7 @@ case class SmallShufflePartitionRule(spark: SparkSession) extends Rule[SparkPlan
   }
 
   override def apply(plan: SparkPlan): SparkPlan = {
-    val target = spark.conf.get("spark.flashpoint.tightShufflePartitions", "0").toInt
+    val target = FlashpointConf.intVal(spark, "spark.flashpoint.tightShufflePartitions")
     if (target <= 0) return plan
     plan.transformUp {
       case be @ BroadcastExchangeExec(_, child) =>
@@ -311,6 +344,7 @@ case class SmallShufflePartitionRule(spark: SparkSession) extends Rule[SparkPlan
 
 class FlashpointPlanExtensions extends (SparkSessionExtensions => Unit) {
   override def apply(extensions: SparkSessionExtensions): Unit = {
+    extensions.injectOptimizerRule(RangeBucketOptimizerRule)
     extensions.injectQueryStagePrepRule(DirectBroadcastRule)
     extensions.injectQueryStagePrepRule(ReuseBroadcastSwapRule)
     extensions.injectQueryStagePrepRule(SmallShufflePartitionRule)
