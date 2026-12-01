@@ -517,7 +517,7 @@
           <h4>Spark with Flashpoint</h4>
           <ul>
             <li>A worksheet, and warehouses you create, suspend and resize</li>
-            <li>Per-query optimizations from LLM analysis of raw <code>EXPLAIN</code> plans, packaged as deterministic Spark hooks and SHA-256 verified</li>
+            <li>Per-pipeline bespoke plans: an LLM reads raw <code>EXPLAIN</code> trees to write or select tailored Spark hooks, SHA-256 verified before pinning</li>
             <li>An operator-tree query profile and per-second cost center beside your cloud bill</li>
           </ul>
         </div>
@@ -634,8 +634,8 @@
     <div class="wrap">
       <div class="sec-head">
         <p class="eyebrow">The proof</p>
-        <h2 style="margin-top:18px">Different queries break differently.<br><span class="dim">LLM-inspected plans. Deterministic hooks.</span></h2>
-        <p class="lede">No single flag fixes every Spark bottleneck. Flashpoint feeds raw <code>EXPLAIN FORMATTED</code> plans and stage counters to an LLM to match—or write—query-specific Spark hooks, verified with SHA-256 output parity.</p>
+        <h2 style="margin-top:18px">Generic planners work.<br><span class="dim">Bespoke pipeline plans win.</span></h2>
+        <p class="lede">Built-in optimizers rely on one-size-fits-all rules. Now that LLMs can read raw <code>EXPLAIN FORMATTED</code> plans and write Spark code, Flashpoint tailors bespoke hooks per data pipeline&mdash;executed deterministically and SHA-256 verified.</p>
         <p style="margin-top:16px"><a class="more" href="case-study.html">Read the 303M-row GCP Spot case study (280M joins &amp; 272&times; range speedup)</a></p>
       </div>
       <div class="profile">

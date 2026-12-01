@@ -484,7 +484,7 @@
     <div class="wrap">
       <p class="eyebrow">1 Driver + 3 Spot VMs ($0.33/hr compute) &middot; GCS Parquet &middot; Apache Spark 4.0.2</p>
       <h1 style="max-width:19ch"><em>303M dataset rows</em>. Four VMs. Under half a cent per query.</h1>
-      <p class="sub" style="max-width:60ch">For Apache Spark SQL teams on AWS or GCP who want lower Spot bills without rewriting queries. Flashpoint DB feeds raw query plans to an LLM to select or build tailored Spark hooks per query, cutting 280M-row joins to ~$0.004 and range joins to 3.1s.</p>
+      <p class="sub" style="max-width:62ch">Generic query planners work, at 3&times;&ndash;272&times; higher Spot cost. Now that LLMs can inspect raw <code>EXPLAIN</code> trees and write real Spark rules, Flashpoint builds bespoke physical plans per pipeline&mdash;cutting 280M-row joins to ~$0.004 and range joins to 3.1s.</p>
       <div class="cta">
         <a class="btn primary" href="deploy.html">Deploy on AWS / GCP</a>
         <a class="alt" href="#data">Jump to benchmarks &rsaquo;</a>
@@ -1148,9 +1148,9 @@ GROUP BY 1, 2 ORDER BY 1, 2;</code></pre>
   <section id="platform">
     <div class="wrap">
       <div class="cs-prose">
-        <p class="eyebrow">07 / Query-Specific Optimizations</p>
-        <h2>Different queries fail differently&mdash;so an LLM reads raw plans to arm tailored hooks.</h2>
-        <p>No single flag fixes every Spark bottleneck. Flashpoint sends each slow query's raw <code>EXPLAIN FORMATTED</code> tree and stage DAG to an LLM, maps or writes query-specific hooks, and requires SHA-256 parity before pinning.</p>
+        <p class="eyebrow">07 / Bespoke Plans Per Pipeline</p>
+        <h2>Generic optimizers are one-size-fits-all. LLMs unlock bespoke pipeline plans.</h2>
+        <p>Every data pipeline hits a different physical bottleneck. Now that LLMs can read raw <code>EXPLAIN FORMATTED</code> plans and write Spark code, Flashpoint synthesizes tailored hooks per pipeline and pins them only after SHA-256 verification.</p>
       </div>
 
       <div class="cs-grid-3">
