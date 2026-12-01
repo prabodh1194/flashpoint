@@ -256,6 +256,25 @@
     border-bottom: 1px solid transparent;
   }
   .exp-jump:hover { border-bottom-color: var(--accent); }
+  .loop-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin: 22px 0 0;
+  }
+  @media (max-width: 780px) { .loop-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 480px) { .loop-strip { grid-template-columns: minmax(0, 1fr); } }
+  .loop-step {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px 14px;
+    min-width: 0;
+  }
+  .loop-k { font-family: var(--mono); font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--accent); margin: 0 0 4px; }
+  .loop-step strong { display: block; font-size: 13px; color: var(--ink); line-height: 1.35; margin-bottom: 3px; }
+  .loop-step span { display: block; font-size: 11.5px; color: var(--ink-3); font-family: var(--mono); }
+  .hook-row-dashed td { border-top: 1px dashed rgba(255,107,0,.45); background: rgba(255,107,0,.04); }
   .ctrl-bar {
     margin: 12px 0 0;
     padding: 10px 14px;
@@ -482,9 +501,9 @@
 
   <section class="hero">
     <div class="wrap">
-      <p class="eyebrow">1 Driver + 3 Spot VMs ($0.33/hr compute) &middot; GCS Parquet &middot; Apache Spark 4.0.2</p>
+      <p class="eyebrow">Bespoke LLM-Synthesized Query Plans &middot; 1 Driver + 3 Spot VMs ($0.33/hr)</p>
       <h1 style="max-width:19ch"><em>303M dataset rows</em>. Four VMs. Under half a cent per query.</h1>
-      <p class="sub" style="max-width:62ch">Generic query planners work, at 3&times;&ndash;272&times; higher Spot cost. Now that LLMs can inspect raw <code>EXPLAIN</code> trees and write real Spark rules, Flashpoint builds bespoke physical plans per pipeline&mdash;cutting 280M-row joins to ~$0.004 and range joins to 3.1s.</p>
+      <p class="sub" style="max-width:60ch">Flashpoint uses LLMs on raw <code>EXPLAIN</code> plans to synthesize bespoke, SHA-256-verified Spark hooks per pipeline&mdash;cutting 280M joins to ~$0.004 and range joins to 3.1s.</p>
       <div class="cta">
         <a class="btn primary" href="deploy.html">Deploy on AWS / GCP</a>
         <a class="alt" href="#data">Jump to benchmarks &rsaquo;</a>
@@ -495,6 +514,29 @@
         <div class="cs-kpi"><b><em>$0.0037</em> / query</b><span>280M cold join &middot; 40.5s (Flashpoint + Comet; compute only)</span></div>
         <div class="cs-kpi"><b><em>272&times;</em> faster</b><span>41M range join &middot; 14.3 min &rarr; 3.1s (Flashpoint &middot; Plain Spark)</span></div>
         <div class="cs-kpi"><b><em>15&times;&ndash;23&times;</em> less shuffle</b><span>349 MB (Plain Spark) or 232 MB (Comet) vs 5.26 GB stock</span></div>
+      </div>
+
+      <div class="loop-strip" aria-label="How bespoke plans work">
+        <div class="loop-step">
+          <div class="loop-k">01 &middot; Inspect</div>
+          <strong>Capture Raw EXPLAIN + Telemetry</strong>
+          <span>Zero SQL edits</span>
+        </div>
+        <div class="loop-step">
+          <div class="loop-k">02 &middot; Synthesize</div>
+          <strong>LLM Writes Bespoke Hook</strong>
+          <span>Offline &middot; never in hot path</span>
+        </div>
+        <div class="loop-step">
+          <div class="loop-k">03 &middot; Verify</div>
+          <strong>Check SHA-256 Parity &amp; Speed</strong>
+          <span>Byte-for-byte baseline match</span>
+        </div>
+        <div class="loop-step">
+          <div class="loop-k">04 &middot; Protect</div>
+          <strong>Pin Plan or Auto-Rollback</strong>
+          <span>Reverts automatically on drift</span>
+        </div>
       </div>
     </div>
   </section>
@@ -522,7 +564,7 @@
       <div class="thesis-box">
         <div class="thesis-head">
           <p class="eyebrow">Core Hypothesis</p>
-          <h3>Native C++/Rust engines don't fix bad Spark join plans.</h3>
+          <h3>Generic query optimizers&mdash;and even native Rust engines&mdash;hit a ceiling.</h3>
         </div>
         <div class="thesis-grid">
           <div class="thesis-card">
@@ -534,45 +576,55 @@
           <div class="thesis-card hot">
             <div class="thesis-k">2. Our Hypothesis</div>
             <strong>Fix Join Plan on Plain Spark</strong>
-            <span>Drop-in plugin JAR, zero Rust, zero cross-node shuffle</span>
+            <span>Drop-in Scala hooks, zero Rust, zero cross-node shuffle</span>
             <div class="thesis-num">48.2s (2.59&times; &middot; beats Comet alone)</div>
           </div>
           <div class="thesis-card win">
             <div class="thesis-k">3. Combined Payoff</div>
             <strong>Flashpoint + Comet SIMD</strong>
-            <span>Fixed broadcast plan + vectorized native math</span>
+            <span>Bespoke broadcast plan + vectorized native math</span>
             <div class="thesis-num">40.5s cold / 34.5s warm (3.62&times;)</div>
           </div>
         </div>
       </div>
 
-      <div class="exp-grid" aria-label="Unmodified SQL workloads tested">
-        <div class="exp-card">
-          <div>
-            <p class="exp-k">The Experiment &middot; Query 01</p>
-            <h4>280.64M Corridor Join (Solo + 8-Client BI Burst)</h4>
-            <div class="exp-pipe">
-              <span class="exp-pill">41.2M Yellow Agg</span><span class="exp-arr">&rarr;</span>
-              <span class="exp-pill">LEFT JOIN 239.5M FHVHV</span><span class="exp-arr">&rarr;</span>
-              <span class="exp-pill">COUNT(DISTINCT) + Top-3</span>
-            </div>
-            <p class="exp-line"><strong>Trap:</strong> Grouped build table exceeds Spark's default 10 MB broadcast cap, forcing a 200-partition shuffle-and-sort join (<code>SortMergeJoin</code>) + 4.15 GB exchange&mdash;even with Comet on.</p>
-          </div>
-          <a class="exp-jump" href="#sql-diffs" data-jump-tab="sql280">View exact stock SQL &darr;</a>
-        </div>
-        <div class="exp-card">
-          <div>
-            <p class="exp-k">The Experiment &middot; Query 02</p>
-            <h4>41.17M &times; 22.28M Temporal Range Join</h4>
-            <div class="exp-pipe">
-              <span class="exp-pill">41.2M JFK/LGA Pickups</span><span class="exp-arr">&rarr;</span>
-              <span class="exp-pill">&plusmn;30 min Interval Join</span><span class="exp-arr">&rarr;</span>
-              <span class="exp-pill">22.3M NOAA Weather</span>
-            </div>
-            <p class="exp-line"><strong>Trap:</strong> Inequality bounds lack an exact equality key, forcing Spark into a quadratic brute-force cross-check (<code>BroadcastNestedLoopJoin</code>, 14.3 min).</p>
-          </div>
-          <a class="exp-jump" href="#sql-diffs" data-jump-tab="range">View exact stock SQL &darr;</a>
-        </div>
+      <div class="mode-matrix" aria-label="Different queries get different bespoke hooks">
+        <table>
+          <thead>
+            <tr>
+              <th>SQL Workload</th>
+              <th>Raw EXPLAIN Bottleneck Found by LLM</th>
+              <th>Bespoke Hook Synthesized</th>
+              <th>Verified Result</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Query 01 &middot; 280M Join <br><a class="exp-jump" href="#sql-diffs" data-jump-tab="sql280">View stock SQL &darr;</a></td>
+              <td><code>GROUP BY</code> build table &gt; 10 MB triggers <code>SortMergeJoin</code> + 4.15 GB shuffle</td>
+              <td><code>DirectBroadcastRule</code> (strips probe shuffle &amp; sort)</td>
+              <td><strong>124.8s &rarr; 48.2s</strong> (Plain) &middot; <strong>40.5s</strong> (+Comet)</td>
+            </tr>
+            <tr>
+              <td>Query 01 &middot; 8-Client BI Burst</td>
+              <td>Stage telemetry showed 8 threads rescanning 41.17M yellow trips</td>
+              <td><code>BroadcastStageCache</code> (shares 1 broadcast handle in RAM)</td>
+              <td><strong>133.3s &rarr; 53.3s</strong> &middot; <strong>18.9&times;</strong> less shuffle</td>
+            </tr>
+            <tr>
+              <td>Query 02 &middot; 41M &times; 22M Range <br><a class="exp-jump" href="#sql-diffs" data-jump-tab="range">View stock SQL &darr;</a></td>
+              <td>&plusmn;30 min inequality triggers O(N &times; M) <code>BroadcastNestedLoopJoin</code></td>
+              <td><code>RangeBucketOptimizerRule</code> (1-hr <code>Floor</code> bins + <code>Explode</code>)</td>
+              <td><strong>14.3 min &rarr; 3.14s</strong> (<strong>272.9&times;</strong>)</td>
+            </tr>
+            <tr class="hook-row-dashed">
+              <td>Your Recurring Pipelines</td>
+              <td>Skewed joins, exploding CTEs, range predicates, spill loops</td>
+              <td>Custom hook synthesized per query <br><a class="exp-jump" href="#sql-diffs" data-jump-tab="hooks">Inspect Scala hooks &darr;</a></td>
+              <td>Promoted only after SHA-256 parity</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
 
       <div class="ctrl-bar" aria-label="Experimental controls">
@@ -918,6 +970,7 @@
         <button class="cs-tab on" type="button" data-tab="gcp">280.64M EXPLAIN Diff</button>
         <button class="cs-tab" type="button" data-tab="sql280">280.64M SQL</button>
         <button class="cs-tab" type="button" data-tab="range">41.17M Range</button>
+        <button class="cs-tab" type="button" data-tab="hooks">Bespoke Hook Code (Scala)</button>
         <button class="cs-tab" type="button" data-tab="burst">8-Client Burst</button>
         <button class="cs-tab" type="button" data-tab="tel">Telemetry Output</button>
       </div>
@@ -1084,6 +1137,51 @@ GROUP BY 1, 2 ORDER BY 1, 2;</code></pre>
         </div>
       </div>
 
+      <div class="cs-panel" id="panel-hooks">
+        <div class="ctrl-bar" style="margin:0 0 12px;justify-content:space-between">
+          <span>Synthesized from raw <code>EXPLAIN FORMATTED</code> + Spark UI diagnostics; compiled into the drop-in driver JAR.</span>
+          <a class="exp-jump" href="https://github.com/prabodh1194/flashpoint/tree/main/driver/ext/src/main/scala/io/flashpoint" target="_blank" rel="noopener">View full Scala hooks on GitHub &nearr;</a>
+        </div>
+        <div class="cs-diff">
+          <div>
+            <p class="cs-diff-lbl">DirectBroadcastRule &middot; FlashpointPlanExtensions.scala</p>
+            <pre><code>case class DirectBroadcastRule(spark: SparkSession) extends Rule[SparkPlan] {
+  private def hasAggregate(plan: SparkPlan): Boolean =
+    plan.find(_.isInstanceOf[HashAggregateExec]).isDefined
+
+  override def apply(plan: SparkPlan): SparkPlan = {
+    if (!FlashpointConf.bool(spark, "spark.flashpoint.directBroadcastJoin")) return plan
+    plan.transformUp {
+      case SortMergeJoinExec(lKeys, rKeys, jt, cond, left, right, _)
+          if (jt == Inner || jt == LeftOuter || jt == LeftSemi || jt == LeftAnti) &amp;&amp; hasAggregate(right) =&gt;
+        val leftStream = stripJoinShuffle(left)
+        val rightBuild = stripRightSort(right)
+        val mode = HashedRelationBroadcastMode(BindReferences.bindReferences(rKeys, rightBuild.output), isNullAware = false)
+        BroadcastHashJoinExec(lKeys, rKeys, jt, BuildRight, cond, leftStream, BroadcastExchangeExec(mode, rightBuild), isNullAwareAntiJoin = false)
+    }
+  }
+}</code></pre>
+          </div>
+          <div>
+            <p class="cs-diff-lbl hot">RangeBucketOptimizerRule.scala &middot; 1-hr Floor + Explode</p>
+            <pre><code>private def bucketExpr(expr: Expression): Expression =
+  Floor(Divide(Cast(toUnixSec(expr), DoubleType), Literal(bucketSeconds)))
+
+private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
+    streamTs: Expression, buildLow: Expression, buildHigh: Expression, cond: Expression) = {
+  val sBktAlias = Alias(bucketExpr(streamTs), "_fp_bkt_l")()
+  val streamWithBkt = Project(streamPlan.output :+ sBktAlias, streamPlan)
+
+  val bSeq = Sequence(bucketExpr(buildLow), bucketExpr(buildHigh), Some(Literal(1L)), Some("UTC"))
+  val bOut = AttributeReference("_fp_bkt_r", LongType, nullable = false)()
+  val buildWithBkt = Generate(Explode(bSeq), Nil, outer = false, None, Seq(bOut), buildPlan)
+
+  (streamWithBkt, buildWithBkt, And(EqualTo(sBktAlias.toAttribute, bOut), cond))
+}</code></pre>
+          </div>
+        </div>
+      </div>
+
       <div class="cs-panel" id="panel-burst">
         <div class="cs-diff">
           <div>
@@ -1148,27 +1246,9 @@ GROUP BY 1, 2 ORDER BY 1, 2;</code></pre>
   <section id="platform">
     <div class="wrap">
       <div class="cs-prose">
-        <p class="eyebrow">07 / Bespoke Plans Per Pipeline</p>
-        <h2>Generic query optimization has hard limits. Bespoke pipeline plans win.</h2>
-        <p>Every data pipeline hits a different physical bottleneck. Now that LLMs can read raw <code>EXPLAIN FORMATTED</code> plans and write Spark code, Flashpoint synthesizes tailored hooks per pipeline and pins them only after SHA-256 verification.</p>
-      </div>
-
-      <div class="cs-grid-3">
-        <div class="cs-card">
-          <p class="cs-card-k">Step 01 &middot; LLM Analysis</p>
-          <h3>Inspect raw query plan</h3>
-          <p>Sends Spark's raw <code>EXPLAIN FORMATTED</code> tree and stage metrics to an LLM (with heuristic fallback) to pinpoint each query's exact bottleneck and select tailored hook flags.</p>
-        </div>
-        <div class="cs-card">
-          <p class="cs-card-k">Step 02 &middot; Deterministic Hooks</p>
-          <h3>Execute &amp; SHA-256 verify</h3>
-          <p>Applies the query-specific hooks in JVM without modifying user SQL, then checks exact SHA-256 output parity plus lower wall time against baseline execution.</p>
-        </div>
-        <div class="cs-card">
-          <p class="cs-card-k">Step 03 &middot; Production Safety</p>
-          <h3>Pin per-query or rollback</h3>
-          <p>Pins verified plans per query pattern in state storage and automatically rolls back to baseline Spark confs on any failure or drift.</p>
-        </div>
+        <p class="eyebrow">07 / Workspace UI, Metering &amp; Verifier Gate</p>
+        <h2>SQL worksheet, operator DAG, Spot cost center, and payback.</h2>
+        <p>The gateway control plane (<code>gateway/api/plan_llm.py</code> + <code>plans.py</code>) automates plan synthesis and SHA-256 pinning behind a familiar Snowflake-shaped workspace.</p>
       </div>
 
       <div class="ui-tabs" role="tablist" aria-label="Flashpoint DB UI views" style="margin-top:24px">
