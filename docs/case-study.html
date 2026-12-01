@@ -4,27 +4,35 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#000000">
-<title>280.64M Rows on Spot VMs and Object Storage | Flashpoint DB</title>
-<meta name="description" content="Benchmarking 280.64M NYC Taxi rows and 22.28M aviation weather rows on a 4-node GCP Spot cluster over GCS: direct SparkPlan hooks cut shuffle 22.7x, separate cold hook speedup (2.59x) from broadcast cache reuse (3.41x), and cut 14.3-minute range joins to 3.14 seconds.">
+<title>303M Rows on Four Spot VMs for Half a Cent | Flashpoint DB</title>
+<meta name="description" content="Open-source Snowflake-style Spark workspace on your own cloud Spot VMs ($0.33/hr): cuts cold 280M-row joins to $0.0037 (40.5s), slashes cluster shuffle 15x-23x, and speeds 14.3-minute temporal range joins up to 272x.">
 <link rel="canonical" href="https://flashpointdb.com/case-study.html">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Flashpoint DB">
-<meta property="og:title" content="280.64M Rows on Spot VMs and Object Storage | Flashpoint DB">
-<meta property="og:description" content="Pure JVM SparkPlan hooks cut shuffle 22.7x and beat off-the-shelf Comet SIMD alone on 280.64M GCP Spot rows while reducing 14.3-minute temporal range joins to 3.14 seconds.">
+<meta property="og:title" content="303M Rows on Four Spot VMs for Half a Cent | Flashpoint DB">
+<meta property="og:description" content="Open-source Snowflake-style Spark workspace on $0.33/hr Spot VMs: 272x faster range joins, 15x-23x less shuffle, and real EXPLAIN diffs.">
 <meta property="og:url" content="https://flashpointdb.com/case-study.html">
-<meta property="og:image" content="https://flashpointdb.com/case-study-gcp-cluster.svg">
+<meta property="og:image" content="https://flashpointdb.com/mock-worksheet.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="280.64M Rows on Spot VMs and Object Storage | Flashpoint DB">
-<meta name="twitter:description" content="How Flashpoint fixes Spark physical execution plans on $0.33/hr Spot VMs over GCS Parquet without changing client SQL.">
-<meta name="twitter:image" content="https://flashpointdb.com/case-study-gcp-cluster.svg">
+<meta name="twitter:title" content="303M Rows on Four Spot VMs for Half a Cent | Flashpoint DB">
+<meta name="twitter:description" content="Open-source Spark workspace on $0.33/hr Spot VMs: $0.0037 cold 280M-row joins, 272x faster range joins, zero SQL changes.">
+<meta name="twitter:image" content="https://flashpointdb.com/mock-worksheet.png">
 <meta name="robots" content="index, follow">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="site.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "TechArticle",
-  "headline": "280.64M Rows on Spot VMs and Object Storage: Physical-Plan Benchmarks in Apache Spark 4.0.2",
+  "headline": "303M Rows on Four Spot VMs for Half a Cent: Physical-Plan Benchmarks in Apache Spark 4.0.2",
   "description": "Four-node GCP Spot benchmark across 280.64M NYC Taxi rows and 22.28M weather rows comparing stock Spark 4.0.2, off-the-shelf Comet SIMD, cold SparkPlan hooks, warm BroadcastStageCache reuse, and QueryExecutionListener auto-tuning.",
   "url": "https://flashpointdb.com/case-study.html",
   "datePublished": "2026-11-30",
@@ -39,91 +47,142 @@
   "@type": "BreadcrumbList",
   "itemListElement": [
     { "@type": "ListItem", "position": 1, "name": "Flashpoint DB", "item": "https://flashpointdb.com/" },
-    { "@type": "ListItem", "position": 2, "name": "280.64M-Row Spot Case Study", "item": "https://flashpointdb.com/case-study.html" }
+    { "@type": "ListItem", "position": 2, "name": "280M-Row Spot Case Study", "item": "https://flashpointdb.com/case-study.html" }
   ]
 }
 </script>
 <style>
   .cs-main .wrap { max-width: 880px; }
-  .cs-main section { padding: clamp(42px, 5vw, 64px) 0; border-top: 1px solid var(--line-soft); background: none; }
-  .cs-main section.hero { border-top: 0; padding: clamp(28px, 4vw, 48px) 0 clamp(36px, 4vw, 52px); }
+  .cs-main section { padding: clamp(40px, 4.8vw, 60px) 0; border-top: 1px solid var(--line-soft); background: none; }
+  .cs-main section.hero { border-top: 0; padding: clamp(28px, 4vw, 46px) 0 clamp(36px, 4vw, 50px); }
 
-  .cs-prose p { color: var(--ink-2); font-size: 16.5px; line-height: 1.68; margin: 0 0 16px; max-width: 68ch; }
-  .cs-prose h2 { font-size: clamp(26px, 3.3vw, 38px); margin: 0 0 16px; max-width: 24ch; }
-  .cs-prose h3 { font-size: 18px; font-weight: 600; color: var(--ink); margin: 28px 0 10px; }
-  .cs-prose code {
-    background: none;
-    border: 0;
-    padding: 0;
-    color: var(--ink);
-    font-size: .9em;
-  }
+  .cs-prose p { color: var(--ink-2); font-size: 16.5px; line-height: 1.66; margin: 0 0 14px; max-width: 65ch; }
+  .cs-prose h2 { font-size: clamp(26px, 3.2vw, 37px); margin: 0 0 14px; max-width: 24ch; }
+  .cs-prose h3 { font-size: 18px; font-weight: 600; color: var(--ink); margin: 24px 0 8px; }
+  .cs-prose code { background: none; border: 0; padding: 0; color: var(--ink); font-size: .9em; }
 
   .cs-kpis {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     border-top: 1px solid var(--line-soft);
     border-bottom: 1px solid var(--line-soft);
-    margin-top: 38px;
+    margin-top: 34px;
   }
-  .cs-kpi { padding: 24px 20px 24px 0; min-width: 0; }
-  .cs-kpi + .cs-kpi { padding-left: 24px; border-left: 1px solid var(--line-soft); }
-  .cs-kpi b { display: block; font-size: clamp(28px, 3.4vw, 40px); font-weight: 600; letter-spacing: -.035em; color: var(--ink); line-height: 1.05; }
+  .cs-kpi { padding: 22px 18px 22px 0; min-width: 0; }
+  .cs-kpi + .cs-kpi { padding-left: 22px; border-left: 1px solid var(--line-soft); }
+  .cs-kpi b { display: block; font-size: clamp(23px, 2.7vw, 31px); font-weight: 600; letter-spacing: -.03em; color: var(--ink); line-height: 1.1; }
   .cs-kpi b em { font-style: normal; color: var(--accent); }
-  .cs-kpi span { display: block; margin-top: 8px; font-size: 15px; font-weight: 500; color: var(--ink-2); line-height: 1.35; }
-  @media (max-width: 640px) {
+  .cs-kpi span { display: block; margin-top: 7px; font-size: 13.5px; font-weight: 500; color: var(--ink-2); line-height: 1.42; }
+  @media (max-width: 680px) {
     .cs-kpis { grid-template-columns: minmax(0, 1fr); }
     .cs-kpi + .cs-kpi { border-left: 0; padding-left: 0; border-top: 1px solid var(--line-soft); }
   }
 
-  .cs-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 24px 0; }
-  @media (max-width: 760px) { .cs-grid-2 { grid-template-columns: minmax(0, 1fr); } }
+  .cs-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 20px 0 0; }
+  .cs-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 20px 0 0; }
+  @media (max-width: 760px) { .cs-grid-2, .cs-grid-3 { grid-template-columns: minmax(0, 1fr); } }
+
   .cs-card {
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: var(--r);
-    padding: 20px 22px;
+    padding: 18px 20px;
     min-width: 0;
   }
-  .cs-card-k { font-family: var(--mono); font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
-  .cs-card h3 { margin: 0 0 8px; font-size: 17px; color: var(--ink); }
-  .cs-card p { margin: 0; font-size: 14.5px; line-height: 1.58; color: var(--ink-2); max-width: none; }
+  .cs-card-k { font-family: var(--mono); font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--accent); margin: 0 0 7px; }
+  .cs-card h3 { margin: 0 0 8px; font-size: 16.5px; color: var(--ink); }
+  .cs-card p { margin: 0; font-size: 14px; line-height: 1.56; color: var(--ink-2); max-width: none; }
+  .cs-card ul { margin: 8px 0 0; padding-left: 18px; color: var(--ink-2); font-size: 14px; line-height: 1.55; }
+  .cs-card li { margin-bottom: 6px; }
   .cs-card code { background: none; border: 0; padding: 0; color: var(--ink); font-size: .9em; }
 
-  .cs-steps { list-style: none; padding: 0; margin: 18px 0 24px; max-width: 68ch; counter-reset: st; }
-  .cs-steps li {
-    counter-increment: st;
-    position: relative;
-    padding: 11px 0 11px 36px;
-    border-top: 1px solid var(--line-soft);
-    color: var(--ink-2);
-    font-size: 15.5px;
-    line-height: 1.58;
+  .cs-strip-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 18px 0 0;
   }
-  .cs-steps li:last-child { border-bottom: 1px solid var(--line-soft); }
-  .cs-steps li::before {
-    content: "0" counter(st);
-    position: absolute;
-    left: 0;
-    top: 13px;
+  @media (max-width: 680px) { .cs-strip-3 { grid-template-columns: minmax(0, 1fr); } }
+  .cs-chip {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
     font-family: var(--mono);
-    font-size: 11.5px;
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+  .cs-chip strong { color: var(--ink); font-size: 13.5px; }
+  .cs-chip.hot { border-color: var(--accent-border); }
+  .cs-chip.hot strong { color: var(--accent); }
+
+  .cs-note {
+    border-left: 2px solid var(--accent);
+    padding: 12px 18px;
+    background: var(--surface);
+    border-radius: 0 12px 12px 0;
+    margin: 20px 0 0;
+    font-size: 14.5px;
+    color: var(--ink-2);
+    line-height: 1.6;
+    max-width: 65ch;
+  }
+  .cs-note strong { color: var(--ink); }
+  .cs-note code { background: none; border: 0; padding: 0; color: var(--ink); font-size: .9em; }
+
+  details.cs-acc {
+    margin: 18px 0 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    padding: 0 18px;
+    max-width: 100%;
+  }
+  details.cs-acc summary {
+    cursor: pointer;
+    list-style: none;
+    padding: 14px 0;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  details.cs-acc summary::-webkit-details-marker { display: none; }
+  details.cs-acc summary::after {
+    content: "+";
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 15px;
     color: var(--accent);
   }
-  .cs-steps strong { color: var(--ink); font-weight: 600; }
-  .cs-steps code { background: none; border: 0; padding: 0; color: var(--ink); font-size: .9em; }
+  details.cs-acc[open] summary::after { content: "−"; }
+  details.cs-acc .cs-acc-body {
+    border-top: 1px solid var(--line-soft);
+    padding: 12px 0 16px;
+    font-size: 14px;
+    line-height: 1.62;
+    color: var(--ink-2);
+    max-width: 65ch;
+  }
+  details.cs-acc code { background: none; border: 0; padding: 0; color: var(--ink); font-size: .9em; }
 
   .chart-box {
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: var(--r-lg);
-    padding: 22px 24px;
-    margin: 28px 0 0;
+    padding: 20px 22px;
+    margin: 22px 0 0;
   }
-  .chart-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-  .chart-head h3 { margin: 0; font-size: 16.5px; color: var(--ink); font-weight: 600; }
-  .chart-caption { margin: 4px 0 0; font-size: 13px; color: var(--ink-3); max-width: 66ch; }
-  .chart-controls, .cs-tabs, .ui-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+  .chart-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+  .chart-head h3 { margin: 0; font-size: 16px; color: var(--ink); font-weight: 600; }
+  .chart-caption { margin: 4px 0 0; font-size: 13px; color: var(--ink-3); max-width: 65ch; }
+  .chart-controls, .cs-tabs, .ui-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 12px; }
   .chart-btn, .cs-tab, .ui-tab {
     font-family: var(--mono);
     font-size: 11.5px;
@@ -138,16 +197,79 @@
   .chart-btn:hover, .cs-tab:hover, .ui-tab:hover { border-color: rgba(255,255,255,.28); color: var(--ink); }
   .chart-btn.on, .cs-tab.on, .ui-tab.on { background: var(--accent); color: #000; font-weight: 600; border-color: var(--accent); }
   .chart-svg svg { width: 100%; height: auto; display: block; overflow: hidden; }
-  .chart-legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px; font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
+  .chart-legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 10px; font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
   .chart-legend span { display: inline-flex; align-items: center; gap: 7px; }
   .chart-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
 
-  .cs-main figure.diagram { margin: 24px 0 0; padding: 18px; }
+  .stage3d-wrap {
+    position: relative;
+    height: 360px;
+    border-radius: var(--r);
+    border: 1px solid var(--line-soft);
+    background: radial-gradient(60% 60% at 50% 45%, rgba(255,107,0,.06), #040406 75%);
+    overflow: hidden;
+  }
+  .stage3d-wrap canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+  .stage3d-wrap canvas:active { cursor: grabbing; }
+  .stage3d-labels { position: absolute; inset: 0; pointer-events: none; }
+  .stage3d-tag {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    font-family: var(--mono);
+    font-size: 10.5px;
+    padding: 3px 7px;
+    border-radius: 6px;
+    background: rgba(8, 8, 12, .86);
+    border: 1px solid rgba(255,255,255,.16);
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .stage3d-hud {
+    position: absolute;
+    left: 14px;
+    bottom: 12px;
+    pointer-events: none;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-2);
+    background: rgba(8, 8, 12, .88);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 7px 10px;
+  }
+  .stage3d-hud strong { color: var(--accent); font-weight: 600; }
+  .stage3d-hint {
+    position: absolute;
+    right: 14px;
+    bottom: 12px;
+    pointer-events: none;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--ink-3);
+  }
+
+  .slider-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    margin: 6px 0 14px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+  .slider-row input[type=range] {
+    flex: 1 1 220px;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .cs-main figure.diagram { margin: 22px 0 0; padding: 18px; }
   .cs-main figure.diagram figcaption { font-size: 12.5px; padding-top: 12px; }
 
-  .cs-table-wrap { overflow-x: auto; margin: 20px 0 0; }
+  .cs-table-wrap { overflow-x: auto; margin: 18px 0 0; }
   .cs-table-wrap table { font-size: 13.5px; margin: 0; }
-  .cs-table-wrap th, .cs-table-wrap td { padding: 12px; white-space: nowrap; }
+  .cs-table-wrap th, .cs-table-wrap td { padding: 11px 10px; white-space: nowrap; }
 
   .cs-panel, .ui-panel { display: none; }
   .cs-panel.on, .ui-panel.on { display: block; }
@@ -171,21 +293,10 @@
     background: #ffffff;
   }
   .ui-frame img { border-radius: var(--r); width: 100%; height: auto; display: block; }
-  .ui-cap { margin: 12px 0 0; font-size: 13px; color: var(--ink-3); line-height: 1.55; max-width: 68ch; }
+  .ui-cap { margin: 12px 0 0; font-size: 13px; color: var(--ink-3); line-height: 1.55; max-width: 65ch; }
 
-  .cs-note {
-    border-left: 2px solid var(--accent);
-    padding: 12px 18px;
-    background: var(--surface);
-    border-radius: 0 12px 12px 0;
-    margin: 22px 0 0;
-    font-size: 14.5px;
-    color: var(--ink-2);
-    line-height: 1.62;
-    max-width: 68ch;
-  }
-  .cs-note strong { color: var(--ink); }
-  .cs-note code { background: none; border: 0; padding: 0; color: var(--ink); font-size: .9em; }
+  .cta-paths { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 22px; }
+  @media (max-width: 760px) { .cta-paths { grid-template-columns: minmax(0, 1fr); } }
 
   .chart-tip {
     position: fixed;
@@ -216,15 +327,16 @@
     <nav class="links" aria-label="Sections">
       <a href="#setup">Setup</a>
       <a href="#problem">Bottleneck</a>
-      <a href="#benchmarks">280.64M Run</a>
+      <a href="#benchmarks">280M Join</a>
       <a href="#range">Range Join</a>
-      <a href="#telemetry">Telemetry</a>
-      <a href="#data">Plans &amp; UI</a>
+      <a href="#telemetry">Self-Tuning</a>
+      <a href="#data">Results</a>
+      <a href="#platform">Product UI</a>
     </nav>
     <div class="nav-right">
       <a href="serverless-spark-connect.html">Architecture</a>
       <a href="https://github.com/prabodh1194/flashpoint">GitHub</a>
-      <a class="btn primary" style="height:32px;padding:0 16px;font-size:12.5px" href="#cta">Join waitlist</a>
+      <a class="btn primary" style="height:32px;padding:0 16px;font-size:12.5px" href="deploy.html">Deploy</a>
     </div>
   </div>
 </header>
@@ -234,18 +346,19 @@
 
   <section class="hero">
     <div class="wrap">
-      <p class="eyebrow">4 GCP Spot VMs ($0.33/hr) &middot; GCS Parquet &middot; Apache Spark 4.0.2</p>
-      <h1 style="max-width:19ch">Four tiny Spot VMs vs. <em>280.64M rows</em>.</h1>
-      <p class="sub" style="max-width:58ch">We put 280.64M NYC taxi trips and 22.28M weather records on Google Cloud Storage and ran unmodified SQL across four Spot VMs ($0.33/hr total). Reading 41.17M rows took under two seconds. Then a weather lookup query ran for 14.3 minutes, and another query still took over a minute even with a faster native engine turned on.</p>
+      <p class="eyebrow">4 GCP Spot VMs ($0.33/hr total) &middot; GCS Parquet &middot; Apache Spark 4.0.2</p>
+      <h1 style="max-width:19ch"><em>303M rows</em>. Four Spot VMs. Half a cent per query.</h1>
+      <p class="sub" style="max-width:60ch">Flashpoint DB is an open-source, Snowflake-style SQL workspace that runs on your own cloud Spot VMs with zero compute markup. Across 303M public rows on Google Cloud Storage ($0.33/hr), Flashpoint rewrites Spark's slow physical joins automatically, cutting 280M-row queries to ~$0.004 and weather range joins from 14.3 minutes to 3.1s.</p>
       <div class="cta">
-        <a class="btn primary" href="#setup">See setup &amp; hypothesis</a>
-        <a class="alt" href="#problem">Jump to the bottleneck &rsaquo;</a>
+        <a class="btn primary" href="#data">Jump to results</a>
+        <a class="alt" href="deploy.html">Deploy on AWS / GCP &rsaquo;</a>
+        <a class="alt" href="https://github.com/prabodh1194/flashpoint">View on GitHub &rsaquo;</a>
       </div>
 
       <div class="cs-kpis">
-        <div class="cs-kpi"><b><em>2.6&times;</em></b><span>Faster cold queries</span></div>
-        <div class="cs-kpi"><b><em>22.7&times;</em></b><span>Less network traffic</span></div>
-        <div class="cs-kpi"><b><em>272&times;</em></b><span>Faster time-window joins</span></div>
+        <div class="cs-kpi"><b><em>$0.0037</em> / query</b><span>Hooks + Comet cold 280M join (40.5s vs 124.8s stock; $0.0044 / 48.2s pure JVM)</span></div>
+        <div class="cs-kpi"><b><em>272&times;</em> faster</b><span>Pure JVM + Hooks range join (14.3 min &rarr; 3.1s, exact 48-row parity; 4.6s + Comet)</span></div>
+        <div class="cs-kpi"><b><em>15&times;&ndash;23&times;</em> less shuffle</b><span>349 MB (Pure JVM + Hooks) or 232 MB (Hooks + Comet) vs 5,265 MB stock</span></div>
       </div>
     </div>
   </section>
@@ -254,31 +367,28 @@
     <div class="wrap">
       <div class="cs-prose">
         <p class="eyebrow">01 / Environment, Datasets &amp; Hypothesis</p>
-        <h2>Spot VMs, 302.92M public rows, and what we tested.</h2>
-        <p>Flashpoint DB delivers a Snowflake-style SQL worksheet, operator profiler, and per-second cost center backed by your own cloud account rather than proprietary compute markup. To keep infrastructure costs minimal, we chose commodity Spot compute paired directly with cloud object storage: four <code>n2d-standard-4</code> VMs in GCP <code>us-central1</code> (1 on-demand driver plus 3 Spot workers, 16 vCPUs total, $0.33/hr combined) reading raw Parquet from a single Google Cloud Storage bucket with no warm local disk cache.</p>
-        <p><strong>Datasets &amp; volume (302.92M total rows):</strong> We staged full-year 2024 NYC taxi trips (239.47M rideshare + 41.17M yellow cab + taxi zones) alongside 22.28M hourly NOAA aviation weather records—large enough that cross-node joins stress Spark's memory and network budget rather than fitting trivially on one node.</p>
-        <p><strong>What we tested:</strong> Two unmodified SQL queries over GCS Parquet. First, a 280.64M-row corridor join aggregating yellow fares by hour and zone pair, joining against 239.47M FHVHV trips, counting distinct dropoffs, and ranking the top 3 corridors per borough (solo and under an 8-client BI burst). Second, a temporal range join matching all 41.17M JFK/LGA yellow pickups to hourly weather within &plusmn;30 minutes.</p>
-        <p><strong>Hypothesis:</strong> Turning on a native C++/Rust engine (DataFusion Comet 0.16.0) accelerates CPU scans and projections, yet will not cure slowdowns caused by Spark Catalyst choosing bad join operators across workers. Fixing those join operators in the driver on plain JVM Spark—keeping client SQL untouched—should beat off-the-shelf Comet alone on end-to-end runtime and stack additively when combined.</p>
+        <h2>Spot VMs, public Parquet on GCS, and what we tested.</h2>
+        <p>We ran unmodified SQL against full-year 2024 traffic and weather corpora staged on object storage with no warm local disk cache.</p>
       </div>
 
       <div class="cs-grid-2">
         <div class="cs-card">
-          <p class="cs-card-k">Compute &amp; Runtime</p>
+          <p class="cs-card-k">Compute &amp; Cost Basis</p>
           <h3>4-Node GCP Spot Cluster ($0.33/hr)</h3>
-          <p>Four <code>n2d-standard-4</code> VMs (1 driver + 3 Spot workers, 16 vCPUs total). Executors allocate 10 GiB JVM heap plus 4 GiB off-heap RAM (12 GiB driver heap) running Apache Spark 4.0.2, Java 17, and DataFusion Comet 0.16.0 over GCS in <code>us-central1</code>.</p>
+          <p>Four <code>n2d-standard-4</code> VMs in <code>us-central1</code> (1 on-demand driver with 12 GiB heap + 3 Spot workers with 10 GiB JVM heap and 4 GiB off-heap each, 16 vCPUs total). Apache Spark 4.0.2, Java 17, and DataFusion Comet 0.16.0 ($0.0000917 per cluster-second).</p>
         </div>
         <div class="cs-card">
-          <p class="cs-card-k">Source Corpora (Hugging Face &rarr; GCS Parquet)</p>
-          <h3>302.92M Total Parquet Rows</h3>
+          <p class="cs-card-k">Source Corpora (Hugging Face &rarr; GCS)</p>
+          <h3>302.92M Exact Input Rows</h3>
           <p>
-            <strong>NYC Taxi 2024 (280.64M rows):</strong> 239,470,448 FHVHV trips, 41,169,720 Yellow trips, and zone lookup CSV from <a href="https://huggingface.co/datasets/DinoPonjevic/NYC_TaxiData_RAW/tree/main/2024" target="_blank" rel="noopener">DinoPonjevic/NYC_TaxiData_RAW</a>.<br>
-            <strong>NOAA Aviation Weather (22.28M rows):</strong> 22,285,324 hourly station records and airport mappings from <a href="https://huggingface.co/datasets/Arimancy/bts-flights-weather" target="_blank" rel="noopener">Arimancy/bts-flights-weather</a>.
+            <strong>NYC Taxi 2024 (280.64M):</strong> 239,470,448 FHVHV trips, 41,169,720 Yellow trips, and zones CSV via <a href="https://huggingface.co/datasets/DinoPonjevic/NYC_TaxiData_RAW/tree/main/2024" target="_blank" rel="noopener">DinoPonjevic/NYC_TaxiData_RAW</a>.<br>
+            <strong>NOAA Weather (22.28M):</strong> 22,285,324 hourly observations via <a href="https://huggingface.co/datasets/Arimancy/bts-flights-weather" target="_blank" rel="noopener">Arimancy/bts-flights-weather</a>.
           </p>
         </div>
       </div>
 
       <div class="cs-note">
-        <strong>Verification &amp; SHA-256 note:</strong> Every configuration ran identical unmodified SQL and returned exact row counts (22 corridor rows, 48 range rows). On the unmodified 280.64M corridor query, an unrounded inner <code>AVG(total_amount)</code> feeds an outer <code>ROUND(AVG(...), 2)</code> across 200 shuffle partitions; IEEE-754 summation order flips the digest between <code>fda85eadf412</code> and <code>10a99ebdf4ad</code> on both pure stock JVM (<code>win280m_tel_run1_cold</code>) and off-the-shelf Comet (<code>comet_win280m_stock</code>). Once converted to broadcast joins, every JVM and Comet run reproduces <code>fda85eadf412</code> identically, and every 41.17M range join reproduces <code>b7e9caa1de73</code>.
+        <strong>Hypothesis:</strong> Turning on native C++/Rust vectorization (Comet) speeds up CPU scans and math inside tasks, yet fails when Catalyst picks bad join operators across nodes. Fixing join operators inside the driver on plain JVM Spark should beat Comet alone on wall time and compose cleanly when stacked.
       </div>
     </div>
   </section>
@@ -288,15 +398,40 @@
       <div class="cs-prose">
         <p class="eyebrow">02 / The Bottleneck</p>
         <h2>Why Spot workers spent most of their time shuffling.</h2>
-        <p>Our baseline runs immediately confirmed the hypothesis: reading 41.17M yellow cab Parquet rows from GCS took under two seconds, yet joining that hourly aggregate against 239.47M rideshare trips crossed Spark's default 10 MiB <code>autoBroadcastJoinThreshold</code>. Catalyst fell back to a 200-partition <code>SortMergeJoin</code>, serialized 4.15 GB of rideshare rows across Spot workers in Stage 14, and spent 11.7 CPU minutes sorting them in Stage 18 for a 124.8s wall time.</p>
-        <p>Enabling off-the-shelf DataFusion Comet accelerated expression math inside tasks (124.8s down to 75.6s), yet ran the exact same join graph and still shuffled 3.95 GB across workers. Running pure JVM with Spark driver hooks kept the 239.47M-row scan local and finished cold in 48.2s—confirming that join selection, not vectorization, was the primary limit.</p>
+        <p>Because aggregated yellow cab trips exceeded Spark's default 10 MiB <code>autoBroadcastJoinThreshold</code>, Catalyst fell back to a 200-partition <code>SortMergeJoin</code> across workers. Turning on Comet alone inherited that same join plan, still pushing nearly 4 GB of cross-node shuffle.</p>
+      </div>
+
+      <div class="cs-strip-3">
+        <div class="cs-chip"><span>Stock JVM</span><strong>124.8s ($0.0114)</strong></div>
+        <div class="cs-chip"><span>Comet Alone</span><strong>75.6s ($0.0069)</strong></div>
+        <div class="cs-chip hot"><span>JVM + Hooks (Cold)</span><strong>48.2s ($0.0044)</strong></div>
+      </div>
+
+      <div class="chart-box">
+        <div class="chart-head">
+          <div>
+            <h3>Interactive Spot Cluster Shuffle Visualizer</h3>
+            <p class="chart-caption">Switch execution plans to inspect cross-worker FHVHV shuffle traffic vs local GCS streaming.</p>
+          </div>
+          <div class="chart-controls" aria-label="Cluster plan visualizer selector">
+            <button class="chart-btn on" type="button" data-cluster="stock">Stock Catalyst (5.26 GB shuf &middot; 124.8s)</button>
+            <button class="chart-btn" type="button" data-cluster="jvm">JVM + Hooks (349 MB &middot; 48.2s)</button>
+            <button class="chart-btn" type="button" data-cluster="comet">Hooks + Comet (232 MB &middot; 40.5s)</button>
+          </div>
+        </div>
+        <div class="stage3d-wrap" id="stage3d-wrap">
+          <canvas id="stage3d-canvas"></canvas>
+          <div class="stage3d-labels" id="stage3d-labels"></div>
+          <div class="stage3d-hud" id="stage3d-hud"></div>
+          <div class="stage3d-hint">Drag to orbit &middot; Scroll safe</div>
+        </div>
       </div>
 
       <div class="chart-box">
         <div class="chart-head">
           <div>
             <h3>280.64M corridor join: Spark UI stage breakdown</h3>
-            <p class="chart-caption">Measured from Spark UI (:4041) during the stock JVM run (124.8s wall time, 1,411.3s total cluster exec time).</p>
+            <p class="chart-caption">Measured from Spark UI (:4041) on the stock JVM baseline (1,411.3s total cluster exec time).</p>
           </div>
           <div class="chart-controls" aria-label="Stage metric selector">
             <button class="chart-btn on" type="button" data-autopsy="exec">Exec Time (s)</button>
@@ -310,41 +445,45 @@
           <span><i style="background:#71717a"></i>Metadata &amp; CSV lookup</span>
         </div>
       </div>
-
-      <figure class="diagram">
-        <img src="case-study-gcp-cluster.svg" width="960" height="410" loading="lazy" alt="Four-node GCP cluster network traffic comparison over 280.64M rows.">
-        <figcaption>Cluster shuffle across the 3 Spot workers over GCS: stock Catalyst shuffles 5.26 GB across 21 stages while <code>DirectBroadcastRule</code> keeps the 239.47M-row scan local.</figcaption>
-      </figure>
     </div>
   </section>
 
   <section id="benchmarks">
     <div class="wrap">
       <div class="cs-prose">
-        <p class="eyebrow">03 / 280.64M Join &amp; BI Burst</p>
-        <h2>Separating cold plan rewrites from warm cache reuse.</h2>
-        <p>Evaluating plan rewrites fairly means measuring the first uncached query separately from subsequent cache hits. Flashpoint's <code>SparkSessionExtensions</code> JAR applies two independent rules at AQE planning time:</p>
+        <p class="eyebrow">03 / 280M Join &amp; BI Burst</p>
+        <h2>Cold plan rewrites vs. warm broadcast reuse.</h2>
+        <p>Cold single-query speedup comes purely from rewriting the physical plan, while warm reuse shares cached broadcast relations across concurrent dashboard threads.</p>
       </div>
 
-      <ol class="cs-steps">
-        <li><strong>Cold single-query rewrite (<code>DirectBroadcastRule</code>):</strong> At <code>QueryStagePrep</code> time, any <code>SortMergeJoinExec</code> whose build child contains a <code>HashAggregateExec</code> has its streaming-side <code>ShuffleExchange</code> and <code>SortExec</code> removed and converted to a <code>BroadcastHashJoinExec</code>. No prior query state or warm RAM cache is used.</li>
-        <li><strong>Warm subquery reuse (<code>BroadcastStageCache</code>):</strong> At <code>QueryStageOptimizer</code> time, <code>ReuseBroadcastCaptureRule</code> stores the materialized broadcast handle once in driver memory so repeat queries and concurrent BI dashboards bind directly to <code>CachedBroadcastLeafExec</code> instead of scanning the 41.17M-row yellow cab table again.</li>
-      </ol>
-
-      <div class="cs-prose">
-        <p><strong>Cold hook win (zero cache):</strong> On a cold cluster, pure JVM hooks cut wall time from 124.8s to 48.2s (2.59x) and dropped shuffle from 5.26 GB to 349 MB. With Comet SIMD enabled, the first cold hooked run finished in 40.5s (3.08x) with 232 MB of shuffle (22.7x lower).</p>
-        <p><strong>Warm cache &amp; 8-client burst:</strong> When a repeat query or an 8-thread BI dashboard burst hits the cached broadcast table concurrently, pure JVM reuse drops single-query latency to 36.6s (3.41x) and cuts 8-client burst shuffle 12.1x (3.86 GB to 319 MB, halving stage count from 144 to 72). Stacked with Comet, warm single-query runs hit 34.5s (3.62x) and the 8-client burst finished in 53.3s with 204 MB of shuffle.</p>
+      <div class="cs-grid-2">
+        <div class="cs-card">
+          <p class="cs-card-k">1st Uncached Run &middot; QueryStagePrep</p>
+          <h3>Cold Rewrite (<code>DirectBroadcastRule</code>)</h3>
+          <ul>
+            <li>Detects <code>SortMergeJoinExec</code> whose build child contains a <code>HashAggregateExec</code>.</li>
+            <li>Strips probe-side <code>ShuffleExchange</code> and <code>SortExec</code> into <code>BroadcastHashJoinExec</code> with zero warm cache.</li>
+          </ul>
+        </div>
+        <div class="cs-card">
+          <p class="cs-card-k">Repeat &amp; BI Burst &middot; QueryStageOptimizer</p>
+          <h3>Warm Reuse (<code>BroadcastStageCache</code>)</h3>
+          <ul>
+            <li>Captures normalized broadcast handles once as <code>CachedBroadcastLeafExec</code> in driver RAM.</li>
+            <li>Serves 8 concurrent threads simultaneously from one shared handle, halving stage count.</li>
+          </ul>
+        </div>
       </div>
 
-      <div class="cs-note">
-        <strong>Why the 14.94M-row aggregate broadcasts despite <code>runtimeBroadcastMb=128</code>:</strong> <code>DirectBroadcastRule</code> checks plan structure (an aggregate on the build child of a <code>SortMergeJoinExec</code>) rather than <code>runtimeBroadcastMb=128</code>, which governs the separate post-materialization size fallback (<code>RuntimeAqeBroadcastSwitchRule</code>). Here Stage 15 emits 252.7 MB of compressed shuffle across 14.94M hourly groups (684 MiB unpacked AQE estimate). Each Spot worker has 10 GiB heap plus 4 GiB off-heap, so broadcasting once fits cleanly in memory, and all 8 concurrent dashboard clients share that single cached <code>Broadcast[Any]</code> handle in the BlockManager instead of allocating eight copies.
+      <div class="cs-prose" style="margin-top:18px">
+        <p>Cold plan hooks beat Comet alone by keeping the 239M-row scan local, and stacking both drops a 280M-row query under half a cent.</p>
       </div>
 
       <div class="chart-box">
         <div class="chart-head">
           <div>
             <h3>280.64M Corridor Join (Cold vs Warm) &amp; 8-Client BI Burst</h3>
-            <p class="chart-caption">Hover any bar for exact ms, cluster execution time, shuffle MB, stage count, and SHA-256 verification status.</p>
+            <p class="chart-caption">Hover bars for exact ms, cluster CPU, Spot cost ($), shuffle MB, stage count, and SHA-256 verification status.</p>
           </div>
           <div class="chart-controls" aria-label="280M metric selector">
             <button class="chart-btn on" type="button" data-mega="wall">Wall Time (s)</button>
@@ -363,10 +502,27 @@
         </div>
       </div>
 
-      <figure class="diagram">
-        <img src="case-study-plan-tree.svg" width="960" height="490" loading="lazy" alt="Stock Catalyst SortMergeJoin tree compared to DirectBroadcastRule BroadcastHashJoin on 280.64M rows.">
-        <figcaption>Physical operator tree before and after <code>DirectBroadcastRule</code> on the 280.64M-row corridor join.</figcaption>
-      </figure>
+      <div class="chart-box">
+        <div class="chart-head">
+          <div>
+            <h3>Interactive Physical Operator Plan Diff (280.64M Corridor Join)</h3>
+            <p class="chart-caption">Inspect the live Catalyst plan transformation; hover or click any operator node for captured Spark UI metrics.</p>
+          </div>
+          <div class="chart-controls" aria-label="Operator plan diff toggle">
+            <button class="chart-btn" type="button" data-dag="stock">Stock Plan (21 stages)</button>
+            <button class="chart-btn on" type="button" data-dag="diff">Diff Overlay</button>
+            <button class="chart-btn" type="button" data-dag="after">DirectBroadcastRule (11&ndash;14 stages)</button>
+          </div>
+        </div>
+        <div class="chart-svg" id="chart-dag-diff"></div>
+      </div>
+
+      <details class="cs-acc">
+        <summary>Why 14.94M rows broadcast despite <code>runtimeBroadcastMb=128</code> (and OOM rollback safety)</summary>
+        <div class="cs-acc-body">
+          <code>DirectBroadcastRule</code> triggers structurally when a <code>HashAggregateExec</code> sits under a <code>SortMergeJoinExec</code>, leaving <code>runtimeBroadcastMb=128</code> to gate the size-based AQE fallback (<code>RuntimeAqeBroadcastSwitchRule</code>) and telemetry auto-cache. Stage 15 emits 252.7 MB of compressed shuffle (684 MiB AQE estimate), fitting cleanly in 10 GiB Spot executors as one shared handle across 8 burst clients. To guard arbitrary multi-GB aggregates from executor OOM in production, the gateway in <code>gateway/api/plans.py</code> pins <code>directBroadcastJoin</code> only after SHA-256 verification and automatically sets status <code>rolled_back</code> in DynamoDB while restoring baseline Catalyst settings on any execution drift or error.
+        </div>
+      </details>
     </div>
   </section>
 
@@ -375,24 +531,46 @@
       <div class="cs-prose">
         <p class="eyebrow">04 / Temporal Range Joins</p>
         <h2>Cutting a 14.3-minute range join down to 3.1 seconds.</h2>
-        <p>Matching all 41.17M 2024 JFK and LGA yellow cab pickups against hourly NOAA weather within &plusmn;30 minutes uses timestamp inequality bounds rather than an equality key. Catalyst falls back to <code>BroadcastNestedLoopJoinExec</code> and scans a quadratic cross-product for 14.3 minutes (7,953s cluster CPU).</p>
+        <p>Matching 41M airport cab pickups to weather within &plusmn;30 minutes has no equality key, forcing Spark into a quadratic <code>BroadcastNestedLoopJoinExec</code> ($78.59 per 1,000 runs vs $0.29 with Flashpoint).</p>
       </div>
 
-      <ol class="cs-steps">
-        <li><strong>Detect bounded offsets:</strong> <code>RangeBucketOptimizerRule</code> inspects logical joins for time intervals up to six hours wide with zero changes to user SQL.</li>
-        <li><strong>Bin probe timestamps &amp; expand weather intervals:</strong> It tags yellow cab pickups with an integer hour bucket (<code>Floor(UnixSeconds(ts) / 3600.0)</code>) and expands weather observations across their enclosing buckets via <code>Sequence</code> and <code>Explode</code>.</li>
-        <li><strong>Hash-join first, then filter exact bounds:</strong> Catalyst plans a <code>BroadcastHashJoin</code> on the hour bin while keeping the original exact timestamp bounds.</li>
-      </ol>
+      <div class="cs-grid-3">
+        <div class="cs-card">
+          <p class="cs-card-k">Step 01</p>
+          <h3>Detect Bounded Offsets</h3>
+          <p><code>RangeBucketOptimizerRule</code> inspects logical joins for time intervals up to six hours without altering client SQL.</p>
+        </div>
+        <div class="cs-card">
+          <p class="cs-card-k">Step 02</p>
+          <h3>Bin &amp; Expand Intervals</h3>
+          <p>Adds <code>Floor(UnixSeconds(ts) / 3600.0)</code> on pickups and expands weather rows over enclosing bins via <code>Sequence</code> and <code>Explode</code>.</p>
+        </div>
+        <div class="cs-card">
+          <p class="cs-card-k">Step 03</p>
+          <h3>Hash Join + Exact Filter</h3>
+          <p>Converts the cross-product into an equi-hash join while preserving exact timestamp inequality predicates.</p>
+        </div>
+      </div>
 
-      <div class="cs-prose">
-        <p>Pure JVM execution finished in 3.14s wall time (272.9x faster, 25s cluster CPU, 0.05 MB shuffle, SHA-256 <code>b7e9caa1de73</code> matching all 48 output rows), and Hooks + Comet ran in 4.57s.</p>
+      <div class="chart-box">
+        <div class="chart-head">
+          <div>
+            <h3>Nested-Loop Scan vs. Hourly Bucket Hash Matrix</h3>
+            <p class="chart-caption">24 NOAA weather hour columns vs airport pickup windows: see why bucketing prunes over 90% of comparisons.</p>
+          </div>
+          <div class="chart-controls" aria-label="Range matrix mode">
+            <button class="chart-btn on" type="button" data-rmat="stock">Stock NestedLoop (N &times; M &middot; 857.3s)</button>
+            <button class="chart-btn" type="button" data-rmat="bucket">RangeBucketRule (&plusmn;1 bin &middot; 3.14s)</button>
+          </div>
+        </div>
+        <div class="chart-svg" id="chart-range-matrix"></div>
       </div>
 
       <div class="chart-box">
         <div class="chart-head">
           <div>
             <h3>41.17M &times; 22.28M Temporal Range Join (&plusmn;30 min)</h3>
-            <p class="chart-caption">Switch between linear and log10 axes to inspect the 14.3 min baseline next to bucketed hash execution.</p>
+            <p class="chart-caption">Toggle linear and log10 axes across Pure JVM and Comet.</p>
           </div>
           <div class="chart-controls" aria-label="Range scale selector">
             <button class="chart-btn on" type="button" data-rscale="linear">Linear Wall Time (ms)</button>
@@ -403,36 +581,39 @@
         <div class="chart-svg" id="chart-range-cliff"></div>
       </div>
 
-      <figure class="diagram">
-        <img src="case-study-range-join.svg" width="960" height="360" loading="lazy" alt="RangeBucketOptimizerRule turning BroadcastNestedLoopJoin into BroadcastHashJoin.">
-        <figcaption>Hourly bucket key expansion turns the nested loop into a hash join with exact 48-row output match (<code>b7e9caa1de73</code>).</figcaption>
-      </figure>
+      <details class="cs-acc">
+        <summary>Why Pure JVM (3.14s) beat Hooks + Comet (4.57s) on the range join</summary>
+        <div class="cs-acc-body">
+          <code>RangeBucketOptimizerRule</code> injects Spark SQL <code>UnixSeconds</code>, <code>Sequence</code>, and <code>Generate(Explode(...))</code> operators on the broadcast weather branch. Under Spark 4.0.2 + Comet 0.16.0, <code>GenerateExec</code> and those expressions run on JVM rows rather than native Comet operators, introducing columnar-to-row conversion overhead that adds ~1.4s over pure JVM execution (29.0s vs 25.0s cluster exec).
+        </div>
+      </details>
     </div>
   </section>
 
   <section id="telemetry">
     <div class="wrap">
       <div class="cs-prose">
-        <p class="eyebrow">05 / Zero-Config Telemetry Hook</p>
-        <h2>Reading executed plan metrics so Run #2 tunes itself.</h2>
-        <p>Manual Spark tuning assumes someone reads the Spark UI after a slow query. <code>FlashpointTelemetryHook</code> attaches a <code>QueryExecutionListener</code> to the driver that inspects completed plan metrics (including AQE sub-stages) and totals sort CPU, aggregation build time, shuffle bytes written, and disk spill.</p>
-        <p>We booted Spark with every Flashpoint optimization off except <code>spark.flashpoint.autoTelemetry=true</code>. Run #1 of the 280.64M-row query ran stock in 129.5s with 732.9s of sort CPU time and 5.26 GB of shuffle. On completion, the listener cached the 265-row zone CSV broadcast (the only broadcast stage under its 128 MiB passive auto-warm limit) and enabled five runtime flags including <code>directBroadcastJoin</code> and <code>reuseBroadcast</code>.</p>
-        <p>Without touching client SQL or session settings, Run #2 ran in 49.0s (2.64x faster overall). Eliminating <code>SortMergeJoin</code> deleted <code>SortExec</code> completely (sort CPU dropped from 732.9s to 7 ms), shuffle dropped 15.1x to 349 MB, and aggregation CPU fell 3.19x.</p>
+        <p class="eyebrow">05 / Zero-Config Self-Tuning</p>
+        <h2>Self-tuning queries: Run #2 optimizes itself with zero config.</h2>
+        <p>With manual flags off and only <code>autoTelemetry=true</code>, a driver <code>QueryExecutionListener</code> reads Run #1 stage counters after execution finishes. It warms broadcast caches under 128 MiB and arms Spark rules so Run #2 self-tunes without SQL edits.</p>
       </div>
 
       <div class="chart-box">
         <div class="chart-head">
           <div>
             <h3>Run #1 Cold vs Run #2 Self-Armed via QueryExecutionListener</h3>
-            <p class="chart-caption">Percent of Run #1 metric remaining on Run #2 (measured in <code>gcp_telemetry_proof.json</code> with all manual flags disabled).</p>
+            <p class="chart-caption">Share of Run #1 metric remaining on Run #2 in <code>gcp_telemetry_proof.json</code> (hover any bar for exact metrics).</p>
           </div>
         </div>
         <div class="chart-svg" id="chart-telemetry-slope"></div>
       </div>
 
-      <div class="cs-note">
-        <strong>Where the passive listener missed:</strong> On a 2-month range probe under <code>autoTelemetry=true</code> alone, <code>RuntimeBroadcastFilterRule</code> pushed <code>InSet</code> filters onto <code>PULocationID</code>, yet the listener missed the wrapped <code>BroadcastNestedLoopJoinExec</code> node and left <code>rangeEquiJoin</code> unset for Run #2 (65.6s vs 69.8s). That gap is why Flashpoint's gateway planner inspects <code>EXPLAIN FORMATTED</code> before scheduling Run #2.
-      </div>
+      <details class="cs-acc">
+        <summary>Known gap: why passive telemetry alone isn't enough for nested range joins</summary>
+        <div class="cs-acc-body">
+          On a 2-month range probe under <code>autoTelemetry=true</code> alone, <code>RuntimeBroadcastFilterRule</code> pushed <code>InSet</code> filters onto <code>PULocationID</code>, yet the listener missed the wrapped <code>BroadcastNestedLoopJoinExec</code> node and left <code>rangeEquiJoin</code> unset for Run #2 (<code>65,636.4 ms</code> vs <code>69,785.8 ms</code>). That blind spot is why Flashpoint's control plane inspects <code>EXPLAIN FORMATTED</code> directly in Section 07 instead of relying only on post-execution telemetry.
+        </div>
+      </details>
 
       <figure class="diagram">
         <img src="case-study-hooks.svg" width="960" height="320" loading="lazy" alt="SparkSessionExtensions pipeline and FlashpointTelemetryHook feedback loop.">
@@ -444,9 +625,9 @@
   <section id="data">
     <div class="wrap">
       <div class="cs-prose">
-        <p class="eyebrow">06 / Plans, Control Plane &amp; Results</p>
-        <h2>Raw timings, real EXPLAIN plans, and Flashpoint DB.</h2>
-        <p>All numbers below come directly from the saved GCP benchmark JSONs and Spark UI (<code>:4041</code>) on the 4-node Spot cluster over GCS.</p>
+        <p class="eyebrow">06 / Full Results &amp; EXPLAIN Plans</p>
+        <h2>Raw timings, Spot cost, and live EXPLAIN diffs.</h2>
+        <p>Measured on 4 GCP <code>n2d-standard-4</code> nodes ($0.33/hr = $0.0000917/s) reading Parquet directly from GCS.</p>
       </div>
 
       <div class="cs-table-wrap">
@@ -458,25 +639,28 @@
               <th>Comet Alone</th>
               <th>Pure JVM + Hooks</th>
               <th>Hooks + Comet</th>
-              <th>Shuffle &amp; SHA-256</th>
+              <th>Spot Cost (Stock &rarr; Opt)</th>
+              <th>Shuffle &amp; Hash</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td><strong>280.64M Join (Cold Plan Hook)</strong></td>
+              <td><strong>280.64M Join (Cold Hook)</strong></td>
               <td class="mono">124,797.1 ms</td>
-              <td class="mono">75,640.9 ms (1.65&times;)*</td>
+              <td class="mono">75,640.9 ms*</td>
               <td class="mono" style="color:var(--green)">48,206.4 ms (2.59&times;)</td>
               <td class="mono" style="color:var(--accent)">40,465.8 ms (3.08&times;)</td>
+              <td class="mono">$0.0114 &rarr; $0.0037</td>
               <td class="mono" style="color:var(--green)">5,264.7 &rarr; 232.3 MB &middot; fda85eadf412</td>
             </tr>
             <tr>
-              <td><strong>280.64M Join (Warm Cache Reuse)</strong></td>
+              <td><strong>280.64M Join (Warm Cache)</strong></td>
               <td class="mono">124,797.1 ms</td>
-              <td class="mono">75,640.9 ms (1.65&times;)*</td>
+              <td class="mono">75,640.9 ms*</td>
               <td class="mono" style="color:var(--green)">36,619.6 ms (3.41&times;)</td>
               <td class="mono" style="color:var(--accent)">34,485.7 ms (3.62&times;)</td>
-              <td class="mono" style="color:var(--green)">CachedBroadcastLeafExec &middot; 11&ndash;13 stg</td>
+              <td class="mono">$0.0114 &rarr; $0.0032</td>
+              <td class="mono" style="color:var(--green)">CachedBroadcastLeaf &middot; 11&ndash;13 stg</td>
             </tr>
             <tr>
               <td><strong>41.17M &times; 22.28M Range (&plusmn;30m)</strong></td>
@@ -484,14 +668,16 @@
               <td class="mono">&mdash;</td>
               <td class="mono" style="color:var(--accent)">3,141.3 ms (272.9&times;)</td>
               <td class="mono" style="color:var(--green)">4,570.3 ms (187.6&times;)</td>
+              <td class="mono">$0.0786 &rarr; $0.00029</td>
               <td class="mono" style="color:var(--green)">0.05 MB &middot; b7e9caa1de73</td>
             </tr>
             <tr>
               <td><strong>8-Client Concurrent BI Burst</strong></td>
               <td class="mono">133,335.1 ms</td>
-              <td class="mono">79,734.4 ms (1.67&times;)</td>
+              <td class="mono">79,734.4 ms</td>
               <td class="mono" style="color:var(--green)">75,971.1 ms (1.76&times;)</td>
               <td class="mono" style="color:var(--accent)">53,321.2 ms (2.50&times;)</td>
+              <td class="mono">$12.22 &rarr; $4.89 / 1k</td>
               <td class="mono" style="color:var(--green)">3,860.1 &rarr; 203.9 MB (18.9&times; shuf)</td>
             </tr>
             <tr>
@@ -500,12 +686,19 @@
               <td class="mono">&mdash;</td>
               <td class="mono" style="color:var(--accent)">48,994.1 ms (2.64&times;)</td>
               <td class="mono">&mdash;</td>
+              <td class="mono">$0.0119 &rarr; $0.0045</td>
               <td class="mono" style="color:var(--green)">SortExec removed &middot; 5,265 &rarr; 349 MB</td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p style="font-size:12.5px;color:var(--ink-3);margin:10px 0 0">*Stock 200-partition <code>SortMergeJoin</code> runs alternate between <code>fda85eadf412</code> and <code>10a99ebdf4ad</code> due to nested IEEE-754 <code>AVG(Double)</code> order across both JVM and Comet.</p>
+
+      <details class="cs-acc">
+        <summary>Verification &amp; reproducibility: SHA-256 parity and IEEE-754 summation (*)</summary>
+        <div class="cs-acc-body">
+          Every configuration ran identical unmodified SQL and returned exact row counts (22 corridor rows, 48 range rows). On the unmodified 280.64M corridor query, an unrounded inner <code>AVG(total_amount)</code> feeds an outer <code>ROUND(AVG(...), 2)</code> across 200 shuffle partitions; IEEE-754 floating-point summation order flips the digest between <code>fda85eadf412</code> and <code>10a99ebdf4ad</code> on both pure stock JVM (<code>win280m_tel_run1_cold</code>) and off-the-shelf Comet (<code>comet_win280m_stock</code>). Once converted to broadcast joins, every JVM and Comet run reproduces <code>fda85eadf412</code> identically, and every 41.17M range join reproduces <code>b7e9caa1de73</code>.
+        </div>
+      </details>
 
       <div class="cs-prose">
         <h3>Live GCP EXPLAIN FORMATTED plans &amp; SQL</h3>
@@ -738,14 +931,36 @@ GROUP BY 1, 2 ORDER BY 1, 2;</code></pre>
           </div>
         </div>
       </div>
+    </div>
+  </section>
 
+  <section id="platform">
+    <div class="wrap">
       <div class="cs-prose">
-        <h3>How this ships inside Flashpoint DB</h3>
-        <p>The driver JAR is only half of the system. When a query pattern slips past the passive telemetry hook—like the 2-month temporal range probe in Section 05—the FastAPI control plane (<code>gateway/api/plan_llm.py</code>) inspects <code>EXPLAIN FORMATTED</code> and Spark stage telemetry, synthesizes rule flags or a rewrite via heuristic or LLM fallback, verifies SHA-256 parity and latency improvement against stock execution, and pins safe plans in state storage with automatic rollback if later runs regress.</p>
-        <p>Users interact with that control plane through the Flashpoint web workspace rather than Spark conf files: running SQL in the Worksheet, reading the rendered operator DAG in Query Profile, and auditing Spot VM spend in the Cost Center.</p>
+        <p class="eyebrow">07 / Product Control Plane</p>
+        <h2>How Flashpoint DB automates this in production.</h2>
+        <p>Users never touch Scala JARs or Spark config flags. Flashpoint's FastAPI gateway pairs those driver rules with verification, rollback, and a React workspace.</p>
       </div>
 
-      <div class="ui-tabs" role="tablist" aria-label="Flashpoint DB UI views">
+      <div class="cs-grid-3">
+        <div class="cs-card">
+          <p class="cs-card-k">Step 01</p>
+          <h3>Inspect EXPLAIN</h3>
+          <p><code>gateway/api/plan_llm.py</code> reads Spark <code>EXPLAIN FORMATTED</code> plus stage metrics and synthesizes safe plan flags via heuristics or LLM fallback.</p>
+        </div>
+        <div class="cs-card">
+          <p class="cs-card-k">Step 02</p>
+          <h3>Verify SHA-256 &amp; Latency</h3>
+          <p><code>gateway/api/plans.py</code> executes candidate plans against stock output and requires exact digest parity plus lower runtime before promotion.</p>
+        </div>
+        <div class="cs-card">
+          <p class="cs-card-k">Step 03</p>
+          <h3>Pin or Auto-Rollback</h3>
+          <p>Verified plans pin to state storage; any execution error marks the plan <code>rolled_back</code> and restores baseline Spark confs cleanly.</p>
+        </div>
+      </div>
+
+      <div class="ui-tabs" role="tablist" aria-label="Flashpoint DB UI views" style="margin-top:24px">
         <button class="ui-tab on" type="button" data-ui="worksheet">SQL Worksheet</button>
         <button class="ui-tab" type="button" data-ui="dag">Operator Profile DAG</button>
         <button class="ui-tab" type="button" data-ui="cost">Spot Cost Center</button>
@@ -770,32 +985,62 @@ GROUP BY 1, 2 ORDER BY 1, 2;</code></pre>
 
       <figure class="diagram">
         <img src="case-study-verifier-loop.svg" width="960" height="300" loading="lazy" alt="Closed-loop plan synthesis, SHA-256 verification gate, DynamoDB pinning, and rollback.">
-        <figcaption>Control-plane verification loop in <code>gateway/api/plan_llm.py</code>: candidate rules must pass SHA-256 output parity and beat baseline runtime before pinning, with automatic rollback on regression.</figcaption>
+        <figcaption>Closed-loop plan pinning in <code>gateway/api/plans.py</code>: every rewrite clears SHA-256 parity and latency gates before pinning, with automatic rollback on drift.</figcaption>
       </figure>
 
-      <figure class="diagram">
-        <img src="case-study-economics.svg" width="960" height="360" loading="lazy" alt="Unit economics on 280.64M-row GCP Spot workloads showing Run 2 breakeven.">
-        <figcaption>Compute payback on the 4-node Spot cluster ($0.33/hr): zero-overhead telemetry breaks even immediately on Run #2, and explicit SHA-256 verification cuts 100-run cost by ~70%.</figcaption>
-      </figure>
+      <div class="chart-box">
+        <div class="chart-head">
+          <div>
+            <h3>Interactive Spot Compute Payback ($0.33/hr Cluster)</h3>
+            <p class="chart-caption">Drag the slider from 1 to 500 workload runs to compute exact cumulative Spot cost ($0.0000917/s).</p>
+          </div>
+        </div>
+        <div class="slider-row">
+          <label for="payback-runs"><strong>Runs per workload:</strong> <span id="payback-n" style="color:var(--accent)">100</span></label>
+          <input id="payback-runs" type="range" min="1" max="500" value="100">
+        </div>
+        <div class="cs-strip-3" style="margin:0 0 14px" id="payback-cards">
+          <div class="cs-chip"><span>Stock (100 runs)</span><strong id="pb-stock">$1.14</strong></div>
+          <div class="cs-chip hot"><span>Warm + Comet (100 runs)</span><strong id="pb-opt">$0.32</strong></div>
+          <div class="cs-chip hot"><span>Saved</span><strong id="pb-save">$0.83 (72% &middot; 150.5m)</strong></div>
+        </div>
+        <div class="chart-svg" id="chart-payback"></div>
+        <div class="chart-legend">
+          <span><i style="background:#ff453a"></i>Stock Catalyst (124.8s / run)</span>
+          <span><i style="background:#FF6B00"></i>AutoTelemetry (Run 1: 129.5s, Run 2+: 49.0s)</span>
+          <span><i style="background:#30d158"></i>Warm Cache + Comet (34.5s / run)</span>
+        </div>
+      </div>
     </div>
   </section>
 
   <section class="waitlist" id="cta">
-    <div class="wrap wl">
-      <div>
-        <p class="eyebrow">Flashpoint DB</p>
-        <h2>Spot workers, S3 or GCS buckets, and operator profiles.</h2>
-        <p class="lede">Deploy on AWS (<code>infra/</code>) or GCP (<code>infra-gcp/</code>) with OpenTofu, inspect per-operator DAG profiles, and eliminate default Spot shuffles.</p>
-      </div>
-      <div>
-        <form class="wlform" action="https://waitlist.flashpointdb.com" method="post" aria-label="Join the waitlist">
-          <label class="hp" for="hp">Leave this field empty</label>
-          <input class="hp" id="hp" type="text" name="company_url" tabindex="-1" autocomplete="off">
-          <label class="hp" for="em">Email address</label>
-          <input id="em" type="email" name="email" required placeholder="you@company.com" autocomplete="email">
-          <button class="btn primary" type="submit">Join waitlist</button>
-        </form>
-        <p class="form-note">One email when a batch opens. Or deploy tonight with <a href="deploy.html">OpenTofu for AWS &amp; GCP</a>.</p>
+    <div class="wrap">
+      <p class="eyebrow">Open Source &amp; Hosted Access</p>
+      <h2 style="max-width:24ch">Run it tonight on your own AWS/GCP account, or request hosted onboarding.</h2>
+
+      <div class="cta-paths">
+        <div class="cs-card">
+          <p class="cs-card-k">Self-Host Now &middot; MIT License</p>
+          <h3>Deploy on your Spot VMs tonight</h3>
+          <p>Clone the repository and provision the full Spark Connect cluster, FastAPI gateway, and React UI in your own cloud VPC using OpenTofu (<code>infra/</code> for AWS, <code>infra-gcp/</code> for GCP).</p>
+          <div class="cta" style="margin-top:18px">
+            <a class="btn primary" href="deploy.html">OpenTofu deploy docs</a>
+            <a class="alt" href="https://github.com/prabodh1194/flashpoint">GitHub repo &rsaquo;</a>
+          </div>
+        </div>
+        <div class="cs-card">
+          <p class="cs-card-k">Waitlist Batch &middot; Managed Control Plane</p>
+          <h3>Hosted control-plane onboarding</h3>
+          <p>Want managed multi-tenant Spark orchestration and guided setup without configuring OpenTofu yourself? Enter your work email for the next onboarding batch.</p>
+          <form class="wlform" action="https://waitlist.flashpointdb.com" method="post" aria-label="Join hosted control-plane waitlist">
+            <label class="hp" for="hp">Leave this field empty</label>
+            <input class="hp" id="hp" type="text" name="company_url" tabindex="-1" autocomplete="off">
+            <label class="hp" for="em">Email address</label>
+            <input id="em" type="email" name="email" required placeholder="you@company.com" autocomplete="email">
+            <button class="btn primary" type="submit">Join hosted waitlist</button>
+          </form>
+        </div>
       </div>
     </div>
   </section>
@@ -813,11 +1058,241 @@ GROUP BY 1, 2 ORDER BY 1, 2;</code></pre>
         <a href="https://github.com/prabodh1194/flashpoint">GitHub</a>
       </span>
     </div>
-    <div>Not affiliated with the Apache Software Foundation. Independent personal project.</div>
+    <div>Independent open-source project. Not affiliated with the Apache Software Foundation.</div>
   </div>
 </footer>
 
 <div class="chart-tip" id="chart-tip" role="status" aria-live="polite"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+(function initCluster3D() {
+  var wrap = document.getElementById('stage3d-wrap');
+  var canvas = document.getElementById('stage3d-canvas');
+  var labelsEl = document.getElementById('stage3d-labels');
+  var hudEl = document.getElementById('stage3d-hud');
+  if (!wrap || !canvas) return;
+
+  var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+  } catch (e) {
+    wrap.innerHTML = '<div style="padding:24px;font-family:var(--mono);font-size:12px;color:var(--ink-2)">3D preview unavailable in this browser; see stage breakdown below.</div>';
+    return;
+  }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+  var scene = new THREE.Scene();
+  var camera = new THREE.PerspectiveCamera(40, wrap.clientWidth / wrap.clientHeight, 0.1, 100);
+  camera.position.set(0, 5.2, 7.2);
+
+  var controls = new OrbitControls(camera, canvas);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.enableZoom = false;
+  controls.enablePan = false;
+  controls.minPolarAngle = 0.35;
+  controls.maxPolarAngle = Math.PI * 0.44;
+  controls.target.set(0, 0.3, 0.1);
+
+  var grid = new THREE.GridHelper(10, 14, 0x2a2a32, 0x16161b);
+  grid.position.y = -0.6;
+  scene.add(grid);
+
+  function wireNode(pos, size, colorHex, title) {
+    var g = new THREE.BoxGeometry(size[0], size[1], size[2]);
+    var edges = new THREE.EdgesGeometry(g);
+    var mat = new THREE.LineBasicMaterial({ color: colorHex });
+    var wire = new THREE.LineSegments(edges, mat);
+    wire.position.set(pos[0], pos[1], pos[2]);
+    var fillMat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.12 });
+    var mesh = new THREE.Mesh(g, fillMat);
+    wire.add(mesh);
+    scene.add(wire);
+
+    var tag = document.createElement('div');
+    tag.className = 'stage3d-tag';
+    tag.textContent = title;
+    labelsEl.appendChild(tag);
+    return { pos: new THREE.Vector3(pos[0], pos[1] + size[1] * 0.65, pos[2]), tag: tag, wire: wire, mat: mat };
+  }
+
+  var gcsNode = wireNode([0, 2.0, -0.4], [2.2, 0.45, 0.9], 0x9ca3af, 'GCS Parquet (us-central1)');
+  var driverNode = wireNode([0, 0.45, -1.6], [1.4, 0.55, 0.9], 0xff6b00, 'Driver (on-demand · 12G)');
+  var wCoords = [[-2.4, 0.1, 1.3], [0, 0.1, 1.3], [2.4, 0.1, 1.3]];
+  var workers = wCoords.map(function (c, i) {
+    return wireNode(c, [1.25, 0.55, 0.9], 0xe4e4e7, 'Spot Worker ' + (i + 1));
+  });
+  var labelNodes = [gcsNode, driverNode].concat(workers);
+
+  // Sort-pressure pulse rings around workers (shown in Stock mode)
+  var sortRings = wCoords.map(function (c) {
+    var rg = new THREE.RingGeometry(0.75, 0.88, 32);
+    var rm = new THREE.MeshBasicMaterial({ color: 0xff453a, side: THREE.DoubleSide, transparent: true, opacity: 0.6 });
+    var rMesh = new THREE.Mesh(rg, rm);
+    rMesh.rotation.x = -Math.PI / 2;
+    rMesh.position.set(c[0], -0.48, c[2]);
+    scene.add(rMesh);
+    return rMesh;
+  });
+
+  // Expanding broadcast wave ring from Driver (shown in Hooked modes)
+  var bcRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.4, 0.52, 48),
+    new THREE.MeshBasicMaterial({ color: 0xff6b00, side: THREE.DoubleSide, transparent: true, opacity: 0.7 })
+  );
+  bcRing.rotation.x = -Math.PI / 2;
+  bcRing.position.set(0, -0.45, -1.2);
+  scene.add(bcRing);
+
+  function addEdge(a, b, col, op) {
+    var geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(a[0], a[1], a[2]), new THREE.Vector3(b[0], b[1], b[2])]);
+    var line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: op }));
+    scene.add(line);
+    return line;
+  }
+
+  // GCS -> Worker scan lines
+  var scanLines = wCoords.map(function (c) { return addEdge([0, 1.8, -0.4], [c[0], 0.35, c[2]], 0x71717a, 0.45); });
+  // Cross-worker shuffle mesh edges (Stock only)
+  var shufPairs = [[0, 1], [1, 2], [0, 2]];
+  var shufLines = shufPairs.map(function (p) {
+    var a = wCoords[p[0]], b = wCoords[p[1]];
+    return addEdge([a[0], 0.1, a[2]], [b[0], 0.1, b[2]], 0xff453a, 0.55);
+  });
+  // Driver -> Worker broadcast lines (Hooked modes)
+  var bcLines = wCoords.map(function (c) { return addEdge([0, 0.45, -1.2], [c[0], 0.35, c[2]], 0xff6b00, 0.65); });
+
+  // Moving particles along active edges
+  var shufCount = 90;
+  var shufPos = new Float32Array(shufCount * 3);
+  var shufGeo = new THREE.BufferGeometry();
+  shufGeo.setAttribute('position', new THREE.BufferAttribute(shufPos, 3));
+  var shufPts = new THREE.Points(shufGeo, new THREE.PointsMaterial({ color: 0xff453a, size: 0.13 }));
+  scene.add(shufPts);
+
+  var scanCount = 45;
+  var scanPos = new Float32Array(scanCount * 3);
+  var scanGeo = new THREE.BufferGeometry();
+  scanGeo.setAttribute('position', new THREE.BufferAttribute(scanPos, 3));
+  var scanPts = new THREE.Points(scanGeo, new THREE.PointsMaterial({ color: 0x30d158, size: 0.11 }));
+  scene.add(scanPts);
+
+  var currentMode = 'stock';
+  var modeMeta = {
+    stock: { wall: '124.8s ($0.0114)', shuf: '5,264.7 MB shuffle', note: 'Stage 14 shuffles 4.15 GB FHVHV + Stage 18 sorts 11.7m CPU', col: 0xff453a },
+    jvm: { wall: '48.2s ($0.0044)', shuf: '349.0 MB shuffle', note: 'Broadcast once from Driver · Zero FHVHV cross-node shuffle', col: 0xff6b00 },
+    comet: { wall: '40.5s ($0.0037)', shuf: '232.3 MB shuffle', note: 'Local native scans + single broadcast wave · 22.7x less shuffle', col: 0x30d158 }
+  };
+
+  function applyMode(mode) {
+    currentMode = mode;
+    var isStock = mode === 'stock';
+    var meta = modeMeta[mode];
+    shufLines.forEach(function (l) { l.visible = isStock; });
+    sortRings.forEach(function (r) { r.visible = isStock; });
+    shufPts.visible = isStock;
+    bcLines.forEach(function (l) { l.visible = !isStock; l.material.color.setHex(meta.col); });
+    bcRing.visible = !isStock;
+    bcRing.material.color.setHex(meta.col);
+    scanPts.material.color.setHex(isStock ? 0xa1a1aa : meta.col);
+    workers.forEach(function (w) { w.mat.color.setHex(isStock ? 0xff453a : meta.col); });
+    hudEl.innerHTML = '<strong>' + meta.wall + '</strong> &middot; ' + meta.shuf + '<br>' + meta.note;
+  }
+  applyMode('stock');
+
+  document.querySelectorAll('[data-cluster]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('[data-cluster]').forEach(function (b) { b.classList.toggle('on', b === btn); });
+      applyMode(btn.getAttribute('data-cluster'));
+      renderOnce(0.5);
+    });
+  });
+
+  function resize() {
+    var w = wrap.clientWidth, h = wrap.clientHeight;
+    if (!w || !h) return;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h, false);
+  }
+  resize();
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(wrap);
+
+  function projectLabels() {
+    var w = wrap.clientWidth, h = wrap.clientHeight;
+    var v = new THREE.Vector3();
+    labelNodes.forEach(function (item) {
+      v.copy(item.pos).project(camera);
+      item.tag.style.left = ((v.x * 0.5 + 0.5) * w) + 'px';
+      item.tag.style.top = ((-v.y * 0.5 + 0.5) * h) + 'px';
+    });
+  }
+
+  function updateParticles(t) {
+    for (var i = 0; i < scanCount; i++) {
+      var wi = i % 3;
+      var p = (t * 0.75 + i * 0.07) % 1;
+      var dest = wCoords[wi];
+      scanPos[i * 3] = dest[0] * p;
+      scanPos[i * 3 + 1] = 1.8 * (1 - p) + 0.35 * p;
+      scanPos[i * 3 + 2] = -0.4 * (1 - p) + dest[2] * p;
+    }
+    scanGeo.attributes.position.needsUpdate = true;
+
+    if (currentMode === 'stock') {
+      for (var j = 0; j < shufCount; j++) {
+        var pair = shufPairs[j % 3];
+        var a = wCoords[pair[0]], b = wCoords[pair[1]];
+        var s = (t * 1.1 + j * 0.043) % 1;
+        if (j % 2 === 1) s = 1 - s;
+        shufPos[j * 3] = a[0] + (b[0] - a[0]) * s;
+        shufPos[j * 3 + 1] = 0.1 + Math.sin(s * Math.PI) * 0.35;
+        shufPos[j * 3 + 2] = a[2] + (b[2] - a[2]) * s;
+      }
+      shufGeo.attributes.position.needsUpdate = true;
+      var pulse = 1 + Math.sin(t * 4) * 0.12;
+      sortRings.forEach(function (r) { r.scale.set(pulse, pulse, 1); });
+    } else {
+      var wave = (t * 0.55) % 1;
+      var sc = 1 + wave * 6.5;
+      bcRing.scale.set(sc, sc, 1);
+      bcRing.material.opacity = (1 - wave) * 0.65;
+    }
+  }
+
+  function renderOnce(t) {
+    updateParticles(t);
+    controls.update();
+    projectLabels();
+    renderer.render(scene, camera);
+  }
+
+  var visible = true;
+  var rafId = null;
+  var startMs = performance.now();
+  function loop(now) {
+    if (!visible) { rafId = null; return; }
+    renderOnce((now - startMs) * 0.001);
+    rafId = requestAnimationFrame(loop);
+  }
+
+  if (reducedMotion) {
+    renderOnce(0.4);
+  } else {
+    if (typeof IntersectionObserver !== 'undefined') {
+      new IntersectionObserver(function (entries) {
+        visible = entries[0].isIntersecting;
+        if (visible && !rafId) rafId = requestAnimationFrame(loop);
+      }, { threshold: 0.05 }).observe(wrap);
+    }
+    rafId = requestAnimationFrame(loop);
+  }
+})();
+</script>
 
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script>
@@ -847,6 +1322,7 @@ GROUP BY 1, 2 ORDER BY 1, 2;</code></pre>
   }
   function hideTip() { tip.style.opacity = '0'; }
 
+  /* 1. Stage Autopsy */
   var stageData = [
     { id: 'Stage 18: SMJ + Sort + PartAgg', exec: 1072.5, shuf: 858.1, role: 'eliminated', tasks: '100 tasks', detail: 'SortExec 702s + HashAggregate(COUNT DISTINCT) 1,038s' },
     { id: 'Stage 14: FHVHV Scan + Exchange', exec: 256.1, shuf: 4150.6, role: 'eliminated', tasks: '46 tasks · 239.47M rows', detail: '4.15 GB shuffled to feed SortMergeJoin' },
@@ -907,16 +1383,17 @@ GROUP BY 1, 2 ORDER BY 1, 2;</code></pre>
     });
   });
 
+  /* 2. 280.64M Multi-Metric Matrix */
   var megaSets = {
     wall: {
       unit: 's',
       rows: [
-        { k: 'Stock JVM (21 stg)', v: 124.80, raw: '124,797.1 ms (1.00x)', c: '#52525b', exec: '1,411.3s', shuf: '5,264.69 MB', sha: 'fda85eadf412' },
-        { k: 'Comet Alone (off-shelf)', v: 75.64, raw: '75,640.9 ms (1.65x)', c: '#71717a', exec: '825.6s', shuf: '3,950.69 MB', sha: '10a99ebdf4ad (200-part Float AVG)' },
-        { k: 'JVM + Hooks (Cold 1st run)', v: 48.21, raw: '48,206.4 ms (2.59x)', c: '#FF8533', exec: '432.5s', shuf: '348.95 MB', sha: 'fda85eadf412' },
-        { k: 'Hooks + Comet (Cold 1st)', v: 40.47, raw: '40,465.8 ms (3.08x)', c: '#25a244', exec: '393.8s', shuf: '232.26 MB', sha: 'fda85eadf412' },
-        { k: 'JVM + Hooks (Warm Cache)', v: 36.62, raw: '36,619.6 ms (3.41x)', c: '#FF6B00', exec: '338.7s', shuf: '348.95 MB', sha: 'fda85eadf412' },
-        { k: 'Hooks + Comet (Warm Cache)', v: 34.49, raw: '34,485.7 ms (3.62x)', c: '#30d158', exec: '355.5s', shuf: '232.26 MB', sha: 'fda85eadf412' }
+        { k: 'Stock JVM (21 stg)', v: 124.80, raw: '124,797.1 ms ($0.0114)', c: '#52525b', exec: '1,411.3s', shuf: '5,264.69 MB', sha: 'fda85eadf412' },
+        { k: 'Comet Alone (off-shelf)', v: 75.64, raw: '75,640.9 ms ($0.0069)', c: '#71717a', exec: '825.6s', shuf: '3,950.69 MB', sha: '10a99ebdf4ad (200-part Float AVG)' },
+        { k: 'JVM + Hooks (Cold 1st run)', v: 48.21, raw: '48,206.4 ms ($0.0044)', c: '#FF8533', exec: '432.5s', shuf: '348.95 MB', sha: 'fda85eadf412' },
+        { k: 'Hooks + Comet (Cold 1st)', v: 40.47, raw: '40,465.8 ms ($0.0037)', c: '#25a244', exec: '393.8s', shuf: '232.26 MB', sha: 'fda85eadf412' },
+        { k: 'JVM + Hooks (Warm Cache)', v: 36.62, raw: '36,619.6 ms ($0.0034)', c: '#FF6B00', exec: '338.7s', shuf: '348.95 MB', sha: 'fda85eadf412' },
+        { k: 'Hooks + Comet (Warm Cache)', v: 34.49, raw: '34,485.7 ms ($0.0032)', c: '#30d158', exec: '355.5s', shuf: '232.26 MB', sha: 'fda85eadf412' }
       ]
     },
     exec: {
@@ -944,10 +1421,10 @@ GROUP BY 1, 2 ORDER BY 1, 2;</code></pre>
     burst_wall: {
       unit: 's',
       rows: [
-        { k: 'JVM Burst Stock (144 stg)', v: 133.34, raw: '133,335.1 ms (p50 130.9s)', c: '#52525b', exec: '144 stages', shuf: '3,860.06 MB', sha: '97ea.. / 1920.. per shard' },
-        { k: 'Comet Burst Alone (144 stg)', v: 79.73, raw: '79,734.4 ms (1.67x)', c: '#71717a', exec: '144 stages', shuf: '3,879.81 MB', sha: '97ea.. / 1920.. per shard' },
-        { k: 'JVM + Hooks Reuse (72 stg)', v: 75.97, raw: '75,971.1 ms (1.76x)', c: '#FF6B00', exec: '72 stages', shuf: '318.53 MB', sha: 'abb4.. / 9b86.. (Float order)' },
-        { k: 'Hooks + Comet Burst (88 stg)', v: 53.32, raw: '53,321.2 ms (2.50x)', c: '#30d158', exec: '88 stages', shuf: '203.93 MB', sha: '97ea.. / 1920.. per shard' }
+        { k: 'JVM Burst Stock (144 stg)', v: 133.34, raw: '133,335.1 ms ($0.0122)', c: '#52525b', exec: '144 stages', shuf: '3,860.06 MB', sha: '97ea.. / 1920.. per shard' },
+        { k: 'Comet Burst Alone (144 stg)', v: 79.73, raw: '79,734.4 ms ($0.0073)', c: '#71717a', exec: '144 stages', shuf: '3,879.81 MB', sha: '97ea.. / 1920.. per shard' },
+        { k: 'JVM + Hooks Reuse (72 stg)', v: 75.97, raw: '75,971.1 ms ($0.0070)', c: '#FF6B00', exec: '72 stages', shuf: '318.53 MB', sha: 'abb4.. / 9b86.. (Float order)' },
+        { k: 'Hooks + Comet Burst (88 stg)', v: 53.32, raw: '53,321.2 ms ($0.0049)', c: '#30d158', exec: '88 stages', shuf: '203.93 MB', sha: '97ea.. / 1920.. per shard' }
       ]
     },
     burst_shuf: {
@@ -1011,10 +1488,211 @@ GROUP BY 1, 2 ORDER BY 1, 2;</code></pre>
     });
   });
 
+  /* 3. Interactive Operator DAG Diff */
+  var dagNodes = [
+    { id: 'fhvhv', x: 110, y: 295, label: 'Scan fhvhv (1)', sub: '239.4M rows · 1.6m', stage: 'Stage 14', role: 'keep', detail: '12 Parquet files read straight from GCS' },
+    { id: 'ex4', x: 110, y: 215, label: 'Exchange (4)', sub: '4,150.6 MB shuf', stage: 'Stage 14', role: 'drop', detail: '200-partition HashPartitioning removed by DirectBroadcastRule' },
+    { id: 'sort7', x: 110, y: 135, label: 'Sort (7)', sub: '11.7m sort CPU', stage: 'Stage 18', role: 'drop', detail: '239.4M-row external sort removed by DirectBroadcastRule' },
+    { id: 'yellow', x: 380, y: 295, label: 'Scan yellow (8)', sub: '40.56M rows · 16.6s', stage: 'Stage 15', role: 'keep', detail: '12 Parquet files · 51.4s partial HashAggregate' },
+    { id: 'agg16', x: 380, y: 215, label: 'HashAggregate (12/16)', sub: '14.94M keys · 252.7 MB', stage: 'Stage 15', role: 'keep', detail: 'Yellow hourly summary (684.0 MiB AQE stats)' },
+    { id: 'sort17', x: 380, y: 135, label: 'Sort (17) / Broadcast', sub: 'Sorted SMJ vs BHJ cache', stage: 'Stage 18 -> 0', role: 'swap', detail: 'Stock sorts for SMJ; Hook builds BroadcastExchange / CachedBroadcastLeafExec' },
+    { id: 'join18', x: 245, y: 65, label: 'Join Operator (18)', sub: 'SortMergeJoin -> BHJ', stage: 'Stage 18', role: 'swap', detail: '239,395,612 joined rows; 0 MB probe shuffle with DirectBroadcastRule' },
+    { id: 'zones', x: 540, y: 135, label: 'Broadcast zones (23)', sub: '265 CSV rows · 12 KiB', stage: 'Stage 13', role: 'keep', detail: 'Small lookup CSV cached under 128 MiB telemetry cap' },
+    { id: 'agg30', x: 590, y: 65, label: 'HashAggregate (30/31)', sub: '17.3m DISTINCT agg', stage: 'Stage 18-22', role: 'keep', detail: 'COUNT(DISTINCT DOLocationID) over 29.3M corridor records' },
+    { id: 'top25', x: 760, y: 65, label: 'Window + Top-25 (45)', sub: '22 rows · fda85eadf412', stage: 'Stage 22', role: 'keep', detail: 'DENSE_RANK per borough LIMIT 25' }
+  ];
+
+  function renderDagDiff(mode) {
+    var root = d3.select('#chart-dag-diff');
+    root.selectAll('*').remove();
+    var w = 840, h = 345;
+    var svg = root.append('svg').attr('viewBox', '0 0 ' + w + ' ' + h);
+
+    var stockEdges = [
+      ['fhvhv', 'ex4', '#ff453a', false],
+      ['ex4', 'sort7', '#ff453a', false],
+      ['sort7', 'join18', '#ff453a', false],
+      ['yellow', 'agg16', '#71717a', false],
+      ['agg16', 'sort17', '#71717a', false],
+      ['sort17', 'join18', '#71717a', false],
+      ['zones', 'agg30', '#71717a', false],
+      ['join18', 'agg30', '#FF6B00', false],
+      ['agg30', 'top25', '#FF6B00', false]
+    ];
+    var afterEdges = [
+      ['fhvhv', 'join18', '#30d158', true],
+      ['yellow', 'agg16', '#71717a', false],
+      ['agg16', 'sort17', '#FF6B00', false],
+      ['sort17', 'join18', '#FF6B00', true],
+      ['zones', 'agg30', '#71717a', false],
+      ['join18', 'agg30', '#30d158', false],
+      ['agg30', 'top25', '#30d158', false]
+    ];
+
+    var byId = {};
+    dagNodes.forEach(function (n) { byId[n.id] = n; });
+
+    function drawEdge(from, to, color, dashed, opacity) {
+      var a = byId[from], b = byId[to];
+      var path = d3.path();
+      path.moveTo(a.x, a.y);
+      var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      path.quadraticCurveTo(a.x, my, b.x, b.y);
+      svg.append('path')
+        .attr('d', path.toString())
+        .attr('fill', 'none')
+        .attr('stroke', color)
+        .attr('stroke-width', 2)
+        .attr('stroke-dasharray', dashed ? '5 4' : null)
+        .attr('opacity', opacity);
+    }
+
+    if (mode === 'stock') {
+      stockEdges.forEach(function (e) { drawEdge(e[0], e[1], e[2], false, 0.8); });
+    } else if (mode === 'diff') {
+      stockEdges.forEach(function (e) {
+        var isCut = e[0] === 'fhvhv' && e[1] === 'ex4' || e[0] === 'ex4' || e[0] === 'sort7';
+        drawEdge(e[0], e[1], e[2], isCut, isCut ? 0.45 : 0.75);
+      });
+      drawEdge('fhvhv', 'join18', '#30d158', true, 0.95);
+    } else {
+      afterEdges.forEach(function (e) { drawEdge(e[0], e[1], e[2], e[3], 0.9); });
+    }
+
+    var nw = 152, nh = 46;
+    var gNodes = svg.selectAll('.dnode').data(dagNodes).join('g').attr('class', 'dnode')
+      .attr('transform', function (d) { return 'translate(' + (d.x - nw / 2) + ',' + (d.y - nh / 2) + ')'; })
+      .style('cursor', 'pointer')
+      .on('mousemove', function (ev, d) {
+        showTip(ev, d.label, [d.sub, 'Stage: ' + d.stage, d.detail]);
+      })
+      .on('mouseleave', hideTip);
+
+    gNodes.attr('opacity', function (d) {
+      if (mode === 'after' && d.role === 'drop') return 0.16;
+      if (mode === 'diff' && d.role === 'drop') return 0.65;
+      return 1;
+    });
+
+    gNodes.append('rect')
+      .attr('width', nw).attr('height', nh).attr('rx', 9)
+      .attr('fill', '#101014')
+      .attr('stroke', function (d) {
+        if (d.role === 'drop' && mode !== 'stock') return '#ff453a';
+        if (d.role === 'swap' && mode !== 'stock') return '#30d158';
+        return d.role === 'drop' ? '#ff453a' : 'rgba(255,255,255,0.22)';
+      })
+      .attr('stroke-dasharray', function (d) { return (d.role === 'drop' && mode !== 'stock') ? '4 3' : null; });
+
+    gNodes.append('text')
+      .attr('x', nw / 2).attr('y', 19).attr('text-anchor', 'middle')
+      .attr('fill', function (d) { return d.role === 'drop' ? '#ff453a' : (d.role === 'swap' && mode !== 'stock' ? '#30d158' : '#ffffff'); })
+      .attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 10.5).attr('font-weight', 600)
+      .attr('text-decoration', function (d) { return (d.role === 'drop' && mode !== 'stock') ? 'line-through' : null; })
+      .text(function (d) {
+        if (mode !== 'stock' && d.id === 'join18') return 'BroadcastHashJoin (18)';
+        if (mode !== 'stock' && d.id === 'sort17') return 'BroadcastExchange';
+        return d.label;
+      });
+
+    gNodes.append('text')
+      .attr('x', nw / 2).attr('y', 35).attr('text-anchor', 'middle')
+      .attr('fill', '#a1a1aa').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 9.5)
+      .text(function (d) {
+        if (mode !== 'stock' && d.id === 'join18') return '0 MB left shuffle';
+        if (mode !== 'stock' && d.id === 'sort17') return 'Shared in StageCache';
+        return d.sub;
+      });
+  }
+  renderDagDiff('diff');
+  document.querySelectorAll('[data-dag]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('[data-dag]').forEach(function (x) { x.classList.toggle('on', x === b); });
+      renderDagDiff(b.getAttribute('data-dag'));
+    });
+  });
+
+  /* 4. Range-Join Nested Loop vs Hourly Bucket Matrix */
+  var yPickups = [
+    { label: 'JFK 02:15', bkt: 2 },
+    { label: 'LGA 06:45', bkt: 6 },
+    { label: 'JFK 10:10', bkt: 10 },
+    { label: 'LGA 14:55', bkt: 14 },
+    { label: 'JFK 18:30', bkt: 18 },
+    { label: 'LGA 22:05', bkt: 22 }
+  ];
+  function renderRangeMatrix(mode) {
+    var root = d3.select('#chart-range-matrix');
+    root.selectAll('*').remove();
+    var w = 840, h = 235, m = { t: 24, r: 20, b: 32, l: 105 };
+    var svg = root.append('svg').attr('viewBox', '0 0 ' + w + ' ' + h);
+    var hours = d3.range(24);
+    var x = d3.scaleBand().domain(hours).range([m.l, w - m.r]).padding(0.14);
+    var y = d3.scaleBand().domain(yPickups.map(function (p) { return p.label; })).range([m.t, h - m.b]).padding(0.18);
+
+    svg.append('g').attr('transform', 'translate(0,' + (h - m.b) + ')')
+      .call(d3.axisBottom(x).tickValues([0, 3, 6, 9, 12, 15, 18, 21, 23]).tickFormat(function (hVal) { return (hVal < 10 ? '0' : '') + hVal + 'h'; }))
+      .call(function (g) {
+        g.select('.domain').remove();
+        g.selectAll('line').remove();
+        g.selectAll('text').attr('fill', '#71717a').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 10.5);
+      });
+
+    svg.selectAll('.ylbl').data(yPickups).join('text')
+      .attr('x', m.l - 10).attr('y', function (d) { return y(d.label) + y.bandwidth() / 2 + 4; })
+      .attr('text-anchor', 'end').attr('fill', '#e4e4e7').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 10.5)
+      .text(function (d) { return d.label; });
+
+    var cells = [];
+    yPickups.forEach(function (p) {
+      hours.forEach(function (hr) {
+        cells.push({ label: p.label, pbkt: p.bkt, hr: hr, match: Math.abs(hr - p.bkt) <= 1 });
+      });
+    });
+
+    svg.selectAll('.rcell').data(cells).join('rect')
+      .attr('x', function (d) { return x(d.hr); })
+      .attr('y', function (d) { return y(d.label); })
+      .attr('width', x.bandwidth()).attr('height', y.bandwidth()).attr('rx', 4)
+      .on('mousemove', function (ev, d) {
+        if (mode === 'stock') {
+          showTip(ev, d.label + ' vs Weather ' + d.hr + ':00', ['BroadcastNestedLoopJoin', 'Evaluated regardless of distance', 'Full year: 857,341.8 ms (14.3 min)']);
+        } else {
+          showTip(ev, d.label + ' vs Weather Bucket ' + d.hr, [d.match ? 'Hash Bucket Match (±1 hr window)' : 'Skipped cleanly by BroadcastHashJoin', d.match ? 'Exact +/-30m predicate verified' : 'Zero comparisons', 'Full year: 3,141.3 ms (272.9x faster)']);
+        }
+      })
+      .on('mouseleave', hideTip)
+      .transition().duration(450).delay(function (d) { return d.hr * 12; })
+      .attr('fill', function (d) {
+        if (mode === 'stock') return '#ff453a';
+        return d.match ? '#30d158' : '#27272a';
+      })
+      .attr('opacity', function (d) {
+        if (mode === 'stock') return 0.42;
+        return d.match ? 0.92 : 0.22;
+      });
+
+    svg.append('text')
+      .attr('x', m.l).attr('y', 14)
+      .attr('fill', mode === 'stock' ? '#ff453a' : '#30d158')
+      .attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11)
+      .text(mode === 'stock'
+        ? 'BroadcastNestedLoopJoin: checks all 24 weather bins for every taxi pickup (O(N x M), 857.3s)'
+        : 'RangeBucketRule: hash lookup checks only [bkt - 1, bkt + 1] enclosing bins (3.14s, 272.9x faster)');
+  }
+  renderRangeMatrix('stock');
+  document.querySelectorAll('[data-rmat]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('[data-rmat]').forEach(function (x) { x.classList.toggle('on', x === b); });
+      renderRangeMatrix(b.getAttribute('data-rmat'));
+    });
+  });
+
+  /* 5. Range Join Bar Chart */
   var rangeRows = [
-    { k: 'Stock Catalyst (NestedLoopJoin)', wall_ms: 857341.8, cpu_s: 7952.7, shuf: '0.05 MB', lbl_wall: '857,341.8 ms (14.3 min)', lbl_cpu: '7,952.7s exec', c: '#ff453a' },
-    { k: 'Hooks + Comet (RangeBucket)', wall_ms: 4570.3, cpu_s: 29.0, shuf: '0.08 MB', lbl_wall: '4,570.3 ms (187.6x)', lbl_cpu: '29.0s exec (274.7x)', c: '#30d158' },
-    { k: 'Pure JVM + RangeBucketRule', wall_ms: 3141.3, cpu_s: 25.0, shuf: '0.05 MB', lbl_wall: '3,141.3 ms (272.9x)', lbl_cpu: '25.0s exec (317.7x)', c: '#FF6B00' }
+    { k: 'Stock Catalyst (NestedLoopJoin)', wall_ms: 857341.8, cpu_s: 7952.7, shuf: '0.05 MB', lbl_wall: '857,341.8 ms ($0.0786)', lbl_cpu: '7,952.7s exec', c: '#ff453a' },
+    { k: 'Hooks + Comet (RangeBucket)', wall_ms: 4570.3, cpu_s: 29.0, shuf: '0.08 MB', lbl_wall: '4,570.3 ms ($0.00042)', lbl_cpu: '29.0s exec (274.7x)', c: '#30d158' },
+    { k: 'Pure JVM + RangeBucketRule', wall_ms: 3141.3, cpu_s: 25.0, shuf: '0.05 MB', lbl_wall: '3,141.3 ms ($0.00029)', lbl_cpu: '25.0s exec (317.7x)', c: '#FF6B00' }
   ];
 
   function renderRange(scaleMode) {
@@ -1073,8 +1751,9 @@ GROUP BY 1, 2 ORDER BY 1, 2;</code></pre>
     });
   });
 
+  /* 6. Telemetry Bar Comparison */
   var telMetrics = [
-    { name: 'Query Wall Time (280.64M)', short: '129.5s -> 49.0s (2.64x)', r1: '129,452.2 ms', r2: '48,994.1 ms', pct: 37.85, drop: '2.64x faster on Run #2', note: 'No manual Spark flags or SQL edits' },
+    { name: 'Query Wall Time (280.64M)', short: '129.5s -> 49.0s (2.64x)', r1: '129,452.2 ms ($0.0119)', r2: '48,994.1 ms ($0.0045)', pct: 37.85, drop: '2.64x faster on Run #2', note: 'No manual Spark flags or SQL edits' },
     { name: 'Distributed Shuffle Write', short: '5,265 -> 349 MB (15.1x)', r1: '5,264.69 MB', r2: '348.95 MB', pct: 6.63, drop: '15.1x less network I/O', note: 'Fact-side Exchange stripped' },
     { name: 'HashAggregate Build CPU', short: '1,165s -> 365s (3.19x)', r1: '1,164,614 ms', r2: '365,192 ms', pct: 31.36, drop: '3.19x less agg CPU', note: 'Tight shuffle partitions + reuse' },
     { name: 'SortExec Operator CPU', short: '732.9s -> SortExec removed', r1: '732,932 ms', r2: '7 ms (SortExec bypassed)', pct: 0.001, drop: 'SortMergeJoin -> BHJ', note: 'Operator deleted from plan tree' }
@@ -1115,6 +1794,88 @@ GROUP BY 1, 2 ORDER BY 1, 2;</code></pre>
       .attr('fill', '#FF6B00').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11).attr('font-weight', 600)
       .text(function (d) { return d.short; });
   })();
+
+  /* 7. Interactive Spot Cost Payback Curve */
+  var ratePerSec = 0.33 / 3600.0;
+  function costSeries(n) {
+    return d3.range(1, n + 1).map(function (r) {
+      var stock = r * 124.7971 * ratePerSec;
+      var auto = (129.4522 + Math.max(0, r - 1) * 48.9941) * ratePerSec;
+      var comet = r * 34.4857 * ratePerSec;
+      return { r: r, stock: stock, auto: auto, comet: comet };
+    });
+  }
+
+  function renderPayback(selectedN) {
+    var data = costSeries(500);
+    var cur = data[selectedN - 1];
+    document.getElementById('payback-n').textContent = selectedN;
+    document.getElementById('pb-stock').textContent = '$' + cur.stock.toFixed(2);
+    document.getElementById('pb-opt').textContent = '$' + cur.comet.toFixed(2);
+    var saved = cur.stock - cur.comet;
+    var pct = Math.round((saved / cur.stock) * 100);
+    var minsSaved = ((selectedN * (124.7971 - 34.4857)) / 60).toFixed(1);
+    document.getElementById('pb-save').textContent = '$' + saved.toFixed(2) + ' (' + pct + '% · ' + minsSaved + 'm)';
+
+    var root = d3.select('#chart-payback');
+    root.selectAll('*').remove();
+    var w = 840, h = 240, m = { t: 16, r: 24, b: 30, l: 58 };
+    var svg = root.append('svg').attr('viewBox', '0 0 ' + w + ' ' + h);
+    var x = d3.scaleLinear().domain([1, 500]).range([m.l, w - m.r]);
+    var y = d3.scaleLinear().domain([0, d3.max(data, function (d) { return d.stock; }) * 1.05]).range([h - m.b, m.t]);
+
+    svg.append('g').attr('transform', 'translate(0,' + (h - m.b) + ')')
+      .call(d3.axisBottom(x).ticks(6).tickFormat(function (v) { return v + ' runs'; }))
+      .call(function (g) {
+        g.select('.domain').attr('stroke', 'rgba(255,255,255,0.12)');
+        g.selectAll('line').attr('stroke', 'rgba(255,255,255,0.07)');
+        g.selectAll('text').attr('fill', '#71717a').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11);
+      });
+
+    svg.append('g').attr('transform', 'translate(' + m.l + ',0)')
+      .call(d3.axisLeft(y).ticks(5).tickSize(-(w - m.l - m.r)).tickFormat(function (v) { return '$' + v.toFixed(2); }))
+      .call(function (g) {
+        g.select('.domain').remove();
+        g.selectAll('line').attr('stroke', 'rgba(255,255,255,0.07)').attr('stroke-dasharray', '3 4');
+        g.selectAll('text').attr('fill', '#71717a').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11);
+      });
+
+    var area = d3.area().x(function (d) { return x(d.r); }).y0(function (d) { return y(d.comet); }).y1(function (d) { return y(d.stock); });
+    svg.append('path').datum(data.slice(0, selectedN)).attr('fill', 'rgba(48,209,88,0.10)').attr('d', area);
+
+    var mkLine = function (key) { return d3.line().x(function (d) { return x(d.r); }).y(function (d) { return y(d[key]); }); };
+    svg.append('path').datum(data).attr('fill', 'none').attr('stroke', '#ff453a').attr('stroke-width', 2).attr('d', mkLine('stock'));
+    svg.append('path').datum(data).attr('fill', 'none').attr('stroke', '#FF6B00').attr('stroke-width', 2).attr('d', mkLine('auto'));
+    svg.append('path').datum(data).attr('fill', 'none').attr('stroke', '#30d158').attr('stroke-width', 2.4).attr('d', mkLine('comet'));
+
+    svg.append('line')
+      .attr('x1', x(selectedN)).attr('x2', x(selectedN)).attr('y1', m.t).attr('y2', h - m.b)
+      .attr('stroke', '#ffffff').attr('stroke-width', 1.2).attr('stroke-dasharray', '4 3').attr('opacity', 0.65);
+
+    var bisect = d3.bisector(function (d) { return d.r; }).left;
+    svg.append('rect')
+      .attr('x', m.l).attr('y', m.t).attr('width', w - m.l - m.r).attr('height', h - m.t - m.b)
+      .attr('fill', 'transparent')
+      .on('mousemove', function (ev) {
+        var mx = d3.pointer(ev)[0];
+        var r = Math.max(1, Math.min(500, Math.round(x.invert(mx))));
+        var idx = Math.min(data.length - 1, bisect(data, r));
+        var d = data[idx];
+        showTip(ev, 'Cumulative @ ' + d.r + ' runs', [
+          'Stock Catalyst: $' + d.stock.toFixed(3),
+          'AutoTelemetry: $' + d.auto.toFixed(3),
+          'Warm + Comet: $' + d.comet.toFixed(3),
+          'Savings: $' + (d.stock - d.comet).toFixed(3) + ' (' + Math.round((1 - d.comet / d.stock) * 100) + '%)'
+        ]);
+      })
+      .on('mouseleave', hideTip);
+  }
+
+  var slider = document.getElementById('payback-runs');
+  if (slider) {
+    renderPayback(100);
+    slider.addEventListener('input', function () { renderPayback(parseInt(slider.value, 10) || 100); });
+  }
 })();
 </script>
 <script defer src="/funnel.js"></script>
