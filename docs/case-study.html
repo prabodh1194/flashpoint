@@ -61,29 +61,20 @@
 
   .cs-kpis {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-    margin-top: 34px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid var(--line-soft);
+    border-bottom: 1px solid var(--line-soft);
+    margin-top: 38px;
   }
-  .cs-kpi {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r);
-    padding: 20px 22px;
-    min-width: 0;
-  }
-  .cs-kpi-tag {
-    font-family: var(--mono);
-    font-size: 11px;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    color: var(--ink-3);
-    margin: 0 0 8px;
-  }
-  .cs-kpi b { display: block; font-size: clamp(20px, 2.2vw, 25px); font-weight: 600; letter-spacing: -.025em; color: var(--ink); line-height: 1.2; }
+  .cs-kpi { padding: 24px 20px 24px 0; min-width: 0; }
+  .cs-kpi + .cs-kpi { padding-left: 24px; border-left: 1px solid var(--line-soft); }
+  .cs-kpi b { display: block; font-size: clamp(28px, 3.4vw, 40px); font-weight: 600; letter-spacing: -.035em; color: var(--ink); line-height: 1.05; }
   .cs-kpi b em { font-style: normal; color: var(--accent); }
-  .cs-kpi p { margin: 8px 0 0; font-size: 14px; color: var(--ink-2); line-height: 1.55; max-width: none; }
-  @media (max-width: 760px) { .cs-kpis { grid-template-columns: minmax(0, 1fr); } }
+  .cs-kpi span { display: block; margin-top: 8px; font-size: 15px; font-weight: 500; color: var(--ink-2); line-height: 1.35; }
+  @media (max-width: 640px) {
+    .cs-kpis { grid-template-columns: minmax(0, 1fr); }
+    .cs-kpi + .cs-kpi { border-left: 0; padding-left: 0; border-top: 1px solid var(--line-soft); }
+  }
 
   .cs-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 24px 0; }
   @media (max-width: 760px) { .cs-grid-2 { grid-template-columns: minmax(0, 1fr); } }
@@ -252,26 +243,9 @@
       </div>
 
       <div class="cs-kpis">
-        <div class="cs-kpi">
-          <div class="cs-kpi-tag">280.64M Corridor Join &middot; Cold vs Warm</div>
-          <b><em>124.8s &rarr; 48.2s</em> cold (34.5s cached)</b>
-          <p>First uncached run on pure JVM drops wall time 2.59x by keeping 239.47M FHVHV rows local instead of sorting and shuffling across Spot nodes. Reusing the cached broadcast with Comet cuts repeat runs to 34.5s.</p>
-        </div>
-        <div class="cs-kpi">
-          <div class="cs-kpi-tag">Cluster Network &middot; Spot Shuffle Write</div>
-          <b><em>5.26 GB &rarr; 232 MB</em> across workers</b>
-          <p>Off-the-shelf Comet sped up expressions (75.6s) but still shuffled 3.95 GB on the stock join graph. Rewriting the physical join cut network shuffle to 349 MB on pure JVM and 232 MB with Comet.</p>
-        </div>
-        <div class="cs-kpi">
-          <div class="cs-kpi-tag">Airport Weather &middot; &plusmn;30 Min Range Join</div>
-          <b><em>14.3 min &rarr; 3.1s</em> on exact parity</b>
-          <p>Matching 41.17M yellow cab pickups to hourly weather forced Spark into a quadratic nested-loop scan. Adding an hour bucket equi-key converts it into a hash lookup with identical 48-row output.</p>
-        </div>
-        <div class="cs-kpi">
-          <div class="cs-kpi-tag">Self-Tuning Listener &middot; Zero Flags</div>
-          <b><em>129.5s &rarr; 49.0s</em> automatically on Run 2</b>
-          <p>Starting with all manual optimization flags off, a driver listener reads Run #1 stage counters, caches the lookup broadcast, and enables plan hooks before Run #2 executes unchanged client SQL.</p>
-        </div>
+        <div class="cs-kpi"><b><em>2.6&times;</em></b><span>Faster cold queries</span></div>
+        <div class="cs-kpi"><b><em>22.7&times;</em></b><span>Less network traffic</span></div>
+        <div class="cs-kpi"><b><em>272&times;</em></b><span>Faster time-window joins</span></div>
       </div>
     </div>
   </section>
