@@ -214,8 +214,8 @@
   <div class="nav-in">
     <a class="logo" href="/">Flashpoint<span></span></a>
     <nav class="links" aria-label="Sections">
-      <a href="#problem">Problem</a>
-      <a href="#datasets">Datasets</a>
+      <a href="#setup">Setup</a>
+      <a href="#problem">Bottleneck</a>
       <a href="#benchmarks">280.64M Run</a>
       <a href="#range">Range Join</a>
       <a href="#telemetry">Telemetry</a>
@@ -238,8 +238,8 @@
       <h1 style="max-width:19ch">Four tiny Spot VMs vs. <em>280.64M rows</em>.</h1>
       <p class="sub" style="max-width:58ch">We put 280.64M NYC taxi trips and 22.28M weather records on Google Cloud Storage and ran unmodified SQL across four Spot VMs ($0.33/hr total). Reading 41.17M rows took under two seconds. Then a weather lookup query ran for 14.3 minutes, and another query still took over a minute even with a faster native engine turned on.</p>
       <div class="cta">
-        <a class="btn primary" href="#problem">See what happened</a>
-        <a class="alt" href="#data">Jump to raw numbers &rsaquo;</a>
+        <a class="btn primary" href="#setup">See setup &amp; hypothesis</a>
+        <a class="alt" href="#problem">Jump to the bottleneck &rsaquo;</a>
       </div>
 
       <div class="cs-kpis">
@@ -250,15 +250,46 @@
     </div>
   </section>
 
+  <section id="setup">
+    <div class="wrap">
+      <div class="cs-prose">
+        <p class="eyebrow">01 / Environment, Datasets &amp; Hypothesis</p>
+        <h2>Spot VMs, 302.92M public rows, and what we tested.</h2>
+        <p>Flashpoint DB delivers a Snowflake-style SQL worksheet, operator profiler, and per-second cost center backed by your own cloud account rather than proprietary compute markup. To keep infrastructure costs minimal, we chose commodity Spot compute paired directly with cloud object storage: four <code>n2d-standard-4</code> VMs in GCP <code>us-central1</code> (1 on-demand driver plus 3 Spot workers, 16 vCPUs total, $0.33/hr combined) reading raw Parquet from a single Google Cloud Storage bucket with no warm local disk cache.</p>
+        <p><strong>Datasets &amp; volume (302.92M total rows):</strong> We staged full-year 2024 NYC taxi trips (239.47M rideshare + 41.17M yellow cab + taxi zones) alongside 22.28M hourly NOAA aviation weather records—large enough that cross-node joins stress Spark's memory and network budget rather than fitting trivially on one node.</p>
+        <p><strong>What we tested:</strong> Two unmodified SQL queries over GCS Parquet. First, a 280.64M-row corridor join aggregating yellow fares by hour and zone pair, joining against 239.47M FHVHV trips, counting distinct dropoffs, and ranking the top 3 corridors per borough (solo and under an 8-client BI burst). Second, a temporal range join matching all 41.17M JFK/LGA yellow pickups to hourly weather within &plusmn;30 minutes.</p>
+        <p><strong>Hypothesis:</strong> Turning on a native C++/Rust engine (DataFusion Comet 0.16.0) accelerates CPU scans and projections, yet will not cure slowdowns caused by Spark Catalyst choosing bad join operators across workers. Fixing those join operators in the driver on plain JVM Spark—keeping client SQL untouched—should beat off-the-shelf Comet alone on end-to-end runtime and stack additively when combined.</p>
+      </div>
+
+      <div class="cs-grid-2">
+        <div class="cs-card">
+          <p class="cs-card-k">Compute &amp; Runtime</p>
+          <h3>4-Node GCP Spot Cluster ($0.33/hr)</h3>
+          <p>Four <code>n2d-standard-4</code> VMs (1 driver + 3 Spot workers, 16 vCPUs total). Executors allocate 10 GiB JVM heap plus 4 GiB off-heap RAM (12 GiB driver heap) running Apache Spark 4.0.2, Java 17, and DataFusion Comet 0.16.0 over GCS in <code>us-central1</code>.</p>
+        </div>
+        <div class="cs-card">
+          <p class="cs-card-k">Source Corpora (Hugging Face &rarr; GCS Parquet)</p>
+          <h3>302.92M Total Parquet Rows</h3>
+          <p>
+            <strong>NYC Taxi 2024 (280.64M rows):</strong> 239,470,448 FHVHV trips, 41,169,720 Yellow trips, and zone lookup CSV from <a href="https://huggingface.co/datasets/DinoPonjevic/NYC_TaxiData_RAW/tree/main/2024" target="_blank" rel="noopener">DinoPonjevic/NYC_TaxiData_RAW</a>.<br>
+            <strong>NOAA Aviation Weather (22.28M rows):</strong> 22,285,324 hourly station records and airport mappings from <a href="https://huggingface.co/datasets/Arimancy/bts-flights-weather" target="_blank" rel="noopener">Arimancy/bts-flights-weather</a>.
+          </p>
+        </div>
+      </div>
+
+      <div class="cs-note">
+        <strong>Verification &amp; SHA-256 note:</strong> Every configuration ran identical unmodified SQL and returned exact row counts (22 corridor rows, 48 range rows). On the unmodified 280.64M corridor query, an unrounded inner <code>AVG(total_amount)</code> feeds an outer <code>ROUND(AVG(...), 2)</code> across 200 shuffle partitions; IEEE-754 summation order flips the digest between <code>fda85eadf412</code> and <code>10a99ebdf4ad</code> on both pure stock JVM (<code>win280m_tel_run1_cold</code>) and off-the-shelf Comet (<code>comet_win280m_stock</code>). Once converted to broadcast joins, every JVM and Comet run reproduces <code>fda85eadf412</code> identically, and every 41.17M range join reproduces <code>b7e9caa1de73</code>.
+      </div>
+    </div>
+  </section>
+
   <section id="problem">
     <div class="wrap">
       <div class="cs-prose">
-        <p class="eyebrow">01 / Problem</p>
-        <h2>Why Spot workers spend most of their time shuffling.</h2>
-        <p>Flashpoint DB gives you a Snowflake-style SQL worksheet, query profiler, and cost center backed by ephemeral Spot VMs and open Parquet or Iceberg files in your own S3 or GCS bucket. Running queries against commodity VMs eliminates vendor compute markup and idle bills, yet Catalyst's default planner still burns minutes moving data inside a single run.</p>
-        <p>To measure that overhead, we ran a multi-table corridor analysis over 280.64M NYC taxi records. The query summarizes 41.17M yellow cab trips by hour and pickup/dropoff zone, left-joins that summary against 239.47M rideshare trips and a 265-row taxi zone CSV, counts distinct dropoffs per corridor, and keeps the top three corridors per borough.</p>
-        <p>Scanning 41.17M yellow cab rows from GCS took under two seconds. Joining that aggregated table with 239.47M rideshare trips pushed Spark past its default 10 MiB <code>autoBroadcastJoinThreshold</code>. Catalyst chose a 200-partition <code>SortMergeJoin</code>, serialized 4.15 GB of rideshare rows across workers in Stage 14, and spent 11.7 CPU minutes sorting them in Stage 18 for a 124.8s wall time.</p>
-        <p>Turning on Apache DataFusion Comet 0.16.0 accelerated expression evaluation (124.8s down to 75.6s), yet Comet alone executed the same join graph and still shuffled 3.95 GB across nodes. Pure JVM execution with Spark driver hooks kept that probe scan local and finished cold in 48.2s.</p>
+        <p class="eyebrow">02 / The Bottleneck</p>
+        <h2>Why Spot workers spent most of their time shuffling.</h2>
+        <p>Our baseline runs immediately confirmed the hypothesis: reading 41.17M yellow cab Parquet rows from GCS took under two seconds, yet joining that hourly aggregate against 239.47M rideshare trips crossed Spark's default 10 MiB <code>autoBroadcastJoinThreshold</code>. Catalyst fell back to a 200-partition <code>SortMergeJoin</code>, serialized 4.15 GB of rideshare rows across Spot workers in Stage 14, and spent 11.7 CPU minutes sorting them in Stage 18 for a 124.8s wall time.</p>
+        <p>Enabling off-the-shelf DataFusion Comet accelerated expression math inside tasks (124.8s down to 75.6s), yet ran the exact same join graph and still shuffled 3.95 GB across workers. Running pure JVM with Spark driver hooks kept the 239.47M-row scan local and finished cold in 48.2s—confirming that join selection, not vectorization, was the primary limit.</p>
       </div>
 
       <div class="chart-box">
@@ -284,36 +315,6 @@
         <img src="case-study-gcp-cluster.svg" width="960" height="410" loading="lazy" alt="Four-node GCP cluster network traffic comparison over 280.64M rows.">
         <figcaption>Cluster shuffle across the 3 Spot workers over GCS: stock Catalyst shuffles 5.26 GB across 21 stages while <code>DirectBroadcastRule</code> keeps the 239.47M-row scan local.</figcaption>
       </figure>
-    </div>
-  </section>
-
-  <section id="datasets">
-    <div class="wrap">
-      <div class="cs-prose">
-        <p class="eyebrow">02 / Cluster &amp; Datasets</p>
-        <h2>Public Parquet corpora on Hugging Face over GCS.</h2>
-        <p>Every run used identical virtual machines reading raw Parquet files stored in one Google Cloud Storage bucket in <code>us-central1</code>. SQL queries stayed unchanged across stock Catalyst, Comet, and Flashpoint hooks.</p>
-      </div>
-
-      <div class="cs-grid-2">
-        <div class="cs-card">
-          <p class="cs-card-k">Compute &amp; Runtime</p>
-          <h3>4-Node GCP Spot Cluster</h3>
-          <p>Four <code>n2d-standard-4</code> VMs (1 on-demand driver + 3 Spot workers, 16 vCPUs total, $0.33/hr combined VM rate). Workers run with 10 GiB JVM heap plus 4 GiB off-heap RAM (12 GiB driver heap) on Apache Spark 4.0.2, Java 17, and DataFusion Comet 0.16.0.</p>
-        </div>
-        <div class="cs-card">
-          <p class="cs-card-k">Public Datasets (Hugging Face)</p>
-          <h3>302.92M Total Parquet Rows</h3>
-          <p>
-            <strong>NYC Taxi 2024 (280.64M rows):</strong> 239,470,448 FHVHV trips, 41,169,720 Yellow trips, and zone lookup CSV from <a href="https://huggingface.co/datasets/DinoPonjevic/NYC_TaxiData_RAW/tree/main/2024" target="_blank" rel="noopener">DinoPonjevic/NYC_TaxiData_RAW</a>.<br>
-            <strong>NOAA Aviation Weather (22.28M rows):</strong> 22,285,324 hourly station records and airport mappings from <a href="https://huggingface.co/datasets/Arimancy/bts-flights-weather" target="_blank" rel="noopener">Arimancy/bts-flights-weather</a>.
-          </p>
-        </div>
-      </div>
-
-      <div class="cs-note">
-        <strong>Verification &amp; SHA-256 note:</strong> Every run returns identical row counts (22 corridor rows, 48 range rows). On the unmodified 280.64M corridor query, an unrounded inner <code>AVG(total_amount)</code> feeds an outer <code>ROUND(AVG(...), 2)</code> across 200 shuffle partitions; IEEE-754 floating-point summation order flips the digest between <code>fda85eadf412</code> and <code>10a99ebdf4ad</code> on both pure stock JVM (<code>win280m_tel_run1_cold</code>) and off-the-shelf Comet (<code>comet_win280m_stock</code>). Once converted to broadcast joins, every JVM and Comet run reproduces <code>fda85eadf412</code> identically, and every 41.17M range join reproduces <code>b7e9caa1de73</code>.
-      </div>
     </div>
   </section>
 
