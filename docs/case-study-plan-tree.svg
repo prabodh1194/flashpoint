@@ -13,7 +13,7 @@
   <rect width="960" height="490" rx="18" fill="#000000"/>
 
   <g font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="11" letter-spacing="1.4">
-    <text x="36" y="34" fill="#787880">STOCK CATALYST (SQL #8 ON 280.64M GCP ROWS)</text>
+    <text x="36" y="34" fill="#787880">STOCK CATALYST (280.64M CORRIDOR JOIN)</text>
     <text x="504" y="34" fill="#FF6B00">DIRECT SPARKPLAN HOOK · ZERO LEFT SHUFFLE</text>
   </g>
   <line x1="480" y1="22" x2="480" y2="468" stroke="rgba(255,255,255,0.10)" stroke-dasharray="4 5"/>
