@@ -220,10 +220,10 @@
   <section class="hero">
     <div class="wrap">
       <p class="eyebrow">4 GCP Spot VMs ($0.33/hr) &middot; GCS Parquet &middot; Apache Spark 4.0.2</p>
-      <h1 style="max-width:19ch">Four tiny Spot VMs. A 14-minute query finished in <em>3.1 seconds</em>.</h1>
-      <p class="sub" style="max-width:58ch">We put 280.64M taxi trips and 22.28M weather rows on Google Cloud Storage and ran unmodified SQL across four Spot VMs ($0.33/hr total). Reading the Parquet files was fast. So why did Spark stall for 14.3 minutes, and how did plain Java end up outrunning a native SIMD engine on the exact same cluster?</p>
+      <h1 style="max-width:19ch">Four tiny Spot VMs vs. <em>280.64M rows</em>.</h1>
+      <p class="sub" style="max-width:58ch">We put 280.64M NYC taxi trips and 22.28M weather records on Google Cloud Storage and ran unmodified SQL on four Spot VMs ($0.33/hr total). Reading 41.17M rows took under two seconds. Then a weather lookup query took 14.3 minutes, and another query still took over a minute even with a faster native engine turned on.</p>
       <div class="cta">
-        <a class="btn primary" href="#problem">See what Spark was doing</a>
+        <a class="btn primary" href="#problem">See what happened</a>
         <a class="alt" href="#data">Jump to raw numbers &rsaquo;</a>
       </div>
 
