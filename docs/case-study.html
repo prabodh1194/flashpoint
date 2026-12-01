@@ -208,6 +208,10 @@
     max-width: 65ch;
   }
   details.cs-acc code { background: none; border: 0; padding: 0; color: var(--ink); font-size: .9em; }
+  details.cs-acc .cs-acc-body ul { margin: 0; padding-left: 18px; }
+  details.cs-acc .cs-acc-body li { margin-bottom: 8px; }
+  details.cs-acc .cs-acc-body li:last-child { margin-bottom: 0; }
+  details.cs-acc .cs-acc-body strong { color: var(--ink); }
 
   .chart-box {
     background: var(--surface);
@@ -412,9 +416,12 @@
       <details class="cs-acc">
         <summary><span>Full cluster specs, public Hugging Face corpora &amp; test hypothesis</span></summary>
         <div class="cs-acc-body">
-          <p style="margin:0 0 10px"><strong>Compute:</strong> 1 on-demand driver (12 GiB heap) + 3 Spot workers (10 GiB JVM heap + 4 GiB off-heap each) in GCP <code>us-central1</code> ($0.0000917/cluster-sec).</p>
-          <p style="margin:0 0 10px"><strong>Corpora:</strong> 239,470,448 FHVHV trips, 41,169,720 Yellow cab trips, and zones CSV from <a href="https://huggingface.co/datasets/DinoPonjevic/NYC_TaxiData_RAW/tree/main/2024" target="_blank" rel="noopener">DinoPonjevic/NYC_TaxiData_RAW</a> plus 22,285,324 hourly NOAA records from <a href="https://huggingface.co/datasets/Arimancy/bts-flights-weather" target="_blank" rel="noopener">Arimancy/bts-flights-weather</a>.</p>
-          <p style="margin:0"><strong>Hypothesis:</strong> Native C++/Rust vectorization (Comet) speeds up CPU scans and math inside tasks, yet stalls when Spark Catalyst picks cross-node <code>SortMergeJoin</code> or <code>BroadcastNestedLoopJoin</code>. Fixing join plans in the driver on plain JVM Spark should beat Comet alone on runtime and stack when combined.</p>
+          <ul>
+            <li><strong>Cluster:</strong> 4&times; <code>n2d-standard-4</code> VMs in <code>us-central1</code> (1 driver 12 GiB heap + 3 Spot workers 10 GiB heap / 4 GiB off-heap each, $0.33/hr).</li>
+            <li><strong>NYC Taxi 2024 (280.64M rows):</strong> 239,470,448 FHVHV trips, 41,169,720 Yellow trips, and zones CSV via <a href="https://huggingface.co/datasets/DinoPonjevic/NYC_TaxiData_RAW/tree/main/2024" target="_blank" rel="noopener">DinoPonjevic/NYC_TaxiData_RAW</a>.</li>
+            <li><strong>NOAA Weather (22.28M rows):</strong> 22,285,324 hourly station records and airport table via <a href="https://huggingface.co/datasets/Arimancy/bts-flights-weather" target="_blank" rel="noopener">Arimancy/bts-flights-weather</a>.</li>
+            <li><strong>Hypothesis:</strong> Native C++/Rust vectorization speeds task math yet keeps bad Catalyst join plans; driver plan hooks on plain JVM should beat Comet alone and stack additively.</li>
+          </ul>
         </div>
       </details>
     </div>
