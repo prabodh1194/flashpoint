@@ -55,6 +55,11 @@
       "@type": "Question",
       "name": "Can I use it from a notebook or pandas?",
       "acceptedAnswer": { "@type": "Answer", "text": "Yes, anything that speaks Spark Connect can attach to a warehouse's gRPC endpoint. The REST gateway is there for SQL and lifecycle calls." }
+    },
+    {
+      "@type": "Question",
+      "name": "How does Flashpoint optimize different slow queries?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Different SQL queries fail at different physical operators. Flashpoint sends a query's raw EXPLAIN FORMATTED plan and stage metrics to an LLM (with deterministic rule fallback) to choose or generate tailored Spark driver hooks per bottleneck, and only pins plans after SHA-256 output verification." }
     }
   ]
 }
@@ -512,8 +517,8 @@
           <h4>Spark with Flashpoint</h4>
           <ul>
             <li>A worksheet, and warehouses you create, suspend and resize</li>
-            <li>An operator-tree query profile for every query</li>
-            <li>Per-second metering, and a cost center beside your cloud bill</li>
+            <li>Per-query optimizations from LLM analysis of raw <code>EXPLAIN</code> plans, packaged as deterministic Spark hooks and SHA-256 verified</li>
+            <li>An operator-tree query profile and per-second cost center beside your cloud bill</li>
           </ul>
         </div>
       </div>
@@ -629,9 +634,9 @@
     <div class="wrap">
       <div class="sec-head">
         <p class="eyebrow">The proof</p>
-        <h2 style="margin-top:18px">Where the query spent its time.</h2>
-        <p class="lede">Not a job log. The operators ranked by duration, the slow one first.</p>
-        <p style="margin-top:16px"><a class="more" href="case-study.html">Read the 280.64M-row GCP Spot physical-plan case study</a></p>
+        <h2 style="margin-top:18px">Different queries break differently.<br><span class="dim">LLM-inspected plans. Deterministic hooks.</span></h2>
+        <p class="lede">No single flag fixes every Spark bottleneck. Flashpoint feeds raw <code>EXPLAIN FORMATTED</code> plans and stage counters to an LLM to match—or write—query-specific Spark hooks, verified with SHA-256 output parity.</p>
+        <p style="margin-top:16px"><a class="more" href="case-study.html">Read the 303M-row GCP Spot case study (280M joins &amp; 272&times; range speedup)</a></p>
       </div>
       <div class="profile">
         <div class="prow">
@@ -671,9 +676,9 @@
         <figcaption><span class="dot" aria-hidden="true"></span>Operator tree — bottleneck stages ranked first, shareable by URL</figcaption>
       </figure>
       <ul class="picks">
-        <li>Find the slow step, not the slow job</li>
-        <li>Share any query as a link</li>
-        <li>See what the query cost</li>
+        <li>LLM reads raw EXPLAIN plans per query</li>
+        <li>Tailored Spark hooks, SHA-256 verified</li>
+        <li>Share any profile &amp; query cost as a URL</li>
       </ul>
     </div>
   </section>
@@ -776,6 +781,8 @@
         <details class="faq"><summary>Can I use it from a notebook or pandas?</summary>
           <p>Yes, anything that speaks Spark Connect can attach to a warehouse's gRPC endpoint. The REST
              gateway is there for SQL and lifecycle calls.</p></details>
+        <details class="faq"><summary>How does Flashpoint optimize different slow queries?</summary>
+          <p>Different workloads fail at different physical operators—one query stalls on a <code>SortMergeJoin</code> shuffle while another crawls in a <code>BroadcastNestedLoopJoin</code>. Flashpoint inspects raw <code>EXPLAIN FORMATTED</code> plans and stage metrics with an LLM (plus deterministic fallback) to apply tailored Spark hooks per query, requiring exact SHA-256 output parity before pinning.</p></details>
       </div>
     </div>
   </section>

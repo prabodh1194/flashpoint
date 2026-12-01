@@ -484,7 +484,7 @@
     <div class="wrap">
       <p class="eyebrow">1 Driver + 3 Spot VMs ($0.33/hr compute) &middot; GCS Parquet &middot; Apache Spark 4.0.2</p>
       <h1 style="max-width:19ch"><em>303M dataset rows</em>. Four VMs. Under half a cent per query.</h1>
-      <p class="sub" style="max-width:60ch">For data platform teams running Apache Spark SQL on AWS or GCP who want lower Spot bills without rewriting queries. Flashpoint DB auto-tunes physical join plans across Spot workers, cutting 280M-row joins to ~$0.004 and range joins to 3.1s.</p>
+      <p class="sub" style="max-width:60ch">For Apache Spark SQL teams on AWS or GCP who want lower Spot bills without rewriting queries. Flashpoint DB feeds raw query plans to an LLM to select or build tailored Spark hooks per query, cutting 280M-row joins to ~$0.004 and range joins to 3.1s.</p>
       <div class="cta">
         <a class="btn primary" href="deploy.html">Deploy on AWS / GCP</a>
         <a class="alt" href="#data">Jump to benchmarks &rsaquo;</a>
@@ -609,8 +609,8 @@
             <tr>
               <td>3. Flashpoint (Plain Spark)</td>
               <td>Spark + Plugin JAR</td>
-              <td>Adds Flashpoint's drop-in plugin (<code>SparkSessionExtensions</code>) to rewrite join plans in the driver&mdash;no Spark fork, no Rust, no SQL edits.</td>
-              <td>Proves better join plans beat native Rust alone</td>
+              <td>Runs deterministic Scala hooks (<code>SparkSessionExtensions</code>) written and selected after LLM inspection of raw <code>EXPLAIN</code> plans&mdash;zero Spark fork, zero Rust, zero SQL edits.</td>
+              <td>Proves query-specific plan rewrites beat native Rust alone</td>
             </tr>
             <tr>
               <td>4. Flashpoint + Comet</td>
@@ -1148,26 +1148,26 @@ GROUP BY 1, 2 ORDER BY 1, 2;</code></pre>
   <section id="platform">
     <div class="wrap">
       <div class="cs-prose">
-        <p class="eyebrow">07 / Production Workflow &amp; Objections</p>
-        <h2>How Flashpoint DB automates verification, UI profiling, and Spot safety.</h2>
-        <p>Users run standard Spark SQL through the workspace without touching Scala JARs or Spark flags.</p>
+        <p class="eyebrow">07 / Query-Specific Optimizations</p>
+        <h2>Different queries fail differently&mdash;so an LLM reads raw plans to arm tailored hooks.</h2>
+        <p>No single flag fixes every Spark bottleneck. Flashpoint sends each slow query's raw <code>EXPLAIN FORMATTED</code> tree and stage DAG to an LLM, maps or writes query-specific hooks, and requires SHA-256 parity before pinning.</p>
       </div>
 
       <div class="cs-grid-3">
         <div class="cs-card">
-          <p class="cs-card-k">Step 01</p>
-          <h3>Inspect physical plan</h3>
-          <p>Reads Spark <code>EXPLAIN FORMATTED</code> plus stage metrics and proposes rule flags with heuristics or LLM fallback.</p>
+          <p class="cs-card-k">Step 01 &middot; LLM Analysis</p>
+          <h3>Inspect raw query plan</h3>
+          <p>Sends Spark's raw <code>EXPLAIN FORMATTED</code> tree and stage metrics to an LLM (with heuristic fallback) to pinpoint each query's exact bottleneck and select tailored hook flags.</p>
         </div>
         <div class="cs-card">
-          <p class="cs-card-k">Step 02</p>
-          <h3>Verify identical results</h3>
-          <p>Runs candidate plans against stock execution and requires exact SHA-256 output parity plus lower runtime before promoting.</p>
+          <p class="cs-card-k">Step 02 &middot; Deterministic Hooks</p>
+          <h3>Execute &amp; SHA-256 verify</h3>
+          <p>Applies the query-specific hooks in JVM without modifying user SQL, then checks exact SHA-256 output parity plus lower wall time against baseline execution.</p>
         </div>
         <div class="cs-card">
-          <p class="cs-card-k">Step 03</p>
-          <h3>Pin or auto-rollback</h3>
-          <p>Pins verified plans in state storage and automatically rolls back to baseline Spark confs on any failure or drift.</p>
+          <p class="cs-card-k">Step 03 &middot; Production Safety</p>
+          <h3>Pin per-query or rollback</h3>
+          <p>Pins verified plans per query pattern in state storage and automatically rolls back to baseline Spark confs on any failure or drift.</p>
         </div>
       </div>
 
