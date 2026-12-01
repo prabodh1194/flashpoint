@@ -219,12 +219,12 @@
 
   <section class="hero">
     <div class="wrap">
-      <p class="eyebrow">GCP Spot Cluster &middot; GCS Parquet &middot; Apache Spark 4.0.2</p>
-      <h1 style="max-width:19ch">Fixing Spark's physical plan on <em>280.64M rows</em> over object storage.</h1>
-      <p class="sub" style="max-width:60ch">Running Spark on Spot VMs against an S3 or GCS bucket avoids warehouse markup, yet default query plans still spend most of their time moving data across workers. On 280.64M NYC Taxi trips and 22.28M weather rows, Spark's planner shuffled 5.26 GB across nodes and spent 14.3 minutes in a nested-loop join. Physical-plan hooks in the driver cut shuffle up to 22.7x without altering SQL.</p>
+      <p class="eyebrow">4 GCP Spot VMs ($0.33/hr) &middot; GCS Parquet &middot; Apache Spark 4.0.2</p>
+      <h1 style="max-width:19ch">Four tiny Spot VMs. A 14-minute query finished in <em>3.1 seconds</em>.</h1>
+      <p class="sub" style="max-width:58ch">We put 280.64M taxi trips and 22.28M weather rows on Google Cloud Storage and ran unmodified SQL across four Spot VMs ($0.33/hr total). Reading the Parquet files was fast. So why did Spark stall for 14.3 minutes, and how did plain Java end up outrunning a native SIMD engine on the exact same cluster?</p>
       <div class="cta">
-        <a class="btn primary" href="#benchmarks">See the benchmarks</a>
-        <a class="alt" href="#problem">Why stock Spark stalled &rsaquo;</a>
+        <a class="btn primary" href="#problem">See what Spark was doing</a>
+        <a class="alt" href="#data">Jump to raw numbers &rsaquo;</a>
       </div>
 
       <div class="cs-kpis">
