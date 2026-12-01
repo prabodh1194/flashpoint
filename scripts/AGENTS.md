@@ -3,6 +3,7 @@
 | Script | Role |
 |---|---|
 | `e2e_demo.py` | full local demo: venv → local Spark Connect (`:15002`) → seed 1M customers × 10M orders to `/tmp/spark-data` → gateway via `local_dev.py` (`:8080`) → create warehouse → register views → join/group-by → print profile summary |
+| `snowflake_bench.py` | Snowflake GCP `us-central1` comparison harness (`COPY INTO`, `USE_CACHED_RESULT=FALSE`, `QUERY_HISTORY()`, SHA-256 parity) |
 | `teardown.sh` | stop Fargate tasks → `tofu destroy` → verify zero remaining resources |
 
 ## e2e_demo.py
