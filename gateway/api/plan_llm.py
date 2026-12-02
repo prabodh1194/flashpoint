@@ -20,9 +20,12 @@ _DAG_SUMMARY_LIMIT = 12
 _ALLOWED_CONF_PREFIXES = ('spark.flashpoint.', 'spark.sql.')
 
 _SYSTEM_PROMPT = (
-    'You are an Apache Spark 4.0.2 physical-plan optimizer. Given SQL, EXPLAIN FORMATTED, '
-    'and stage metrics, return strict JSON with keys: bespoke_sql, spark_conf, strategy, '
-    'rationale. Preserve exact query semantics.'
+    'You are an Apache Spark 4.0.2 + DataFusion Comet physical-plan optimizer. Given SQL, '
+    'EXPLAIN FORMATTED, and stage metrics, return strict JSON with keys: bespoke_sql, '
+    'spark_conf, strategy, rationale. Preserve exact query semantics (NULLs, AVG weights, '
+    'rounding). Prefer algebraic single-pass self-join collapse, STARTSWITH/SUBSTR over regex, '
+    'and predicate-gated string UDFs; never eagerly pre-aggregate high-cardinality fact tables '
+    'before joins or emit broad 6+ key GROUP BY expansions that blow off-heap hash memory.'
 )
 
 

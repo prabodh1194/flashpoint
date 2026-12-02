@@ -7,6 +7,7 @@ import org.apache.spark.rdd.RDD
 import org.apache.spark.sql.{SparkSession, SparkSessionExtensions}
 import org.apache.spark.sql.catalyst.InternalRow
 import org.apache.spark.sql.catalyst.expressions.{Attribute, AttributeReference, BindReferences, BloomFilterMightContain, DynamicPruningExpression, InSet, Literal}
+import org.apache.spark.sql.catalyst.expressions.aggregate.AggregateExpression
 import org.apache.spark.sql.catalyst.optimizer.{BuildLeft, BuildRight, BuildSide}
 import org.apache.spark.sql.catalyst.plans.{Inner, JoinType, LeftAnti, LeftOuter, LeftSemi, RightOuter}
 import org.apache.spark.sql.catalyst.plans.logical.Aggregate
@@ -87,7 +88,13 @@ private object PlanGuards {
   def isAggregateNode(plan: SparkPlan): Boolean =
     plan.find(n => n.isInstanceOf[HashAggregateExec] || n.nodeName.contains("HashAggregate")).isDefined
 
-  def isSafeDirectBuild(build: SparkPlan, maxBytes: Long, cometGuard: Boolean): Boolean = {
+  private def leafInputBytes(plan: SparkPlan): Long =
+    plan.collect {
+      case l: LeafExecNode =>
+        l.logicalLink.flatMap(lp => Try(lp.stats.sizeInBytes.toLong).toOption).getOrElse(0L)
+    }.sum
+
+  def isSafeDirectBuild(stream: SparkPlan, build: SparkPlan, maxBytes: Long, cometGuard: Boolean): Boolean = {
     if (!isAggregateNode(build)) return false
     if (cometGuard && isCometOwned(build)) return false
 
@@ -95,15 +102,25 @@ private object PlanGuards {
     val aggOpt = build.logicalLink.collect { case a: Aggregate => a }.headOption
       .orElse(build.collectFirst { case a if a.logicalLink.exists(_.isInstanceOf[Aggregate]) => a.logicalLink.get.asInstanceOf[Aggregate] })
 
-    val smallCardinalityShape = aggOpt.exists { agg =>
-      agg.groupingExpressions.size <= 2 &&
+    val hasDistinct = aggOpt.exists(_.aggregateExpressions.exists(_.find {
+      case ae: AggregateExpression => ae.isDistinct
+      case _                       => false
+    }.isDefined))
+
+    val smallScalarAgg = aggOpt.exists { agg =>
+      !hasDistinct &&
+      agg.groupingExpressions.size <= 3 &&
       agg.groupingExpressions.forall(e => scalarSmallKeyTypes.contains(e.dataType))
     }
 
+    val streamLeaf = leafInputBytes(stream)
+    val buildLeaf = leafInputBytes(build)
+    val asymmetricBuild = streamLeaf > 0L && buildLeaf > 0L && streamLeaf >= buildLeaf * 2L
+
     estBytes match {
-      case Some(bytes) if bytes > maxBytes => smallCardinalityShape && !cometGuard
-      case Some(_)                         => true
-      case None                            => smallCardinalityShape
+      case Some(bytes) if bytes <= maxBytes => !hasDistinct
+      case Some(_) => smallScalarAgg && (!cometGuard || asymmetricBuild) && (asymmetricBuild || aggOpt.exists(_.groupingExpressions.size <= 2))
+      case None    => smallScalarAgg && (!cometGuard || asymmetricBuild)
     }
   }
 }
@@ -136,8 +153,8 @@ case class DirectBroadcastRule(spark: SparkSession) extends Rule[SparkPlan] {
 
     val rewritten = plan.transformUp {
       case smj @ SortMergeJoinExec(lKeys, rKeys, jt, cond, left, right, _) =>
-        val allowRight = canBuildRight(jt) && PlanGuards.isSafeDirectBuild(right, maxBytes, cometGuard)
-        val allowLeft = !allowRight && canBuildLeft(jt) && PlanGuards.isSafeDirectBuild(left, maxBytes, cometGuard)
+        val allowRight = canBuildRight(jt) && PlanGuards.isSafeDirectBuild(left, right, maxBytes, cometGuard)
+        val allowLeft = !allowRight && canBuildLeft(jt) && PlanGuards.isSafeDirectBuild(right, left, maxBytes, cometGuard)
         if (allowRight && (!cometGuard || !PlanGuards.isCometOwned(left))) {
           val rightBuild = stripBuildSort(right)
           val rewrittenKeys = HashJoin.rewriteKeyExpr(rKeys)

@@ -2,6 +2,7 @@
 """Snowflake GCP comparison harness (#69): native COPY INTO, cold/warm timings & SHA."""
 
 import argparse
+import base64
 import hashlib
 import importlib
 import json
@@ -132,6 +133,12 @@ ORDER BY 1, 2;
 """
 
 
+def _load_private_key_der(path: str) -> bytes:
+    with open(path, encoding='utf-8') as fh:
+        lines = [line.strip() for line in fh if line.strip() and not line.strip().startswith('-----')]
+    return base64.b64decode(''.join(lines))
+
+
 def _connect():
     try:
         snowflake_connector = importlib.import_module('snowflake.connector')
@@ -141,19 +148,27 @@ def _connect():
             'Install with: uv pip install snowflake-connector-python'
         ) from exc
 
-    required = ('SNOWFLAKE_ACCOUNT', 'SNOWFLAKE_USER', 'SNOWFLAKE_PASSWORD')
-    missing = [k for k in required if not os.environ.get(k)]
-    if missing:
-        raise SystemExit(f'Missing required Snowflake env vars: {", ".join(missing)}')
+    account = os.environ.get('SNOWFLAKE_ACCOUNT')
+    user = os.environ.get('SNOWFLAKE_USER')
+    key_path = os.environ.get('SNOWFLAKE_PRIVATE_KEY_PATH')
+    password = os.environ.get('SNOWFLAKE_PASSWORD')
+    if not account or not user or (not key_path and not password):
+        raise SystemExit(
+            'Set SNOWFLAKE_ACCOUNT, SNOWFLAKE_USER, and either SNOWFLAKE_PRIVATE_KEY_PATH or SNOWFLAKE_PASSWORD'
+        )
 
-    return snowflake_connector.connect(
-        account=os.environ['SNOWFLAKE_ACCOUNT'],
-        user=os.environ['SNOWFLAKE_USER'],
-        password=os.environ['SNOWFLAKE_PASSWORD'],
-        role=os.environ.get('SNOWFLAKE_ROLE', 'ACCOUNTADMIN'),
-        database=os.environ.get('SNOWFLAKE_DATABASE', 'FLASHPOINT_BENCH'),
-        schema=os.environ.get('SNOWFLAKE_SCHEMA', 'PUBLIC'),
-    )
+    kwargs: dict = {
+        'account': account,
+        'user': user,
+        'role': os.environ.get('SNOWFLAKE_ROLE', 'ACCOUNTADMIN'),
+        'database': os.environ.get('SNOWFLAKE_DATABASE', 'FLASHPOINT_BENCH'),
+        'schema': os.environ.get('SNOWFLAKE_SCHEMA', 'PUBLIC'),
+    }
+    if key_path:
+        kwargs['private_key'] = _load_private_key_der(key_path)
+    else:
+        kwargs['password'] = password
+    return snowflake_connector.connect(**kwargs)
 
 
 def _digest(rows: list[tuple]) -> str:
