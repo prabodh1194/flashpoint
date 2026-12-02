@@ -31,19 +31,36 @@ if [ ! -f "$GCS_JAR" ]; then
 fi
 
 # Download optional Flashpoint SparkPlan extensions JAR if published to the workspace bucket
-gsutil cp "gs://$${BUCKET}/jars/flashpoint-plan-ext-0.1.0.jar" "$SPARK_DIR/jars/flashpoint-plan-ext-0.1.0.jar" 2>/dev/null || true
+EXT_JAR="$SPARK_DIR/jars/flashpoint-plan-ext-0.1.0.jar"
+gsutil cp "gs://$${BUCKET}/jars/flashpoint-plan-ext-0.1.0.jar" "$EXT_JAR" 2>/dev/null || true
+
+mkdir -p /var/tmp/flashpoint-gcs-cache
+GS_IMPL="com.google.cloud.hadoop.fs.gcs.GoogleHadoopFileSystem"
+EXT_CONF=""
+if [ -f "$EXT_JAR" ]; then
+  GS_IMPL="io.flashpoint.FlashpointCachedGcsFS"
+  EXT_CONF="--conf spark.sql.extensions=io.flashpoint.FlashpointPlanExtensions"
+fi
 
 LOCAL_IP=$(curl -fsSL -H "Metadata-Flavor: Google" http://metadata.google.internal/computeMetadata/v1/instance/network-interfaces/0/ip)
 
 cat > "$SPARK_DIR/conf/spark-defaults.conf" <<EOF
-spark.hadoop.fs.gs.impl                           com.google.cloud.hadoop.fs.gcs.GoogleHadoopFileSystem
+spark.hadoop.fs.gs.impl                           $${GS_IMPL}
+spark.hadoop.fs.flashpoint.cache.delegate         com.google.cloud.hadoop.fs.gcs.GoogleHadoopFileSystem
+spark.hadoop.fs.flashpoint.cache.enabled          true
+spark.hadoop.fs.flashpoint.cache.dir              /var/tmp/flashpoint-gcs-cache
+spark.hadoop.fs.flashpoint.cache.maxBytes         15032385536
 spark.hadoop.fs.AbstractFileSystem.gs.impl        com.google.cloud.hadoop.fs.gcs.GoogleHadoopFS
 spark.hadoop.fs.gs.auth.type                      APPLICATION_DEFAULT
+spark.hadoop.fs.gs.inputstream.fadvise            RANDOM
+spark.sql.parquet.filterPushdown                  true
+spark.sql.parquet.recordLevelFilter.enabled       true
+spark.sql.adaptive.advisoryPartitionSizeInBytes   128m
 spark.sql.warehouse.dir                           gs://$${BUCKET}/warehouse
 spark.driver.memory                               ${driver_mem}
 spark.executor.memory                             ${executor_mem}
 spark.memory.offHeap.enabled                      true
-spark.memory.offHeap.size                         4g
+spark.memory.offHeap.size                         8g
 EOF
 
 cat > "$SPARK_DIR/conf/spark-env.sh" <<EOF
@@ -89,7 +106,7 @@ Requires=flashpoint-spark-master.service
 Type=simple
 Environment=HOME=/root
 Environment=SPARK_HOME=$SPARK_DIR
-ExecStart=$CONNECT_CMD --conf spark.connect.grpc.binding.port=15002 --conf spark.ui.port=4040 --conf spark.executor.memory=${executor_mem} --conf spark.plugins=org.apache.spark.CometPlugin --conf spark.shuffle.manager=org.apache.spark.sql.comet.execution.shuffle.CometShuffleManager --conf spark.comet.enabled=true --conf spark.comet.exec.enabled=true --conf spark.comet.scan.enabled=true --conf spark.comet.scan.impl=native_datafusion --conf spark.comet.exec.shuffle.enabled=true --conf spark.comet.exec.shuffle.mode=auto --conf spark.comet.cast.allowIncompatible=true --conf spark.comet.explainFallback.enabled=true $CONNECT_PKG
+ExecStart=$CONNECT_CMD --conf spark.connect.grpc.binding.port=15002 --conf spark.ui.port=4040 --conf spark.executor.memory=${executor_mem} --conf spark.plugins=org.apache.spark.CometPlugin --conf spark.shuffle.manager=org.apache.spark.sql.comet.execution.shuffle.CometShuffleManager --conf spark.comet.enabled=true --conf spark.comet.exec.enabled=true --conf spark.comet.scan.enabled=true --conf spark.comet.scan.impl=native_datafusion --conf spark.comet.exec.shuffle.enabled=true --conf spark.comet.exec.shuffle.mode=auto --conf spark.comet.cast.allowIncompatible=true --conf spark.comet.expression.Hour.allowIncompatible=true --conf spark.comet.explainFallback.enabled=true $EXT_CONF $CONNECT_PKG
 Restart=on-failure
 RestartSec=5
 

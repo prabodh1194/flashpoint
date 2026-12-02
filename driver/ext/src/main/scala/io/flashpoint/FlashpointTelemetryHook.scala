@@ -7,7 +7,7 @@ import org.apache.spark.sql.catalyst.expressions.{Expression, GreaterThan, Great
 import org.apache.spark.sql.execution.{QueryExecution, SortExec, SparkPlan}
 import org.apache.spark.sql.execution.adaptive.{AdaptiveSparkPlanExec, BroadcastQueryStageExec, QueryStageExec}
 import org.apache.spark.sql.execution.aggregate.HashAggregateExec
-import org.apache.spark.sql.execution.exchange.{BroadcastExchangeExec, ShuffleExchangeExec}
+import org.apache.spark.sql.execution.exchange.{BroadcastExchangeExec, BroadcastExchangeLike, Exchange, ShuffleExchangeExec, ShuffleExchangeLike}
 import org.apache.spark.sql.execution.joins.{BroadcastHashJoinExec, BroadcastNestedLoopJoinExec, HashedRelationBroadcastMode, SortMergeJoinExec}
 import org.apache.spark.sql.util.QueryExecutionListener
 import scala.util.Try
@@ -70,10 +70,8 @@ object FlashpointTelemetryHook {
           visit(a.initialPlan)
         case q: QueryStageExec =>
           visit(q.plan)
-        case be: BroadcastExchangeExec =>
-          visit(be.child)
-        case sh: ShuffleExchangeExec =>
-          visit(sh.child)
+        case ex: Exchange =>
+          ex.children.foreach(visit)
         case _ => ()
       }
       node.children.foreach(visit)
@@ -82,8 +80,8 @@ object FlashpointTelemetryHook {
     buf.toSeq
   }
 
-  private def metricVal(node: SparkPlan, name: String): Long =
-    node.metrics.get(name).map(_.value).filter(_ >= 0L).getOrElse(0L)
+  private def metricVal(node: SparkPlan, names: String*): Long =
+    names.view.flatMap(n => node.metrics.get(n)).map(_.value).find(_ >= 0L).getOrElse(0L)
 
   private def pickBottleneck(
       hasBnlj: Boolean,
@@ -114,6 +112,21 @@ object FlashpointTelemetryHook {
                 }
               }
             }
+          case be: Exchange if be.isInstanceOf[BroadcastExchangeLike] && be.nodeName.contains("CometBroadcastExchange") =>
+            val dataBytes = metricVal(be, "dataSize")
+            if (dataBytes <= maxCacheBytes) {
+              val modeOpt = Try(be.getClass.getMethod("mode").invoke(be)).toOption
+              val childPlan = be.children.headOption.getOrElse(be)
+              modeOpt.foreach { mode =>
+                val key = BroadcastStageCache.cacheKey(mode, childPlan)
+                if (BroadcastStageCache.getExchange(key).isEmpty) {
+                  Try(be.asInstanceOf[BroadcastExchangeLike].executeBroadcast[Any]()).foreach { _ =>
+                    BroadcastStageCache.putExchange(key, be)
+                    cached += 1
+                  }
+                }
+              }
+            }
           case _ => ()
         }
       case _ => ()
@@ -138,6 +151,11 @@ object FlashpointTelemetryHook {
         !b.leftKeys.exists(_.toString.contains("_fp_bkt_")) && hasRangeCondition(b.condition)
       case s: SortMergeJoinExec =>
         !s.leftKeys.exists(_.toString.contains("_fp_bkt_")) && hasRangeCondition(s.condition)
+      case n if n.nodeName.contains("CometBroadcastHashJoin") || n.nodeName.contains("CometSortMergeJoin") =>
+        val keysOk = Try(n.getClass.getMethod("leftKeys").invoke(n).asInstanceOf[Seq[Expression]])
+          .map(!_.exists(_.toString.contains("_fp_bkt_"))).getOrElse(true)
+        val condOpt = Try(n.getClass.getMethod("condition").invoke(n).asInstanceOf[Option[Expression]]).getOrElse(None)
+        keysOk && hasRangeCondition(condOpt)
       case n => n.nodeName.contains("BroadcastNestedLoopJoin")
     } || planText.contains("BroadcastNestedLoopJoin")
 
@@ -168,7 +186,8 @@ object FlashpointTelemetryHook {
       }
     }
 
-    if (nodes.exists(_.isInstanceOf[BroadcastHashJoinExec]) && conf.get("spark.flashpoint.runtimeFilter", "false") != "true") {
+    val hasBhj = nodes.exists(n => n.isInstanceOf[BroadcastHashJoinExec] || n.nodeName.contains("BroadcastHashJoin"))
+    if (hasBhj && conf.get("spark.flashpoint.runtimeFilter", "false") != "true") {
       conf.set("spark.flashpoint.runtimeFilter", "true")
       armed += "runtimeFilter"
     }
@@ -180,10 +199,10 @@ object FlashpointTelemetryHook {
     }
 
     val smallOverPartitioned = nodes.exists {
-      case sh: ShuffleExchangeExec =>
+      case sh: ShuffleExchangeLike =>
         sh.outputPartitioning.numPartitions >= 64 &&
-        metricVal(sh, "shuffleBytesWritten") > 0L &&
-        metricVal(sh, "shuffleBytesWritten") < 16L * 1024L * 1024L &&
+        metricVal(sh, "shuffleBytesWritten", "dataSize") > 0L &&
+        metricVal(sh, "shuffleBytesWritten", "dataSize") < 16L * 1024L * 1024L &&
         metricVal(sh, "shuffleRecordsWritten") < 500000L
       case _ => false
     }
@@ -197,10 +216,18 @@ object FlashpointTelemetryHook {
   private class TelemetryListener(spark: SparkSession) extends QueryExecutionListener {
     override def onSuccess(funcName: String, qe: QueryExecution, durationNs: Long): Unit = {
       val nodes = flattenPlan(qe.executedPlan)
-      val sortMs = nodes.collect { case s: SortExec => metricVal(s, "sortTime") }.sum
-      val aggMs = nodes.collect { case a: HashAggregateExec => metricVal(a, "aggTime") }.sum
-      val shuffleBytes = nodes.collect { case sh: ShuffleExchangeExec => metricVal(sh, "shuffleBytesWritten") }.sum
-      val spillBytes = nodes.map(n => metricVal(n, "spillSize")).sum
+      val sortMs = nodes.collect {
+        case s: SortExec                           => metricVal(s, "sortTime")
+        case n if n.nodeName.contains("CometSort") => metricVal(n, "sortTime", "totalTime")
+      }.sum
+      val aggMs = nodes.collect {
+        case a: HashAggregateExec                           => metricVal(a, "aggTime")
+        case n if n.nodeName.contains("CometHashAggregate") => metricVal(n, "aggTime", "totalTime")
+      }.sum
+      val shuffleBytes = nodes.collect {
+        case sh: ShuffleExchangeLike => metricVal(sh, "shuffleBytesWritten", "dataSize")
+      }.sum
+      val spillBytes = nodes.map(n => metricVal(n, "spillSize", "spill_size")).sum
       val planText = qe.executedPlan.toString
       val hasBnlj = hasRangeJoin(nodes, planText)
       val autoEnabled = FlashpointConf.bool(spark, "spark.flashpoint.autoTelemetry")

@@ -7,42 +7,54 @@ import org.apache.spark.rdd.RDD
 import org.apache.spark.sql.{SparkSession, SparkSessionExtensions}
 import org.apache.spark.sql.catalyst.InternalRow
 import org.apache.spark.sql.catalyst.expressions.{Attribute, AttributeReference, BindReferences, BloomFilterMightContain, DynamicPruningExpression, InSet, Literal}
-import org.apache.spark.sql.catalyst.optimizer.{BuildLeft, BuildRight}
-import org.apache.spark.sql.catalyst.plans.{Inner, LeftAnti, LeftOuter, LeftSemi, RightOuter}
+import org.apache.spark.sql.catalyst.optimizer.{BuildLeft, BuildRight, BuildSide}
+import org.apache.spark.sql.catalyst.plans.{Inner, JoinType, LeftAnti, LeftOuter, LeftSemi, RightOuter}
+import org.apache.spark.sql.catalyst.plans.logical.Aggregate
 import org.apache.spark.sql.catalyst.plans.physical.{BroadcastPartitioning, HashPartitioning, Partitioning}
 import org.apache.spark.sql.catalyst.rules.Rule
-import org.apache.spark.sql.execution.{ColumnarToRowExec, FileSourceScanExec, FilterExec, InputAdapter, LeafExecNode, SortExec, SparkPlan, TakeOrderedAndProjectExec, WholeStageCodegenExec}
-import org.apache.spark.sql.execution.adaptive.{AQEShuffleReadExec, BroadcastQueryStageExec, QueryStageExec, ShuffleQueryStageExec}
+import org.apache.spark.sql.execution.{FileSourceScanExec, FilterExec, InputAdapter, LeafExecNode, SortExec, SparkPlan, TakeOrderedAndProjectExec, WholeStageCodegenExec}
+import org.apache.spark.sql.execution.adaptive.{AQEShuffleReadExec, BroadcastQueryStageExec, ShuffleQueryStageExec}
 import org.apache.spark.sql.execution.aggregate.HashAggregateExec
-import org.apache.spark.sql.execution.exchange.{BroadcastExchangeExec, ENSURE_REQUIREMENTS, ShuffleExchangeExec}
-import org.apache.spark.sql.execution.joins.{BroadcastHashJoinExec, BroadcastKeyExtractor, HashedRelationBroadcastMode, SortMergeJoinExec}
-import org.apache.spark.sql.types.{BinaryType, IntegerType, LongType}
+import org.apache.spark.sql.execution.exchange.{BroadcastExchangeExec, BroadcastExchangeLike, ENSURE_REQUIREMENTS, EnsureRequirements, Exchange, ReusedExchangeExec, ShuffleExchangeExec, ShuffleExchangeLike}
+import org.apache.spark.sql.execution.joins.{BroadcastHashJoinExec, BroadcastKeyExtractor, HashJoin, HashedRelationBroadcastMode, SortMergeJoinExec}
+import org.apache.spark.sql.types.{BinaryType, DateType, IntegerType, LongType, ShortType, StringType}
 import org.apache.spark.util.sketch.BloomFilter
 import scala.util.Try
 
 object BroadcastStageCache {
-  private val cache = new ConcurrentHashMap[String, Broadcast[Any]]()
-  def get(key: String): Option[Broadcast[Any]] = Option(cache.get(key))
-  def put(key: String, bc: Broadcast[Any]): Unit = cache.put(key, bc)
-  def clear(): Unit = cache.clear()
+  private val jvmCache = new ConcurrentHashMap[String, Broadcast[Any]]()
+  private val exchangeCache = new ConcurrentHashMap[String, Exchange]()
+
+  def get(key: String): Option[Broadcast[Any]] = Option(jvmCache.get(key))
+  def put(key: String, bc: Broadcast[Any]): Unit = jvmCache.put(key, bc)
+  def getExchange(key: String): Option[Exchange] = Option(exchangeCache.get(key))
+  def putExchange(key: String, ex: Exchange): Unit = exchangeCache.put(key, ex)
+
+  def clear(): Unit = {
+    jvmCache.clear()
+    exchangeCache.clear()
+  }
 
   def normalizePlan(plan: SparkPlan): SparkPlan = plan.transformUp {
     case q: BroadcastQueryStageExec => q.broadcast
-    case w: WholeStageCodegenExec => w.child
-    case i: InputAdapter => i.child
-    case a: AQEShuffleReadExec => a.child
-    case sh: ShuffleExchangeExec => sh.outputPartitioning match {
-      case hp: HashPartitioning => ShuffleExchangeExec(HashPartitioning(hp.expressions, 1), sh.child, sh.shuffleOrigin, None)
-      case _ => sh
-    }
+    case r: ReusedExchangeExec      => r.child
+    case w: WholeStageCodegenExec   => w.child
+    case i: InputAdapter            => i.child
+    case a: AQEShuffleReadExec      => a.child
+    case sh: ShuffleExchangeExec =>
+      sh.outputPartitioning match {
+        case hp: HashPartitioning =>
+          ShuffleExchangeExec(HashPartitioning(hp.expressions, 1), sh.child, sh.shuffleOrigin, None)
+        case _ => sh
+      }
   }
 
-  def cacheKey(mode: HashedRelationBroadcastMode, child: SparkPlan): String = {
+  def cacheKey(mode: Any, child: SparkPlan): String = {
     val normChild = Try(normalizePlan(child)).getOrElse(child)
     val scans = normChild.collect { case l: LeafExecNode => l.simpleStringWithNodeId().replaceAll("#\\d+L?", "#") }
     val norm = Try(normChild.canonicalized.toString.replaceAll("\\[plan_id=\\d+\\]", ""))
       .getOrElse(normChild.collect { case n => n.nodeName }.mkString("->"))
-    val modeKey = Try(mode.canonicalized.toString).getOrElse(mode.toString)
+    val modeKey = Try(mode.asInstanceOf[{ def canonicalized: Any }].canonicalized.toString).getOrElse(mode.toString)
     s"$modeKey::${scans.mkString("|")}::${norm.take(240)}"
   }
 }
@@ -62,49 +74,85 @@ case class CachedBroadcastLeafExec(
     cachedBroadcast.asInstanceOf[Broadcast[T]]
 }
 
-case class DirectBroadcastRule(spark: SparkSession) extends Rule[SparkPlan] {
-  private def hasAggregate(plan: SparkPlan): Boolean =
+private object PlanGuards {
+  private val scalarSmallKeyTypes = Set[org.apache.spark.sql.types.DataType](IntegerType, LongType, ShortType, DateType)
+
+  def isCometOwned(plan: SparkPlan): Boolean =
+    plan.find(_.nodeName.startsWith("Comet")).isDefined
+
+  def isCometSession(spark: SparkSession): Boolean =
+    FlashpointConf.bool(spark, "spark.comet.enabled") &&
+      FlashpointConf.bool(spark, "spark.comet.exec.enabled")
+
+  def isAggregateNode(plan: SparkPlan): Boolean =
     plan.find(n => n.isInstanceOf[HashAggregateExec] || n.nodeName.contains("HashAggregate")).isDefined
 
+  def isSafeDirectBuild(build: SparkPlan, maxBytes: Long, cometGuard: Boolean): Boolean = {
+    if (!isAggregateNode(build)) return false
+    if (cometGuard && isCometOwned(build)) return false
+
+    val estBytes = build.logicalLink.flatMap(lp => Try(lp.stats.sizeInBytes.toLong).toOption)
+    val aggOpt = build.logicalLink.collect { case a: Aggregate => a }.headOption
+      .orElse(build.collectFirst { case a if a.logicalLink.exists(_.isInstanceOf[Aggregate]) => a.logicalLink.get.asInstanceOf[Aggregate] })
+
+    val smallCardinalityShape = aggOpt.exists { agg =>
+      agg.groupingExpressions.size <= 2 &&
+      agg.groupingExpressions.forall(e => scalarSmallKeyTypes.contains(e.dataType))
+    }
+
+    estBytes match {
+      case Some(bytes) if bytes > maxBytes => smallCardinalityShape && !cometGuard
+      case Some(_)                         => true
+      case None                            => smallCardinalityShape
+    }
+  }
+}
+
+case class DirectBroadcastRule(spark: SparkSession) extends Rule[SparkPlan] {
   private def stripJoinShuffle(plan: SparkPlan): SparkPlan = plan match {
-    case SortExec(_, false, ShuffleExchangeExec(_, grandChild, ENSURE_REQUIREMENTS, _), _) =>
-      grandChild
-    case SortExec(_, false, child, _) =>
-      child
-    case ShuffleExchangeExec(_, grandChild, ENSURE_REQUIREMENTS, _) =>
-      grandChild
-    case s => s
+    case SortExec(_, false, ShuffleExchangeExec(_, grandChild, ENSURE_REQUIREMENTS, _), _) => grandChild
+    case SortExec(_, false, child, _)                                                      => child
+    case ShuffleExchangeExec(_, grandChild, ENSURE_REQUIREMENTS, _)                        => grandChild
+    case s                                                                                 => s
   }
 
-  private def stripRightSort(plan: SparkPlan): SparkPlan = plan match {
+  private def stripBuildSort(plan: SparkPlan): SparkPlan = plan match {
     case SortExec(_, false, child, _) => child
-    case s => s
+    case s                            => s
   }
+
+  private def canBuildRight(jt: JoinType): Boolean =
+    jt == Inner || jt == LeftOuter || jt == LeftSemi || jt == LeftAnti
+
+  private def canBuildLeft(jt: JoinType): Boolean =
+    jt == Inner || jt == RightOuter
 
   override def apply(plan: SparkPlan): SparkPlan = {
     FlashpointTelemetryHook.ensureAttached(spark)
     if (!FlashpointConf.bool(spark, "spark.flashpoint.directBroadcastJoin")) return plan
-    plan.transformUp {
-      case SortMergeJoinExec(leftKeys, rightKeys, jt, cond, left, right, _)
-          if (jt == Inner || jt == LeftOuter || jt == LeftSemi || jt == LeftAnti) && hasAggregate(right) =>
-        val leftStream = stripJoinShuffle(left)
-        val rightBuild = stripRightSort(right)
-        val mode = HashedRelationBroadcastMode(
-          BindReferences.bindReferences(rightKeys, rightBuild.output),
-          isNullAware = false
-        )
-        val bx = BroadcastExchangeExec(mode, rightBuild)
-        BroadcastHashJoinExec(
-          leftKeys,
-          rightKeys,
-          jt,
-          BuildRight,
-          cond,
-          leftStream,
-          bx,
-          isNullAwareAntiJoin = false
-        )
+    val maxMb = FlashpointConf.longVal(spark, "spark.flashpoint.directBroadcastMaxMb", 64L)
+    val maxBytes = maxMb * 1024L * 1024L
+    val cometGuard = PlanGuards.isCometSession(spark) && !FlashpointConf.bool(spark, "spark.flashpoint.forceBroadcastWithComet")
+
+    val rewritten = plan.transformUp {
+      case smj @ SortMergeJoinExec(lKeys, rKeys, jt, cond, left, right, _) =>
+        val allowRight = canBuildRight(jt) && PlanGuards.isSafeDirectBuild(right, maxBytes, cometGuard)
+        val allowLeft = !allowRight && canBuildLeft(jt) && PlanGuards.isSafeDirectBuild(left, maxBytes, cometGuard)
+        if (allowRight && (!cometGuard || !PlanGuards.isCometOwned(left))) {
+          val rightBuild = stripBuildSort(right)
+          val rewrittenKeys = HashJoin.rewriteKeyExpr(rKeys)
+          val mode = HashedRelationBroadcastMode(BindReferences.bindReferences(rewrittenKeys, rightBuild.output), isNullAware = false)
+          BroadcastHashJoinExec(lKeys, rKeys, jt, BuildRight, cond, stripJoinShuffle(left), BroadcastExchangeExec(mode, rightBuild), isNullAwareAntiJoin = false)
+        } else if (allowLeft && (!cometGuard || !PlanGuards.isCometOwned(right))) {
+          val leftBuild = stripBuildSort(left)
+          val rewrittenKeys = HashJoin.rewriteKeyExpr(lKeys)
+          val mode = HashedRelationBroadcastMode(BindReferences.bindReferences(rewrittenKeys, leftBuild.output), isNullAware = false)
+          BroadcastHashJoinExec(lKeys, rKeys, jt, BuildLeft, cond, BroadcastExchangeExec(mode, leftBuild), stripJoinShuffle(right), isNullAwareAntiJoin = false)
+        } else {
+          smj
+        }
     }
+    if (rewritten.fastEquals(plan)) plan else EnsureRequirements().apply(rewritten)
   }
 }
 
@@ -123,24 +171,25 @@ case class RuntimeAqeBroadcastSwitchRule(spark: SparkSession) extends Rule[Spark
 
   private def unwrapStageOrSort(plan: SparkPlan): SparkPlan = plan match {
     case SortExec(_, false, child, _) => child
-    case p => p
+    case p                            => p
   }
 
   private def toBroadcastJoin(
       lk: Seq[org.apache.spark.sql.catalyst.expressions.Expression],
       rk: Seq[org.apache.spark.sql.catalyst.expressions.Expression],
-      jt: org.apache.spark.sql.catalyst.plans.JoinType,
+      jt: JoinType,
       cond: Option[org.apache.spark.sql.catalyst.expressions.Expression],
       left: SparkPlan,
       right: SparkPlan,
-      buildSide: org.apache.spark.sql.catalyst.optimizer.BuildSide
+      buildSide: BuildSide
   ): BroadcastHashJoinExec = {
     val (streamPlan, buildRaw, buildKeys) = buildSide match {
       case BuildRight => (unwrapStageOrSort(left), unwrapStageOrSort(right), rk)
       case BuildLeft  => (unwrapStageOrSort(right), unwrapStageOrSort(left), lk)
     }
+    val rewrittenKeys = HashJoin.rewriteKeyExpr(buildKeys)
     val mode = HashedRelationBroadcastMode(
-      BindReferences.bindReferences(buildKeys, buildRaw.output),
+      BindReferences.bindReferences(rewrittenKeys, buildRaw.output),
       isNullAware = false
     )
     val bx = BroadcastExchangeExec(mode, buildRaw)
@@ -156,8 +205,11 @@ case class RuntimeAqeBroadcastSwitchRule(spark: SparkSession) extends Rule[Spark
     val limitMb = if (explicitMb > 0) explicitMb else if (autoEnabled) 96L else 0L
     if (limitMb <= 0) return plan
     val maxBytes = limitMb * 1024L * 1024L
+    val cometGuard = PlanGuards.isCometSession(spark) && !FlashpointConf.bool(spark, "spark.flashpoint.forceBroadcastWithComet")
+
     plan.transformUp {
-      case smj @ SortMergeJoinExec(lk, rk, jt, cond, left, right, _) =>
+      case smj @ SortMergeJoinExec(lk, rk, jt, cond, left, right, _)
+          if !cometGuard || (!PlanGuards.isCometOwned(left) && !PlanGuards.isCometOwned(right)) =>
         val rightSmall = (jt == Inner || jt == LeftOuter || jt == LeftSemi || jt == LeftAnti) &&
           materializedBytes(right).exists(_ <= maxBytes)
         val leftSmall = (jt == Inner || jt == RightOuter) &&
@@ -174,44 +226,80 @@ case class RuntimeAqeBroadcastSwitchRule(spark: SparkSession) extends Rule[Spark
 }
 
 case class ReuseBroadcastSwapRule(spark: SparkSession) extends Rule[SparkPlan] {
+  private def extractMode(ex: SparkPlan): Option[Any] =
+    Try(ex.getClass.getMethod("mode").invoke(ex)).toOption
+
+  private def swapBuildLeaf(be: BroadcastExchangeExec): Option[CachedBroadcastLeafExec] =
+    be.mode match {
+      case mode: HashedRelationBroadcastMode =>
+        val key = BroadcastStageCache.cacheKey(mode, be.child)
+        BroadcastStageCache.get(key).map { cached =>
+          println(s"[FP-SWAP-HIT] ${key.hashCode}")
+          CachedBroadcastLeafExec(be.output, mode, cached, s"hash=${key.hashCode}")
+        }
+      case _ => None
+    }
+
   override def apply(plan: SparkPlan): SparkPlan = {
     if (!FlashpointConf.bool(spark, "spark.flashpoint.reuseBroadcast")) return plan
     plan.transformUp {
-      case BroadcastHashJoinExec(lk, rk, jt, BuildRight, cond, left, be @ BroadcastExchangeExec(mode: HashedRelationBroadcastMode, child), isNullAware) =>
-        val key = BroadcastStageCache.cacheKey(mode, child)
-        BroadcastStageCache.get(key) match {
-          case Some(cached) =>
-            println(s"[FP-SWAP-HIT] ${key.hashCode}")
-            val leaf = CachedBroadcastLeafExec(be.output, mode, cached, s"hash=${key.hashCode}")
-            BroadcastHashJoinExec(lk, rk, jt, BuildRight, cond, left, leaf, isNullAware)
-          case None =>
-            BroadcastHashJoinExec(lk, rk, jt, BuildRight, cond, left, be, isNullAware)
+      case BroadcastHashJoinExec(lk, rk, jt, BuildRight, cond, left, be: BroadcastExchangeExec, isNullAware) =>
+        swapBuildLeaf(be) match {
+          case Some(leaf) => BroadcastHashJoinExec(lk, rk, jt, BuildRight, cond, left, leaf, isNullAware)
+          case None       => BroadcastHashJoinExec(lk, rk, jt, BuildRight, cond, left, be, isNullAware)
         }
-      case BroadcastHashJoinExec(lk, rk, jt, BuildLeft, cond, be @ BroadcastExchangeExec(mode: HashedRelationBroadcastMode, child), right, isNullAware) =>
-        val key = BroadcastStageCache.cacheKey(mode, child)
-        BroadcastStageCache.get(key) match {
-          case Some(cached) =>
-            println(s"[FP-SWAP-HIT] ${key.hashCode}")
-            val leaf = CachedBroadcastLeafExec(be.output, mode, cached, s"hash=${key.hashCode}")
-            BroadcastHashJoinExec(lk, rk, jt, BuildLeft, cond, leaf, right, isNullAware)
-          case None =>
-            BroadcastHashJoinExec(lk, rk, jt, BuildLeft, cond, be, right, isNullAware)
+      case BroadcastHashJoinExec(lk, rk, jt, BuildLeft, cond, be: BroadcastExchangeExec, right, isNullAware) =>
+        swapBuildLeaf(be) match {
+          case Some(leaf) => BroadcastHashJoinExec(lk, rk, jt, BuildLeft, cond, leaf, right, isNullAware)
+          case None       => BroadcastHashJoinExec(lk, rk, jt, BuildLeft, cond, be, right, isNullAware)
+        }
+      case be: Exchange if be.isInstanceOf[BroadcastExchangeLike] && be.nodeName.contains("CometBroadcastExchange") =>
+        val childPlan = be.children.headOption.getOrElse(be)
+        val cachedOpt = extractMode(be).flatMap { mode =>
+          val key = BroadcastStageCache.cacheKey(mode, childPlan)
+          BroadcastStageCache.getExchange(key).map(ex => (key, ex))
+        }
+        cachedOpt match {
+          case Some((key, cachedEx)) =>
+            println(s"[FP-COMET-SWAP-HIT] ${key.hashCode}")
+            ReusedExchangeExec(be.output, cachedEx)
+          case None => be
         }
     }
   }
 }
 
 case class ReuseBroadcastCaptureRule(spark: SparkSession) extends Rule[SparkPlan] {
+  private val maxCacheBytes = 128L * 1024L * 1024L
+
+  private def extractMode(ex: SparkPlan): Option[Any] =
+    Try(ex.getClass.getMethod("mode").invoke(ex)).toOption
+
   override def apply(plan: SparkPlan): SparkPlan = {
     if (!FlashpointConf.bool(spark, "spark.flashpoint.reuseBroadcast")) return plan
     plan.foreach {
       case bq: BroadcastQueryStageExec if bq.isMaterialized =>
-        println(s"[FP-CAPTURE] materialized broadcast!")
         bq.broadcast match {
           case be @ BroadcastExchangeExec(mode: HashedRelationBroadcastMode, child) =>
-            val key = BroadcastStageCache.cacheKey(mode, child)
-            if (BroadcastStageCache.get(key).isEmpty) {
-              BroadcastStageCache.put(key, be.executeBroadcast[Any]())
+            val dataBytes = be.metrics.get("dataSize").map(_.value).getOrElse(0L)
+            if (dataBytes <= maxCacheBytes) {
+              val key = BroadcastStageCache.cacheKey(mode, child)
+              if (BroadcastStageCache.get(key).isEmpty) {
+                Try(be.executeBroadcast[Any]()).foreach(BroadcastStageCache.put(key, _))
+              }
+            }
+          case be: Exchange if be.nodeName.contains("CometBroadcastExchange") =>
+            val dataBytes = be.metrics.get("dataSize").map(_.value).getOrElse(0L)
+            if (dataBytes <= maxCacheBytes) {
+              val childPlan = be.children.headOption.getOrElse(be)
+              extractMode(be).foreach { mode =>
+                val key = BroadcastStageCache.cacheKey(mode, childPlan)
+                if (BroadcastStageCache.getExchange(key).isEmpty) {
+                  Try(be.asInstanceOf[BroadcastExchangeLike].executeBroadcast[Any]()).foreach { _ =>
+                    BroadcastStageCache.putExchange(key, be)
+                  }
+                }
+              }
             }
           case _ => ()
         }
@@ -228,6 +316,10 @@ case class RuntimeBroadcastFilterRule(
     bloomFpp: Double = 0.01
 ) extends Rule[SparkPlan] {
 
+  private val supportedScalarInSet = Set[org.apache.spark.sql.types.DataType](
+    LongType, IntegerType, ShortType, DateType, StringType
+  )
+
   private def isSafeToFilterStreamSide(bhj: BroadcastHashJoinExec): Boolean =
     (bhj.joinType, bhj.buildSide) match {
       case (Inner, _)              => true
@@ -239,8 +331,7 @@ case class RuntimeBroadcastFilterRule(
   private def injectFilterOntoScan(
       streamPlan: SparkPlan,
       streamKey: AttributeReference,
-      keyTypeIsLong: Boolean,
-      payload: Either[Set[Any], Literal]
+      payload: Either[Set[Any], (Boolean, Literal)]
   ): SparkPlan = {
     streamPlan.transformUp {
       case scan: FileSourceScanExec if scan.output.exists(_.exprId == streamKey.exprId) =>
@@ -258,9 +349,7 @@ case class RuntimeBroadcastFilterRule(
               FilterExec(falsePred, scan)
             }
           case Left(keySet) =>
-            val typedSet: Set[Any] =
-              if (keyTypeIsLong) keySet else keySet.map(_.asInstanceOf[Long].toInt)
-            val inSet = InSet(scanAttr, typedSet)
+            val inSet = InSet(scanAttr, keySet)
             if (isPart) {
               val dpp = DynamicPruningExpression(inSet)
               if (scan.partitionFilters.exists(_.semanticEquals(dpp))) scan
@@ -269,16 +358,37 @@ case class RuntimeBroadcastFilterRule(
               if (scan.dataFilters.exists(_.semanticEquals(inSet))) scan
               else FilterExec(inSet, scan.copy(dataFilters = scan.dataFilters :+ inSet))
             }
-          case Right(bfLiteral) if keyTypeIsLong =>
-            val pred = BloomFilterMightContain(bfLiteral, scanAttr)
-            FilterExec(pred, scan)
-          case Right(bfLiteral) =>
-            val pred = BloomFilterMightContain(bfLiteral, org.apache.spark.sql.catalyst.expressions.Cast(scanAttr, LongType))
-            FilterExec(pred, scan)
+          case Right((true, bfLiteral)) =>
+            FilterExec(BloomFilterMightContain(bfLiteral, scanAttr), scan)
+          case Right((false, bfLiteral)) =>
+            FilterExec(BloomFilterMightContain(bfLiteral, org.apache.spark.sql.catalyst.expressions.Cast(scanAttr, LongType)), scan)
         }
 
-      case outer @ FilterExec(cond, inner @ FilterExec(innerCond, _)) if cond.semanticEquals(innerCond) =>
+      case FilterExec(cond, inner @ FilterExec(innerCond, _)) if cond.semanticEquals(innerCond) =>
         inner
+    }
+  }
+
+  private def buildFilterPayload(
+      stage: BroadcastQueryStageExec,
+      keyType: org.apache.spark.sql.types.DataType
+  ): Option[Either[Set[Any], (Boolean, Literal)]] = {
+    BroadcastKeyExtractor.extractScalarKeys(stage, keyType, maxInSetSize) match {
+      case Some(Left(true)) => Some(Left(Set.empty[Any]))
+      case Some(Right(keys)) => Some(Left(keys.toSet))
+      case None if keyType == LongType || keyType == IntegerType =>
+        val isLong = keyType == LongType
+        BroadcastKeyExtractor.extractIntegralKeys(stage, isLong, maxBloomRows) match {
+          case Some(Left(true)) => Some(Left(Set.empty[Any]))
+          case Some(Right(keys)) if keys.length <= maxBloomRows =>
+            val bf = BloomFilter.create(math.max(1L, keys.length.toLong), bloomFpp)
+            keys.foreach(bf.putLong)
+            val baos = new ByteArrayOutputStream()
+            bf.writeTo(baos)
+            Some(Right((isLong, Literal.create(baos.toByteArray, BinaryType))))
+          case _ => None
+        }
+      case _ => None
     }
   }
 
@@ -293,26 +403,13 @@ case class RuntimeBroadcastFilterRule(
         (buildPlan, buildKeys, streamKeys) match {
           case (stage: BroadcastQueryStageExec, Seq(bKey), Seq(sKey: AttributeReference))
               if stage.isMaterialized &&
-                (bKey.dataType == LongType || bKey.dataType == IntegerType) &&
-                bKey.dataType == sKey.dataType =>
-            val isLong = bKey.dataType == LongType
-            val prunedOpt = BroadcastKeyExtractor.extractIntegralKeys(stage, isLong, maxBloomRows) match {
-              case Some(Left(true)) =>
-                Some(injectFilterOntoScan(streamPlan, sKey, isLong, Left(Set.empty[Any])))
-              case Some(Right(keys)) if keys.length <= maxInSetSize =>
-                Some(injectFilterOntoScan(streamPlan, sKey, isLong, Left(keys.toSet[Any])))
-              case Some(Right(keys)) if keys.length <= maxBloomRows =>
-                val bf = BloomFilter.create(math.max(1L, keys.length.toLong), bloomFpp)
-                keys.foreach(bf.putLong)
-                val baos = new ByteArrayOutputStream()
-                bf.writeTo(baos)
-                val bfLit = Literal.create(baos.toByteArray, BinaryType)
-                Some(injectFilterOntoScan(streamPlan, sKey, isLong, Right(bfLit)))
-              case _ => None
-            }
-            prunedOpt match {
-              case Some(newStream) =>
-                println(s"[FP-RUNTIME-FILTER] pushed filter onto ${sKey.name}")
+                supportedScalarInSet.contains(bKey.dataType) &&
+                bKey.dataType == sKey.dataType &&
+                !PlanGuards.isCometOwned(streamPlan) =>
+            buildFilterPayload(stage, bKey.dataType) match {
+              case Some(payload) =>
+                val newStream = injectFilterOntoScan(streamPlan, sKey, payload)
+                println(s"[FP-RUNTIME-FILTER] pushed filter onto ${sKey.name} (${bKey.dataType.simpleString})")
                 bhj.buildSide match {
                   case BuildRight => bhj.copy(left = newStream)
                   case BuildLeft  => bhj.copy(right = newStream)
