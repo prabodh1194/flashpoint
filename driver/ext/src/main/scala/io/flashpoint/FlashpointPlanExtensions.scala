@@ -64,13 +64,15 @@ case class CachedBroadcastLeafExec(
 
 case class DirectBroadcastRule(spark: SparkSession) extends Rule[SparkPlan] {
   private def hasAggregate(plan: SparkPlan): Boolean =
-    plan.find(_.isInstanceOf[HashAggregateExec]).isDefined
+    plan.find(n => n.isInstanceOf[HashAggregateExec] || n.nodeName.contains("HashAggregate")).isDefined
 
   private def stripJoinShuffle(plan: SparkPlan): SparkPlan = plan match {
     case SortExec(_, false, ShuffleExchangeExec(_, grandChild, ENSURE_REQUIREMENTS, _), _) =>
       grandChild
     case SortExec(_, false, child, _) =>
       child
+    case ShuffleExchangeExec(_, grandChild, ENSURE_REQUIREMENTS, _) =>
+      grandChild
     case s => s
   }
 
@@ -184,6 +186,16 @@ case class ReuseBroadcastSwapRule(spark: SparkSession) extends Rule[SparkPlan] {
             BroadcastHashJoinExec(lk, rk, jt, BuildRight, cond, left, leaf, isNullAware)
           case None =>
             BroadcastHashJoinExec(lk, rk, jt, BuildRight, cond, left, be, isNullAware)
+        }
+      case BroadcastHashJoinExec(lk, rk, jt, BuildLeft, cond, be @ BroadcastExchangeExec(mode: HashedRelationBroadcastMode, child), right, isNullAware) =>
+        val key = BroadcastStageCache.cacheKey(mode, child)
+        BroadcastStageCache.get(key) match {
+          case Some(cached) =>
+            println(s"[FP-SWAP-HIT] ${key.hashCode}")
+            val leaf = CachedBroadcastLeafExec(be.output, mode, cached, s"hash=${key.hashCode}")
+            BroadcastHashJoinExec(lk, rk, jt, BuildLeft, cond, leaf, right, isNullAware)
+          case None =>
+            BroadcastHashJoinExec(lk, rk, jt, BuildLeft, cond, be, right, isNullAware)
         }
     }
   }

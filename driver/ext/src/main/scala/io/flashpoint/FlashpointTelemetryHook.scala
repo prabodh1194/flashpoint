@@ -3,6 +3,7 @@ package io.flashpoint
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicReference
 import org.apache.spark.sql.SparkSession
+import org.apache.spark.sql.catalyst.expressions.{Expression, GreaterThan, GreaterThanOrEqual, LessThan, LessThanOrEqual, TimeAdd}
 import org.apache.spark.sql.execution.{QueryExecution, SortExec, SparkPlan}
 import org.apache.spark.sql.execution.adaptive.{AdaptiveSparkPlanExec, BroadcastQueryStageExec, QueryStageExec}
 import org.apache.spark.sql.execution.aggregate.HashAggregateExec
@@ -64,9 +65,16 @@ object FlashpointTelemetryHook {
       seen.put(node, java.lang.Boolean.TRUE)
       buf += node
       node match {
-        case a: AdaptiveSparkPlanExec => visit(a.executedPlan)
-        case q: QueryStageExec        => visit(q.plan)
-        case _                        => ()
+        case a: AdaptiveSparkPlanExec =>
+          visit(a.executedPlan)
+          visit(a.initialPlan)
+        case q: QueryStageExec =>
+          visit(q.plan)
+        case be: BroadcastExchangeExec =>
+          visit(be.child)
+        case sh: ShuffleExchangeExec =>
+          visit(sh.child)
+        case _ => ()
       }
       node.children.foreach(visit)
     }
@@ -113,21 +121,42 @@ object FlashpointTelemetryHook {
     cached
   }
 
+  private def hasRangeCondition(condOpt: Option[Expression]): Boolean =
+    condOpt.exists { cond =>
+      val hasTimeAdd = cond.find(_.isInstanceOf[TimeAdd]).isDefined
+      val hasIneq = cond.find {
+        case _: GreaterThan | _: GreaterThanOrEqual | _: LessThan | _: LessThanOrEqual => true
+        case _ => false
+      }.isDefined
+      hasTimeAdd && hasIneq && !cond.toString.contains("_fp_bkt_")
+    }
+
+  private def hasRangeJoin(nodes: Seq[SparkPlan], planText: String): Boolean =
+    nodes.exists {
+      case _: BroadcastNestedLoopJoinExec => true
+      case b: BroadcastHashJoinExec =>
+        !b.leftKeys.exists(_.toString.contains("_fp_bkt_")) && hasRangeCondition(b.condition)
+      case s: SortMergeJoinExec =>
+        !s.leftKeys.exists(_.toString.contains("_fp_bkt_")) && hasRangeCondition(s.condition)
+      case n => n.nodeName.contains("BroadcastNestedLoopJoin")
+    } || planText.contains("BroadcastNestedLoopJoin")
+
   private def applyAutoTuning(
       spark: SparkSession,
       nodes: Seq[SparkPlan],
+      planText: String,
       sortMs: Long,
       shuffleBytes: Long
   ): Seq[String] = {
     val armed = scala.collection.mutable.ArrayBuffer.empty[String]
     val conf = spark.conf
 
-    if (nodes.exists(_.isInstanceOf[BroadcastNestedLoopJoinExec]) && conf.get("spark.flashpoint.rangeEquiJoin", "false") != "true") {
+    if (hasRangeJoin(nodes, planText) && conf.get("spark.flashpoint.rangeEquiJoin", "false") != "true") {
       conf.set("spark.flashpoint.rangeEquiJoin", "true")
       armed += "rangeEquiJoin"
     }
 
-    val hasSmj = nodes.exists(_.isInstanceOf[SortMergeJoinExec])
+    val hasSmj = nodes.exists(n => n.isInstanceOf[SortMergeJoinExec] || n.nodeName.contains("SortMergeJoin"))
     if (hasSmj && (sortMs >= 250L || shuffleBytes >= 16L * 1024L * 1024L)) {
       if (conf.get("spark.flashpoint.directBroadcastJoin", "false") != "true") {
         conf.set("spark.flashpoint.directBroadcastJoin", "true")
@@ -172,11 +201,12 @@ object FlashpointTelemetryHook {
       val aggMs = nodes.collect { case a: HashAggregateExec => metricVal(a, "aggTime") }.sum
       val shuffleBytes = nodes.collect { case sh: ShuffleExchangeExec => metricVal(sh, "shuffleBytesWritten") }.sum
       val spillBytes = nodes.map(n => metricVal(n, "spillSize")).sum
-      val hasBnlj = nodes.exists(_.isInstanceOf[BroadcastNestedLoopJoinExec])
+      val planText = qe.executedPlan.toString
+      val hasBnlj = hasRangeJoin(nodes, planText)
       val autoEnabled = FlashpointConf.bool(spark, "spark.flashpoint.autoTelemetry")
 
       val armed =
-        if (autoEnabled) applyAutoTuning(spark, nodes, sortMs, shuffleBytes)
+        if (autoEnabled) applyAutoTuning(spark, nodes, planText, sortMs, shuffleBytes)
         else Nil
 
       val round1 = (v: Double) => math.round(v * 10.0) / 10.0

@@ -1,17 +1,17 @@
 package io.flashpoint
 
 import org.apache.spark.sql.SparkSession
-import org.apache.spark.sql.catalyst.expressions.{Alias, And, AttributeReference, Cast, EqualTo, Explode, Expression, Floor, Divide, GreaterThan, GreaterThanOrEqual, LessThan, LessThanOrEqual, Literal, PredicateHelper, Sequence, TimeAdd, UnixSeconds}
+import org.apache.spark.sql.catalyst.expressions.{Alias, And, AttributeReference, Cast, EqualTo, Explode, Expression, GreaterThan, GreaterThanOrEqual, IntegralDivide, LessThan, LessThanOrEqual, Literal, PredicateHelper, Sequence, TimeAdd}
 import org.apache.spark.sql.catalyst.plans.Inner
 import org.apache.spark.sql.catalyst.plans.logical.{BROADCAST, Generate, Join, LogicalPlan, Project}
 import org.apache.spark.sql.catalyst.rules.Rule
-import org.apache.spark.sql.types.{DayTimeIntervalType, DoubleType, LongType, TimestampNTZType, TimestampType}
+import org.apache.spark.sql.types.{DayTimeIntervalType, LongType, TimestampNTZType, TimestampType}
 
 /** Rewrites bounded temporal range joins (ts >= center - d1 AND ts < center + d2) into
  *  bucketed equi-joins by expanding small build rows across their [bLow, bHigh] 1-hour bins.
  */
 case class RangeBucketOptimizerRule(spark: SparkSession) extends Rule[LogicalPlan] with PredicateHelper {
-  private val bucketSeconds = 3600.0
+  private val bucketSeconds = 3600L
   private val maxWindowMicros = 6L * 3600L * 1000000L
   private val microUnit = 1L
 
@@ -29,13 +29,13 @@ case class RangeBucketOptimizerRule(spark: SparkSession) extends Rule[LogicalPla
     expr.dataType == TimestampType || expr.dataType == TimestampNTZType
 
   private def toUnixSec(expr: Expression): Expression = expr.dataType match {
-    case TimestampType => UnixSeconds(expr)
-    case TimestampNTZType => UnixSeconds(Cast(expr, TimestampType, Some("UTC")))
-    case _ => UnixSeconds(Cast(expr, TimestampType, Some("UTC")))
+    case TimestampType    => Cast(expr, LongType, Some("UTC"))
+    case TimestampNTZType => Cast(Cast(expr, TimestampType, Some("UTC")), LongType, Some("UTC"))
+    case _                => Cast(Cast(expr, TimestampType, Some("UTC")), LongType, Some("UTC"))
   }
 
   private def bucketExpr(expr: Expression): Expression =
-    Floor(Divide(Cast(toUnixSec(expr), DoubleType), Literal(bucketSeconds)))
+    IntegralDivide(toUnixSec(expr), Literal(bucketSeconds))
 
   private def findRangePair(
       preds: Seq[Expression],
