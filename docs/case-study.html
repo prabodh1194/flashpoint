@@ -844,9 +844,9 @@
       </div>
 
       <details class="cs-acc">
-        <summary><span>Why Flashpoint Plain Spark (3.14s) beat Flashpoint + Comet (4.57s) on the range join</span></summary>
+        <summary><span>Why Flashpoint Plain Spark (3.14s) beat Flashpoint + Comet (4.57s) on the range join &mdash; and what Comet&apos;s fallback trace exposed</span></summary>
         <div class="cs-acc-body">
-          <code>RangeBucketOptimizerRule</code> injects Spark SQL <code>UnixSeconds</code>, <code>Sequence</code>, and <code>Generate(Explode(...))</code> operators on the broadcast weather branch. Under Spark 4.0.2 + Comet 0.16.0, <code>GenerateExec</code> and those expressions run on JVM rows rather than native Comet operators, introducing columnar-to-row conversion overhead that adds ~1.4s over plain JVM execution (29.0s vs 25.0s cluster exec).
+          Under <code>spark.comet.explainFallback.enabled=true</code>, Comet flagged <code>UnixSeconds</code> inside the initial <code>RangeBucketOptimizerRule</code> as unsupported, dropping native coverage to 30&ndash;41% and adding columnar-to-row overhead (4.57s vs 3.14s on the 16-vCPU run). Replacing <code>UnixSeconds</code> with <code>Cast(expr, LongType)</code> and integer <code>IntegralDivide(..., 3600L)</code> raised Comet native execution to 68% with zero transitions &mdash; which then exposed an upstream Comet limit on the 28-vCPU validation cluster: native <code>HashJoinInput[0](can spill: false)</code> exhausted 6 GiB off-heap memory (OOM at ~855 MB/task across 8 tasks) on exploded/wide builds, and required 12 GiB off-heap to finish in 7,633.8 ms vs 4,657.3 ms when broadcast hash join stayed on JVM.
         </div>
       </details>
     </div>
@@ -871,9 +871,9 @@
       </div>
 
       <details class="cs-acc">
-        <summary><span>Technical limit: passive listener vs wrapped nested-loop plans</span></summary>
+        <summary><span>Spark/Comet edge cases fixed after audit: low-cardinality range BHJ (16.9&times;) and Comet Hour fallback (44.3s &rarr; 35.8s)</span></summary>
         <div class="cs-acc-body">
-          On a 2-month range probe under <code>autoTelemetry=true</code> alone, <code>RuntimeBroadcastFilterRule</code> pushed <code>InSet</code> filters onto <code>PULocationID</code>, yet the listener missed the wrapped <code>BroadcastNestedLoopJoinExec</code> node and left <code>rangeEquiJoin</code> unset for Run #2 (<code>65,636.4 ms</code> vs <code>69,785.8 ms</code>). That edge case is why the control plane in Section 07 inspects <code>EXPLAIN FORMATTED</code> directly instead of relying on post-execution telemetry alone.
+          Two concrete engine fixes landed in commit <code>7196414</code> after inspecting raw plans on a 28-vCPU Spot validation cluster: (1) On the 2-month range probe, Spark compiled <code>PULocationID IN (132, 138)</code> as a low-cardinality <code>BroadcastHashJoinExec</code> carrying <code>TimeAdd</code> inside <code>BHJ.condition</code> instead of a <code>BroadcastNestedLoopJoinExec</code>, leaving <code>rangeEquiJoin</code> unset (65,636.4 ms &rarr; 69,785.8 ms). Extending <code>FlashpointTelemetryHook</code> to inspect equi-join conditions cut Run #2 from 64,717.3 ms to 3,830.7 ms (16.9&times; faster, exact SHA <code>37a1222afe37</code>). (2) Enabling <code>spark.comet.expression.Hour.allowIncompatible=true</code> and matching Comet&apos;s native <code>CometHashAggregateExec</code> in <code>DirectBroadcastRule</code> lifted 280.64M native operator coverage from 30&ndash;41% to 62% with zero transitions, cutting cold execution from 44,257.2 ms to 35,752.5 ms (<code>fda85eadf412</code>).
         </div>
       </details>
 
@@ -962,6 +962,59 @@
           Every configuration ran identical unmodified SQL and returned exact row counts (22 corridor rows, 48 range rows). On the unmodified 280.64M corridor query, an unrounded inner <code>AVG(total_amount)</code> feeds an outer <code>ROUND(AVG(...), 2)</code> across 200 shuffle partitions; IEEE-754 floating-point summation order flips the digest between <code>fda85eadf412</code> and <code>10a99ebdf4ad</code> on both pure stock JVM (<code>win280m_tel_run1_cold</code>) and off-the-shelf Comet (<code>comet_win280m_stock</code>). Once converted to broadcast joins, every JVM and Comet run reproduces <code>fda85eadf412</code> identically, and every 41.17M range join reproduces <code>b7e9caa1de73</code>.
         </div>
       </details>
+
+      <div class="cs-prose" style="margin-top:30px">
+        <h3>28-vCPU scale &amp; multi-domain validation</h3>
+        <p class="cs-sub" style="margin-top:6px">Measured separately from the $0.33/hr 16-vCPU study above on a larger Spot validation cluster (1&times; <code>n2-standard-4</code> driver + 3&times; <code>n2-standard-8</code> Spot workers, 28 vCPUs, ~93 GiB worker RAM) to test 560M-row scaling, wide schemas, opaque web text, and where generic heuristics fail.</p>
+      </div>
+      <div class="cs-table-wrap">
+        <table class="cs-table">
+          <thead>
+            <tr>
+              <th>28-vCPU Workload</th>
+              <th>Stock Spark</th>
+              <th>Comet Alone</th>
+              <th>Flashpoint Spark</th>
+              <th>Flashpoint + Comet</th>
+              <th>Notes / Physical Limit</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>560M NYC Taxi Corridor Join</strong><br><span style="color:var(--ink-3);font-size:12px">2023+2024 Parquet &middot; sha cd5f2e51ae47</span></td>
+              <td class="mono">189,787.6 ms<br><span style="color:var(--ink-3);font-size:11.5px">sha 0106d79f44cb</span></td>
+              <td class="mono">&mdash;</td>
+              <td class="mono" style="color:var(--green)">95,598.2 ms cold<br>45,312.5 ms warm (4.19&times;)</td>
+              <td class="mono">OOM @ 6g off-heap<br>78,551 &rarr; 76,056 ms @ 12g</td>
+              <td style="font-size:12.5px">Plain Spark cut shuffle 651.2 &rarr; 181.9 MB, 0 MB spill. Comet 6g hit non-spillable <code>HashJoinInput[0]</code> OOM and bypassed <code>BroadcastStageCache</code> at 12g.</td>
+            </tr>
+            <tr>
+              <td><strong>ClickBench (99.997M &times; 105 cols)</strong><br><span style="color:var(--ink-3);font-size:12px">14.8 GB hits.parquet &middot; sha dfd27c2250eb</span></td>
+              <td class="mono">55,176.8 ms cold<br>43,941.6 ms warm</td>
+              <td class="mono">48,796.8 ms cold<br>36,935.0 ms warm</td>
+              <td class="mono">51,630.1 ms cold (aqe=48)<br><span style="color:var(--green)">31,233.6 ms warm*</span></td>
+              <td class="mono">&mdash;</td>
+              <td style="font-size:12.5px">Blind 16-part squeeze + 2.4 GB broadcast regressed cold to 80,014.6 ms before <code>BroadcastStageCache</code> cut warm shuffle 2,432.9 &rarr; 655.5 MB (*).</td>
+            </tr>
+            <tr>
+              <td><strong>FineWeb 10BT (28.5 GB, ~15.7M pages)</strong><br><span style="color:var(--ink-3);font-size:12px">15 Parquet shards &middot; sha 74c45458ec89</span></td>
+              <td class="mono">141,024.1 ms cold<br>124,515.2 ms warm</td>
+              <td class="mono">106,643.8 ms cold<br>102,508.9 ms warm</td>
+              <td class="mono">129,827.7 ms cold<br>112,490.2 ms warm</td>
+              <td class="mono" style="color:var(--accent)">112,502 &rarr; 84,357 ms warm<br>89,743 &rarr; 78,342 ms SQL rewrite</td>
+              <td style="font-size:12.5px">Single-pass SQL algebraic rewrite + Comet cut shuffle to 13.5 MB; ~70s GCS decompression + <code>LENGTH(text)</code> sets the physical Amdahl floor.</td>
+            </tr>
+            <tr>
+              <td><strong>Aviation Flights &times; NOAA Weather</strong><br><span style="color:var(--ink-3);font-size:12px">14.06M &times; 211 cols &times; 22.28M &middot; sha a5883408490e</span></td>
+              <td class="mono" style="color:var(--red)">&gt;640s aborted<br>(0/24 Stage 5 tasks)</td>
+              <td class="mono">&mdash;</td>
+              <td class="mono" style="color:var(--green)">11,305.5 ms<br>(0.11 MB shuffle)</td>
+              <td class="mono">&mdash;</td>
+              <td style="font-size:12.5px"><code>RangeBucketOptimizerRule</code> exploded the narrow time window into equi-join buckets, turning an unfinishable nested-loop scan into an 11.3s broadcast join.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
       <div class="cs-prose" id="sql-diffs">
         <h3>Live GCP EXPLAIN FORMATTED plans &amp; SQL</h3>
@@ -1147,7 +1200,7 @@ GROUP BY 1, 2 ORDER BY 1, 2;</code></pre>
             <p class="cs-diff-lbl">DirectBroadcastRule &middot; FlashpointPlanExtensions.scala</p>
             <pre><code>case class DirectBroadcastRule(spark: SparkSession) extends Rule[SparkPlan] {
   private def hasAggregate(plan: SparkPlan): Boolean =
-    plan.find(_.isInstanceOf[HashAggregateExec]).isDefined
+    plan.find(n =&gt; n.isInstanceOf[HashAggregateExec] || n.nodeName.contains("HashAggregate")).isDefined
 
   override def apply(plan: SparkPlan): SparkPlan = {
     if (!FlashpointConf.bool(spark, "spark.flashpoint.directBroadcastJoin")) return plan
@@ -1163,9 +1216,9 @@ GROUP BY 1, 2 ORDER BY 1, 2;</code></pre>
 }</code></pre>
           </div>
           <div>
-            <p class="cs-diff-lbl hot">RangeBucketOptimizerRule.scala &middot; 1-hr Floor + Explode</p>
+            <p class="cs-diff-lbl hot">RangeBucketOptimizerRule.scala &middot; Native Cast + 1-hr Floor + Explode</p>
             <pre><code>private def bucketExpr(expr: Expression): Expression =
-  Floor(Divide(Cast(toUnixSec(expr), DoubleType), Literal(bucketSeconds)))
+  IntegralDivide(toUnixSec(expr), Literal(bucketSeconds))
 
 private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
     streamTs: Expression, buildLow: Expression, buildHigh: Expression, cond: Expression) = {
