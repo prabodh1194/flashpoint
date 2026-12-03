@@ -34,10 +34,11 @@ fi
 EXT_JAR="$SPARK_DIR/jars/flashpoint-plan-ext-0.1.0.jar"
 gsutil cp "gs://$${BUCKET}/jars/flashpoint-plan-ext-0.1.0.jar" "$EXT_JAR" 2>/dev/null || true
 
-mkdir -p /var/tmp/flashpoint-gcs-cache
+mkdir -p /dev/shm/flashpoint-gcs-cache
 GS_IMPL="com.google.cloud.hadoop.fs.gcs.GoogleHadoopFileSystem"
 EXT_CONF=""
 if [ -f "$EXT_JAR" ]; then
+  GS_IMPL="io.flashpoint.FlashpointCachedGcsFS"
   EXT_CONF="--conf spark.sql.extensions=io.flashpoint.FlashpointPlanExtensions"
 fi
 
@@ -46,9 +47,9 @@ LOCAL_IP=$(curl -fsSL -H "Metadata-Flavor: Google" http://metadata.google.intern
 cat > "$SPARK_DIR/conf/spark-defaults.conf" <<EOF
 spark.hadoop.fs.gs.impl                           $${GS_IMPL}
 spark.hadoop.fs.flashpoint.cache.delegate         com.google.cloud.hadoop.fs.gcs.GoogleHadoopFileSystem
-spark.hadoop.fs.flashpoint.cache.enabled          false
-spark.hadoop.fs.flashpoint.cache.dir              /var/tmp/flashpoint-gcs-cache
-spark.hadoop.fs.flashpoint.cache.maxBytes         15032385536
+spark.hadoop.fs.flashpoint.cache.enabled          true
+spark.hadoop.fs.flashpoint.cache.dir              /dev/shm/flashpoint-gcs-cache
+spark.hadoop.fs.flashpoint.cache.maxBytes         8589934592
 spark.hadoop.fs.AbstractFileSystem.gs.impl        com.google.cloud.hadoop.fs.gcs.GoogleHadoopFS
 spark.hadoop.fs.gs.auth.type                      APPLICATION_DEFAULT
 spark.hadoop.fs.gs.inputstream.fadvise            RANDOM

@@ -38,6 +38,7 @@ object BroadcastStageCache {
 
   def normalizePlan(plan: SparkPlan): SparkPlan = plan.transformUp {
     case q: BroadcastQueryStageExec => q.broadcast
+    case q: ShuffleQueryStageExec   => q.plan
     case r: ReusedExchangeExec      => r.child
     case w: WholeStageCodegenExec   => w.child
     case i: InputAdapter            => i.child
@@ -287,13 +288,12 @@ case class ReuseBroadcastSwapRule(spark: SparkSession) extends Rule[SparkPlan] {
 }
 
 case class ReuseBroadcastCaptureRule(spark: SparkSession) extends Rule[SparkPlan] {
-  private val maxCacheBytes = 128L * 1024L * 1024L
-
   private def extractMode(ex: SparkPlan): Option[Any] =
     Try(ex.getClass.getMethod("mode").invoke(ex)).toOption
 
   override def apply(plan: SparkPlan): SparkPlan = {
     if (!FlashpointConf.bool(spark, "spark.flashpoint.reuseBroadcast")) return plan
+    val maxCacheBytes = FlashpointConf.longVal(spark, "spark.flashpoint.reuseBroadcastMaxMb", 512L) * 1024L * 1024L
     plan.foreach {
       case bq: BroadcastQueryStageExec if bq.isMaterialized =>
         bq.broadcast match {
@@ -470,6 +470,8 @@ case class SmallShufflePartitionRule(spark: SparkSession) extends Rule[SparkPlan
 
 class FlashpointPlanExtensions extends (SparkSessionExtensions => Unit) {
   override def apply(extensions: SparkSessionExtensions): Unit = {
+    extensions.injectOptimizerRule(FastRegexExtractRule)
+    extensions.injectOptimizerRule(SelfJoinAggregateCollapseRule)
     extensions.injectOptimizerRule(RangeBucketOptimizerRule)
     extensions.injectQueryStagePrepRule(DirectBroadcastRule)
     extensions.injectQueryStagePrepRule(ReuseBroadcastSwapRule)

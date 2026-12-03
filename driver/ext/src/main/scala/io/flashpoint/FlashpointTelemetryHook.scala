@@ -96,14 +96,15 @@ object FlashpointTelemetryHook {
     else "Scan"
   }
 
-  private def warmBroadcastStageCache(nodes: Seq[SparkPlan]): Int = {
+  private def warmBroadcastStageCache(spark: SparkSession, nodes: Seq[SparkPlan]): Int = {
+    val cacheCap = FlashpointConf.longVal(spark, "spark.flashpoint.reuseBroadcastMaxMb", 512L) * 1024L * 1024L
     var cached = 0
     nodes.foreach {
       case bq: BroadcastQueryStageExec if bq.isMaterialized =>
         bq.broadcast match {
           case be @ BroadcastExchangeExec(mode: HashedRelationBroadcastMode, child) =>
             val dataBytes = metricVal(be, "dataSize")
-            if (dataBytes <= maxCacheBytes) {
+            if (dataBytes <= cacheCap) {
               val key = BroadcastStageCache.cacheKey(mode, child)
               if (BroadcastStageCache.get(key).isEmpty) {
                 Try(be.executeBroadcast[Any]()).foreach { bc =>
@@ -114,7 +115,7 @@ object FlashpointTelemetryHook {
             }
           case be: Exchange if be.isInstanceOf[BroadcastExchangeLike] && be.nodeName.contains("CometBroadcastExchange") =>
             val dataBytes = metricVal(be, "dataSize")
-            if (dataBytes <= maxCacheBytes) {
+            if (dataBytes <= cacheCap) {
               val modeOpt = Try(be.getClass.getMethod("mode").invoke(be)).toOption
               val childPlan = be.children.headOption.getOrElse(be)
               modeOpt.foreach { mode =>
@@ -192,10 +193,15 @@ object FlashpointTelemetryHook {
       armed += "runtimeFilter"
     }
 
-    val cachedCount = warmBroadcastStageCache(nodes)
+    val cachedCount = warmBroadcastStageCache(spark, nodes)
     if (cachedCount > 0 && conf.get("spark.flashpoint.reuseBroadcast", "false") != "true") {
       conf.set("spark.flashpoint.reuseBroadcast", "true")
       armed += s"reuseBroadcast(cached=$cachedCount)"
+    }
+
+    if (PlanGuards.isCometSession(spark) && hasSmj && sortMs >= 500L && conf.get("spark.sql.join.preferSortMergeJoin", "true") != "false") {
+      conf.set("spark.sql.join.preferSortMergeJoin", "false")
+      armed += "preferHashJoinForComet"
     }
 
     val smallOverPartitioned = nodes.exists {

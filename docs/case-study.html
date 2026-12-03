@@ -981,28 +981,28 @@
           </thead>
           <tbody>
             <tr>
-              <td><strong>560M NYC Taxi Corridor Join</strong><br><span style="color:var(--ink-3);font-size:12px">2023+2024 Parquet &middot; sha cd5f2e51ae47</span></td>
-              <td class="mono">189,787.6 ms<br><span style="color:var(--ink-3);font-size:11.5px">sha 0106d79f44cb</span></td>
-              <td class="mono">&mdash;</td>
-              <td class="mono" style="color:var(--green)">95,598.2 ms cold<br>45,312.5 ms warm (4.19&times;)</td>
-              <td class="mono">OOM @ 6g off-heap<br>78,062 &rarr; 69,266 ms @ 12g</td>
-              <td style="font-size:12.5px">Plain Spark cut shuffle 651.2 &rarr; 181.9 MB, 0 MB spill. Asymmetric <code>PlanGuards</code> + Comet 12g off-heap hit 69.3s warm (493.3 MB shuf); 1 MiB <code>pd-ssd</code> block cache throttled cold GCS streaming and stays opt-in.</td>
+              <td><strong>560M NYC Taxi Corridor Join</strong><br><span style="color:var(--ink-3);font-size:12px">2023+2024 Parquet &middot; sha cd5f2e51ae47 / 2407425893c9</span></td>
+              <td class="mono">189,787.6 ms<br><span style="color:var(--ink-3);font-size:11.5px">155.6s / 151.1s SMJ</span></td>
+              <td class="mono">160,831.2 ms cold<br>153,970.8 ms warm</td>
+              <td class="mono" style="color:var(--green)">76,497.0 ms cold<br>64,660.7 ms warm (v2: 45.3s*)</td>
+              <td class="mono" style="color:var(--green)">61,943.5 ms cold<br>54,012.3 ms warm @ 12g</td>
+              <td style="font-size:12.5px"><code>512 MB</code> <code>BroadcastStageCache</code> + <code>ShuffleQueryStageExec</code> unwrap restored <code>[FP-SWAP-HIT]</code> across both engines: Comet cut shuffle <code>8,330.0 &rarr; 528.9 MB</code> (0 MB spill; vs 9,737.8 MB JVM SMJ), while JVM hit <code>689.9 MB</code> shuffle (<code>v2</code> prior slice hit 45.3s* warm @ 181.9 MB shuf).</td>
             </tr>
             <tr>
               <td><strong>ClickBench (99.997M &times; 105 cols)</strong><br><span style="color:var(--ink-3);font-size:12px">14.8 GB hits.parquet &middot; sha dfd27c2250eb</span></td>
               <td class="mono">55,176.8 ms cold<br>43,941.6 ms warm</td>
               <td class="mono">48,796.8 ms cold<br>36,935.0 ms warm</td>
-              <td class="mono">56,536.8 ms cold (guarded)<br><span style="color:var(--green)">31,233.6 ms warm*</span></td>
-              <td class="mono">49,725.6 ms cold<br>39,644.8 ms warm</td>
-              <td style="font-size:12.5px">Comet-coexistence + <code>isDistinct</code> guards fixed both regressions (89.5s &rarr; 49.7s Comet cold, 80.0s &rarr; 56.5s JVM cold), while <code>BroadcastStageCache</code> cut warm shuffle to 655.5 MB (*).</td>
+              <td class="mono">51,439.0 ms cold<br><span style="color:var(--green)">40,321.1 ms warm</span></td>
+              <td class="mono" style="color:var(--green)">49,600.7 ms cold<br>35,591.4 ms warm</td>
+              <td style="font-size:12.5px">Non-blocking async <code>/dev/shm</code> <code>FlashpointCachedGcsFS</code> + <code>readVectored</code> cut JVM ClickBench to 51.4s / 40.3s (beats Stock), while Comet + Hooks hit 49.6s / 35.6s warm (beats Comet alone 36.9s warm; prior bespoke JVM <code>BroadcastStageCache</code> hit 31.2s* warm).</td>
             </tr>
             <tr>
               <td><strong>FineWeb 10BT (28.5 GB, ~15.7M pages)</strong><br><span style="color:var(--ink-3);font-size:12px">15 Parquet shards &middot; sha 74c45458ec89</span></td>
               <td class="mono">141,024.1 ms cold<br>124,515.2 ms warm</td>
               <td class="mono">106,643.8 ms cold<br>102,508.9 ms warm</td>
-              <td class="mono">129,827.7 ms cold<br>112,490.2 ms warm</td>
-              <td class="mono" style="color:var(--green)">112,502 &rarr; 84,357 ms warm<br>74,263 &rarr; 66,472 ms rewrite (1.90&times;)</td>
-              <td style="font-size:12.5px">Single-pass algebraic rewrite + replacing <code>REGEXP_EXTRACT</code> with <code>STARTSWITH</code>/<code>SUBSTR</code> and gating <code>LENGTH(text)</code> cut cold 47% against the GCS decompression floor.</td>
+              <td class="mono">76,569.3 ms cold<br>69,457.0 ms warm</td>
+              <td class="mono" style="color:var(--green)">54,736.7 ms cold<br>47,472.7 ms warm (2.58&times;)</td>
+              <td style="font-size:12.5px">Automatic Catalyst <code>SelfJoinAggregateCollapseRule</code> + <code>FastRegexExtractRule</code> collapsed unmodified FineWeb SQL into 1 Parquet scan + native <code>StartsWith</code>/<code>SubstringIndex</code> (<code>569.3 MB</code> shuffle, 0 MB spill), outperforming even the manual v3 SQL rewrite (<code>74.3s / 66.5s</code>).</td>
             </tr>
             <tr>
               <td><strong>Aviation Flights &times; NOAA Weather</strong><br><span style="color:var(--ink-3);font-size:12px">14.06M &times; 211 cols &times; 22.28M &middot; sha a5883408490e</span></td>
@@ -1390,7 +1390,7 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
         <div class="cs-card">
           <p class="cs-card-k">Model Verification Gate</p>
           <h3>Why SHA-256 + AQE stay mandatory</h3>
-          <p>Eager pre-aggregation guesses crashed Comet (<code>exit 134</code> on ClickBench; <code>HashJoinInput[0]</code> OOM on 560M) and regressed 560M JVM runtime past 197s, whereas verified self-join collapse + regex removal cut FineWeb from 141.0s to 74.3s cold / 66.5s warm at exact parity (<code>74c45458ec89</code>).</p>
+          <p>Eager pre-aggregation guesses crashed Comet (<code>exit 134</code> on ClickBench; <code>HashJoinInput[0]</code> OOM on 560M) and regressed 560M JVM runtime past 197s, whereas verified self-join collapse + regex removal implemented directly in Catalyst (<code>SelfJoinAggregateCollapseRule</code> + <code>FastRegexExtractRule</code>) cut unmodified FineWeb SQL from 141.0s to 54.7s cold / 47.5s warm at exact parity (<code>74c45458ec89</code>).</p>
         </div>
       </div>
     </div>

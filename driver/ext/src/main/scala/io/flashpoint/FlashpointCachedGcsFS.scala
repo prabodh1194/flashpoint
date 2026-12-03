@@ -6,16 +6,44 @@ import java.nio.ByteBuffer
 import java.nio.charset.StandardCharsets
 import java.nio.file.{Files, StandardCopyOption}
 import java.security.MessageDigest
+import java.util
 import java.util.Comparator
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.{ArrayBlockingQueue, CompletableFuture, ConcurrentHashMap, ThreadFactory, ThreadPoolExecutor, TimeUnit}
+import java.util.concurrent.atomic.{AtomicBoolean, AtomicInteger, AtomicLong}
+import java.util.function.IntFunction
 import org.apache.hadoop.conf.Configuration
-import org.apache.hadoop.fs.{ByteBufferReadable, FSDataInputStream, FSInputStream, FileStatus, FileSystem, FilterFileSystem, Path}
+import org.apache.hadoop.fs.{ByteBufferReadable, FSDataInputStream, FSInputStream, FileRange, FileStatus, FileSystem, FilterFileSystem, Path}
+import scala.jdk.CollectionConverters._
 import scala.util.Try
 
 object LocalBlockCache {
-  private val inFlightLocks = new ConcurrentHashMap[String, Object]()
+  private val inFlightKeys = ConcurrentHashMap.newKeySet[String]()
   private val initializedDirs = new ConcurrentHashMap[String, AtomicLong]()
+  private val evicting = new AtomicBoolean(false)
+
+  private val MinCacheableLen = 512
+  private val MaxCacheableLen = 32 * 1024 * 1024
+  private val HeadroomBytes = 128L * 1024L * 1024L
+
+  private val writerPool = {
+    val tid = new AtomicInteger(1)
+    val tf = new ThreadFactory {
+      override def newThread(r: Runnable): Thread = {
+        val t = new Thread(r, s"flashpoint-gcs-cache-writer-${tid.getAndIncrement()}")
+        t.setDaemon(true)
+        t
+      }
+    }
+    new ThreadPoolExecutor(
+      2,
+      4,
+      30L,
+      TimeUnit.SECONDS,
+      new ArrayBlockingQueue[Runnable](512),
+      tf,
+      new ThreadPoolExecutor.DiscardPolicy()
+    )
+  }
 
   def fileKey(path: String, len: Long, mtime: Long): String = {
     val md = MessageDigest.getInstance("SHA-256")
@@ -23,33 +51,92 @@ object LocalBlockCache {
     bytes.take(16).map("%02x".format(_)).mkString
   }
 
-  def lockFor(chunkKey: String): Object =
-    inFlightLocks.computeIfAbsent(chunkKey, _ => new Object())
+  def defaultCacheDir: String = {
+    val shm = new File("/dev/shm")
+    if (shm.isDirectory && shm.canWrite) "/dev/shm/flashpoint-gcs-cache"
+    else "/var/tmp/flashpoint-gcs-cache"
+  }
 
   def trackedSize(cacheRoot: File): AtomicLong =
     initializedDirs.computeIfAbsent(
       cacheRoot.getAbsolutePath,
       _ => {
         cacheRoot.mkdirs()
-        val initial = Option(cacheRoot.listFiles()).map(_.filter(_.isFile).map(_.length()).sum).getOrElse(0L)
+        val initial = Option(cacheRoot.listFiles())
+          .map(_.filter(f => f.isFile && f.getName.endsWith(".rng")).map(_.length()).sum)
+          .getOrElse(0L)
         new AtomicLong(initial)
       }
     )
 
-  def evictIfNeeded(cacheRoot: File, totalBytes: AtomicLong, maxBytes: Long): Unit = synchronized {
-    if (totalBytes.get() <= maxBytes) return
-    val files = Option(cacheRoot.listFiles()).getOrElse(Array.empty[File]).filter(f => f.isFile && f.getName.endsWith(".blk"))
-    java.util.Arrays.sort(files, Comparator.comparingLong[File](_.lastModified()))
-    val targetBytes = (maxBytes * 0.85).toLong
-    var idx = 0
-    while (idx < files.length && totalBytes.get() > targetBytes) {
-      val f = files(idx)
-      val flen = f.length()
-      if (f.delete()) {
-        totalBytes.addAndGet(-flen)
-      }
-      idx += 1
+  def effectiveMaxBytes(cacheRoot: File, configuredMax: Long): Long = {
+    val totalSpace = cacheRoot.getTotalSpace
+    if (totalSpace > 0L && cacheRoot.getAbsolutePath.startsWith("/dev/shm")) {
+      math.min(configuredMax, (totalSpace * 0.55).toLong)
+    } else {
+      configuredMax
     }
+  }
+
+  def evictIfNeeded(cacheRoot: File, totalBytes: AtomicLong, maxBytes: Long): Unit = {
+    if (totalBytes.get() <= maxBytes) return
+    if (!evicting.compareAndSet(false, true)) return
+    try {
+      val files = Option(cacheRoot.listFiles())
+        .getOrElse(Array.empty[File])
+        .filter(f => f.isFile && f.getName.endsWith(".rng"))
+      java.util.Arrays.sort(files, Comparator.comparingLong[File](_.lastModified()))
+      val targetBytes = (maxBytes * 0.80).toLong
+      var idx = 0
+      while (idx < files.length && totalBytes.get() > targetBytes) {
+        val f = files(idx)
+        val flen = f.length()
+        if (f.delete()) {
+          totalBytes.addAndGet(-flen)
+        }
+        idx += 1
+      }
+    } finally {
+      evicting.set(false)
+    }
+  }
+
+  def tryReadHit(blkFile: File, expectedLen: Int): Array[Byte] = {
+    if (expectedLen <= 0 || !blkFile.isFile || blkFile.length() != expectedLen) return null
+    Try(Files.readAllBytes(blkFile.toPath)).getOrElse(null)
+  }
+
+  def enqueueAsyncWrite(cacheRoot: File, blkFile: File, bytes: Array[Byte], maxBytes: Long): Unit = {
+    if (bytes == null || bytes.length < MinCacheableLen || bytes.length > MaxCacheableLen) return
+    val key = blkFile.getName
+    if (blkFile.exists() || !inFlightKeys.add(key)) return
+    writerPool.execute(() => {
+      try {
+        val cap = effectiveMaxBytes(cacheRoot, maxBytes)
+        val tracked = trackedSize(cacheRoot)
+        evictIfNeeded(cacheRoot, tracked, cap)
+        if (!blkFile.exists() && cacheRoot.getUsableSpace > bytes.length + HeadroomBytes) {
+          val tmp = new File(cacheRoot, s"$key.tmp.${Thread.currentThread().getId}")
+          val fos = new FileOutputStream(tmp)
+          try {
+            fos.write(bytes)
+          } finally {
+            fos.close()
+          }
+          try {
+            Files.move(tmp.toPath, blkFile.toPath, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+          } catch {
+            case _: Throwable =>
+              Files.move(tmp.toPath, blkFile.toPath, StandardCopyOption.REPLACE_EXISTING)
+          }
+          tracked.addAndGet(bytes.length.toLong)
+        }
+      } catch {
+        case _: Throwable => ()
+      } finally {
+        inFlightKeys.remove(key)
+      }
+    })
   }
 }
 
@@ -58,7 +145,6 @@ final class CachedParquetInputStream(
     fileLen: Long,
     fileHash: String,
     cacheRoot: File,
-    blockBytes: Int,
     maxCacheBytes: Long
 ) extends FSInputStream with ByteBufferReadable {
 
@@ -77,72 +163,104 @@ final class CachedParquetInputStream(
     rawStream
   }
 
-  private def chunkFile(blockIdx: Long): File =
-    new File(cacheRoot, s"${fileHash}_$blockIdx.blk")
+  private def rangeFile(offset: Long, length: Int): File =
+    new File(cacheRoot, s"${fileHash}_${offset}_$length.rng")
 
-  private def readBlockFromCacheOrRemote(blockIdx: Long): Array[Byte] = {
-    val blkFile = chunkFile(blockIdx)
-    val startOffset = blockIdx * blockBytes.toLong
-    val expectedLen = math.min(blockBytes.toLong, fileLen - startOffset).toInt
-    if (expectedLen <= 0) return Array.emptyByteArray
+  override def minSeekForVectorReads(): Int = ensureRaw().minSeekForVectorReads()
 
-    if (blkFile.isFile && blkFile.length() == expectedLen) {
-      blkFile.setLastModified(System.currentTimeMillis())
-      return Files.readAllBytes(blkFile.toPath)
+  override def maxReadSizeForVectorReads(): Int = ensureRaw().maxReadSizeForVectorReads()
+
+  override def readVectored(
+      ranges: util.List[_ <: FileRange],
+      allocate: IntFunction[ByteBuffer]
+  ): Unit = {
+    if (closed) throw new IOException("Stream closed")
+    if (ranges == null || ranges.isEmpty) return
+
+    val missOrig = new util.ArrayList[FileRange]()
+    val missProxy = new util.ArrayList[FileRange]()
+
+    val it = ranges.iterator()
+    while (it.hasNext) {
+      val r = it.next()
+      val off = r.getOffset
+      val len = r.getLength
+      val rf = rangeFile(off, len)
+      val cached = LocalBlockCache.tryReadHit(rf, len)
+      if (cached != null) {
+        val bb = allocate.apply(len)
+        bb.put(cached)
+        bb.flip()
+        r.setData(CompletableFuture.completedFuture(bb))
+      } else {
+        missOrig.add(r)
+        missProxy.add(FileRange.createFileRange(off, len, r.getReference))
+      }
     }
 
-    val lock = LocalBlockCache.lockFor(s"${fileHash}_$blockIdx")
-    lock.synchronized {
-      if (blkFile.isFile && blkFile.length() == expectedLen) {
-        return Files.readAllBytes(blkFile.toPath)
+    if (!missProxy.isEmpty) {
+      ensureRaw().readVectored(missProxy, allocate)
+      var i = 0
+      while (i < missOrig.size()) {
+        val orig = missOrig.get(i)
+        val proxy = missProxy.get(i)
+        val rf = rangeFile(orig.getOffset, orig.getLength)
+        orig.setData(proxy.getData.thenApply(bb => {
+          if (bb != null) {
+            val dup = bb.duplicate()
+            if (dup.remaining() == orig.getLength) {
+              val copy = new Array[Byte](dup.remaining())
+              dup.get(copy)
+              LocalBlockCache.enqueueAsyncWrite(cacheRoot, rf, copy, maxCacheBytes)
+            }
+          }
+          bb
+        }))
+        i += 1
       }
-      val buf = new Array[Byte](expectedLen)
-      ensureRaw().readFully(startOffset, buf, 0, expectedLen)
-
-      val tracked = LocalBlockCache.trackedSize(cacheRoot)
-      LocalBlockCache.evictIfNeeded(cacheRoot, tracked, maxCacheBytes)
-
-      Try {
-        val tmp = new File(cacheRoot, s"${fileHash}_$blockIdx.tmp.${Thread.currentThread().getId}")
-        val fos = new FileOutputStream(tmp)
-        try {
-          fos.write(buf)
-        } finally {
-          fos.close()
-        }
-        Files.move(tmp.toPath, blkFile.toPath, StandardCopyOption.REPLACE_EXISTING)
-        tracked.addAndGet(expectedLen.toLong)
-      }
-      buf
     }
   }
 
-  private def readCachedRange(position: Long, dst: Array[Byte], offset: Int, length: Int): Int = {
+  override def readFully(position: Long, buffer: Array[Byte], offset: Int, length: Int): Unit = {
     if (closed) throw new IOException("Stream closed")
+    validatePositionedReadArgs(position, buffer, offset, length)
+    if (length == 0) return
+
+    val rf = rangeFile(position, length)
+    val cached = LocalBlockCache.tryReadHit(rf, length)
+    if (cached != null) {
+      System.arraycopy(cached, 0, buffer, offset, length)
+      return
+    }
+
+    ensureRaw().readFully(position, buffer, offset, length)
+    if (length >= 512 && length <= 32 * 1024 * 1024) {
+      val copy = util.Arrays.copyOfRange(buffer, offset, offset + length)
+      LocalBlockCache.enqueueAsyncWrite(cacheRoot, rf, copy, maxCacheBytes)
+    }
+  }
+
+  override def read(position: Long, buffer: Array[Byte], offset: Int, length: Int): Int = {
+    if (closed) throw new IOException("Stream closed")
+    validatePositionedReadArgs(position, buffer, offset, length)
     if (length == 0) return 0
-    if (position < 0) throw new EOFException("Negative seek offset")
     if (position >= fileLen) return -1
 
-    val toRead = math.min(length.toLong, fileLen - position).toInt
-    var remaining = toRead
-    var curPos = position
-    var dstOff = offset
-
-    while (remaining > 0) {
-      val blockIdx = curPos / blockBytes
-      val inBlockOff = (curPos % blockBytes).toInt
-      val block = readBlockFromCacheOrRemote(blockIdx)
-      val avail = math.min(remaining, block.length - inBlockOff)
-      if (avail <= 0) {
-        remaining = 0
-      } else {
-        System.arraycopy(block, inBlockOff, dst, dstOff, avail)
-        curPos += avail
-        dstOff += avail
-        remaining -= avail
-      }
+    val expected = math.min(length.toLong, fileLen - position).toInt
+    val rf = rangeFile(position, expected)
+    val cached = LocalBlockCache.tryReadHit(rf, expected)
+    if (cached != null) {
+      System.arraycopy(cached, 0, buffer, offset, expected)
+      return expected
     }
-    toRead - remaining
+
+    val n = ensureRaw().read(position, buffer, offset, length)
+    if (n >= 512 && n <= 32 * 1024 * 1024) {
+      val actualRf = if (n == expected) rf else rangeFile(position, n)
+      val copy = util.Arrays.copyOfRange(buffer, offset, offset + n)
+      LocalBlockCache.enqueueAsyncWrite(cacheRoot, actualRf, copy, maxCacheBytes)
+    }
+    n
   }
 
   override def seek(desired: Long): Unit = {
@@ -162,16 +280,35 @@ final class CachedParquetInputStream(
   }
 
   override def read(b: Array[Byte], off: Int, len: Int): Int = {
+    if (closed) throw new IOException("Stream closed")
     if (b == null) throw new NullPointerException("Buffer cannot be null")
     if (off < 0 || len < 0 || len > b.length - off) throw new IndexOutOfBoundsException()
-    val n = readCachedRange(pos, b, off, len)
-    if (n > 0) pos += n
-    n
-  }
+    if (len == 0) return 0
+    if (pos >= fileLen) return -1
 
-  override def read(position: Long, buffer: Array[Byte], offset: Int, length: Int): Int = {
-    validatePositionedReadArgs(position, buffer, offset, length)
-    readCachedRange(position, buffer, offset, length)
+    val expected = math.min(len.toLong, fileLen - pos).toInt
+    val rf = rangeFile(pos, expected)
+    val cached = LocalBlockCache.tryReadHit(rf, expected)
+    if (cached != null) {
+      System.arraycopy(cached, 0, b, off, expected)
+      pos += expected
+      return expected
+    }
+
+    val raw = ensureRaw()
+    if (raw.getPos != pos) {
+      raw.seek(pos)
+    }
+    val n = raw.read(b, off, len)
+    if (n > 0) {
+      if (n >= 512 && n <= 32 * 1024 * 1024) {
+        val actualRf = if (n == expected) rf else rangeFile(pos, n)
+        val copy = util.Arrays.copyOfRange(b, off, off + n)
+        LocalBlockCache.enqueueAsyncWrite(cacheRoot, actualRf, copy, maxCacheBytes)
+      }
+      pos += n
+    }
+    n
   }
 
   override def read(buf: ByteBuffer): Int = {
@@ -192,14 +329,13 @@ final class CachedParquetInputStream(
   }
 }
 
-/** Transparent Hadoop FilterFileSystem wrapper over GCS/S3A FileSystem
- *  that caches immutable 1 MiB Parquet byte ranges on local worker SSD.
+/** Transparent Hadoop FilterFileSystem wrapper over GCS/local FileSystem
+ *  that caches Parquet byte ranges and readVectored responses asynchronously in /dev/shm.
  */
 class FlashpointCachedGcsFS extends FilterFileSystem {
   private var cacheEnabled: Boolean = true
-  private var cacheRoot: File = new File("/var/tmp/flashpoint-gcs-cache")
-  private var blockBytes: Int = 1048576
-  private var maxCacheBytes: Long = 20L * 1024L * 1024L * 1024L
+  private var cacheRoot: File = new File(LocalBlockCache.defaultCacheDir)
+  private var maxCacheBytes: Long = 8L * 1024L * 1024L * 1024L
   private var scheme: String = "gs"
 
   override def getScheme: String = scheme
@@ -211,7 +347,7 @@ class FlashpointCachedGcsFS extends FilterFileSystem {
       "com.google.cloud.hadoop.fs.gcs.GoogleHadoopFileSystem"
     )
     val delegateConf = new Configuration(conf)
-    delegateConf.set(s"fs.${scheme}.impl", delegateClassName)
+    delegateConf.set(s"fs.$scheme.impl", delegateClassName)
 
     val rawFs = Class.forName(delegateClassName).getDeclaredConstructor().newInstance().asInstanceOf[FileSystem]
     rawFs.initialize(name, delegateConf)
@@ -219,9 +355,8 @@ class FlashpointCachedGcsFS extends FilterFileSystem {
     setConf(conf)
 
     cacheEnabled = conf.getBoolean("fs.flashpoint.cache.enabled", true)
-    cacheRoot = new File(conf.get("fs.flashpoint.cache.dir", "/var/tmp/flashpoint-gcs-cache"))
-    blockBytes = math.max(65536, conf.getInt("fs.flashpoint.cache.blockBytes", 1048576))
-    maxCacheBytes = math.max(64L * 1024L * 1024L, conf.getLong("fs.flashpoint.cache.maxBytes", 20L * 1024L * 1024L * 1024L))
+    cacheRoot = new File(conf.get("fs.flashpoint.cache.dir", LocalBlockCache.defaultCacheDir))
+    maxCacheBytes = math.max(64L * 1024L * 1024L, conf.getLong("fs.flashpoint.cache.maxBytes", 8L * 1024L * 1024L * 1024L))
     if (cacheEnabled) {
       LocalBlockCache.trackedSize(cacheRoot)
     }
@@ -242,7 +377,6 @@ class FlashpointCachedGcsFS extends FilterFileSystem {
         fileLen = status.getLen,
         fileHash = hash,
         cacheRoot = cacheRoot,
-        blockBytes = blockBytes,
         maxCacheBytes = maxCacheBytes
       )
     )

@@ -10,8 +10,20 @@ import os
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing, suppress
 
 GCS_BASE_DEFAULT = 'gs://flashpoint-dev-query-results-gen-lang-client-0006564151'
+MIB_BYTES = 1048576.0
+BURST_DAY_MOD = 12
+SHA_HEX_LEN = 12
+WH_SET_SIZE_FMT = "ALTER WAREHOUSE {wh} SET WAREHOUSE_SIZE = '{sz}'"
+QUERY_HIST_SQL = (
+    'SELECT TOTAL_ELAPSED_TIME, EXECUTION_TIME, BYTES_SCANNED, '
+    'BYTES_SPILLED_TO_LOCAL_STORAGE, BYTES_SPILLED_TO_REMOTE_STORAGE, '
+    'PERCENTAGE_SCANNED_FROM_CACHE '
+    'FROM TABLE(INFORMATION_SCHEMA.QUERY_HISTORY()) '
+    'WHERE QUERY_ID = %s LIMIT 1'
+)
 
 DDL_SETUP = """
 CREATE OR REPLACE DATABASE FLASHPOINT_BENCH;
@@ -133,144 +145,96 @@ ORDER BY 1, 2;
 """
 
 
-def _load_private_key_der(path: str) -> bytes:
-    with open(path, encoding='utf-8') as fh:
-        lines = [line.strip() for line in fh if line.strip() and not line.strip().startswith('-----')]
-    return base64.b64decode(''.join(lines))
-
-
 def _connect():
-    try:
-        snowflake_connector = importlib.import_module('snowflake.connector')
-    except ImportError as exc:
-        raise SystemExit(
-            'Missing snowflake-connector-python. '
-            'Install with: uv pip install snowflake-connector-python'
-        ) from exc
-
-    account = os.environ.get('SNOWFLAKE_ACCOUNT')
-    user = os.environ.get('SNOWFLAKE_USER')
-    key_path = os.environ.get('SNOWFLAKE_PRIVATE_KEY_PATH')
-    password = os.environ.get('SNOWFLAKE_PASSWORD')
-    if not account or not user or (not key_path and not password):
-        raise SystemExit(
-            'Set SNOWFLAKE_ACCOUNT, SNOWFLAKE_USER, and either SNOWFLAKE_PRIVATE_KEY_PATH or SNOWFLAKE_PASSWORD'
-        )
-
-    kwargs: dict = {
-        'account': account,
-        'user': user,
-        'role': os.environ.get('SNOWFLAKE_ROLE', 'ACCOUNTADMIN'),
-        'database': os.environ.get('SNOWFLAKE_DATABASE', 'FLASHPOINT_BENCH'),
-        'schema': os.environ.get('SNOWFLAKE_SCHEMA', 'PUBLIC'),
-    }
+    key_path = os.environ.get('SNOWFLAKE_PRIVATE_KEY_PATH', '')  # code-guard: keep
+    pat_path = os.environ.get('SNOWFLAKE_PAT_PATH', '')  # code-guard: keep
+    pat_val = os.environ.get('SNOWFLAKE_PAT', '')  # code-guard: keep
+    if pat_path and not pat_val:
+        with open(os.path.expanduser(pat_path), encoding='utf-8') as fh:
+            pat_val = fh.read().strip()
+    auth = {'password': os.environ.get('SNOWFLAKE_PASSWORD', '')}  # code-guard: keep
     if key_path:
-        kwargs['private_key'] = _load_private_key_der(key_path)
-    else:
-        kwargs['password'] = password
-    return snowflake_connector.connect(**kwargs)
+        with open(key_path, encoding='utf-8') as fh:
+            auth = {'private_key': base64.b64decode(''.join(s.strip() for s in fh if s.strip() and not s.strip().startswith('-----')))}
+    elif pat_val:
+        auth = {'authenticator': 'PROGRAMMATIC_ACCESS_TOKEN', 'token': pat_val}
+    return importlib.import_module('snowflake.connector').connect(
+        account=os.environ['SNOWFLAKE_ACCOUNT'], user=os.environ['SNOWFLAKE_USER'], role=os.environ.get('SNOWFLAKE_ROLE', 'ACCOUNTADMIN'), database=os.environ.get('SNOWFLAKE_DATABASE', 'FLASHPOINT_BENCH'), schema=os.environ.get('SNOWFLAKE_SCHEMA', 'PUBLIC'), **auth,  # code-guard: keep
+    )
 
 
 def _digest(rows: list[tuple]) -> str:
     canon = json.dumps([[str(v) for v in r] for r in rows], separators=(',', ':'))
-    return hashlib.sha256(canon.encode()).hexdigest()[:12]
+    return hashlib.sha256(canon.encode()).hexdigest()[:SHA_HEX_LEN]
 
 
 def _query_history(cur, sfqid: str) -> dict:
-    cur.execute(
-        """
-        SELECT TOTAL_ELAPSED_TIME, EXECUTION_TIME, BYTES_SCANNED,
-               BYTES_SPILLED_TO_LOCAL_STORAGE, BYTES_SPILLED_TO_REMOTE_STORAGE,
-               PERCENTAGE_SCANNED_FROM_CACHE
-        FROM TABLE(INFORMATION_SCHEMA.QUERY_HISTORY())
-        WHERE QUERY_ID = %s
-        LIMIT 1
-        """,
-        (sfqid,),
-    )
+    cur.execute(QUERY_HIST_SQL, (sfqid,))
     row = cur.fetchone()
     if not row:
         return {}
     return {
-        'elapsed_ms': row[0],
-        'exec_ms': row[1],
-        'bytes_scanned_mb': round((row[2] or 0) / 1048576.0, 2),
-        'spill_local_mb': round((row[3] or 0) / 1048576.0, 2),
-        'spill_remote_mb': round((row[4] or 0) / 1048576.0, 2),
+        'elapsed_ms': row[0], 'exec_ms': row[1],
+        'bytes_scanned_mb': round((row[2] or 0) / MIB_BYTES, 2),
+        'spill_local_mb': round((row[3] or 0) / MIB_BYTES, 2),
+        'spill_remote_mb': round((row[4] or 0) / MIB_BYTES, 2),
         'pct_local_cache': row[5],
     }
 
 
-def _run_one(warehouse: str, size: str, label: str, sql: str, suspend_first: bool) -> dict:
-    conn = _connect()
-    try:
+def _run_warm(warehouse: str, size: str, label: str, sql: str) -> dict:
+    with closing(_connect()) as conn:
         cur = conn.cursor()
-        if suspend_first:
-            try:
-                cur.execute(f'ALTER WAREHOUSE {warehouse} SUSPEND')
-            except Exception:  # code-guard: keep
-                pass
-        cur.execute(f"ALTER WAREHOUSE {warehouse} SET WAREHOUSE_SIZE = '{size}'")
+        cur.execute(WH_SET_SIZE_FMT.format(wh=warehouse, sz=size))
         cur.execute(f'USE WAREHOUSE {warehouse}')
         cur.execute('ALTER SESSION SET USE_CACHED_RESULT = FALSE')
-
         t0 = time.perf_counter()
         cur.execute(sql)
         rows = cur.fetchall()
-        wall_ms = round((time.perf_counter() - t0) * 1000.0, 1)
-        hist = _query_history(cur, cur.sfqid)
-        rec = {
-            'label': label,
-            'size': size,
-            'wall_ms': wall_ms,
-            'rows': len(rows),
-            'sha': _digest(rows),
-            'sf_query_id': cur.sfqid,
-            'history': hist,
-        }
-        print(
-            f'{label:28s} | {size:7s} | wall={wall_ms:8.1f}ms | rows={len(rows):2d} '
-            f'| sha={rec["sha"]} | hist={hist}',
-            flush=True,
-        )
+        rec = {'label': label, 'size': size, 'wall_ms': round((time.perf_counter() - t0) * 1000.0, 1), 'rows': len(rows), 'sha': _digest(rows), 'sf_query_id': cur.sfqid, 'history': _query_history(cur, cur.sfqid)}
+        print(f'{label:28s} | {size:7s} | wall={rec["wall_ms"]:8.1f}ms | rows={len(rows):2d} | sha={rec["sha"]} | hist={rec["history"]}', flush=True)
         return rec
-    finally:
-        conn.close()
+
+
+def _run_cold(warehouse: str, size: str, label: str, sql: str) -> dict:
+    with closing(_connect()) as conn, suppress(Exception):
+        conn.cursor().execute(f'ALTER WAREHOUSE {warehouse} SUSPEND')
+    return _run_warm(warehouse, size, label, sql)
 
 
 def _run_burst(warehouse: str, size: str, threads: int = 8) -> dict:
-    def one(idx: int) -> dict:
-        d_start = (idx % 12) + 1
-        flt = (
-            f'WHERE m.base_passenger_fare > 0 '
-            f'AND DAY(m.pickup_datetime) BETWEEN {d_start} AND {d_start + 3}'
-        )
-        sql = SQL_CORRIDOR_280M.replace('WHERE m.base_passenger_fare > 0', flt)
-        return _run_one(warehouse, size, f'burst_{idx}', sql, suspend_first=False)
-
     t0 = time.perf_counter()
     with ThreadPoolExecutor(max_workers=threads) as pool:
-        runs = list(pool.map(one, range(threads)))
-    wall_ms = round((time.perf_counter() - t0) * 1000.0, 1)
-    return {'label': f'burst_{threads}x_{size}', 'wall_ms': wall_ms, 'runs': runs}
+        runs = list(pool.map(
+            lambda i: _run_warm(warehouse, size, f'burst_{i}', SQL_CORRIDOR_280M.replace('WHERE m.base_passenger_fare > 0', f'WHERE m.base_passenger_fare > 0 AND DAY(m.pickup_datetime) BETWEEN {(i % BURST_DAY_MOD) + 1} AND {(i % BURST_DAY_MOD) + 4}')),
+            range(threads),
+        ))
+    return {'label': f'burst_{threads}x_{size}', 'wall_ms': round((time.perf_counter() - t0) * 1000.0, 1), 'runs': runs}
+
+
+def _exec_ddl(cur, blk: str) -> None:
+    for stmt in blk.strip().split(';'):
+        if stmt.strip():
+            cur.execute(stmt)
 
 
 def _load_tables(warehouse: str, stage: str) -> None:
-    conn = _connect()
-    try:
+    blocks = [DDL_SETUP] + [tpl.format(stage=stage) for _, tpl in COPY_STATEMENTS]
+    with closing(_connect()) as conn:
         cur = conn.cursor()
         cur.execute(f'USE WAREHOUSE {warehouse}')
-        for stmt in DDL_SETUP.strip().split(';'):
-            if stmt.strip():
-                cur.execute(stmt)
-        for name, ddl_tpl in COPY_STATEMENTS:
-            t0 = time.perf_counter()
-            for stmt in ddl_tpl.format(stage=stage).strip().split(';'):
-                if stmt.strip():
-                    cur.execute(stmt)
-            print(f'Loaded {name} in {time.perf_counter() - t0:.1f}s', flush=True)
-    finally:
-        conn.close()
+        for blk in blocks:
+            _exec_ddl(cur, blk)
+
+
+def _collect_benchmarks(warehouse: str, sizes: list[str]) -> dict:
+    runs, bursts = [], []
+    for sz in sizes:
+        runs.append(_run_cold(warehouse, sz, f'corridor_280m_cold_{sz}', SQL_CORRIDOR_280M))
+        runs.append(_run_warm(warehouse, sz, f'corridor_280m_warm_{sz}', SQL_CORRIDOR_280M))
+        runs.append(_run_cold(warehouse, sz, f'range_41m_cold_{sz}', SQL_RANGE_41M))
+        bursts.append(_run_burst(warehouse, sz))
+    return {'sizes': sizes, 'runs': runs, 'bursts': bursts}
 
 
 def main() -> None:
@@ -281,41 +245,9 @@ def main() -> None:
     parser.add_argument('--sizes', default='XSMALL,SMALL', help='Comma-separated sizes')
     parser.add_argument('--out', default='snowflake_bench.json')
     args = parser.parse_args()
-
     if args.load:
         _load_tables(args.warehouse, args.stage)
-
-    results: dict = {'sizes': args.sizes.split(','), 'runs': [], 'bursts': []}
-    for size in results['sizes']:
-        results['runs'].append(
-            _run_one(
-                args.warehouse,
-                size,
-                f'corridor_280m_cold_{size}',
-                SQL_CORRIDOR_280M,
-                suspend_first=True,
-            )
-        )
-        results['runs'].append(
-            _run_one(
-                args.warehouse,
-                size,
-                f'corridor_280m_warm_{size}',
-                SQL_CORRIDOR_280M,
-                suspend_first=False,
-            )
-        )
-        results['runs'].append(
-            _run_one(
-                args.warehouse,
-                size,
-                f'range_41m_cold_{size}',
-                SQL_RANGE_41M,
-                suspend_first=True,
-            )
-        )
-        results['bursts'].append(_run_burst(args.warehouse, size))
-
+    results = _collect_benchmarks(args.warehouse, args.sizes.split(','))
     with open(args.out, 'w') as fh:
         json.dump(results, fh, indent=2)
     print(f'Saved results to {args.out}', file=sys.stderr)

@@ -70,7 +70,7 @@ flashpoint/
 │
 ├── driver/            Spark container image
 │   ├── Dockerfile      ← Spark 4.0.2, JDK 17, ARM64 + Maven ext build
-│   ├── ext/            ← FlashpointPlanExtensions (SparkSessionExtensions JAR)
+│   ├── ext/            ← FlashpointPlanExtensions, FlashpointLogicalRules, async /dev/shm CachedGcsFS JAR
 │   ├── entrypoint.sh   ← SPARK_ROLE=driver: master → SparkConnectServer
 │   │                      SPARK_ROLE=executor: worker → join master
 │   └── smoke_test.py   ← spark.sql('select 1') over gRPC
@@ -91,6 +91,7 @@ flashpoint/
 │   └── gateway-init.sh ← boot script: install deps → clone → systemd service
 │
 ├── infra-gcp/         OpenTofu GCP IaC (GCE driver/workers, Firestore, GCS, Artifact Registry)
+├── infra-sf/          OpenTofu Snowflake + GCS Iceberg external volume IaC
 ├── scripts/           e2e_demo.py (local end-to-end), teardown.sh / teardown-gcp.sh
 └── docs/              ADRs, deep dives, static product pages & case studies
 ```
