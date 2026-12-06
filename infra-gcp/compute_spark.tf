@@ -20,6 +20,13 @@ resource "google_compute_instance" "spark_driver" {
     }
   }
 
+  dynamic "scratch_disk" {
+    for_each = range(var.nvme_scratch_count)
+    content {
+      interface = "NVME"
+    }
+  }
+
   network_interface {
     subnetwork = google_compute_subnetwork.main.id
     dynamic "access_config" {
@@ -67,6 +74,13 @@ resource "google_compute_instance" "spark_worker" {
       image = data.google_compute_image.debian_12.self_link
       size  = 40
       type  = "pd-ssd"
+    }
+  }
+
+  dynamic "scratch_disk" {
+    for_each = range(var.nvme_scratch_count)
+    content {
+      interface = "NVME"
     }
   }
 

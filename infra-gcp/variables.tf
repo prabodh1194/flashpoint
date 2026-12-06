@@ -83,6 +83,12 @@ variable "spot_workers" {
   description = "Run Spark worker VMs on GCP Spot (preemptible) capacity"
 }
 
+variable "nvme_scratch_count" {
+  type        = number
+  default     = 1
+  description = "Local SSD NVMe drives (375 GB each) attached per Spark VM for /mnt/nvme cache & shuffle"
+}
+
 variable "enable_log_retention_bucket" {
   type        = bool
   default     = false

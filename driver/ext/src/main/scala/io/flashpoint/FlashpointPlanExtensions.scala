@@ -147,6 +147,7 @@ case class DirectBroadcastRule(spark: SparkSession) extends Rule[SparkPlan] {
 
   override def apply(plan: SparkPlan): SparkPlan = {
     FlashpointTelemetryHook.ensureAttached(spark)
+    org.apache.spark.FlashpointMapStatusBridge.ensureWrappedIfInitialized(spark.sparkContext.getConf)
     if (!FlashpointConf.bool(spark, "spark.flashpoint.directBroadcastJoin")) return plan
     val maxMb = FlashpointConf.longVal(spark, "spark.flashpoint.directBroadcastMaxMb", 64L)
     val maxBytes = maxMb * 1024L * 1024L

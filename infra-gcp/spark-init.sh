@@ -34,28 +34,63 @@ fi
 EXT_JAR="$SPARK_DIR/jars/flashpoint-plan-ext-0.1.0.jar"
 gsutil cp "gs://$${BUCKET}/jars/flashpoint-plan-ext-0.1.0.jar" "$EXT_JAR" 2>/dev/null || true
 
-mkdir -p /dev/shm/flashpoint-gcs-cache
+# Mount attached GCP Local SSD NVMe drive(s) onto /mnt/nvme, preserving separate cache/ and shuffle/ headroom.
+NVME_DEVS=(/dev/disk/by-id/google-local-nvme-ssd*)
+if [ -b "$${NVME_DEVS[0]:-}" ]; then
+  if ! mountpoint -q /mnt/nvme; then
+    mkdir -p /mnt/nvme
+    if [ "$${#NVME_DEVS[@]}" -gt 1 ]; then
+      apt-get install -y mdadm
+      mdadm --create /dev/md0 --level=0 --raid-devices="$${#NVME_DEVS[@]}" --chunk=256 "$${NVME_DEVS[@]}"
+      NVME_BLK="/dev/md0"
+    else
+      NVME_BLK="$${NVME_DEVS[0]}"
+    fi
+    mkfs.ext4 -F -m 0 -E lazy_itable_init=0,lazy_journal_init=0,discard "$NVME_BLK"
+    mount -o noatime,discard,defaults,nofail "$NVME_BLK" /mnt/nvme
+  fi
+  NVME_CACHE_DIR="/mnt/nvme/cache"
+  NVME_SHUFFLE_DIR="/mnt/nvme/shuffle"
+  NVME_CACHE_MAX_BYTES="193273528320"
+else
+  NVME_CACHE_DIR="/dev/shm/flashpoint-gcs-cache"
+  NVME_SHUFFLE_DIR="/var/tmp/flashpoint-shuffle"
+  NVME_CACHE_MAX_BYTES="8589934592"
+fi
+mkdir -p "$NVME_CACHE_DIR" "$NVME_SHUFFLE_DIR"
+chmod 1777 "$NVME_CACHE_DIR" "$NVME_SHUFFLE_DIR"
+
 GS_IMPL="com.google.cloud.hadoop.fs.gcs.GoogleHadoopFileSystem"
+PLUGINS="org.apache.spark.CometPlugin"
 EXT_CONF=""
 if [ -f "$EXT_JAR" ]; then
   GS_IMPL="io.flashpoint.FlashpointCachedGcsFS"
-  EXT_CONF="--conf spark.sql.extensions=io.flashpoint.FlashpointPlanExtensions"
+  PLUGINS="org.apache.spark.CometPlugin,io.flashpoint.FlashpointNvmePlugin"
+  EXT_CONF="--conf spark.sql.extensions=io.flashpoint.FlashpointPlanExtensions --conf spark.shuffle.sort.io.plugin.class=io.flashpoint.FlashpointShuffleDataIO"
 fi
 
 LOCAL_IP=$(curl -fsSL -H "Metadata-Flavor: Google" http://metadata.google.internal/computeMetadata/v1/instance/network-interfaces/0/ip)
 
 cat > "$SPARK_DIR/conf/spark-defaults.conf" <<EOF
+spark.local.dir                                   $${NVME_SHUFFLE_DIR}
+spark.locality.wait                               200ms
 spark.hadoop.fs.gs.impl                           $${GS_IMPL}
 spark.hadoop.fs.flashpoint.cache.delegate         com.google.cloud.hadoop.fs.gcs.GoogleHadoopFileSystem
 spark.hadoop.fs.flashpoint.cache.enabled          true
-spark.hadoop.fs.flashpoint.cache.dir              /dev/shm/flashpoint-gcs-cache
-spark.hadoop.fs.flashpoint.cache.maxBytes         8589934592
+spark.hadoop.fs.flashpoint.cache.dir              $${NVME_CACHE_DIR}
+spark.hadoop.fs.flashpoint.cache.maxBytes         $${NVME_CACHE_MAX_BYTES}
 spark.hadoop.fs.AbstractFileSystem.gs.impl        com.google.cloud.hadoop.fs.gcs.GoogleHadoopFS
 spark.hadoop.fs.gs.auth.type                      APPLICATION_DEFAULT
 spark.hadoop.fs.gs.inputstream.fadvise            RANDOM
 spark.sql.parquet.filterPushdown                  true
 spark.sql.parquet.recordLevelFilter.enabled       true
 spark.sql.adaptive.advisoryPartitionSizeInBytes   128m
+spark.comet.maxTempDirectorySize                  150g
+spark.comet.shuffle.native.writeBufferSize        8388608
+spark.flashpoint.nvmeDir                          $${NVME_CACHE_DIR}
+spark.flashpoint.shuffle.durableUri               gs://$${BUCKET}/shuffle-durable
+spark.flashpoint.shuffle.asyncFlushMinBytes       1048576
+spark.flashpoint.shuffle.reliable.enabled         true
 spark.sql.warehouse.dir                           gs://$${BUCKET}/warehouse
 spark.driver.memory                               ${driver_mem}
 spark.executor.memory                             ${executor_mem}
@@ -66,8 +101,31 @@ EOF
 cat > "$SPARK_DIR/conf/spark-env.sh" <<EOF
 export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
 export SPARK_LOCAL_IP=$${LOCAL_IP}
+export SPARK_LOCAL_DIRS=$${NVME_SHUFFLE_DIR}
 EOF
 chmod +x "$SPARK_DIR/conf/spark-env.sh"
+
+# Start local NVMe HTTP range-caching proxy for both Comet object_store and HTTP Parquet scans.
+if [ -f "$EXT_JAR" ]; then
+  mkdir -p "$${NVME_CACHE_DIR}/http-range"
+  cat > /etc/systemd/system/flashpoint-nvme-proxy.service <<UNIT
+[Unit]
+Description=Flashpoint Local NVMe HTTP Range-Caching Proxy
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/java -Xmx256m -cp $EXT_JAR io.flashpoint.FlashpointNvmeRangeProxy 18080 $${NVME_CACHE_DIR}/http-range $${NVME_CACHE_MAX_BYTES}
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+  systemctl daemon-reload
+  systemctl enable flashpoint-nvme-proxy
+  systemctl start flashpoint-nvme-proxy
+fi
 
 if [ "$ROLE" = "driver" ]; then
   cat > /etc/systemd/system/flashpoint-spark-master.service <<UNIT
@@ -106,7 +164,7 @@ Requires=flashpoint-spark-master.service
 Type=simple
 Environment=HOME=/root
 Environment=SPARK_HOME=$SPARK_DIR
-ExecStart=$CONNECT_CMD --conf spark.connect.grpc.binding.port=15002 --conf spark.ui.port=4040 --conf spark.executor.memory=${executor_mem} --conf spark.plugins=org.apache.spark.CometPlugin --conf spark.shuffle.manager=org.apache.spark.sql.comet.execution.shuffle.CometShuffleManager --conf spark.comet.enabled=true --conf spark.comet.exec.enabled=true --conf spark.comet.scan.enabled=true --conf spark.comet.scan.impl=native_datafusion --conf spark.comet.exec.shuffle.enabled=true --conf spark.comet.exec.shuffle.mode=auto --conf spark.comet.cast.allowIncompatible=true --conf spark.comet.expression.Hour.allowIncompatible=true --conf spark.comet.explainFallback.enabled=true $EXT_CONF $CONNECT_PKG
+ExecStart=$CONNECT_CMD --conf spark.connect.grpc.binding.port=15002 --conf spark.ui.port=4040 --conf spark.executor.memory=${executor_mem} --conf spark.plugins=$PLUGINS --conf spark.shuffle.manager=org.apache.spark.sql.comet.execution.shuffle.CometShuffleManager --conf spark.comet.enabled=true --conf spark.comet.exec.enabled=true --conf spark.comet.scan.enabled=true --conf spark.comet.scan.impl=native_datafusion --conf spark.comet.exec.shuffle.enabled=true --conf spark.comet.exec.shuffle.mode=auto --conf spark.comet.cast.allowIncompatible=true --conf spark.comet.expression.Hour.allowIncompatible=true --conf spark.comet.explainFallback.enabled=true $EXT_CONF $CONNECT_PKG
 Restart=on-failure
 RestartSec=5
 

@@ -58,7 +58,11 @@ exec "${SPARK_HOME}/bin/spark-submit" \
   --conf spark.driver.memory="${SPARK_DRIVER_MEMORY:-4g}" \
   --conf spark.executor.memory="${SPARK_EXECUTOR_MEMORY:-6g}" \
   --conf spark.executor.cores="${SPARK_EXECUTOR_CORES:-2}" \
+  --conf spark.local.dir="${FLASHPOINT_SHUFFLE_DIR:-/tmp/flashpoint-shuffle}" \
+  --conf spark.locality.wait=200ms \
   --conf spark.dynamicAllocation.enabled=false \
+  --conf spark.plugins=io.flashpoint.FlashpointNvmePlugin \
+  --conf spark.shuffle.sort.io.plugin.class=io.flashpoint.FlashpointShuffleDataIO \
   --conf spark.shuffle.spill.compress=true \
   --conf spark.shuffle.compress=true \
   --conf spark.io.compression.codec=lz4 \

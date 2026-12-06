@@ -3,27 +3,24 @@ package io.flashpoint
 import java.io.{EOFException, File, FileOutputStream, IOException}
 import java.net.URI
 import java.nio.ByteBuffer
+import java.nio.channels.FileChannel
 import java.nio.charset.StandardCharsets
-import java.nio.file.{Files, StandardCopyOption}
+import java.nio.file.{Files, StandardCopyOption, StandardOpenOption}
 import java.security.MessageDigest
 import java.util
-import java.util.Comparator
 import java.util.concurrent.{ArrayBlockingQueue, CompletableFuture, ConcurrentHashMap, ThreadFactory, ThreadPoolExecutor, TimeUnit}
-import java.util.concurrent.atomic.{AtomicBoolean, AtomicInteger, AtomicLong}
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.function.IntFunction
 import org.apache.hadoop.conf.Configuration
-import org.apache.hadoop.fs.{ByteBufferReadable, FSDataInputStream, FSInputStream, FileRange, FileStatus, FileSystem, FilterFileSystem, Path}
-import scala.jdk.CollectionConverters._
+import org.apache.hadoop.fs.{BlockLocation, ByteBufferReadable, FSDataInputStream, FSInputStream, FileRange, FileStatus, FileSystem, FilterFileSystem, LocatedFileStatus, Path, RemoteIterator}
+import org.apache.spark.SparkEnv
 import scala.util.Try
 
 object LocalBlockCache {
   private val inFlightKeys = ConcurrentHashMap.newKeySet[String]()
-  private val initializedDirs = new ConcurrentHashMap[String, AtomicLong]()
-  private val evicting = new AtomicBoolean(false)
 
   private val MinCacheableLen = 512
   private val MaxCacheableLen = 32 * 1024 * 1024
-  private val HeadroomBytes = 128L * 1024L * 1024L
 
   private val writerPool = {
     val tid = new AtomicInteger(1)
@@ -52,22 +49,10 @@ object LocalBlockCache {
   }
 
   def defaultCacheDir: String = {
-    val shm = new File("/dev/shm")
-    if (shm.isDirectory && shm.canWrite) "/dev/shm/flashpoint-gcs-cache"
+    val nvme = new File("/mnt/nvme")
+    if (nvme.isDirectory && nvme.canWrite) "/mnt/nvme/cache"
     else "/var/tmp/flashpoint-gcs-cache"
   }
-
-  def trackedSize(cacheRoot: File): AtomicLong =
-    initializedDirs.computeIfAbsent(
-      cacheRoot.getAbsolutePath,
-      _ => {
-        cacheRoot.mkdirs()
-        val initial = Option(cacheRoot.listFiles())
-          .map(_.filter(f => f.isFile && f.getName.endsWith(".rng")).map(_.length()).sum)
-          .getOrElse(0L)
-        new AtomicLong(initial)
-      }
-    )
 
   def effectiveMaxBytes(cacheRoot: File, configuredMax: Long): Long = {
     val totalSpace = cacheRoot.getTotalSpace
@@ -78,32 +63,37 @@ object LocalBlockCache {
     }
   }
 
-  def evictIfNeeded(cacheRoot: File, totalBytes: AtomicLong, maxBytes: Long): Unit = {
-    if (totalBytes.get() <= maxBytes) return
-    if (!evicting.compareAndSet(false, true)) return
-    try {
-      val files = Option(cacheRoot.listFiles())
-        .getOrElse(Array.empty[File])
-        .filter(f => f.isFile && f.getName.endsWith(".rng"))
-      java.util.Arrays.sort(files, Comparator.comparingLong[File](_.lastModified()))
-      val targetBytes = (maxBytes * 0.80).toLong
-      var idx = 0
-      while (idx < files.length && totalBytes.get() > targetBytes) {
-        val f = files(idx)
-        val flen = f.length()
-        if (f.delete()) {
-          totalBytes.addAndGet(-flen)
+  def initRoot(cacheRoot: File): Unit = {
+    cacheRoot.mkdirs()
+    Option(cacheRoot.listFiles()).foreach { files =>
+      files.foreach { f =>
+        if (f.isFile && f.getName.endsWith(".rng")) {
+          NvmeSpaceArbiter.registerScanFile(f, f.length())
         }
-        idx += 1
       }
-    } finally {
-      evicting.set(false)
     }
   }
 
+  /** Uses FileChannel.read (pread) rather than mmap to avoid VirtualMemory/SIGBUS traps. */
   def tryReadHit(blkFile: File, expectedLen: Int): Array[Byte] = {
     if (expectedLen <= 0 || !blkFile.isFile || blkFile.length() != expectedLen) return null
-    Try(Files.readAllBytes(blkFile.toPath)).getOrElse(null)
+    Try {
+      val ch = FileChannel.open(blkFile.toPath, StandardOpenOption.READ)
+      try {
+        val out = new Array[Byte](expectedLen)
+        val buf = ByteBuffer.wrap(out)
+        var pos = 0L
+        while (buf.hasRemaining) {
+          val r = ch.read(buf, pos)
+          if (r < 0) return null
+          pos += r
+        }
+        NvmeSpaceArbiter.touchScanFile(blkFile)
+        out
+      } finally {
+        ch.close()
+      }
+    }.getOrElse(null)
   }
 
   def enqueueAsyncWrite(cacheRoot: File, blkFile: File, bytes: Array[Byte], maxBytes: Long): Unit = {
@@ -113,9 +103,7 @@ object LocalBlockCache {
     writerPool.execute(() => {
       try {
         val cap = effectiveMaxBytes(cacheRoot, maxBytes)
-        val tracked = trackedSize(cacheRoot)
-        evictIfNeeded(cacheRoot, tracked, cap)
-        if (!blkFile.exists() && cacheRoot.getUsableSpace > bytes.length + HeadroomBytes) {
+        if (!blkFile.exists() && NvmeSpaceArbiter.tryAdmitScanBytes(cacheRoot, bytes.length.toLong, cap)) {
           val tmp = new File(cacheRoot, s"$key.tmp.${Thread.currentThread().getId}")
           val fos = new FileOutputStream(tmp)
           try {
@@ -129,7 +117,7 @@ object LocalBlockCache {
             case _: Throwable =>
               Files.move(tmp.toPath, blkFile.toPath, StandardCopyOption.REPLACE_EXISTING)
           }
-          tracked.addAndGet(bytes.length.toLong)
+          NvmeSpaceArbiter.registerScanFile(blkFile, bytes.length.toLong)
         }
       } catch {
         case _: Throwable => ()
@@ -358,7 +346,54 @@ class FlashpointCachedGcsFS extends FilterFileSystem {
     cacheRoot = new File(conf.get("fs.flashpoint.cache.dir", LocalBlockCache.defaultCacheDir))
     maxCacheBytes = math.max(64L * 1024L * 1024L, conf.getLong("fs.flashpoint.cache.maxBytes", 8L * 1024L * 1024L * 1024L))
     if (cacheEnabled) {
-      LocalBlockCache.trackedSize(cacheRoot)
+      LocalBlockCache.initRoot(cacheRoot)
+    }
+  }
+
+  private def resolveLiveWorkerHosts(): Array[String] = {
+    val explicit = Option(getConf)
+      .flatMap(c => Option(c.get("fs.flashpoint.consistentHashHosts", "")))
+      .map(_.split(",").map(_.trim).filter(_.nonEmpty))
+      .getOrElse(Array.empty[String])
+    if (explicit.nonEmpty) return explicit.distinct.sorted
+
+    val envHosts = Try {
+      val env = SparkEnv.get
+      if (env != null && env.blockManager != null) {
+        val peers = env.blockManager.master.getPeers(env.blockManager.blockManagerId)
+        peers.filter(!_.isDriver).map(_.host).distinct.sorted.toArray
+      } else {
+        Array.empty[String]
+      }
+    }.getOrElse(Array.empty[String])
+    envHosts
+  }
+
+  def consistentHashLocations(path: Path, fileLen: Long, start: Long, len: Long): Array[BlockLocation] = {
+    val hosts = resolveLiveWorkerHosts()
+    if (hosts.isEmpty || len <= 0L) return Array.empty[BlockLocation]
+    val chunkSize = 64L * 1024L * 1024L
+    val bucketIdx = if (fileLen <= chunkSize) 0L else start / chunkSize
+    val hash = ConsistentHashRing.hashString64(s"${path.toString}#$bucketIdx")
+    val picked = hosts(ConsistentHashRing.jumpConsistentHash(hash, hosts.length))
+    Array(new BlockLocation(Array(picked), Array(picked), start, len))
+  }
+
+  override def getFileBlockLocations(status: FileStatus, start: Long, len: Long): Array[BlockLocation] = {
+    if (status == null) return super.getFileBlockLocations(status, start, len)
+    val consistent = consistentHashLocations(status.getPath, status.getLen, start, len)
+    if (consistent.nonEmpty) consistent else super.getFileBlockLocations(status, start, len)
+  }
+
+  override def listLocatedStatus(f: Path): RemoteIterator[LocatedFileStatus] = {
+    val delegateIt = super.listLocatedStatus(f)
+    new RemoteIterator[LocatedFileStatus] {
+      override def hasNext: Boolean = delegateIt.hasNext
+      override def next(): LocatedFileStatus = {
+        val status = delegateIt.next()
+        val consistent = consistentHashLocations(status.getPath, status.getLen, 0L, math.max(1L, status.getLen))
+        if (consistent.nonEmpty) new LocatedFileStatus(status, consistent) else status
+      }
     }
   }
 

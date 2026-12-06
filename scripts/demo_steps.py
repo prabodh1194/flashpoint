@@ -76,6 +76,9 @@ def _extension_args() -> list[str]:
     return [
         '--jars', ext_jar,
         '--conf', 'spark.sql.extensions=io.flashpoint.FlashpointPlanExtensions',
+        '--conf', 'spark.plugins=io.flashpoint.FlashpointNvmePlugin',
+        '--conf', 'spark.shuffle.sort.io.plugin.class=io.flashpoint.FlashpointShuffleDataIO',
+        '--conf', 'spark.locality.wait=200ms',
         '--conf', 'spark.flashpoint.autoTelemetry=true',
     ]
 
