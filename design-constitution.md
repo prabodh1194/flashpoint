@@ -13,7 +13,7 @@ document, the component loses. Source of truth: `docs/tokens.css`,
 | Gallery blue | `#0B369A` | `--blue-deep` | Vivid blue band (security) |
 | Plum / slate | `#3F3A42` / `#76828E` | `--plum` / `--graphite-hi` | Competitor series, borders, muted fills |
 | Slate-blue | `#4B607F` | `--slate` | "Before" bars, comparison data |
-| Cream paper | `#E8D8C9` | `--paper` | Light bands, case-study book, nav bar |
+| Cream paper | `#F2E9DC` | `--paper` | Light bands, case-study book, nav bar (was `#E8D8C9`, lightened) |
 | Stone linen | `#D9D1CA` | `--paper-2` | Paper panels, tracks |
 | Terracotta | `#C34811` | `--terracotta` | Ember fields, accents on paper |
 | Burnt orange | `#DB5227` | `--ember-deep` | Mid-ramp fills |
@@ -31,6 +31,8 @@ fire-ring artwork and the ember wave hero.
 
 - Display: **Anton** (local `@font-face`), uppercase, tight leading
   (0.95–1.05). Used for H1/H2, poster titles, giant numbers, TOC numbers.
+- Serif accent: **Fraunces** italic for emphasised headline words (`em`)
+  — the sans/serif contrast from the poster references. Never for body.
 - Body/UI: **Inter** (local), 15–17px, 1.55 line-height.
 - Mono: system mono for eyebrows, meta labels, data, code.
 - Eyebrows/meta: mono or Inter 700, 10.5–12px, letter-spacing .14–.2em,
@@ -53,11 +55,13 @@ fire-ring artwork and the ember wave hero.
 
 - Every page: **paper navbar** → **petrol poster cover** → alternating
   full-bleed bands (paper / blue / dark / gallery / ember) → footer.
-- Homepage is the deck: dark title slide, paper proof, ember cost,
+- Homepage is the deck: **split cover** (product photo flush-left,
+  terracotta type panel right, DJ-poster layout), paper proof, ember cost,
   petrol mechanism, paper product, dark pricing, gallery security.
 - Case study is the book: cream was its fixed theme; per-chapter fields
   and the Paper/Ink switcher (TOC) must still read as the same system —
   same type, same tiles, same rules, one accent per chapter.
+  Theme switcher (TOC): Paper ⇄ Ink, persisted in localStorage.
 - One topic per view (book chapters); one number per hero.
 
 ## 5. Navbar (single spec, all pages)
@@ -74,7 +78,15 @@ Case-study navbar is the same bar (paper), above the book.
   terracotta fill, white text. Ghost = transparent, ink border.
 - **Cards/tiles:** flat solid surface, 1px hairline border, radius
   14–16px, **no shadows, no glow, no blur**. Accent top-rule (3px) on
-  principle cards. Giant Anton number/stat, short label, ≤3 lines text.
+  principle cards. Label on top, giant Anton number anchored bottom.
+- **Comparative stats (mandatory):** never show one number alone.
+  Every benchmark/stat tile pairs Flashpoint (huge) with the
+  competitor number beside it — struck through, labelled
+  "Snowflake Small" — or both numbers on one shared-scale bar.
+  Multipliers ("50× cheaper") are welcome ONLY as a badge
+  alongside both raw numbers — never as the sole claim.
+- **Ghost numerals:** outlined oversized chapter numbers (Track-Number
+  reference) behind case-study chapter heads, terracotta stroke.
 - **Code:** flat — paper pages: white card, 1px border, ink mono,
   terracotta highlights; dark pages: raised panel, hairline border.
   No dark glass slabs, no thick spines, radius ≤8px.

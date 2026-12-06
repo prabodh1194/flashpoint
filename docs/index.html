@@ -50,6 +50,30 @@
   .split-shot .ss-t { font-family: var(--display); font-size: clamp(32px, 4.2vw, 56px); line-height: .95; text-transform: uppercase; }
   .split-shot .ss-s { font-size: 14px; line-height: 1.55; color: #FFE3D1; max-width: 30ch; }
   @media (max-width: 760px) { .split-shot { grid-template-columns: minmax(0, 1fr); } .split-shot img { min-height: 210px; } }
+  /* split cover (DJ-poster): photo flush-left, terracotta type panel right */
+  .split-cover { display: grid; grid-template-columns: 58% 42%; min-height: calc(100vh - 58px); background: var(--terracotta); }
+  .sc-img { margin: 0; min-height: 420px; }
+  .sc-img img { width: 100%; height: 100%; object-fit: cover; object-position: left top; display: block; }
+  .sc-panel { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: center; padding: clamp(28px, 4vw, 56px); color: #FFF3E6; background: radial-gradient(120% 90% at 85% 0%, rgba(255,158,107,.8) 0%, rgba(255,158,107,0) 48%), radial-gradient(95% 130% at 8% 115%, rgba(122,30,8,.85) 0%, rgba(122,30,8,0) 55%), linear-gradient(135deg, #C34811 0%, #E4570B 52%, #8F2A0C 100%); }
+  .sc-ring { position: absolute; width: 260px; right: -80px; top: -60px; opacity: .32; pointer-events: none; }
+  .sc-meta { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-family: var(--mono); font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; color: #FFE3D1; margin-bottom: 28px; position: relative; z-index: 1; }
+  .sc-title { font-size: clamp(44px, 5.4vw, 88px); position: relative; z-index: 1; }
+  .sc-title .row { display: block; color: #FFF3E6; }
+  .sc-title .sc-ink { color: #16181D; }
+  .sc-title em { color: #FFFFFF; }
+  .sc-sub { color: #FFE3D1; font-size: clamp(16px, 1.5vw, 19px); line-height: 1.55; max-width: 44ch; margin: 24px 0 0; position: relative; z-index: 1; }
+  .sc-sub strong { color: #FFFFFF; }
+  .sc-cta { position: relative; z-index: 1; }
+  .sc-cta .btn.primary { background: #16181D; border-color: #16181D; color: #F2E9DC; }
+  .sc-cta .btn.primary:hover { background: #000000; }
+  .sc-cta .btn:not(.primary) { background: transparent; border-color: rgba(255,243,230,.65); color: #FFF3E6; }
+  .sc-cta .btn:not(.primary):hover { background: rgba(255,243,230,.12); }
+  .sc-foot { font-family: var(--mono); font-size: 11px; letter-spacing: .04em; color: #FFE3D1; opacity: .85; margin-top: 26px; position: relative; z-index: 1; }
+  @media (max-width: 900px) {
+    .split-cover { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+    .sc-panel { order: 1; padding: 36px 24px; }
+    .sc-img { order: 2; min-height: 240px; }
+  }
 </style>
 </head>
 <body>
@@ -93,32 +117,25 @@
 </header>
 
 <main id="main">
-  <!-- [01] HERO — dark title slide -->
-  <section class="slide slide-dark" id="top" style="padding-top:clamp(48px,6vw,72px)">
-    <div class="wrap">
-      <div class="poster-meta"><span>Flashpoint DB</span><span>AWS · GCP · Your VPC</span></div>
-      <div class="hero-grid">
-        <div>
-          <h1 class="poster-title">
-            <span class="row">Spark is free.</span>
-            <span class="row">The warehouse</span>
-            <span class="row">isn&rsquo;t. <em>Until now.</em></span>
-          </h1>
-          <p class="lede" style="margin-top:26px">Apache Spark is free and open source. Flashpoint adds the warehouse around it: SQL worksheet, query profile, and per-second billing. Snowflake comfort at Spot compute prices, running in <strong>your</strong> AWS or GCP account. Same SQL, no license fee.</p>
-          <div class="cta">
-            <a class="btn primary" href="#waitlist">Book a pilot</a>
-            <a class="btn" href="#proof">See the proof ↓</a>
-          </div>
-          <p class="foot-note">MIT-licensed · Apache Spark · Iceberg/Parquet in your bucket · $0 when idle</p>
-        </div>
-        <div class="hero-ring" aria-hidden="true">
-          <svg viewBox="0 0 200 200" role="img" aria-label="Glowing ember ring"><use href="#fire-ring"/></svg>
-        </div>
+  <!-- [01] COVER — split poster: screenshot flush-left, terracotta type panel right -->
+  <section class="split-cover" id="top">
+    <figure class="sc-img">
+      <img src="mock-worksheet.png" width="1600" height="629" alt="Flashpoint worksheet: SQL editor beside a results grid, warehouse running in the header.">
+    </figure>
+    <div class="sc-panel">
+      <svg class="sc-ring" viewBox="0 0 200 200" aria-hidden="true"><use href="#fire-ring"/></svg>
+      <div class="sc-meta"><span>Flashpoint DB</span><span>AWS · GCP · Your VPC</span></div>
+      <h1 class="poster-title sc-title">
+        <span class="row">Spark is free.</span>
+        <span class="row sc-ink">The warehouse</span>
+        <span class="row">isn&rsquo;t. <em>Until now.</em></span>
+      </h1>
+      <p class="sc-sub">Apache Spark is free and open source. Flashpoint adds the warehouse around it: SQL worksheet, query profile, and per-second billing. Snowflake comfort at Spot compute prices, running in <strong>your</strong> AWS or GCP account. Same SQL, no license fee.</p>
+      <div class="cta sc-cta">
+        <a class="btn primary" href="#waitlist">Book a pilot</a>
+        <a class="btn" href="#proof">See the proof ↓</a>
       </div>
-      <figure class="shot-flat split-shot">
-        <img src="mock-worksheet.png" width="1600" height="629" alt="Flashpoint worksheet: SQL editor beside a results grid, warehouse running in the header.">
-        <figcaption><span class="ss-k">The product</span><span class="ss-t">Write SQL.<br>See the cost.</span><span class="ss-s">Worksheet · Query profile · Cost center — metered per second, profiled per run.</span></figcaption>
-      </figure>
+      <p class="sc-foot">MIT-licensed · Apache Spark · Iceberg/Parquet in your bucket · $0 when idle</p>
     </div>
   </section>
 
@@ -161,14 +178,14 @@
     <div class="wrap">
       <div class="poster-meta"><span>Cost</span><span class="slide-num">[03]</span><span>Per cold query · compute only</span></div>
       <div class="giant-num">37&cent; &rarr; 0.14&cent;</div>
-      <p class="giant-lab" style="font-weight:600;max-width:52ch">One cold range query. Snowflake Small spends 37.0&cent; of compute on it; Flashpoint Spot spends 0.14&cent;. Same SQL, same answer, 264&times; lower compute cost from Spot instances and pruned plans.</p>
-      <div class="tile-grid">
-        <div class="tile"><b>50&times; cheaper</b><span>cold 100M web-analytics scan: 0.37&cent; on Flashpoint Spot vs 18.29&cent; on Snowflake Small</span></div>
-        <div class="tile"><b>240&times; cheaper</b><span>41M temporal range join: 0.03&cent; on Flashpoint vs 6.96&cent; on Snowflake Small</span></div>
-        <div class="tile"><b>26&times; cheaper</b><span>560M multi-table join: 0.53&cent; vs 13.56&cent;, with 0 MB local disk spill</span></div>
-        <div class="tile"><b>Your cloud bill</b><span>Spot compute plus your S3 or GCS storage, billed directly by AWS or GCP with no license markup</span></div>
+      <p class="giant-lab" style="font-weight:700;font-size:22px">Same query. Same answer.</p>
+      <div class="tile-grid cost-tiles">
+        <div class="tile"><span class="mult-badge">50× cheaper</span><span>100M-row web scan · cold</span><div class="cmp"><b>0.37&cent;</b><span class="sf"><s>18.29&cent;</s><i>Snowflake Small</i></span></div></div>
+        <div class="tile"><span class="mult-badge">240× cheaper</span><span>41M-row range join · cold</span><div class="cmp"><b>0.03&cent;</b><span class="sf"><s>6.96&cent;</s><i>Snowflake Small</i></span></div></div>
+        <div class="tile"><span class="mult-badge">26× cheaper</span><span>560M-row join · cold</span><div class="cmp"><b>0.53&cent;</b><span class="sf"><s>13.56&cent;</s><i>Snowflake Small</i></span></div></div>
+        <div class="tile"><b>Your cloud bill</b><span>AWS/GCP direct · no license markup</span></div>
       </div>
-      <p class="foot-note" style="color:#16181D">Per-query compute at list prices: Snowflake Small $4.00/hr vs the $0.49/hr Spot cluster behind these cold scans. <a href="case-study.html#snowflake-iceberg" style="color:#16181D;font-weight:700;text-decoration:underline">Full method &amp; warm tables →</a> · <a href="#pricing" style="color:#16181D;font-weight:700;text-decoration:underline">See warehouse pricing ↓</a></p>
+      <p class="foot-note" style="color:#16181D">Cold runs, one each · Snowflake Small $4.00/hr list · <a href="case-study.html#snowflake-iceberg" style="color:#16181D;font-weight:700;text-decoration:underline">Method &amp; warm tables →</a></p>
     </div>
   </section>
 

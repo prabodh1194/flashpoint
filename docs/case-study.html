@@ -139,9 +139,9 @@ header.nav .btn.primary { background: var(--terracotta); border-color: var(--ter
 .ch-hero-t { font-family: var(--display); font-size: clamp(34px, 4.6vw, 58px); line-height: .98; text-transform: uppercase; letter-spacing: .005em; margin: 0; color: var(--paper-ink); }
 .ch-hero-sub { font-size: clamp(16px, 1.6vw, 19px); line-height: 1.5; max-width: 52ch; margin: 14px 0 0; color: #45403A; }
 .ch-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
-.ch-stat { border-top: 3px solid var(--terracotta); padding-top: 12px; }
-.ch-stat b { display: block; font-family: var(--display); font-weight: 400; font-size: clamp(26px, 3.2vw, 42px); line-height: 1; color: var(--terracotta); font-variant-numeric: tabular-nums; }
-.ch-stat span { display: block; font-size: 12.5px; line-height: 1.45; color: #45403A; margin-top: 7px; max-width: 26ch; }
+.ch-stat { border-top: 3px solid var(--terracotta); padding-top: 12px; display: flex; flex-direction: column; min-height: 132px; }
+.ch-stat b { display: block; margin-top: auto; font-family: var(--display); font-weight: 400; font-size: clamp(34px, 4vw, 54px); line-height: 1; color: var(--terracotta); font-variant-numeric: tabular-nums; }
+.ch-stat span { display: block; order: -1; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; line-height: 1.45; color: #45403A; max-width: 26ch; }
 .ch-bars { margin-top: 24px; display: grid; gap: 8px; }
 .ch-bar { display: grid; grid-template-columns: 168px minmax(0, 1fr) 88px; gap: 12px; align-items: center; font-size: 12px; }
 .ch-bar .bl { font-family: var(--mono); letter-spacing: .04em; text-transform: uppercase; color: #45403A; }
@@ -186,6 +186,9 @@ header.nav .btn.primary { background: var(--terracotta); border-color: var(--ter
 .bn-tile.t2 { background: #FF9E6B; border-color: transparent; } .bn-tile.t2 b, .bn-tile.t2 span { color: #16181D; }
 .bn-tile.t3 { background: #E8D8C9; } .bn-tile.t3 b { color: var(--terracotta); }
 .bn-tile.t4 { background: var(--card); } .bn-tile.t4 b { color: var(--terracotta); }
+.bn-tile { position: relative; }
+.bn-mult { position: absolute; top: 14px; right: 14px; background: #16181D; color: #F2E9DC; font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; padding: 5px 10px; border-radius: 999px; }
+.bn-sf { display: block; font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .06em; color: rgba(22,24,29,.45); text-decoration: line-through; text-decoration-color: var(--terracotta); text-decoration-thickness: 2px; margin-top: 6px; }
 @media (max-width: 760px) { .ch-bento { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .ch-foot { display: flex; justify-content: space-between; gap: 16px; margin-top: 26px; padding-top: 14px; border-top: 1px solid var(--pline); font-family: var(--mono); font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: #8A8175; }
 @media (max-width: 760px) { .ch-callout { position: static; max-width: none; margin-bottom: 18px; } .ch-stats { grid-template-columns: minmax(0, 1fr); } .ch-timeline { grid-template-columns: minmax(0, 1fr); } .ch-bar { grid-template-columns: 108px minmax(0, 1fr) 66px; } }
@@ -202,7 +205,7 @@ header.nav .btn.primary { background: var(--terracotta); border-color: var(--ter
 .cs-prose { background: var(--card); border: 1px solid var(--pline); border-top: 4px solid var(--terracotta); border-radius: 16px; padding: 26px 28px; margin-bottom: 18px; }
 .hero .wrap { }
 .hero h1 { font-family: var(--display); font-size: clamp(40px, 5.4vw, 72px); line-height: 1; text-transform: uppercase; color: var(--paper-ink); margin: 0; }
-.hero h1 em { font-style: normal; color: var(--terracotta); }
+.hero h1 em { font-family: var(--serif); font-style: italic; font-weight: 600; letter-spacing: -.01em; color: var(--terracotta); }
 .hero .sub { font-size: clamp(17px, 1.7vw, 21px); line-height: 1.55; color: #45403A; max-width: 60ch; }
 .hero .sub code { background: #14161D; color: #EDEFF2; border-color: #14161D; }
 .kicker { font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--terracotta); }
@@ -2977,9 +2980,9 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       foot.innerHTML = '<span>Flashpoint — Case Study</span><span>Page ' + c.n + ' / 09</span>';
       heroBox.appendChild(foot);
       var BENTO = {
-        benchmarks: [['97%', 'lower cost per cold run — $0.1251 → $0.0037', 't1'], ['93%', 'less shuffle — 5.26 GB → 349 MB', 't3'], ['64%', 'less wall time — 112.6s → 40.5s vs Snowflake Small', 't2'], ['1', 'shared broadcast for 8 dashboard clients', 't4']],
-        range: [['99%', 'less time — 857.3s → 3.1s, same SQL', 't1'], ['272×', 'faster than stock Spark nested loop', 't3'], ['19.9×', 'faster than Snowflake Small cold', 't2'], ['0.05 MB', 'shuffle after the RangeBucket rule', 't4']],
-        data: [['97%', 'lower cost per cold query — 280M join', 't1'], ['99%', 'lower cost — ClickBench 100M scan', 't2'], ['93%', 'less shuffle on the corridor join', 't3'], ['32.3×', 'best cold speedup vs Snowflake Small', 't4']],
+        benchmarks: [['97%', 'lower cost per cold run', 't1', '$0.1251', '34× cheaper'], ['93%', 'less shuffle — 5.26 GB → 349 MB', 't3'], ['64%', 'less wall time — 112.6s → 40.5s vs Snowflake Small', 't2'], ['1', 'shared broadcast for 8 dashboard clients', 't4']],
+        range: [['99%', 'less time — 857.3s → 3.1s, same SQL', 't1', '857.3s stock', '272× faster'], ['272×', 'faster than stock Spark nested loop', 't3'], ['19.9×', 'faster than Snowflake Small cold', 't2'], ['0.05 MB', 'shuffle after the RangeBucket rule', 't4']],
+        data: [['97%', 'lower cost per cold query — 280M join', 't1', '$0.1251', '34× cheaper'], ['99%', 'lower cost — ClickBench 100M scan', 't2'], ['93%', 'less shuffle on the corridor join', 't3'], ['32.3×', 'best cold speedup vs Snowflake Small', 't4']],
         platform: [['$0', 'while suspended — no idle warehouse bill', 't1'], ['$0.21', 'per hour XS Spot to start', 't3'], ['3', 'surfaces — worksheet, profile, cost center', 't2'], ['100%', 'in your VPC, your bucket, your IAM', 't4']]
       };
       if (BENTO[c.id]) {
@@ -2987,7 +2990,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         bento.className = 'ch-bento';
         bento.setAttribute('aria-label', 'Key numbers');
         bento.innerHTML = BENTO[c.id].map(function (t) {
-          return '<div class="bn-tile ' + t[2] + '"><span>' + t[1] + '</span><b>' + t[0] + '</b></div>';
+          return '<div class="bn-tile ' + t[2] + '">' + (t[4] ? '<span class="bn-mult">' + t[4] + '</span>' : '') + '<span>' + t[1] + '</span><b>' + t[0] + '</b>' + (t[3] ? '<s class="bn-sf">' + t[3] + ' Snowflake</s>' : '') + '</div>';
         }).join('');
         heroBox.insertBefore(bento, foot);
       }

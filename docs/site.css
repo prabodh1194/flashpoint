@@ -139,7 +139,7 @@ h1 {
   color: var(--ink);
   text-wrap: balance;
 }
-h1 em { font-style: normal; color: var(--brand-text); }
+h1 em { font-family: var(--serif); font-style: italic; font-weight: 600; letter-spacing: -.01em; color: var(--brand-text); }
 
 body > header p, main > header p, .sub {
   color: var(--ink-2);
@@ -429,7 +429,7 @@ footer a:hover { color: var(--ink); text-decoration: none; }
 .slide-blue p, .slide-blue .lede { color: #C3CAD3; }
 .slide-gallery { background: var(--blue-deep); color: #FFFFFF; }
 .slide-gallery p, .slide-gallery .lede { color: #DCE6F5; }
-.slide-ember { background: var(--terracotta); color: var(--paper-ink); }
+.slide-ember { background: radial-gradient(120% 90% at 85% 0%, rgba(255,158,107,.8) 0%, rgba(255,158,107,0) 48%), radial-gradient(95% 130% at 8% 115%, rgba(122,30,8,.85) 0%, rgba(122,30,8,0) 55%), linear-gradient(135deg, #C34811 0%, #E4570B 52%, #8F2A0C 100%); color: #FFF3E6; }
 .slide-ember p, .slide-ember .lede { color: #2A211C; }
 .slide-ember h2, .slide-ember h3 { color: #16181D; }
 .slide-ember .eyebrow, .slide-ember .kicker { color: #16181D; }
@@ -508,10 +508,26 @@ footer a:hover { color: var(--ink); text-decoration: none; }
 
 /* summary feature grid — Apple end-of-segment tiles, no bullets */
 .tile-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-top: 36px; }
-.tile { border: 1px solid var(--hairline-strong); border-radius: var(--r); padding: 20px; background: transparent; }
+.tile { border: 1px solid var(--hairline-strong); border-radius: var(--r); padding: 20px; background: transparent; display: flex; flex-direction: column; min-height: 168px; }
 .slide-paper .tile { border-color: var(--paper-line); }
-.tile b { display: block; font-family: var(--display); font-weight: 400; font-size: 30px; line-height: 1; letter-spacing: .01em; text-transform: uppercase; }
-.tile span { display: block; margin-top: 8px; font-size: 13px; opacity: .8; line-height: 1.4; }
+.tile b { display: block; margin-top: auto; font-family: var(--display); font-weight: 400; font-size: clamp(38px, 4.5vw, 60px); line-height: 1; letter-spacing: .01em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
+.tile span { display: block; order: -1; font-size: 12.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; opacity: .85; line-height: 1.45; }
+/* cost mosaic: orange-shade tiles, ink type (percentage-tile reference) */
+.cost-tiles .tile { border-color: transparent; }
+.cost-tiles .tile:nth-child(1) { background: #F3701E; }
+.cost-tiles .tile:nth-child(2) { background: #FF9E6B; }
+.cost-tiles .tile:nth-child(3) { background: #E8D8C9; }
+.cost-tiles .tile:nth-child(4) { background: #FFFDF8; }
+.cost-tiles .tile b { color: #16181D; }
+.cost-tiles .tile span { color: #2A211C; opacity: 1; }
+.tile { position: relative; }
+.mult-badge { position: absolute; top: 14px; right: 14px; background: #16181D; color: #F2E9DC; font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; padding: 5px 10px; border-radius: 999px; }
+/* comparative pairs: both numbers big, Snowflake struck + labelled */
+.tile .cmp { display: flex; align-items: flex-end; gap: 14px; margin-top: auto; flex-wrap: wrap; }
+.tile .cmp b { margin-top: 0; }
+.tile .cmp .sf { display: flex; flex-direction: column; order: 0; padding-bottom: 4px; }
+.tile .cmp .sf s { font-family: var(--display); font-size: clamp(30px, 3.6vw, 46px); line-height: 1; color: rgba(22,24,29,.58); text-decoration: line-through; text-decoration-color: var(--terracotta); text-decoration-thickness: .09em; }
+.tile .cmp .sf i { font-style: normal; font-family: var(--mono); font-size: 9px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: rgba(22,24,29,.55); margin-top: 4px; }
 
 /* poster cards on paper slides */
 .slide-paper .card { background: #F3EDE2; border-color: var(--paper-line); }
