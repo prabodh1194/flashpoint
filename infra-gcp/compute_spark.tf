@@ -43,14 +43,18 @@ resource "google_compute_instance" "spark_driver" {
 
   metadata = {
     enable-oslogin = "FALSE"
+    coldstart-tier = var.coldstart_tier
   }
 
   metadata_startup_script = templatefile("${path.module}/spark-init.sh", {
-    role         = "driver"
-    master_host  = ""
-    bucket       = google_storage_bucket.query_results.name
-    driver_mem   = "12g"
-    executor_mem = "12g"
+    role            = "driver"
+    master_host     = ""
+    bucket          = google_storage_bucket.query_results.name
+    driver_mem      = "12g"
+    executor_mem    = "12g"
+    iceberg_version = var.iceberg_version
+    metastore_uri   = var.enable_metastore ? google_dataproc_metastore_service.iceberg[0].endpoint_uri : ""
+    coldstart_tier  = var.coldstart_tier
   })
 }
 
@@ -100,10 +104,13 @@ resource "google_compute_instance" "spark_worker" {
   }
 
   metadata_startup_script = templatefile("${path.module}/spark-init.sh", {
-    role         = "worker"
-    master_host  = try(google_compute_instance.spark_driver[0].network_interface[0].network_ip, "")
-    bucket       = google_storage_bucket.query_results.name
-    driver_mem   = "12g"
-    executor_mem = "12g"
+    role            = "worker"
+    master_host     = try(google_compute_instance.spark_driver[0].network_interface[0].network_ip, "")
+    bucket          = google_storage_bucket.query_results.name
+    driver_mem      = "12g"
+    executor_mem    = "12g"
+    iceberg_version = var.iceberg_version
+    metastore_uri   = var.enable_metastore ? google_dataproc_metastore_service.iceberg[0].endpoint_uri : ""
+    coldstart_tier  = var.coldstart_tier
   })
 }

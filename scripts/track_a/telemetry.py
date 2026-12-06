@@ -5,6 +5,7 @@ import time
 import urllib.request
 from typing import Any
 
+from track_a import config
 from track_a.config import HTTP_TIMEOUT_S, POLL_INTERVAL_S, SPARK_UI_PORT
 from track_a.models import RunTelemetry, StageQuantiles, Watermarks, pick
 
@@ -18,7 +19,7 @@ MAX_OPERATORS_LOGGED = 25
 
 
 def _ui_get(path: str) -> Any:
-    url = f'http://127.0.0.1:{SPARK_UI_PORT}/api/v1{path}'
+    url = f'http://{config.SPARK_UI_HOST}:{SPARK_UI_PORT}/api/v1{path}'
     with urllib.request.urlopen(url, timeout=HTTP_TIMEOUT_S) as resp:
         return json.loads(resp.read().decode())
 

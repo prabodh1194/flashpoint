@@ -100,3 +100,32 @@ variable "enable_firestore" {
   default     = true
   description = "Provision Firestore Native database replacing DynamoDB state tables"
 }
+
+variable "iceberg_version" {
+  type        = string
+  default     = "1.10.0"
+  description = "Apache Iceberg Spark 4.0 runtime and GCP bundle version"
+}
+
+variable "enable_metastore" {
+  type        = bool
+  default     = false
+  description = "Provision managed Dataproc Metastore for Iceberg/Hive catalog (#14, ~$0.35/hr)"
+}
+
+variable "coldstart_tier" {
+  type        = string
+  default     = "C"
+  description = "Cold-start tier (#6): C = cold GCE bootstrap, B = AppCDS + cached image, A = always-warm"
+
+  validation {
+    condition     = contains(["A", "B", "C"], var.coldstart_tier)
+    error_message = "coldstart_tier must be one of A, B, or C."
+  }
+}
+
+variable "tenant_prefixes" {
+  type        = list(string)
+  default     = []
+  description = "Tenant IDs provisioned with isolated GCS prefix service accounts (#15)"
+}

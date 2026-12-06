@@ -37,13 +37,17 @@ until curl -sf "http://${IP}:8080/json/" >/dev/null 2>&1; do
 done
 echo "Master ready at ${MASTER_URL}"
 
+EXTENSIONS="io.flashpoint.FlashpointPlanExtensions"
 ICEBERG_ARGS=()
 if [ -n "${FLASHPOINT_WAREHOUSE_S3:-}" ]; then
+  EXTENSIONS="${EXTENSIONS},org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions"
+  CATALOG_IMPL="${FLASHPOINT_ICEBERG_CATALOG_IMPL:-org.apache.iceberg.aws.glue.GlueCatalog}"
+  IO_IMPL="${FLASHPOINT_ICEBERG_IO_IMPL:-org.apache.iceberg.aws.s3.S3FileIO}"
   ICEBERG_ARGS+=(
     --conf spark.sql.catalog.iceberg=org.apache.iceberg.spark.SparkCatalog
     --conf spark.sql.catalog.iceberg.warehouse="${FLASHPOINT_WAREHOUSE_S3}"
-    --conf spark.sql.catalog.iceberg.catalog-impl=org.apache.iceberg.aws.glue.GlueCatalog
-    --conf spark.sql.catalog.iceberg.io-impl=org.apache.iceberg.aws.s3.S3FileIO
+    --conf spark.sql.catalog.iceberg.catalog-impl="${CATALOG_IMPL}"
+    --conf spark.sql.catalog.iceberg.io-impl="${IO_IMPL}"
   )
 fi
 
@@ -66,7 +70,7 @@ exec "${SPARK_HOME}/bin/spark-submit" \
   --conf spark.shuffle.spill.compress=true \
   --conf spark.shuffle.compress=true \
   --conf spark.io.compression.codec=lz4 \
-  --conf spark.sql.extensions=io.flashpoint.FlashpointPlanExtensions \
+  --conf spark.sql.extensions="${EXTENSIONS}" \
   --conf spark.flashpoint.autoTelemetry=true \
   --conf spark.ui.enabled=true \
   --conf spark.ui.port=4040 \

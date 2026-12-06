@@ -16,6 +16,10 @@ _SQL_TABLE_RE = re.compile(
     r'\b(?:FROM|JOIN|INTO|TABLE|DESCRIBE|TRUNCATE|UPDATE)\s+([`A-Za-z_][`A-Za-z0-9_.]*)',
     re.IGNORECASE,
 )
+_TENANT_PATH_RE = re.compile(
+    r'(?:tenants/([A-Za-z0-9_-]+)/|tenant_([A-Za-z0-9_-]+)\.)',
+    re.IGNORECASE,
+)
 
 
 def _write_table_grant(principal: str, table: str, state: str) -> dict:
@@ -90,3 +94,15 @@ def assert_table_access(principal: str, role: str, sql: str) -> None:
         raise HTTPException(
             status_code=403, detail=f'access denied: {clean_p!r} revoked on table {denied[0]}'
         )
+
+
+def assert_tenant_path(sql: str, tenant: str, role: str) -> None:
+    """Reject cross-tenant GCS/S3 paths or tenant_<id> schemas for non-admin callers."""
+    clean_t = tenant.strip().lower() or 'default'
+    if is_privileged(clean_t, role):
+        return
+    refs = {pair[0] or pair[1] for pair in _TENANT_PATH_RE.findall(sql)}
+    foreign = [r.lower() for r in sorted(refs) if r.lower() != clean_t]
+    if foreign:
+        msg = f'access denied: cross-tenant path {foreign[0]!r} blocked for {clean_t!r}'
+        raise HTTPException(status_code=403, detail=msg)

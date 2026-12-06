@@ -40,6 +40,16 @@ def _verify_metering(base: str, qid: str, query_resp: dict) -> None:
     )
 
 
+def _reject_query(base: str, sql: str, headers: dict[str, str]) -> None:
+    expect_status(
+        'POST',
+        f'{base}/warehouses/demo/query',
+        HTTP_FORBIDDEN,
+        payload=json.dumps({'sql': sql}).encode(),
+        headers=headers,
+    )
+
+
 def _verify_rbac(base: str) -> None:
     expect_status(
         'GET',
@@ -47,13 +57,12 @@ def _verify_rbac(base: str) -> None:
         HTTP_FORBIDDEN,
         headers={'x-flashpoint-tenant': 'other', 'x-flashpoint-role': 'warehouse-operator'},
     )
-    expect_status(
-        'POST',
-        f'{base}/warehouses/demo/query',
-        HTTP_FORBIDDEN,
-        payload=json.dumps({'sql': 'DROP TABLE orders'}).encode(),
-        headers={'x-flashpoint-role': 'data-reader'},
+    _reject_query(
+        base,
+        'SELECT * FROM tenant_secret.orders',
+        {'x-flashpoint-tenant': 'acme', 'x-flashpoint-role': 'warehouse-operator'},
     )
+    _reject_query(base, 'DROP TABLE orders', {'x-flashpoint-role': 'data-reader'})
 
 
 def _post_acl(base: str, action: str, principal: str, table: str) -> None:

@@ -41,3 +41,11 @@ output "spark_ui_url" {
 output "spark_worker_internal_ips" {
   value = google_compute_instance.spark_worker[*].network_interface[0].network_ip
 }
+
+output "metastore_endpoint_uri" {
+  value = var.enable_metastore ? google_dataproc_metastore_service.iceberg[0].endpoint_uri : null
+}
+
+output "tenant_service_accounts" {
+  value = { for k, sa in google_service_account.tenant : k => sa.email }
+}

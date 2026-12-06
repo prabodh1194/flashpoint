@@ -54,3 +54,31 @@ resource "google_project_iam_member" "spark_logging" {
   role    = "roles/logging.logWriter"
   member  = "serviceAccount:${google_service_account.spark_task.email}"
 }
+
+# Per-tenant GCP service accounts scoped to gs://<bucket>/tenants/<tenant>/* (#15)
+resource "google_service_account" "tenant" {
+  for_each     = toset(var.tenant_prefixes)
+  account_id   = "${local.prefix}-t-${each.key}"
+  display_name = "Flashpoint Tenant ${each.key}"
+  depends_on   = [google_project_service.apis]
+}
+
+resource "google_service_account_iam_member" "gateway_impersonate_tenant" {
+  for_each           = toset(var.tenant_prefixes)
+  service_account_id = google_service_account.tenant[each.key].name
+  role               = "roles/iam.serviceAccountTokenCreator"
+  member             = "serviceAccount:${google_service_account.gateway.email}"
+}
+
+resource "google_storage_bucket_iam_member" "tenant_prefix_objects" {
+  for_each = toset(var.tenant_prefixes)
+  bucket   = google_storage_bucket.query_results.name
+  role     = "roles/storage.objectAdmin"
+  member   = "serviceAccount:${google_service_account.tenant[each.key].email}"
+
+  condition {
+    title       = "tenant-prefix-${each.key}"
+    description = "Restrict GCS access strictly to tenants/${each.key}/ prefix"
+    expression  = "resource.name.startsWith(\"projects/_/buckets/${google_storage_bucket.query_results.name}/objects/tenants/${each.key}/\")"
+  }
+}

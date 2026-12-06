@@ -32,6 +32,7 @@ def run_query(
     x_flashpoint_user: str = Header(default=''),
 ):
     assert_sql_allowed(req.sql, x_flashpoint_role)
+    permissions.assert_tenant_path(req.sql, x_flashpoint_tenant, x_flashpoint_role)
     permissions.assert_table_access(
         x_flashpoint_user or x_flashpoint_tenant, x_flashpoint_role, req.sql
     )
@@ -80,6 +81,7 @@ def run_query_async(
     x_flashpoint_user: str = Header(default=''),
 ):
     assert_sql_allowed(req.sql, x_flashpoint_role)
+    permissions.assert_tenant_path(req.sql, x_flashpoint_tenant, x_flashpoint_role)
     permissions.assert_table_access(
         x_flashpoint_user or x_flashpoint_tenant, x_flashpoint_role, req.sql
     )

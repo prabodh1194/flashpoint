@@ -1,16 +1,19 @@
 """End-to-end Track A adaptive query planner prototype on real HF NYC Taxi data."""
 
+import argparse
 import json
 import os
 import signal
 import subprocess
 import sys
+import urllib.parse
 from dataclasses import asdict
 from typing import Any
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from track_a.config import DRIFT_CHECK_DAYS, TELEMETRY_PATH, YELLOW_FEB_RAW
+from track_a import config as track_a_config
+from track_a.config import DRIFT_CHECK_DAYS, GRPC_PORT, TELEMETRY_PATH, YELLOW_FEB_RAW
 from track_a.dataset import collect_dataset_profile, ensure_hf_dataset
 from track_a.models import PrototypeReport
 from track_a.phases import (
@@ -56,19 +59,29 @@ def _write_report(report: PrototypeReport) -> None:
     print(f'[done] dataset={asdict(report.dataset)} telemetry={TELEMETRY_PATH}')
 
 
-def _run_session(children: list[subprocess.Popen]) -> None:
+def _run_session(children: list[subprocess.Popen], remote_url: str) -> None:
     try:
-        report = _execute_pipeline(connect_session(), resolve_app_id())
+        report = _execute_pipeline(connect_session(remote_url), resolve_app_id())
         _write_report(report)
     finally:
         _stop_children(children)
 
 
 def main() -> None:
-    """Run the real Hugging Face NYC Taxi adaptive planner prototype end-to-end."""
+    """Run the real Hugging Face NYC Taxi adaptive planner prototype (local or GCP remote)."""
+    parser = argparse.ArgumentParser(description='Run Track A adaptive planner prototype.')
+    parser.add_argument(
+        '--remote',
+        default=f'sc://127.0.0.1:{GRPC_PORT}',
+        help='Spark Connect gRPC endpoint (use GCP spark_connect_url output for remote GCE runs)',
+    )
+    args = parser.parse_args()
+    host = urllib.parse.urlparse(args.remote).hostname or '127.0.0.1'
+    track_a_config.SPARK_UI_HOST = host
     children: list[subprocess.Popen] = []
-    start_local_spark(children)
-    _run_session(children)
+    if host in ('127.0.0.1', 'localhost'):
+        start_local_spark(children)
+    _run_session(children, args.remote)
 
 
 if __name__ == '__main__':

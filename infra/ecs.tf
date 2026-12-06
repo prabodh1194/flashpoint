@@ -121,9 +121,57 @@ resource "aws_iam_role_policy" "spark_task" {
         Resource = [aws_s3_bucket.query_results.arn, "${aws_s3_bucket.query_results.arn}/*"]
       },
       {
-        Effect   = "Allow"
-        Action   = ["glue:GetDatabase", "glue:GetDatabases", "glue:GetTable", "glue:GetTables", "glue:GetPartition", "glue:GetPartitions"]
+        Effect = "Allow"
+        Action = [
+          "glue:GetDatabase", "glue:GetDatabases", "glue:CreateDatabase",
+          "glue:GetTable", "glue:GetTables", "glue:CreateTable", "glue:UpdateTable", "glue:DeleteTable",
+          "glue:GetPartition", "glue:GetPartitions", "glue:BatchCreatePartition"
+        ]
         Resource = "*"
+      }
+    ]
+  })
+}
+
+# Prefix-isolated per-tenant IAM role (AssumeRole + sts:TagSession with tenant=<name>)
+resource "aws_iam_role" "tenant_session" {
+  name = "${local.prefix}-tenant-session"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { AWS = aws_iam_role.spark_task.arn }
+      Action    = ["sts:AssumeRole", "sts:TagSession"]
+    }]
+  })
+
+  tags = local.tags
+}
+
+resource "aws_iam_role_policy" "tenant_session" {
+  name = "${local.prefix}-tenant-isolation"
+  role = aws_iam_role.tenant_session.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:ListBucket"]
+        Resource = [
+          aws_s3_bucket.query_results.arn,
+          "${aws_s3_bucket.query_results.arn}/tenants/$${aws:PrincipalTag/tenant}/*"
+        ]
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["glue:GetDatabase", "glue:CreateDatabase", "glue:GetTable", "glue:CreateTable", "glue:UpdateTable"]
+        Resource = [
+          "arn:aws:glue:${var.region}:*:catalog",
+          "arn:aws:glue:${var.region}:*:database/tenant_$${aws:PrincipalTag/tenant}*",
+          "arn:aws:glue:${var.region}:*:table/tenant_$${aws:PrincipalTag/tenant}*/*"
+        ]
       }
     ]
   })

@@ -3,10 +3,14 @@ set -euo pipefail
 
 SPARK_VERSION="4.0.2"
 COMET_VERSION="1.2.0"
+ICEBERG_VERSION="${iceberg_version}"
+METASTORE_URI="${metastore_uri}"
+COLDSTART_TIER="${coldstart_tier}"
 SPARK_DIR="/opt/spark"
 ROLE="${role}"
 MASTER_HOST="${master_host}"
 BUCKET="${bucket}"
+BOOT_T0=$(date +%s)
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -y
@@ -29,6 +33,18 @@ GCS_JAR="$SPARK_DIR/jars/gcs-connector-hadoop3-latest.jar"
 if [ ! -f "$GCS_JAR" ]; then
   curl -fsSL "https://storage.googleapis.com/hadoop-lib/gcs/gcs-connector-hadoop3-latest.jar" -o "$GCS_JAR"
 fi
+
+# Apache Iceberg Spark 4.0 runtime + GCS FileIO bundle (#13/#14)
+ICEBERG_JAR="$SPARK_DIR/jars/iceberg-spark-runtime-4.0_2.13-$${ICEBERG_VERSION}.jar"
+if [ ! -f "$ICEBERG_JAR" ]; then
+  curl -fsSL "https://repo1.maven.org/maven2/org/apache/iceberg/iceberg-spark-runtime-4.0_2.13/$${ICEBERG_VERSION}/iceberg-spark-runtime-4.0_2.13-$${ICEBERG_VERSION}.jar" -o "$ICEBERG_JAR"
+fi
+
+ICEBERG_GCP_JAR="$SPARK_DIR/jars/iceberg-gcp-bundle-$${ICEBERG_VERSION}.jar"
+if [ ! -f "$ICEBERG_GCP_JAR" ]; then
+  curl -fsSL "https://repo1.maven.org/maven2/org/apache/iceberg/iceberg-gcp-bundle/$${ICEBERG_VERSION}/iceberg-gcp-bundle-$${ICEBERG_VERSION}.jar" -o "$ICEBERG_GCP_JAR"
+fi
+BOOT_T_JARS=$(date +%s)
 
 # Download optional Flashpoint SparkPlan extensions JAR if published to the workspace bucket
 EXT_JAR="$SPARK_DIR/jars/flashpoint-plan-ext-0.1.0.jar"
@@ -62,11 +78,31 @@ chmod 1777 "$NVME_CACHE_DIR" "$NVME_SHUFFLE_DIR"
 
 GS_IMPL="com.google.cloud.hadoop.fs.gcs.GoogleHadoopFileSystem"
 PLUGINS="org.apache.spark.CometPlugin"
-EXT_CONF=""
+SQL_EXT="org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions"
+EXT_CONF="--conf spark.sql.extensions=$${SQL_EXT}"
 if [ -f "$EXT_JAR" ]; then
   GS_IMPL="io.flashpoint.FlashpointCachedGcsFS"
   PLUGINS="org.apache.spark.CometPlugin,io.flashpoint.FlashpointNvmePlugin"
-  EXT_CONF="--conf spark.sql.extensions=io.flashpoint.FlashpointPlanExtensions --conf spark.shuffle.sort.io.plugin.class=io.flashpoint.FlashpointShuffleDataIO"
+  SQL_EXT="io.flashpoint.FlashpointPlanExtensions,org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions"
+  EXT_CONF="--conf spark.sql.extensions=$${SQL_EXT} --conf spark.shuffle.sort.io.plugin.class=io.flashpoint.FlashpointShuffleDataIO"
+fi
+
+ICEBERG_CATALOG_TYPE="hadoop"
+ICEBERG_METASTORE_CONF=""
+if [ -n "$METASTORE_URI" ]; then
+  ICEBERG_CATALOG_TYPE="hive"
+  ICEBERG_METASTORE_CONF="spark.sql.catalog.iceberg.uri                          $${METASTORE_URI}"
+fi
+
+# Tier B AppCDS JVM class-data sharing archive (#6)
+APPCDS_FLAG=""
+if [ "$COLDSTART_TIER" = "B" ]; then
+  if [ ! -f "$SPARK_DIR/conf/appcds.jsa" ]; then
+    java -Xshare:dump -XX:SharedArchiveFile="$SPARK_DIR/conf/appcds.jsa" -version >/dev/null 2>&1 || true
+  fi
+  if [ -f "$SPARK_DIR/conf/appcds.jsa" ]; then
+    APPCDS_FLAG="-XX:SharedArchiveFile=$SPARK_DIR/conf/appcds.jsa"
+  fi
 fi
 
 LOCAL_IP=$(curl -fsSL -H "Metadata-Flavor: Google" http://metadata.google.internal/computeMetadata/v1/instance/network-interfaces/0/ip)
@@ -113,6 +149,11 @@ spark.hadoop.fs.s3a.path.style.access             true
 spark.hadoop.fs.s3a.connection.ssl.enabled        false
 spark.hadoop.fs.s3a.aws.credentials.provider      org.apache.hadoop.fs.s3a.AnonymousAWSCredentialsProvider
 spark.sql.warehouse.dir                           gs://$${BUCKET}/warehouse
+spark.sql.catalog.iceberg                         org.apache.iceberg.spark.SparkCatalog
+spark.sql.catalog.iceberg.type                    $${ICEBERG_CATALOG_TYPE}
+spark.sql.catalog.iceberg.warehouse               gs://$${BUCKET}/iceberg
+$${ICEBERG_METASTORE_CONF}
+spark.driver.extraJavaOptions                     $${APPCDS_FLAG}
 spark.driver.memory                               ${driver_mem}
 spark.executor.memory                             5g
 spark.executor.memoryOverhead                     6g
@@ -199,6 +240,8 @@ UNIT
   systemctl start flashpoint-spark-master
   sleep 3
   systemctl start flashpoint-spark-connect
+  BOOT_T_END=$(date +%s)
+  printf '{"tier":"%s","jars_s":%d,"total_s":%d,"bucket":"%s"}\n' "$COLDSTART_TIER" "$((BOOT_T_JARS - BOOT_T0))" "$((BOOT_T_END - BOOT_T0))" "$BUCKET" > /var/log/flashpoint-coldstart.json
 else
   cat > /etc/systemd/system/flashpoint-spark-worker.service <<UNIT
 [Unit]

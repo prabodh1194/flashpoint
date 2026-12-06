@@ -34,3 +34,11 @@ resource "google_project_service" "apis" {
   service            = each.value
   disable_on_destroy = false
 }
+
+# Optional Dataproc Metastore API (enable only when var.enable_metastore = true)
+resource "google_project_service" "metastore" {
+  count              = var.enable_metastore ? 1 : 0
+  project            = var.project_id
+  service            = "metastore.googleapis.com"
+  disable_on_destroy = false
+}

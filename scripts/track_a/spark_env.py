@@ -17,9 +17,9 @@ def start_local_spark(children: list[subprocess.Popen]) -> None:
     boot_spark_connect(children)
 
 
-def connect_session() -> Any:
-    """Create a Spark Connect client configured for repeatable skew telemetry."""
-    spark = SparkSession.builder.remote(f'sc://127.0.0.1:{GRPC_PORT}').getOrCreate()
+def connect_session(remote_url: str = f'sc://127.0.0.1:{GRPC_PORT}') -> Any:
+    """Create a Spark Connect client (local or GCP GCE driver) configured for skew telemetry."""
+    spark = SparkSession.builder.remote(remote_url).getOrCreate()
     spark.conf.set('spark.sql.shuffle.partitions', str(SHUFFLE_PARTITIONS))
     spark.conf.set('spark.sql.adaptive.enabled', 'true')
     return spark
