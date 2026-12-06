@@ -544,7 +544,7 @@
         <div class="bench-top">
           <div class="bench-title">
             <h2>Flashpoint Spot + NVMe vs Snowflake Iceberg Small</h2>
-            <p id="bench-sub">Unbuffered cold object-store scans &amp; Local NVMe warm cache, USE_CACHED_RESULT=FALSE &middot; GCP us-central1</p>
+            <p id="bench-sub">Cold reads straight from GCS (result cache off, warehouse suspended) &middot; GCP us-central1</p>
           </div>
           <div class="seg-group" role="tablist" aria-label="Benchmark metric mode">
             <button class="seg-btn on" type="button" data-bm="cold">Cold Speed (s)</button>
@@ -556,7 +556,7 @@
         <div class="hero3d-stage" id="fp-hero-3d" aria-label="Interactive 3D speedup comparison in Three.js">
           <canvas id="fp-hero-3d-canvas"></canvas>
           <div class="hero3d-labels" id="fp-hero-3d-labels"></div>
-          <div class="hero3d-hud" id="fp-hero-3d-hud"><b>Speedup Monolith</b> &middot; Height = multiplier vs Snowflake Small &middot; Drag to orbit</div>
+          <div class="hero3d-hud" id="fp-hero-3d-hud"><b>Cold Speedup</b> &middot; Tall crystal shows how much faster &middot; Drag to orbit</div>
           <div class="hero3d-rail" id="fp-hero-3d-rail" aria-label="Select workload to preview in 3D"></div>
         </div>
         <div class="bench-legend">
@@ -910,7 +910,7 @@
       var orderWarm = ['clickbench', 'taxi560m', 'range41m', 'burst8', 'taxi280m'];
       return {
         cold: {
-          sub: 'Unbuffered cold object-store scans, USE_CACHED_RESULT=FALSE · GCP us-central1',
+          sub: 'Cold reads straight from GCS (result cache off, warehouse suspended) · GCP us-central1',
           unit: 's',
           kpis: [
             { n: (w.clickbench.sf_sm_cold_s / w.clickbench.fp_cold_s).toFixed(1) + '× faster', cls: '', l: 'ClickBench 100M Cold', s: w.clickbench.fp_cold_s + 's vs ' + w.clickbench.sf_sm_cold_s + 's Snowflake Small' },
@@ -951,7 +951,7 @@
             if (k === 'burst8') return { id: k, name: d.name, meta: d.warm_meta, sf: d.sf_sm_wall_s, fp: d.fp_wall_s, fpCls: 'muted', sfLbl: 'SF Small SSD', fpLbl: 'Flashpoint Spot', badge: '0.98× wall · 12× cheaper', bCls: 'muted', detail: d.detail_warm };
             if (k === 'range41m') return { id: k, name: d.name + ' Warm', meta: d.warm_meta, sf: d.sf_sm_warm_s, fp: d.fp_warm_s, fpCls: 'win', sfLbl: 'SF Small SSD', fpLbl: 'Range Rule', badge: '13.6x faster', bCls: 'win', detail: d.detail_warm };
             var ratio = (d.fp_warm_s / d.sf_sm_warm_s).toFixed(1);
-            return { id: k, name: d.name + ' Warm', meta: d.warm_meta, sf: d.sf_sm_warm_s, fp: d.fp_warm_s, fpCls: 'muted', sfLbl: 'SF Small SSD', fpLbl: 'Pre-NVMe RAM', badge: 'SF ' + ratio + 'x RAM baseline', bCls: 'muted', detail: d.detail_warm };
+            return { id: k, name: d.name + ' Warm', meta: d.warm_meta, sf: d.sf_sm_warm_s, fp: d.fp_warm_s, fpCls: 'muted', sfLbl: 'SF Small SSD', fpLbl: 'Pre-NVMe RAM', badge: 'Pre-NVMe RAM (34.5s vs 25.0s)', bCls: 'muted', detail: d.detail_warm };
           })
         }
       };
@@ -1299,10 +1299,10 @@
       var list = modeList[curMode];
       if (hudEl) {
         var note = curMode === 'warm'
-          ? '<b>Warm NVMe Log₂ Speedup</b> &middot; Up = faster vs Snowflake Small &middot; Drag to orbit'
+          ? '<b>Warm NVMe Speedup</b> &middot; Tall crystal = faster than Snowflake Small &middot; Drag to orbit'
           : (curMode === 'cost'
-            ? '<b>Cost Savings Log₂ Scale</b> &middot; Up = times cheaper vs $4/hr Snowflake &middot; Drag to orbit'
-            : '<b>Cold Speedup Log₂ Scale</b> &middot; Height = speedup over Snowflake 1.0&times; &middot; Drag to orbit');
+            ? '<b>Cost per Query</b> &middot; Tall crystal = how many times cheaper &middot; Drag to orbit'
+            : '<b>Cold Speedup</b> &middot; Tall crystal = faster than Snowflake 1.0&times; &middot; Drag to orbit');
         hudEl.innerHTML = note;
       }
       if (railEl) {
