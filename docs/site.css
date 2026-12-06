@@ -566,6 +566,7 @@ main > .wrap:has(> .crumb) .crumb { color: var(--ink-3); padding-top: 22px; }
   box-sizing: border-box;
 }
 .slide-paper .eyebrow, .slide-paper .kicker { color: #C34811; }
+.slide-paper h2 span, .slide-paper .step .num { color: #C34811; }
 .slide-blue .eyebrow, .slide-blue .kicker { color: #FFB25E; }
 section.hero { background: var(--blue-dark); }
 body > header.wrap h1, body > header.wrap .sub { color: var(--ink-1); }
