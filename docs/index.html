@@ -201,31 +201,67 @@
   .bench-legend{display:flex;flex-wrap:wrap;gap:10px 20px;margin:14px 0 6px;font-size:12px;color:var(--ink-3)}
   .bench-legend span{display:inline-flex;align-items:center;gap:7px}
   .bench-legend i{width:11px;height:11px;border-radius:3px;display:inline-block}
-  .bench-rows{display:grid;gap:6px;margin-top:8px}
-  .bench-row{
-    display:grid;grid-template-columns:198px minmax(0,1fr) 96px;gap:16px;align-items:center;
-    padding:10px 12px;border-radius:12px;border:1px solid transparent;cursor:pointer;
-    transition:background .2s var(--ease),border-color .2s var(--ease);
+  .bench-kpis{
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;
+    margin:14px 0 8px;
   }
-  .bench-row:hover,.bench-row.active{background:rgba(255,255,255,.03);border-color:var(--hairline)}
+  .bench-kpi{
+    background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.015));
+    border:1px solid var(--hairline);border-radius:14px;padding:14px 16px;
+  }
+  .bench-kpi-num{
+    font-size:clamp(24px,3vw,32px);font-weight:700;letter-spacing:-.04em;line-height:1.05;
+    font-variant-numeric:tabular-nums;
+    background:linear-gradient(135deg,#fff 20%,var(--brand-text) 100%);
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  }
+  .bench-kpi-num.win{
+    background:linear-gradient(135deg,#fff 15%,var(--pass) 100%);
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  }
+  .bench-kpi-lbl{margin-top:5px;font-size:12px;font-weight:600;color:var(--ink-2)}
+  .bench-kpi-sub{margin-top:2px;font-family:var(--mono);font-size:11px;color:var(--ink-3)}
+  .bench-rows{display:grid;gap:8px;margin-top:10px}
+  .bench-row{
+    display:grid;grid-template-columns:202px minmax(0,1fr) 128px;gap:18px;align-items:center;
+    padding:12px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.04);
+    background:rgba(255,255,255,.012);cursor:pointer;
+    transition:background .2s var(--ease),border-color .2s var(--ease),transform .2s var(--ease);
+  }
+  .bench-row:hover,.bench-row.active{background:rgba(255,255,255,.038);border-color:rgba(255,255,255,.14)}
   .bench-lbl strong{display:block;font-size:13.5px;font-weight:600;color:var(--ink-1);line-height:1.25}
   .bench-lbl span{font-family:var(--mono);font-size:11px;color:var(--ink-3)}
-  .bench-bars{display:grid;gap:5px;min-width:0}
-  .bar-line{display:grid;grid-template-columns:minmax(0,1fr) 68px;gap:10px;align-items:center}
-  .bar-track{height:10px;border-radius:999px;background:rgba(255,255,255,.05);overflow:hidden}
-  .bar-fill{display:block;height:100%;border-radius:999px;width:0;transition:width .55s var(--ease)}
-  .bar-fill.sf{background:linear-gradient(90deg,var(--graphite-lo),var(--graphite-hi))}
-  .bar-fill.fp{background:linear-gradient(90deg,var(--brand),var(--brand-text));box-shadow:0 0 14px color-mix(in oklch,var(--brand) 36%,transparent)}
-  .bar-fill.win{background:var(--pass);box-shadow:0 0 14px color-mix(in oklch,var(--pass) 34%,transparent)}
-  .bar-val{font-family:var(--mono);font-size:12px;font-variant-numeric:tabular-nums;color:var(--ink-3);text-align:right;white-space:nowrap}
-  .bar-val.hot{color:var(--brand-text);font-weight:600}
-  .bar-val.win{color:var(--pass);font-weight:600}
-  .bench-badge{
-    justify-self:end;font-family:var(--mono);font-size:11.5px;font-weight:600;white-space:nowrap;
-    padding:4px 10px;border-radius:999px;font-variant-numeric:tabular-nums;
-    background:var(--brand-wash);color:var(--brand-text);border:1px solid rgba(255,107,0,.35);
+  .bench-bars{display:grid;gap:7px;min-width:0}
+  .bar-line{display:grid;grid-template-columns:minmax(0,1fr) 70px;gap:10px;align-items:center}
+  .bar-track{
+    height:22px;border-radius:7px;background:rgba(255,255,255,.04);
+    border:1px solid rgba(255,255,255,.06);overflow:hidden;position:relative;
   }
-  .bench-badge.win{background:rgba(48,209,88,.11);color:var(--pass);border-color:rgba(48,209,88,.34)}
+  .bar-fill{
+    display:flex;align-items:center;justify-content:flex-start;padding:0 9px;
+    height:100%;border-radius:6px;width:0;overflow:hidden;white-space:nowrap;
+    font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
+    transition:width .68s cubic-bezier(.16,1,.3,1);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.22);
+  }
+  .bar-fill.sf{background:linear-gradient(90deg,#303036,#55555e);color:rgba(255,255,255,.72)}
+  .bar-fill.fp{
+    background:linear-gradient(90deg,#ff6b00,#ffa31a);color:#0b0806;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 22px rgba(255,107,0,.38);
+  }
+  .bar-fill.win{
+    background:linear-gradient(90deg,#18b44a,#30d158);color:#051409;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 22px rgba(48,209,88,.35);
+  }
+  .bar-val{font-family:var(--mono);font-size:12.5px;font-variant-numeric:tabular-nums;color:var(--ink-2);text-align:right;white-space:nowrap}
+  .bar-val.hot{color:var(--brand-text);font-weight:700}
+  .bar-val.win{color:var(--pass);font-weight:700}
+  .bench-badge{
+    justify-self:end;font-family:var(--mono);font-size:12px;font-weight:700;white-space:nowrap;
+    padding:6px 12px;border-radius:999px;font-variant-numeric:tabular-nums;letter-spacing:-.01em;
+    background:var(--brand-wash);color:var(--brand-text);border:1px solid rgba(255,107,0,.42);
+  }
+  .bench-badge.win{background:rgba(48,209,88,.14);color:var(--pass);border-color:rgba(48,209,88,.42)}
   .bench-badge.muted{background:var(--raised);color:var(--ink-2);border-color:var(--hairline)}
   .bench-detail{
     margin-top:12px;padding:10px 14px;border-radius:10px;background:var(--raised);border:1px solid var(--hairline);
@@ -237,6 +273,7 @@
     .stat{padding:26px 0}
     .stat + .stat{padding-left:0;border-left:0;border-top:1px solid var(--hairline)}
     .bench-panel{padding:18px 16px}
+    .bench-kpis{grid-template-columns:minmax(0,1fr)}
     .bench-row{grid-template-columns:minmax(0,1fr);gap:8px}
     .bench-badge{justify-self:start}
   }
@@ -443,19 +480,20 @@
       <div class="bench-panel" id="bench-spotlight" aria-label="Interactive Flashpoint vs Snowflake Iceberg benchmarks">
         <div class="bench-top">
           <div class="bench-title">
-            <h2>Cold GCS Parquet vs Snowflake Iceberg Small</h2>
-            <p id="bench-sub">Unbuffered cold object-store scans, USE_CACHED_RESULT=FALSE &middot; GCP us-central1</p>
+            <h2>Flashpoint Spot + NVMe vs Snowflake Iceberg Small</h2>
+            <p id="bench-sub">Unbuffered cold object-store scans &amp; Local NVMe warm cache, USE_CACHED_RESULT=FALSE &middot; GCP us-central1</p>
           </div>
           <div class="seg-group" role="tablist" aria-label="Benchmark metric mode">
             <button class="seg-btn on" type="button" data-bm="cold">Cold Speed (s)</button>
+            <button class="seg-btn" type="button" data-bm="warm">Warm NVMe &amp; Burst</button>
             <button class="seg-btn" type="button" data-bm="cost">Cost / Query (&cent;)</button>
-            <button class="seg-btn" type="button" data-bm="warm">Warm &amp; Burst</button>
           </div>
         </div>
+        <div class="bench-kpis" id="bench-kpis"></div>
         <div class="bench-legend">
-          <span><i style="background:linear-gradient(90deg,var(--graphite-lo),var(--graphite-hi))"></i><span>Snowflake Small (<span data-fact="rates.sf_small.hr">$4.00/hr</span> list)</span></span>
-          <span><i style="background:var(--brand)"></i>Flashpoint Spot (per-cluster rate)</span>
-          <span><i style="background:var(--pass)"></i>Range Rule / Lowest Cost</span>
+          <span><i style="background:linear-gradient(90deg,#303036,#55555e)"></i><span>Snowflake Small (<span data-fact="rates.sf_small.hr">$4.00/hr</span> list)</span></span>
+          <span><i style="background:linear-gradient(90deg,#ff6b00,#ffa31a)"></i>Flashpoint Spot + Comet 1.2.0 + NVMe</span>
+          <span><i style="background:linear-gradient(90deg,#18b44a,#30d158)"></i>Warm / Range / Lowest Cost Leader</span>
         </div>
         <div class="bench-rows" id="bench-rows"></div>
         <div class="bench-detail" id="bench-detail" role="status" aria-live="polite">
@@ -641,9 +679,9 @@
             </tr>
             <tr>
               <td><strong>GCP <code>28-vCPU</code> Spot</strong></td>
-              <td>Validation cluster on Spot GCE</td>
+              <td>Validation cluster on Spot GCE + 3&times;375 GB NVMe</td>
               <td class="num" data-fact="rates.gcp_28.hr">~$0.49/hr</td>
-              <td>560M Taxi in 61.9s &middot; ClickBench in 49.6s (vs $4.00/hr Snowflake Small)</td>
+              <td>560M Taxi 38.6s cold (31.6s NVMe) &middot; ClickBench 26.9s (17.9s NVMe)</td>
             </tr>
           </tbody>
         </table>
@@ -799,41 +837,59 @@
   (function () {
     function buildModes() {
       var w = (window.FP_FACTS && window.FP_FACTS.workloads) || {};
-      var orderCold = ['taxi280m', 'taxi560m', 'clickbench', 'range41m', 'flights14m'];
-      var orderWarm = ['burst8', 'range41m', 'taxi280m', 'taxi560m', 'clickbench'];
+      var orderCold = ['clickbench', 'taxi560m', 'taxi280m', 'range41m', 'flights14m'];
+      var orderWarm = ['clickbench', 'taxi560m', 'range41m', 'burst8', 'taxi280m'];
       return {
         cold: {
           sub: 'Unbuffered cold object-store scans, USE_CACHED_RESULT=FALSE · GCP us-central1',
           unit: 's',
+          kpis: [
+            { n: (w.clickbench.sf_sm_cold_s / w.clickbench.fp_cold_s).toFixed(1) + '× faster', cls: '', l: 'ClickBench 100M Cold', s: w.clickbench.fp_cold_s + 's vs ' + w.clickbench.sf_sm_cold_s + 's Snowflake Small' },
+            { n: (w.taxi560m.sf_sm_cold_s / w.taxi560m.fp_cold_s).toFixed(1) + '× faster', cls: '', l: '560M Taxi Cold', s: w.taxi560m.fp_cold_s + 's vs ' + w.taxi560m.sf_sm_cold_s + 's Snowflake Small' },
+            { n: '32.3× faster', cls: 'win', l: '14M Flights Range', s: '10.3s vs 333.0s Snowflake Small' }
+          ],
           rows: orderCold.map(function (k) {
             var d = w[k];
             var isRange = k === 'range41m' || k === 'flights14m';
-            return { name: d.name, meta: d.cluster_meta, sf: d.sf_sm_cold_s, fp: d.fp_cold_s, fpCls: isRange ? 'win' : 'fp', badge: d.speedup_vs_sm_cold, bCls: isRange ? 'win' : '', detail: d.detail_cold };
+            return { name: d.name, meta: d.cluster_meta, sf: d.sf_sm_cold_s, fp: d.fp_cold_s, fpCls: isRange ? 'win' : 'fp', sfLbl: 'SF Small', fpLbl: isRange ? 'Range Rule' : 'Flashpoint Spot', badge: d.speedup_vs_sm_cold, bCls: isRange ? 'win' : '', detail: d.detail_cold };
           })
         },
         cost: {
           sub: 'Compute cents/query (all cold SF runs >60s; warm starts incur 60s Snowflake min)',
           unit: 'c',
+          kpis: [
+            { n: '50× cheaper', cls: 'win', l: 'ClickBench 100M Cost', s: w.clickbench.fp_cold_cents + '¢ vs ' + w.clickbench.sf_sm_cold_cents + '¢ Snowflake Small' },
+            { n: '26× cheaper', cls: 'win', l: '560M Taxi Cost', s: w.taxi560m.fp_cold_cents + '¢ vs ' + w.taxi560m.sf_sm_cold_cents + '¢ Snowflake Small' },
+            { n: '240× cheaper', cls: 'win', l: '41M Range Join Cost', s: '0.03¢ vs 6.96¢ Snowflake Small' }
+          ],
           rows: orderCold.map(function (k) {
             var d = w[k];
-            return { name: d.name, meta: d.cost_meta, sf: d.sf_sm_cold_cents, fp: d.fp_cold_cents, fpCls: 'win', badge: d.cost_vs_sm_cold, bCls: 'win', detail: d.detail_cost };
+            return { name: d.name, meta: d.cost_meta, sf: d.sf_sm_cold_cents, fp: d.fp_cold_cents, fpCls: 'win', sfLbl: 'SF Small', fpLbl: 'Flashpoint Spot', badge: d.cost_vs_sm_cold, bCls: 'win', detail: d.detail_cost };
           })
         },
         warm: {
-          sub: 'Repeat warm NVMe SSD cache (95-99% in Snowflake) vs Spark RAM / BroadcastStageCache',
+          sub: 'Warm Local NVMe + Comet 1.2.0 pread vs Snowflake NVMe SSD cache (95-99% hit)',
           unit: 's',
+          kpis: [
+            { n: (w.clickbench.sf_sm_warm_s / w.clickbench.fp_warm_s).toFixed(2) + '× faster', cls: 'win', l: 'ClickBench Warm NVMe', s: w.clickbench.fp_warm_s + 's vs ' + w.clickbench.sf_sm_warm_s + 's Small · ' + w.clickbench.sf_xs_warm_s + 's XS' },
+            { n: '1.25× vs XS', cls: '', l: '560M Taxi Warm NVMe', s: w.taxi560m.fp_warm_s + 's vs ' + w.taxi560m.sf_xs_warm_s + 's XS · ' + w.taxi560m.sf_sm_warm_s + 's Small' },
+            { n: 'Attempt #0', cls: 'win', l: 'Spot Kill Survived', s: '30 GCS manifests · SIGKILL worker-2 zero retry' }
+          ],
           rows: orderWarm.map(function (k) {
             var d = w[k];
-            if (k === 'burst8') return { name: d.name, meta: d.warm_meta, sf: d.sf_sm_wall_s, fp: d.fp_wall_s, fpCls: 'fp', badge: '1.0x · 12x cheaper', bCls: '', detail: d.detail_warm };
-            if (k === 'range41m') return { name: d.name, meta: d.warm_meta, sf: d.sf_sm_warm_s, fp: d.fp_warm_s, fpCls: 'win', badge: '13.5x faster', bCls: 'win', detail: d.detail_warm };
+            if (k === 'clickbench') return { name: d.name + ' Warm', meta: d.warm_meta, sf: d.sf_sm_warm_s, fp: d.fp_warm_s, fpCls: 'win', sfLbl: 'SF Small SSD', fpLbl: 'Flashpoint NVMe', badge: (d.sf_sm_warm_s / d.fp_warm_s).toFixed(2) + 'x faster', bCls: 'win', detail: d.detail_warm };
+            if (k === 'taxi560m') return { name: d.name + ' Warm', meta: d.warm_meta, sf: d.sf_sm_warm_s, fp: d.fp_warm_s, fpCls: 'fp', sfLbl: 'SF Small SSD', fpLbl: 'Flashpoint NVMe', badge: 'Parity · 8x cheaper', bCls: '', detail: d.detail_warm };
+            if (k === 'burst8') return { name: d.name, meta: d.warm_meta, sf: d.sf_sm_wall_s, fp: d.fp_wall_s, fpCls: 'fp', sfLbl: 'SF Small SSD', fpLbl: 'Flashpoint Spot', badge: '1.0x · 12x cheaper', bCls: '', detail: d.detail_warm };
+            if (k === 'range41m') return { name: d.name + ' Warm', meta: d.warm_meta, sf: d.sf_sm_warm_s, fp: d.fp_warm_s, fpCls: 'win', sfLbl: 'SF Small SSD', fpLbl: 'Range Rule', badge: '13.6x faster', bCls: 'win', detail: d.detail_warm };
             var ratio = (d.fp_warm_s / d.sf_sm_warm_s).toFixed(1);
-            return { name: d.name + ' Warm', meta: d.warm_meta, sf: d.sf_sm_warm_s, fp: d.fp_warm_s, fpCls: 'fp', badge: k === 'clickbench' ? 'Near parity' : ('SF ' + ratio + 'x warm'), bCls: 'muted', detail: d.detail_warm };
+            return { name: d.name + ' Warm', meta: d.warm_meta, sf: d.sf_sm_warm_s, fp: d.fp_warm_s, fpCls: 'muted', sfLbl: 'SF Small SSD', fpLbl: 'Pre-NVMe RAM', badge: 'SF ' + ratio + 'x RAM baseline', bCls: 'muted', detail: d.detail_warm };
           })
         }
       };
     }
 
     var rowsEl = document.getElementById('bench-rows');
+    var kpisEl = document.getElementById('bench-kpis');
     var subEl = document.getElementById('bench-sub');
     var detEl = document.getElementById('bench-detail');
     if (!rowsEl) return;
@@ -854,16 +910,22 @@
       function render(key) {
         var m = modes[key];
         subEl.textContent = m.sub;
+        if (kpisEl && m.kpis) {
+          kpisEl.innerHTML = m.kpis.map(function (kp) {
+            return '<div class="bench-kpi"><div class="bench-kpi-num ' + kp.cls + '">' + kp.n + '</div><div class="bench-kpi-lbl">' + kp.l + '</div><div class="bench-kpi-sub">' + kp.s + '</div></div>';
+          }).join('');
+        }
         rowsEl.innerHTML = m.rows.map(function (r, idx) {
           var rowMax = Math.max(r.sf, r.fp) || 1;
-          var sfW = Math.max(3, (r.sf / rowMax) * 100).toFixed(1);
-          var fpW = Math.max(2.5, (r.fp / rowMax) * 100).toFixed(1);
-          var fpValCls = r.fpCls === 'win' ? 'win' : 'hot';
+          var sfW = Math.max(8, (r.sf / rowMax) * 100).toFixed(1);
+          var fpW = Math.max(6, (r.fp / rowMax) * 100).toFixed(1);
+          var fpValCls = r.fpCls === 'win' ? 'win' : (r.fpCls === 'fp' ? 'hot' : '');
+          var fpBarCls = r.fpCls === 'muted' ? 'sf' : r.fpCls;
           return '<div class="bench-row' + (idx === 0 ? ' active' : '') + '" data-idx="' + idx + '">'
             + '<div class="bench-lbl"><strong>' + r.name + '</strong><span>' + r.meta + '</span></div>'
             + '<div class="bench-bars">'
-            + '<div class="bar-line"><span class="bar-track"><i class="bar-fill sf" data-w="' + sfW + '%"></i></span><span class="bar-val">' + fmt(r.sf, m.unit) + '</span></div>'
-            + '<div class="bar-line"><span class="bar-track"><i class="bar-fill ' + r.fpCls + '" data-w="' + fpW + '%"></i></span><span class="bar-val ' + fpValCls + '">' + fmt(r.fp, m.unit) + '</span></div>'
+            + '<div class="bar-line"><span class="bar-track"><i class="bar-fill sf" data-w="' + sfW + '%">' + (parseFloat(sfW) > 16 ? r.sfLbl : '') + '</i></span><span class="bar-val">' + fmt(r.sf, m.unit) + '</span></div>'
+            + '<div class="bar-line"><span class="bar-track"><i class="bar-fill ' + fpBarCls + '" data-w="' + fpW + '%">' + (parseFloat(fpW) > 16 ? r.fpLbl : '') + '</i></span><span class="bar-val ' + fpValCls + '">' + fmt(r.fp, m.unit) + '</span></div>'
             + '</div>'
             + '<span class="bench-badge ' + r.bCls + '">' + r.badge + '</span>'
             + '</div>';

@@ -43,6 +43,17 @@ object FlashpointMapStatusBridge {
     if (delegate != null) repairCometResolverIfNeeded(delegate, existing) else existing
   }
 
+  def wrapPreferredManager(mgr: ShuffleManager, conf: SparkConf): ShuffleManager = {
+    if (mgr.getClass.getName == "org.apache.spark.sql.comet.execution.shuffle.CometShuffleManager") {
+      Try {
+        val cls = Class.forName("org.apache.spark.flashpoint.FlashpointCometHybridShuffleManager")
+        cls.getConstructor(classOf[ShuffleManager], classOf[SparkConf]).newInstance(mgr, conf).asInstanceOf[ShuffleManager]
+      }.getOrElse(new org.apache.spark.flashpoint.FlashpointHybridShuffleManager(mgr, conf))
+    } else {
+      new org.apache.spark.flashpoint.FlashpointHybridShuffleManager(mgr, conf)
+    }
+  }
+
   def ensureShuffleManagerWrapped(
       conf: SparkConf,
       isDriver: Boolean,
@@ -55,7 +66,8 @@ object FlashpointMapStatusBridge {
       // DriverPlugin.init runs one line before SparkContext initializes _shuffleManager;
       // defer wrapping until SparkEnv.initializeShuffleManager populates it.
       null
-    } else if (cur.getClass.getName == "org.apache.spark.flashpoint.FlashpointHybridShuffleManager") {
+    } else if (cur.getClass.getName == "org.apache.spark.flashpoint.FlashpointHybridShuffleManager" ||
+               cur.getClass.getName == "org.apache.spark.flashpoint.FlashpointCometHybridShuffleManager") {
       cur
     } else {
       val w = wrapFn(cur)
@@ -70,7 +82,7 @@ object FlashpointMapStatusBridge {
       ensureShuffleManagerWrapped(
         conf,
         isDriver = true,
-        mgr => new org.apache.spark.flashpoint.FlashpointHybridShuffleManager(mgr, conf)
+        mgr => wrapPreferredManager(mgr, conf)
       )
     }
   }

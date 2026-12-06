@@ -489,6 +489,8 @@ case class SmallShufflePartitionRule(spark: SparkSession) extends Rule[SparkPlan
 class FlashpointPlanExtensions extends (SparkSessionExtensions => Unit) {
   override def apply(extensions: SparkSessionExtensions): Unit = {
     extensions.injectOptimizerRule(FastRegexExtractRule)
+    extensions.injectOptimizerRule(ParquetStatsBitmaskDistinctRule)
+    extensions.injectOptimizerRule(TimestampBucketHoistRule)
     extensions.injectOptimizerRule(SelfJoinAggregateCollapseRule)
     extensions.injectOptimizerRule(RangeBucketOptimizerRule)
     extensions.injectQueryStagePrepRule(DirectBroadcastRule)

@@ -613,6 +613,41 @@
     max-width: 320px;
   }
   .chart-tip strong { color: var(--brand-text); display: block; margin-bottom: 3px; font-size: 12px; }
+  .keynote-grid { display: grid; gap: 10px; margin-top: 12px; }
+  .keynote-row {
+    display: grid; grid-template-columns: 184px minmax(0, 1fr) 118px; gap: 16px; align-items: center;
+    padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.05);
+    background: rgba(255,255,255,.015);
+  }
+  .keynote-name strong { display: block; font-size: 13px; color: var(--ink-1); }
+  .keynote-name span { font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
+  .keynote-tracks { display: grid; gap: 6px; }
+  .keynote-line { display: grid; grid-template-columns: minmax(0, 1fr) 74px; gap: 10px; align-items: center; }
+  .keynote-track {
+    height: 22px; border-radius: 7px; background: rgba(255,255,255,.04);
+    border: 1px solid rgba(255,255,255,.06); overflow: hidden;
+  }
+  .keynote-fill {
+    display: flex; align-items: center; padding: 0 9px; height: 100%; border-radius: 6px; width: 0;
+    font-family: var(--mono); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+    white-space: nowrap; overflow: hidden; transition: width .65s cubic-bezier(.16,1,.3,1);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.25);
+  }
+  .keynote-fill.sf { background: linear-gradient(90deg, #323238, #585862); color: rgba(255,255,255,.72); }
+  .keynote-fill.fp { background: linear-gradient(90deg, #ff6b00, #ffa31a); color: #0b0806; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 0 20px rgba(255,107,0,.35); }
+  .keynote-fill.win { background: linear-gradient(90deg, #18b44a, #30d158); color: #051409; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 0 20px rgba(48,209,88,.32); }
+  .keynote-val { font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; color: var(--ink-2); }
+  .keynote-val.hot { color: var(--brand-text); font-weight: 700; }
+  .keynote-val.win { color: var(--green); font-weight: 700; }
+  .keynote-mult {
+    justify-self: end; text-align: right; font-family: var(--mono); font-size: 13px; font-weight: 700;
+    color: var(--brand-text); font-variant-numeric: tabular-nums;
+  }
+  .keynote-mult.win { color: var(--green); }
+  @media (max-width: 760px) {
+    .keynote-row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .keynote-mult { justify-self: start; }
+  }
 </style>
 </head>
 <body>
@@ -1263,17 +1298,17 @@
             </tr>
             <tr>
               <td><strong>560M NYC Taxi Corridor Join</strong><br><span style="color:var(--ink-3);font-size:12px">24 rows &middot; sf sha 2e85072e3388</span></td>
-              <td class="mono" style="color:var(--green)">61,943.5 ms cold<br>54,012.3 ms warm (28 vCPU)</td>
+              <td class="mono" style="color:var(--green)">38,636.2 ms cold<br>31,622.3 ms warm NVMe (28 vCPU)</td>
               <td class="mono">198,841.3 ms cold<br>39,438.4 ms warm</td>
-              <td class="mono">122,067.2 ms cold<br><span style="color:var(--green)">30,636.0 ms warm</span></td>
-              <td style="font-size:12.5px">Scanned 22,631.97 MB with 0.0 MB spill. Cold Iceberg started at 0.0% SSD cache (122.1s Small, 198.8s X-Small); warm local SSD cache hit 98.18% to 98.74% (39.4s and 30.6s).</td>
+              <td class="mono">122,067.2 ms cold<br>30,636.0 ms warm</td>
+              <td style="font-size:12.5px">Comet 1.2.0 + NVMe local pread (509.5 MB shuffle, 0.0 MB spill): 3.16&times; faster cold than Small (38.6s vs 122.1s), 1.25&times; faster warm than X-Small (31.6s vs 39.4s), and 1.0&times; parity with $4/hr Small warm at ~$0.49/hr.</td>
             </tr>
             <tr>
               <td><strong>ClickBench (99.997M &times; 105 cols)</strong><br><span style="color:var(--ink-3);font-size:12px">25 rows &middot; sf sha 455a2f73027d</span></td>
-              <td class="mono" style="color:var(--green)">49,600.7 ms cold<br>35,591.4 ms warm (28 vCPU)</td>
-              <td class="mono">252,660.0 ms cold<br><span style="color:var(--green)">22,602.4 ms warm</span></td>
+              <td class="mono" style="color:var(--green)">26,886.0 ms cold<br>17,873.5 ms warm NVMe (28 vCPU)</td>
+              <td class="mono">252,660.0 ms cold<br>22,602.4 ms warm</td>
               <td class="mono">164,567.3 ms cold<br>31,694.6 ms warm</td>
-              <td style="font-size:12.5px">Scanned 33,652.71 MB with 0.0 MB spill. Even with 27.08% to 38.35% local cache on cold starts, cold reads took 164.6s Small and 252.7s X-Small before warm SSD cache hit 96.47% to 99.29%.</td>
+              <td style="font-size:12.5px">Flashpoint NVMe + Comet 1.2.0 beat BOTH X-Small and Small cold &amp; warm: 6.12&times; faster cold (26.9s vs 164.6s Small) and 1.77&times; faster warm (17.9s vs 31.7s Small &middot; 22.6s X-Small) with 0.0 MB spill.</td>
             </tr>
             <tr>
               <td><strong>8-Client Concurrent BI Burst (2024)</strong><br><span style="color:var(--ink-3);font-size:12px">8 threads &middot; DAY window</span></td>
@@ -1298,6 +1333,21 @@
             </tr>
           </tbody>
         </table>
+      </div>
+
+      <div class="chart-box" style="margin-top:18px">
+        <div class="chart-head">
+          <div>
+            <h3>Keynote Performance Comparison &middot; Spot NVMe vs Snowflake Iceberg</h3>
+            <p class="chart-caption" id="cs-kn-cap">Side-by-side latency and per-query compute cost across verified GCS datasets (plus FineWeb 87.8s cold / 80.3s warm &amp; live worker-2 SIGKILL Spot shuffle survival across 38.31M rows at attempt 0).</p>
+          </div>
+          <div class="chart-controls" aria-label="Keynote bar study selector">
+            <button class="chart-btn on" type="button" data-kn="cold">Cold Scans</button>
+            <button class="chart-btn" type="button" data-kn="warm">Warm NVMe</button>
+            <button class="chart-btn" type="button" data-kn="cost">Cost (&cent;/query)</button>
+          </div>
+        </div>
+        <div class="keynote-grid" id="cs-keynote-bars"></div>
       </div>
 
       <div class="chart-box" style="margin-top:18px">
@@ -2816,24 +2866,24 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
   var wf = (window.FP_FACTS && window.FP_FACTS.workloads) || {};
   var sfModes = {
     cold: {
-      cap: 'Cold GCS scans (0% to 38% local SSD cache in Snowflake) vs unbuffered Flashpoint Spot.',
+      cap: 'Cold GCS scans (0% to 38% local SSD cache in Snowflake) vs unbuffered Flashpoint Spot + Comet 1.2.0.',
       unit: 's',
       groups: [
-        { k: wf.taxi280m.name, bars: [{ l: 'SF X-Small', v: wf.taxi280m.sf_xs_cold_s, c: '#4C4C50', t: '189.7s ($0.1054)' }, { l: 'SF Small', v: wf.taxi280m.sf_sm_cold_s, c: '#8E8E96', t: '112.6s ($0.1251)' }, { l: 'Flashpoint', v: wf.taxi280m.fp_cold_s, c: '#FF6B00', t: '40.5s (2.8x vs Small)' }] },
-        { k: wf.taxi560m.name, bars: [{ l: 'SF X-Small', v: wf.taxi560m.sf_xs_cold_s, c: '#4C4C50', t: '198.8s ($0.1105)' }, { l: 'SF Small', v: wf.taxi560m.sf_sm_cold_s, c: '#8E8E96', t: '122.1s ($0.1356)' }, { l: 'Flashpoint', v: wf.taxi560m.fp_cold_s, c: '#FF6B00', t: '61.9s (2.0x vs Small)' }] },
-        { k: wf.clickbench.name, bars: [{ l: 'SF X-Small', v: wf.clickbench.sf_xs_cold_s, c: '#4C4C50', t: '252.7s ($0.1404)' }, { l: 'SF Small', v: wf.clickbench.sf_sm_cold_s, c: '#8E8E96', t: '164.6s ($0.1829)' }, { l: 'Flashpoint', v: wf.clickbench.fp_cold_s, c: '#FF6B00', t: '49.6s (3.3x vs Small)' }] },
+        { k: wf.taxi280m.name, bars: [{ l: 'SF X-Small', v: wf.taxi280m.sf_xs_cold_s, c: '#4C4C50', t: '189.7s ($0.1054)' }, { l: 'SF Small', v: wf.taxi280m.sf_sm_cold_s, c: '#8E8E96', t: '112.6s ($0.1251)' }, { l: 'Flashpoint', v: wf.taxi280m.fp_cold_s, c: '#FF6B00', t: wf.taxi280m.fp_cold_s + 's (' + wf.taxi280m.speedup_vs_sm_cold + ')' }] },
+        { k: wf.taxi560m.name, bars: [{ l: 'SF X-Small', v: wf.taxi560m.sf_xs_cold_s, c: '#4C4C50', t: '198.8s ($0.1105)' }, { l: 'SF Small', v: wf.taxi560m.sf_sm_cold_s, c: '#8E8E96', t: '122.1s ($0.1356)' }, { l: 'Flashpoint', v: wf.taxi560m.fp_cold_s, c: '#FF6B00', t: wf.taxi560m.fp_cold_s + 's (' + wf.taxi560m.speedup_vs_sm_cold + ')' }] },
+        { k: wf.clickbench.name, bars: [{ l: 'SF X-Small', v: wf.clickbench.sf_xs_cold_s, c: '#4C4C50', t: '252.7s ($0.1404)' }, { l: 'SF Small', v: wf.clickbench.sf_sm_cold_s, c: '#8E8E96', t: '164.6s ($0.1829)' }, { l: 'Flashpoint', v: wf.clickbench.fp_cold_s, c: '#FF6B00', t: wf.clickbench.fp_cold_s + 's (' + wf.clickbench.speedup_vs_sm_cold + ')' }] },
         { k: wf.range41m.name, bars: [{ l: 'SF X-Small', v: wf.range41m.sf_xs_cold_s, c: '#4C4C50', t: '145.6s ($0.0809)' }, { l: 'SF Small', v: wf.range41m.sf_sm_cold_s, c: '#8E8E96', t: '62.6s ($0.0696)' }, { l: 'Flashpoint', v: wf.range41m.fp_cold_s, c: '#30D158', t: '3.1s (19.9x vs Small)' }] },
         { k: wf.flights14m.name, bars: [{ l: 'SF Small', v: wf.flights14m.sf_sm_cold_s, c: '#8E8E96', t: '333.0s ($0.3700)' }, { l: 'Flashpoint', v: wf.flights14m.fp_cold_s, c: '#30D158', t: '10.3s (32.3x vs Small)' }] }
       ]
     },
     warm: {
-      cap: 'Repeat warm runs: Snowflake NVMe SSD cache (87% to 100%) vs Spark RAM / BroadcastStageCache.',
+      cap: 'Repeat warm runs: Snowflake NVMe SSD cache (87% to 100%) vs Flashpoint Local NVMe + Comet 1.2.0.',
       unit: 's',
       groups: [
-        { k: '280.64M Warm', bars: [{ l: 'SF X-Small', v: wf.taxi280m.sf_xs_warm_s, c: '#4C4C50', t: '32.0s (98.5% SSD)' }, { l: 'SF Small', v: wf.taxi280m.sf_sm_warm_s, c: '#8E8E96', t: '25.0s (97.2% SSD)' }, { l: 'Flashpoint', v: wf.taxi280m.fp_warm_s, c: '#FF6B00', t: '34.5s (Comet RAM)' }] },
-        { k: '560M Warm', bars: [{ l: 'SF X-Small', v: wf.taxi560m.sf_xs_warm_s, c: '#4C4C50', t: '39.4s (98.2% SSD)' }, { l: 'SF Small', v: wf.taxi560m.sf_sm_warm_s, c: '#8E8E96', t: '30.6s (98.7% SSD)' }, { l: 'Flashpoint', v: wf.taxi560m.fp_warm_s, c: '#FF6B00', t: '54.0s (28 vCPU RAM)' }] },
-        { k: 'ClickBench Warm', bars: [{ l: 'SF X-Small', v: wf.clickbench.sf_xs_warm_s, c: '#4C4C50', t: '22.6s (99.3% SSD)' }, { l: 'SF Small', v: wf.clickbench.sf_sm_warm_s, c: '#8E8E96', t: '31.7s (96.5% SSD)' }, { l: 'Flashpoint', v: wf.clickbench.fp_warm_s, c: '#FF6B00', t: '35.6s (28 vCPU RAM)' }] },
-        { k: '41.17M Range Warm', bars: [{ l: 'SF X-Small', v: wf.range41m.sf_xs_warm_s, c: '#4C4C50', t: '492.5s (100% SSD, $0.2736)' }, { l: 'SF Small', v: wf.range41m.sf_sm_warm_s, c: '#8E8E96', t: '42.3s (87.1% SSD)' }, { l: 'Flashpoint', v: wf.range41m.fp_warm_s, c: '#30D158', t: '3.1s (13.5x-157x faster)' }] }
+        { k: '280.64M Warm', bars: [{ l: 'SF X-Small', v: wf.taxi280m.sf_xs_warm_s, c: '#4C4C50', t: '32.0s (98.5% SSD)' }, { l: 'SF Small', v: wf.taxi280m.sf_sm_warm_s, c: '#8E8E96', t: '25.0s (97.2% SSD)' }, { l: 'Flashpoint', v: wf.taxi280m.fp_warm_s, c: '#FF6B00', t: wf.taxi280m.fp_warm_s + 's (Comet RAM)' }] },
+        { k: '560M Warm', bars: [{ l: 'SF X-Small', v: wf.taxi560m.sf_xs_warm_s, c: '#4C4C50', t: '39.4s (98.2% SSD)' }, { l: 'SF Small', v: wf.taxi560m.sf_sm_warm_s, c: '#8E8E96', t: '30.6s (98.7% SSD)' }, { l: 'Flashpoint', v: wf.taxi560m.fp_warm_s, c: '#FF6B00', t: wf.taxi560m.fp_warm_s + 's (NVMe+Comet)' }] },
+        { k: 'ClickBench Warm', bars: [{ l: 'SF X-Small', v: wf.clickbench.sf_xs_warm_s, c: '#4C4C50', t: '22.6s (99.3% SSD)' }, { l: 'SF Small', v: wf.clickbench.sf_sm_warm_s, c: '#8E8E96', t: '31.7s (96.5% SSD)' }, { l: 'Flashpoint', v: wf.clickbench.fp_warm_s, c: '#30D158', t: wf.clickbench.fp_warm_s + 's (1.77x vs Small)' }] },
+        { k: '41.17M Range Warm', bars: [{ l: 'SF X-Small', v: wf.range41m.sf_xs_warm_s, c: '#4C4C50', t: '492.5s (100% SSD, $0.2736)' }, { l: 'SF Small', v: wf.range41m.sf_sm_warm_s, c: '#8E8E96', t: '42.3s (87.1% SSD)' }, { l: 'Flashpoint', v: wf.range41m.fp_warm_s, c: '#30D158', t: '3.1s (13.6x-157x faster)' }] }
       ]
     },
     cost: {
@@ -2841,8 +2891,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       unit: 'c',
       groups: [
         { k: wf.taxi280m.name, bars: [{ l: 'SF X-Small', v: wf.taxi280m.sf_xs_cold_cents, c: '#4C4C50', t: '10.54c ($0.1054)' }, { l: 'SF Small', v: wf.taxi280m.sf_sm_cold_cents, c: '#8E8E96', t: '12.51c ($0.1251)' }, { l: 'Flashpoint', v: wf.taxi280m.fp_cold_cents, c: '#30D158', t: '0.37c (34x cheaper)' }] },
-        { k: wf.taxi560m.name, bars: [{ l: 'SF X-Small', v: wf.taxi560m.sf_xs_cold_cents, c: '#4C4C50', t: '11.05c ($0.1105)' }, { l: 'SF Small', v: wf.taxi560m.sf_sm_cold_cents, c: '#8E8E96', t: '13.56c ($0.1356)' }, { l: 'Flashpoint', v: wf.taxi560m.fp_cold_cents, c: '#30D158', t: '0.84c (16x cheaper)' }] },
-        { k: wf.clickbench.name, bars: [{ l: 'SF X-Small', v: wf.clickbench.sf_xs_cold_cents, c: '#4C4C50', t: '14.04c ($0.1404)' }, { l: 'SF Small', v: wf.clickbench.sf_sm_cold_cents, c: '#8E8E96', t: '18.29c ($0.1829)' }, { l: 'Flashpoint', v: wf.clickbench.fp_cold_cents, c: '#30D158', t: '0.67c (27x cheaper)' }] },
+        { k: wf.taxi560m.name, bars: [{ l: 'SF X-Small', v: wf.taxi560m.sf_xs_cold_cents, c: '#4C4C50', t: '11.05c ($0.1105)' }, { l: 'SF Small', v: wf.taxi560m.sf_sm_cold_cents, c: '#8E8E96', t: '13.56c ($0.1356)' }, { l: 'Flashpoint', v: wf.taxi560m.fp_cold_cents, c: '#30D158', t: wf.taxi560m.fp_cold_cents + 'c (26x cheaper)' }] },
+        { k: wf.clickbench.name, bars: [{ l: 'SF X-Small', v: wf.clickbench.sf_xs_cold_cents, c: '#4C4C50', t: '14.04c ($0.1404)' }, { l: 'SF Small', v: wf.clickbench.sf_sm_cold_cents, c: '#8E8E96', t: '18.29c ($0.1829)' }, { l: 'Flashpoint', v: wf.clickbench.fp_cold_cents, c: '#30D158', t: wf.clickbench.fp_cold_cents + 'c (50x cheaper)' }] },
         { k: wf.range41m.name, bars: [{ l: 'SF X-Small', v: wf.range41m.sf_xs_cold_cents, c: '#4C4C50', t: '8.09c ($0.0809)' }, { l: 'SF Small', v: wf.range41m.sf_sm_cold_cents, c: '#8E8E96', t: '6.96c ($0.0696)' }, { l: 'Flashpoint', v: wf.range41m.fp_cold_cents, c: '#30D158', t: '0.03c (240x cheaper)' }] },
         { k: wf.flights14m.name, bars: [{ l: 'SF Small', v: wf.flights14m.sf_sm_cold_cents, c: '#8E8E96', t: '37.00c ($0.3700)' }, { l: 'Flashpoint', v: wf.flights14m.fp_cold_cents, c: '#30D158', t: '0.14c (264x cheaper)' }] }
       ]
@@ -2874,14 +2924,14 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     var rows = [
       { k: '14M Flights Cold', ratio: wf.flights14m.sf_sm_cold_s / wf.flights14m.fp_cold_s, win: true, c: '#30D158', txt: '32.3x faster (10.3s vs 333.0s)', tip: 'Flashpoint 10.3s (~$0.0014) vs Snowflake Small 333.0s ($0.3700)' },
       { k: '41M Range Cold', ratio: wf.range41m.sf_sm_cold_s / wf.range41m.fp_cold_s, win: true, c: '#30D158', txt: '19.9x faster (3.1s vs 62.6s)', tip: 'RangeBucketOptimizerRule 3.1s ($0.0003) vs Snowflake Small 62.6s ($0.0696)' },
-      { k: '41M Range Warm', ratio: wf.range41m.sf_sm_warm_s / wf.range41m.fp_warm_s, win: true, c: '#30D158', txt: '13.5x faster warm (3.1s vs 42.3s)', tip: 'Flashpoint 3.1s vs Snowflake Small 42.3s warm (87.1% SSD) · X-Small 492.5s warm' },
-      { k: 'ClickBench Cold', ratio: wf.clickbench.sf_sm_cold_s / wf.clickbench.fp_cold_s, win: true, c: '#FF6B00', txt: '3.32x faster (49.6s vs 164.6s)', tip: 'Flashpoint + Comet 49.6s (~$0.0067) vs Snowflake Small 164.6s ($0.1829)' },
+      { k: '41M Range Warm', ratio: wf.range41m.sf_sm_warm_s / wf.range41m.fp_warm_s, win: true, c: '#30D158', txt: '13.6x faster warm (3.1s vs 42.3s)', tip: 'Flashpoint 3.1s vs Snowflake Small 42.3s warm (87.1% SSD) · X-Small 492.5s warm' },
+      { k: 'ClickBench Cold', ratio: wf.clickbench.sf_sm_cold_s / wf.clickbench.fp_cold_s, win: true, c: '#FF6B00', txt: '6.12x faster (' + wf.clickbench.fp_cold_s + 's vs 164.6s)', tip: wf.clickbench.detail_cold },
+      { k: '560M Cold', ratio: wf.taxi560m.sf_sm_cold_s / wf.taxi560m.fp_cold_s, win: true, c: '#FF6B00', txt: '3.16x faster (' + wf.taxi560m.fp_cold_s + 's vs 122.1s)', tip: wf.taxi560m.detail_cold },
       { k: '280.64M Cold', ratio: wf.taxi280m.sf_sm_cold_s / wf.taxi280m.fp_cold_s, win: true, c: '#FF6B00', txt: '2.78x faster (40.5s vs 112.6s)', tip: 'Flashpoint + Comet 40.5s ($0.0037) vs Snowflake Small 112.6s ($0.1251)' },
-      { k: '560M Cold', ratio: wf.taxi560m.sf_sm_cold_s / wf.taxi560m.fp_cold_s, win: true, c: '#FF6B00', txt: '1.97x faster (61.9s vs 122.1s)', tip: 'Flashpoint + Comet 61.9s (~$0.0084) vs Snowflake Small 122.1s ($0.1356)' },
+      { k: 'ClickBench Warm NVMe', ratio: wf.clickbench.sf_sm_warm_s / wf.clickbench.fp_warm_s, win: true, c: '#30D158', txt: '1.77x faster warm (' + wf.clickbench.fp_warm_s + 's vs 31.7s)', tip: wf.clickbench.detail_warm },
       { k: '8-Client BI Burst', ratio: wf.burst8.sf_sm_wall_s / wf.burst8.fp_wall_s, win: true, c: '#A1A1A6', txt: '1.0x wall tie \u00b7 12x cheaper', tip: 'Flashpoint 53.3s ($0.0049) vs Snowflake Small warm 52.3s ($0.067 min)' },
-      { k: 'ClickBench Warm SSD', ratio: wf.clickbench.sf_sm_warm_s / wf.clickbench.fp_warm_s, win: false, c: '#FFD426', txt: 'SF Small 1.12x faster (31.7s vs 35.6s)', tip: 'Snowflake warm NVMe cache (96.5% SSD) finished in 31.7s Small / 22.6s X-Small' },
-      { k: '280M Warm SSD', ratio: wf.taxi280m.sf_sm_warm_s / wf.taxi280m.fp_warm_s, win: false, c: '#FFD426', txt: 'SF Small 1.38x faster (25.0s vs 34.5s)', tip: 'Snowflake Small warm (97.2% SSD) 25.0s vs Flashpoint Comet RAM 34.5s' },
-      { k: '560M Warm SSD', ratio: wf.taxi560m.sf_sm_warm_s / wf.taxi560m.fp_warm_s, win: false, c: '#FFD426', txt: 'SF Small 1.76x faster (30.6s vs 54.0s)', tip: 'Snowflake Small warm (98.7% SSD) 30.6s vs Flashpoint Comet RAM 54.0s — ADR-0002 target' }
+      { k: '560M Warm NVMe', ratio: wf.taxi560m.sf_sm_warm_s / wf.taxi560m.fp_warm_s, win: false, c: '#A1A1A6', txt: '0.97x parity (31.6s vs 30.6s · 1.25x vs XS)', tip: wf.taxi560m.detail_warm },
+      { k: '280M Warm (pre-NVMe)', ratio: wf.taxi280m.sf_sm_warm_s / wf.taxi280m.fp_warm_s, win: false, c: '#FFD426', txt: 'SF Small 1.38x (25.0s vs 34.5s RAM)', tip: 'Pre-NVMe RAM baseline: Snowflake Small warm (97.2% SSD) 25.0s vs Spark RAM 34.5s' }
     ];
 
     var w = 840, h = rows.length * 32 + 54, m = { t: 22, r: 225, b: 30, l: 175 };
@@ -2981,6 +3031,61 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     b.addEventListener('click', function () {
       document.querySelectorAll('[data-sf]').forEach(function (x) { x.classList.toggle('on', x === b); });
       renderSnowflake(b.getAttribute('data-sf'));
+    });
+  });
+
+  function renderKeynoteBars(mode) {
+    var host = document.getElementById('cs-keynote-bars');
+    if (!host) return;
+    var items = [];
+    if (mode === 'cold') {
+      items = [
+        { k: wf.clickbench.name, m: '28 vCPU Spot · NVMe', sf: wf.clickbench.sf_sm_cold_s, fp: wf.clickbench.fp_cold_s, u: 's', sfLbl: 'Snowflake Small', fpLbl: 'Flashpoint Spot', cls: 'fp', mult: '6.12× faster' },
+        { k: wf.taxi560m.name, m: '28 vCPU Spot · NVMe', sf: wf.taxi560m.sf_sm_cold_s, fp: wf.taxi560m.fp_cold_s, u: 's', sfLbl: 'Snowflake Small', fpLbl: 'Flashpoint Spot', cls: 'fp', mult: '3.16× faster' },
+        { k: wf.taxi280m.name, m: '16 vCPU Spot', sf: wf.taxi280m.sf_sm_cold_s, fp: wf.taxi280m.fp_cold_s, u: 's', sfLbl: 'Snowflake Small', fpLbl: 'Flashpoint Spot', cls: 'fp', mult: '2.78× faster' },
+        { k: wf.range41m.name, m: 'RangeBucket Rule', sf: wf.range41m.sf_sm_cold_s, fp: wf.range41m.fp_cold_s, u: 's', sfLbl: 'Snowflake Small', fpLbl: 'Flashpoint Range', cls: 'win', mult: '19.9× faster' },
+        { k: wf.flights14m.name, m: 'RangeBucket Rule', sf: wf.flights14m.sf_sm_cold_s, fp: wf.flights14m.fp_cold_s, u: 's', sfLbl: 'Snowflake Small', fpLbl: 'Flashpoint Range', cls: 'win', mult: '32.3× faster' }
+      ];
+    } else if (mode === 'warm') {
+      items = [
+        { k: 'ClickBench 100M Warm', m: 'Local NVMe vs SSD Cache', sf: wf.clickbench.sf_sm_warm_s, fp: wf.clickbench.fp_warm_s, u: 's', sfLbl: 'SF Small SSD', fpLbl: 'Flashpoint NVMe', cls: 'win', mult: '1.77× faster' },
+        { k: 'ClickBench vs X-Small', m: 'Local NVMe vs 99.3% SSD', sf: wf.clickbench.sf_xs_warm_s, fp: wf.clickbench.fp_warm_s, u: 's', sfLbl: 'SF X-Small SSD', fpLbl: 'Flashpoint NVMe', cls: 'win', mult: '1.26× faster' },
+        { k: '560M Taxi vs X-Small', m: 'Local NVMe vs 98.2% SSD', sf: wf.taxi560m.sf_xs_warm_s, fp: wf.taxi560m.fp_warm_s, u: 's', sfLbl: 'SF X-Small SSD', fpLbl: 'Flashpoint NVMe', cls: 'win', mult: '1.25× faster' },
+        { k: '560M Taxi vs Small', m: 'Local NVMe vs $4/hr Small', sf: wf.taxi560m.sf_sm_warm_s, fp: wf.taxi560m.fp_warm_s, u: 's', sfLbl: 'SF Small SSD', fpLbl: 'Flashpoint NVMe', cls: 'fp', mult: '1.0× parity · 8× cheaper' },
+        { k: '41M Range Warm', m: 'RangeBucket vs SSD', sf: wf.range41m.sf_sm_warm_s, fp: wf.range41m.fp_warm_s, u: 's', sfLbl: 'SF Small SSD', fpLbl: 'Range Rule', cls: 'win', mult: '13.6× faster' }
+      ];
+    } else {
+      items = [
+        { k: wf.clickbench.name, m: 'Per cold query (cents)', sf: wf.clickbench.sf_sm_cold_cents, fp: wf.clickbench.fp_cold_cents, u: 'c', sfLbl: 'Snowflake Small', fpLbl: 'Flashpoint Spot', cls: 'win', mult: '50× cheaper' },
+        { k: wf.taxi560m.name, m: 'Per cold query (cents)', sf: wf.taxi560m.sf_sm_cold_cents, fp: wf.taxi560m.fp_cold_cents, u: 'c', sfLbl: 'Snowflake Small', fpLbl: 'Flashpoint Spot', cls: 'win', mult: '26× cheaper' },
+        { k: wf.taxi280m.name, m: 'Per cold query (cents)', sf: wf.taxi280m.sf_sm_cold_cents, fp: wf.taxi280m.fp_cold_cents, u: 'c', sfLbl: 'Snowflake Small', fpLbl: 'Flashpoint Spot', cls: 'win', mult: '34× cheaper' },
+        { k: wf.range41m.name, m: 'Per cold query (cents)', sf: wf.range41m.sf_sm_cold_cents, fp: wf.range41m.fp_cold_cents, u: 'c', sfLbl: 'Snowflake Small', fpLbl: 'Range Rule', cls: 'win', mult: '240× cheaper' },
+        { k: wf.flights14m.name, m: 'Per cold query (cents)', sf: wf.flights14m.sf_sm_cold_cents, fp: wf.flights14m.fp_cold_cents, u: 'c', sfLbl: 'Snowflake Small', fpLbl: 'Range Rule', cls: 'win', mult: '264× cheaper' }
+      ];
+    }
+    host.innerHTML = items.map(function (it) {
+      var mx = Math.max(it.sf, it.fp) || 1;
+      var sfw = Math.max(8, (it.sf / mx) * 100).toFixed(1);
+      var fpw = Math.max(6, (it.fp / mx) * 100).toFixed(1);
+      var f = function (v) { return it.u === 'c' ? (v < 1 ? v.toFixed(2) : v.toFixed(1)) + '¢' : v.toFixed(1) + 's'; };
+      return '<div class="keynote-row">'
+        + '<div class="keynote-name"><strong>' + it.k + '</strong><span>' + it.m + '</span></div>'
+        + '<div class="keynote-tracks">'
+        + '<div class="keynote-line"><div class="keynote-track"><i class="keynote-fill sf" data-w="' + sfw + '%">' + (parseFloat(sfw) > 18 ? it.sfLbl : '') + '</i></div><span class="keynote-val">' + f(it.sf) + '</span></div>'
+        + '<div class="keynote-line"><div class="keynote-track"><i class="keynote-fill ' + it.cls + '" data-w="' + fpw + '%">' + (parseFloat(fpw) > 18 ? it.fpLbl : '') + '</i></div><span class="keynote-val ' + (it.cls === 'win' ? 'win' : 'hot') + '">' + f(it.fp) + '</span></div>'
+        + '</div>'
+        + '<span class="keynote-mult ' + (it.cls === 'win' ? 'win' : '') + '">' + it.mult + '</span>'
+        + '</div>';
+    }).join('');
+    requestAnimationFrame(function () {
+      host.querySelectorAll('.keynote-fill').forEach(function (el) { el.style.width = el.getAttribute('data-w'); });
+    });
+  }
+  renderKeynoteBars('cold');
+  document.querySelectorAll('[data-kn]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('[data-kn]').forEach(function (x) { x.classList.toggle('on', x === b); });
+      renderKeynoteBars(b.getAttribute('data-kn'));
     });
   });
 })();

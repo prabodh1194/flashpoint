@@ -472,20 +472,20 @@ package org.apache.spark.flashpoint {
     }
   }
 
-  /** Wraps CometShuffleManager or SortShuffleManager without changing spark.shuffle.manager name. */
-  final class FlashpointHybridShuffleManager(
+  /** Shared durability + peer-hydration implementation for both Spark and Comet ShuffleManagers. */
+  final class FlashpointHybridShuffleCore(
       val delegate: ShuffleManager,
       conf: SparkConf
-  ) extends ShuffleManager {
+  ) {
 
-    private val resolver: IndexShuffleBlockResolver = FlashpointMapStatusBridge.resolverFor(delegate)
+    val resolver: IndexShuffleBlockResolver = FlashpointMapStatusBridge.resolverFor(delegate)
 
-    override def registerShuffle[K, V, C](
+    def registerShuffle[K, V, C](
         shuffleId: Int,
         dependency: ShuffleDependency[K, V, C]
     ): ShuffleHandle = delegate.registerShuffle(shuffleId, dependency)
 
-    override def getWriter[K, V](
+    def getWriter[K, V](
         handle: ShuffleHandle,
         mapId: Long,
         context: TaskContext,
@@ -519,7 +519,19 @@ package org.apache.spark.flashpoint {
       }
     }
 
-    override def getReader[K, C](
+    def wrapReader[K, C](
+        inner: ShuffleReader[K, C],
+        handle: ShuffleHandle,
+        context: TaskContext,
+        metrics: ShuffleReadMetricsReporter
+    ): ShuffleReader[K, C] = {
+      new ShuffleReader[K, C] {
+        override def read(): scala.collection.Iterator[scala.Product2[K, C]] =
+          wrapReadIterator(inner, handle, context, metrics)
+      }
+    }
+
+    def getReader[K, C](
         handle: ShuffleHandle,
         startMapIndex: Int,
         endMapIndex: Int,
@@ -531,98 +543,177 @@ package org.apache.spark.flashpoint {
       val inner = delegate.getReader[K, C](
         handle, startMapIndex, endMapIndex, startPartition, endPartition, context, metrics
       )
-      val baseHandle = handle match {
-        case b: BaseShuffleHandle[_, _, _] => Some(b.dependency.asInstanceOf[ShuffleDependency[K, _, C]])
-        case _                             => None
-      }
-      new ShuffleReader[K, C] {
-        override def read(): scala.collection.Iterator[scala.Product2[K, C]] = {
-          val innerIter = try {
-            inner.read()
-          } catch {
-            case ffe: FetchFailedException =>
-              return recoverSingleBlockAndContinue(ffe, Iterator.empty)
-          }
-          new scala.collection.Iterator[scala.Product2[K, C]] {
-            private var recoveredIter: Iterator[(K, C)] = Iterator.empty
+      wrapReader(inner, handle, context, metrics)
+    }
 
-            override def hasNext: Boolean = {
-              if (recoveredIter.hasNext) return true
-              try {
-                innerIter.hasNext
-              } catch {
-                case ffe: FetchFailedException =>
-                  recoveredIter = recoverSingleBlockAndContinue(ffe, Iterator.empty)
-                  recoveredIter.hasNext
-              }
-            }
+    def recoverFetchFailedBlock(
+        ffe: FetchFailedException,
+        context: TaskContext
+    ): Either[FetchFailedException, (BlockManagerId, Int, Long, Int, Int, org.apache.spark.network.buffer.ManagedBuffer)] = {
+      val fieldBm = classOf[FetchFailedException].getDeclaredField("bmAddress")
+      val fieldShuf = classOf[FetchFailedException].getDeclaredField("shuffleId")
+      val fieldMapId = classOf[FetchFailedException].getDeclaredField("mapId")
+      val fieldMapIdx = classOf[FetchFailedException].getDeclaredField("mapIndex")
+      val fieldRedId = classOf[FetchFailedException].getDeclaredField("reduceId")
+      Seq(fieldBm, fieldShuf, fieldMapId, fieldMapIdx, fieldRedId).foreach(_.setAccessible(true))
 
-            override def next(): scala.Product2[K, C] = {
-              if (recoveredIter.hasNext) return recoveredIter.next()
-              try {
-                innerIter.next()
-              } catch {
-                case ffe: FetchFailedException =>
-                  recoveredIter = recoverSingleBlockAndContinue(ffe, Iterator.empty)
-                  if (recoveredIter.hasNext) recoveredIter.next()
-                  else throw new java.util.NoSuchElementException("recovered stream exhausted")
-              }
-            }
-          }
+      val deadBm = fieldBm.get(ffe).asInstanceOf[BlockManagerId]
+      val shuffleId = fieldShuf.getInt(ffe)
+      val mapId = fieldMapId.getLong(ffe)
+      val mapIndex = fieldMapIdx.getInt(ffe)
+      val reduceId = fieldRedId.getInt(ffe)
+
+      val deadExec = if (deadBm != null) deadBm.executorId else "unknown"
+      val resp = FlashpointShuffleRelocationClient.requestRelocation(
+        conf,
+        RelocateShuffleRequest(shuffleId, mapId, mapIndex, deadExec)
+      )
+      if (resp.hydrated && resp.peerBmId.isDefined) {
+        val peerBm: BlockManagerId = resp.peerBmId.get
+        FlashpointMapStatusBridge.clearTaskFetchFailed(context)
+        FlashpointMapStatusBridge.fetchPeerOrLocalBlock(shuffleId, mapId, reduceId, peerBm) match {
+          case Some(buf) => Right((deadBm, shuffleId, mapId, mapIndex, reduceId, buf))
+          case None      => Left(ffe)
         }
+      } else {
+        Left(ffe)
+      }
+    }
 
-        private def recoverSingleBlockAndContinue(
-            ffe: FetchFailedException,
-            tail: Iterator[(K, C)]
-        ): Iterator[(K, C)] = {
+    def recoverRawStream(ffe: FetchFailedException, context: TaskContext): java.io.InputStream = {
+      recoverFetchFailedBlock(ffe, context) match {
+        case Right((_, _, _, _, _, buf)) => buf.createInputStream()
+        case Left(orig) =>
           val fieldBm = classOf[FetchFailedException].getDeclaredField("bmAddress")
           val fieldShuf = classOf[FetchFailedException].getDeclaredField("shuffleId")
           val fieldMapId = classOf[FetchFailedException].getDeclaredField("mapId")
           val fieldMapIdx = classOf[FetchFailedException].getDeclaredField("mapIndex")
           val fieldRedId = classOf[FetchFailedException].getDeclaredField("reduceId")
           Seq(fieldBm, fieldShuf, fieldMapId, fieldMapIdx, fieldRedId).foreach(_.setAccessible(true))
-
-          val deadBm = fieldBm.get(ffe).asInstanceOf[BlockManagerId]
-          val shuffleId = fieldShuf.getInt(ffe)
-          val mapId = fieldMapId.getLong(ffe)
-          val mapIndex = fieldMapIdx.getInt(ffe)
-          val reduceId = fieldRedId.getInt(ffe)
-
-          val deadExec = if (deadBm != null) deadBm.executorId else "unknown"
-          val resp = FlashpointShuffleRelocationClient.requestRelocation(
-            conf,
-            RelocateShuffleRequest(shuffleId, mapId, mapIndex, deadExec)
+          FlashpointMapStatusBridge.throwExactFetchFailed(
+            fieldBm.get(orig).asInstanceOf[BlockManagerId],
+            fieldShuf.getInt(orig),
+            fieldMapId.getLong(orig),
+            fieldMapIdx.getInt(orig),
+            fieldRedId.getInt(orig),
+            orig
           )
-          if (resp.hydrated && resp.peerBmId.isDefined && baseHandle.isDefined) {
-            val peerBm: BlockManagerId = resp.peerBmId.get
-            val dep: ShuffleDependency[K, _, C] = baseHandle.get
-            FlashpointMapStatusBridge.clearTaskFetchFailed(context)
-            FlashpointMapStatusBridge.fetchPeerOrLocalBlock(shuffleId, mapId, reduceId, peerBm) match {
-              case Some(buf) =>
-                val recIter = FlashpointMapStatusBridge.deserializeBlockRecords[K, C](
-                  dep, ShuffleBlockId(shuffleId, mapId, reduceId), buf, metrics
-                )
-                recIter ++ tail
-              case None =>
-                FlashpointMapStatusBridge.throwExactFetchFailed(deadBm, shuffleId, mapId, mapIndex, reduceId, ffe)
-            }
-          } else {
-            FlashpointMapStatusBridge.throwExactFetchFailed(deadBm, shuffleId, mapId, mapIndex, reduceId, ffe)
+      }
+    }
+
+    def wrapReadIterator[K, C](
+        inner: ShuffleReader[K, C],
+        handle: ShuffleHandle,
+        context: TaskContext,
+        metrics: ShuffleReadMetricsReporter
+    ): scala.collection.Iterator[scala.Product2[K, C]] = {
+      val baseHandle = handle match {
+        case b: BaseShuffleHandle[_, _, _] => Some(b.dependency.asInstanceOf[ShuffleDependency[K, _, C]])
+        case _                             => None
+      }
+      def recoverSingle(ffe: FetchFailedException): Iterator[(K, C)] = {
+        recoverFetchFailedBlock(ffe, context) match {
+          case Right((_, shuffleId, mapId, _, reduceId, buf)) if baseHandle.isDefined =>
+            FlashpointMapStatusBridge.deserializeBlockRecords[K, C](
+              baseHandle.get, ShuffleBlockId(shuffleId, mapId, reduceId), buf, metrics
+            )
+          case _ =>
+            val fieldBm = classOf[FetchFailedException].getDeclaredField("bmAddress")
+            val fieldShuf = classOf[FetchFailedException].getDeclaredField("shuffleId")
+            val fieldMapId = classOf[FetchFailedException].getDeclaredField("mapId")
+            val fieldMapIdx = classOf[FetchFailedException].getDeclaredField("mapIndex")
+            val fieldRedId = classOf[FetchFailedException].getDeclaredField("reduceId")
+            Seq(fieldBm, fieldShuf, fieldMapId, fieldMapIdx, fieldRedId).foreach(_.setAccessible(true))
+            FlashpointMapStatusBridge.throwExactFetchFailed(
+              fieldBm.get(ffe).asInstanceOf[BlockManagerId],
+              fieldShuf.getInt(ffe),
+              fieldMapId.getLong(ffe),
+              fieldMapIdx.getInt(ffe),
+              fieldRedId.getInt(ffe),
+              ffe
+            )
+        }
+      }
+
+      val innerIter = try {
+        inner.read()
+      } catch {
+        case ffe: FetchFailedException => return recoverSingle(ffe)
+      }
+      new scala.collection.Iterator[scala.Product2[K, C]] {
+        private var recoveredIter: Iterator[(K, C)] = Iterator.empty
+
+        override def hasNext: Boolean = {
+          if (recoveredIter.hasNext) return true
+          try {
+            innerIter.hasNext
+          } catch {
+            case ffe: FetchFailedException =>
+              recoveredIter = recoverSingle(ffe)
+              recoveredIter.hasNext
+          }
+        }
+
+        override def next(): scala.Product2[K, C] = {
+          if (recoveredIter.hasNext) return recoveredIter.next()
+          try {
+            innerIter.next()
+          } catch {
+            case ffe: FetchFailedException =>
+              recoveredIter = recoverSingle(ffe)
+              if (recoveredIter.hasNext) recoveredIter.next()
+              else throw new java.util.NoSuchElementException("recovered stream exhausted")
           }
         }
       }
     }
 
-    override def unregisterShuffle(shuffleId: Int): Boolean = {
+    def unregisterShuffle(shuffleId: Int): Boolean = {
       val activeConf = Option(SparkEnv.get).map(_.conf).getOrElse(conf)
       val appId = FlashpointDurableShuffleStore.resolveAppId(activeConf)
       FlashpointDurableShuffleStore.asyncDeleteShuffle(activeConf, appId, shuffleId)
       delegate.unregisterShuffle(shuffleId)
     }
 
-    override def shuffleBlockResolver: ShuffleBlockResolver = resolver
+    def stop(): Unit = delegate.stop()
+  }
 
-    override def stop(): Unit = delegate.stop()
+  /** Wraps SortShuffleManager when Comet is not active. */
+  final class FlashpointHybridShuffleManager(
+      val delegate: ShuffleManager,
+      conf: SparkConf
+  ) extends ShuffleManager {
+
+    private val core = new FlashpointHybridShuffleCore(delegate, conf)
+
+    override def registerShuffle[K, V, C](
+        shuffleId: Int,
+        dependency: ShuffleDependency[K, V, C]
+    ): ShuffleHandle = core.registerShuffle(shuffleId, dependency)
+
+    override def getWriter[K, V](
+        handle: ShuffleHandle,
+        mapId: Long,
+        context: TaskContext,
+        metrics: ShuffleWriteMetricsReporter
+    ): ShuffleWriter[K, V] = core.getWriter(handle, mapId, context, metrics)
+
+    override def getReader[K, C](
+        handle: ShuffleHandle,
+        startMapIndex: Int,
+        endMapIndex: Int,
+        startPartition: Int,
+        endPartition: Int,
+        context: TaskContext,
+        metrics: ShuffleReadMetricsReporter
+    ): ShuffleReader[K, C] =
+      core.getReader(handle, startMapIndex, endMapIndex, startPartition, endPartition, context, metrics)
+
+    override def unregisterShuffle(shuffleId: Int): Boolean = core.unregisterShuffle(shuffleId)
+
+    override def shuffleBlockResolver: ShuffleBlockResolver = core.resolver
+
+    override def stop(): Unit = core.stop()
   }
 
   final class FlashpointShuffleDataIOImpl(conf: SparkConf) extends ShuffleDataIO {
@@ -655,12 +746,12 @@ package org.apache.spark.flashpoint {
   }
 
   final class FlashpointNvmePluginImpl {
-    private def ensureWrapped(conf: SparkConf, isDriver: Boolean): FlashpointHybridShuffleManager = {
+    private def ensureWrapped(conf: SparkConf, isDriver: Boolean): ShuffleManager = {
       FlashpointMapStatusBridge.ensureShuffleManagerWrapped(
         conf,
         isDriver,
-        mgr => new FlashpointHybridShuffleManager(mgr, conf)
-      ).asInstanceOf[FlashpointHybridShuffleManager]
+        mgr => FlashpointMapStatusBridge.wrapPreferredManager(mgr, conf)
+      )
     }
 
     def driverPlugin(): DriverPlugin = new DriverPlugin {

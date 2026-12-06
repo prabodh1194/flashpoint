@@ -11,6 +11,7 @@ resource "google_compute_instance" "spark_driver" {
   zone         = var.zone
   tags         = ["flashpoint-spark", "flashpoint-driver"]
   labels       = local.labels
+  allow_stopping_for_update = true
 
   boot_disk {
     initialize_params {
@@ -61,6 +62,7 @@ resource "google_compute_instance" "spark_worker" {
   zone         = var.zone
   tags         = ["flashpoint-spark", "flashpoint-worker"]
   labels       = local.labels
+  allow_stopping_for_update = true
 
   scheduling {
     preemptible                 = var.spot_workers

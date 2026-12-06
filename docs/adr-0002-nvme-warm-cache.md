@@ -1,6 +1,6 @@
 # ADR-0002: Unified NVMe Cache, Watermark Arbiter & Peer-Resilient Shuffle
 
-- Status: Implemented (local Spark 4.0.2 end-to-end verified; wired for GCP Local SSD `#74`, `#46`, `#5`)
+- Status: Implemented & Live-Verified on 28-vCPU GCP Spot + 375 GB Local NVMe (`#74`, `#46`, `#5`)
 - Related: [Benchmark Case Study](case-study.html#snowflake-iceberg), [3D Frontier](case-study.html#sf-3d-wrap)
 
 ## Context
@@ -25,3 +25,11 @@ On six GCS benchmarks comparing Flashpoint (Apache Spark 4.0.2 + DataFusion Come
    - Runs `spark.comet.scan.impl=native_iceberg_compat` (`CometScanExec` over Hadoop `FlashpointCachedGcsFS`) so Spark preserves `FilePartition.preferredLocations` into `CometExecRDD` (`listLocatedStatus` + `getFileBlockLocations` Jump Consistent Hash) while reading warm `.rng` blocks via a 128-FD `FileChannel` pool and 64 MiB hot slice cache (`<= 256 KB` footers/dictionaries) on `/mnt/nvme/cache`.
    - Also runs a per-node loopback HTTP range proxy (`:18080`, 4 MiB aligned chunks, single-flight coalescing, automatic GCE metadata OAuth2 bearer forwarding, `FileChannel` `pread`) wired to `fs.s3a.endpoint=http://127.0.0.1:18080`.
    - Hardens `BroadcastStageCache.cacheKey` (`FlashpointPlanExtensions.scala`) with deterministic-expression guards, sorted leaf `inputFiles` + `partitionFilters` stamps, output schema nullability, and semantic `SQLConf` flags.
+
+## Live GCP Verification Results (`n2-standard-4` driver + `3x n2-standard-8` Spot NVMe, Comet 1.2.0)
+
+- **ClickBench 100M x 105 (`sha: dfd27c2250eb`, 0.0 MB spill):** **`26.9s` cold** (`6.12x` faster than Snowflake Small `164.6s`) and **`17.9s` warm** (`1.77x` faster than Snowflake Small `31.7s`, `1.26x` faster than Snowflake X-Small `22.6s`).
+- **560M NYC Taxi Corridor (`sha: 2407425893c9`, 509.54 MB shuffle, 0.0 MB spill):** **`38.6s` cold** (`3.16x` faster than Snowflake Small `122.1s`) and **`31.6s` warm** (beating Snowflake X-Small `39.4s` and matching Snowflake Small `30.6s` within `1.0s` at ~$0.49/hr vs $4.00/hr).
+- **FineWeb Skew Join (`sha: 74c45458ec89`, 525.24 MB shuffle, 0.0 MB spill):** `87.8s` cold / `80.3s` warm.
+- **Live Spot Preemption Test (`38,310,226` rows, `yellow_tripdata_2023`):** `30` durable `shuffle.manifest` segments committed to GCS -> killed `worker-2` executor (`SIGKILL`) + stopped `flashpoint-spark-worker` mid-reduce -> job completed cleanly at `attemptId=0` with exact row count (`38310226`) and sum (`1090383411.89`).
+- **Comet `1.2.0` + Durable Shuffle Fix:** `FlashpointCometHybridShuffleManager` subclasses `CometShuffleManager` and `CometBlockStoreShuffleReader` directly so `CometSparkSessionExtensions`'s `instanceof CometShuffleManager` check passes without disabling native Comet operators or `CometNativeShuffle`.
