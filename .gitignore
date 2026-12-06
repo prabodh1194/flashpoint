@@ -42,7 +42,9 @@ docs/ip-*.md
 
 # Build output, agent scratch
 driver/ext/target/
-.pi/
+.pi/*
+!.pi/tour.json
+!.pi/tour-*.json
 
 # Local tooling output — never part of the site or the stack
 .lavish/

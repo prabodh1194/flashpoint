@@ -1,0 +1,109 @@
+{
+  "title": "Flashpoint — Where the Money Comes From",
+  "paths": [
+    {
+      "id": "metering",
+      "title": "Accrual: Seconds Into Dollars",
+      "summary": "How a running warehouse turns wall-clock time into a rate applied per size, and where that lands.",
+      "steps": [
+        {
+          "tier": 1,
+          "file": "/Users/pbd/projects/flashpoint/gateway/application/meters.py",
+          "start_line": 18,
+          "end_line": 27,
+          "title": "The Only Write That Charges Money",
+          "why": "Everything else in billing is a read. There is one accrual shape, and it is an atomic ADD.",
+          "body": [
+            "Keyed per warehouse per day, so daily series need no aggregation table.",
+            "ADD means concurrent writers cannot lose an increment."
+          ],
+          "state_in": "Warehouse name, compute seconds, USD",
+          "gate": "PASS → item incremented | HALT → error to the caller",
+          "state_out": "meters table → month_spend_usd, cost center, budget"
+        },
+        {
+          "tier": 2,
+          "file": "/Users/pbd/projects/flashpoint/gateway/application/meters.py",
+          "start_line": 37,
+          "end_line": 44,
+          "title": "Rate Chosen by Size, Unknown Sizes Fall to XS",
+          "why": "A size missing from the rate table must not crash a stop, so it is priced at the cheapest tier.",
+          "body": [
+            "Elapsed is measured from the last checkpoint, never from zero.",
+            "Seconds divide by 3600 and multiply by a per-size hourly rate."
+          ],
+          "state_in": "Warehouse record with last_metered_at and size",
+          "gate": "PASS → accrued and seconds returned | HALT → 0.0 when no checkpoint or clock went backwards",
+          "state_out": "accrue call, and the seconds value back to the caller"
+        },
+        {
+          "tier": 2,
+          "file": "/Users/pbd/projects/flashpoint/gateway/domain/state.py",
+          "start_line": 38,
+          "end_line": 43,
+          "title": "Per-Query Attribution Uses the Same Rates",
+          "why": "Query cost and warehouse cost share REAL_HOURLY_RATE, so the profile number and the bill agree.",
+          "body": [
+            "Duration in ms becomes seconds, rounded to three places.",
+            "Cost carries six decimals, which matters at sub-second queries."
+          ],
+          "state_in": "Warehouse size and duration in ms",
+          "gate": "PASS → QueryCost | HALT → none, function cannot fail",
+          "state_out": "compute_seconds and estimated_cost_usd → the query response"
+        }
+      ]
+    },
+    {
+      "id": "ceiling",
+      "title": "Ceiling: How Spending Stops",
+      "summary": "The monthly sum, the kill switch that survives restarts, and the loop that turns a limit into stopped tasks.",
+      "steps": [
+        {
+          "tier": 2,
+          "file": "/Users/pbd/projects/flashpoint/gateway/application/budget.py",
+          "start_line": 14,
+          "end_line": 23,
+          "title": "The Month Total Is a Scan of Daily Rows",
+          "why": "No running counter to drift. The truth is the meter rows, summed on demand.",
+          "body": [
+            "Only rows whose day key starts with the current YYYY-MM count.",
+            "A missing cost field is treated as zero, so a partial write cannot poison the total."
+          ],
+          "state_in": "Optional timestamp",
+          "gate": "PASS → float USD | HALT → 0.0 when the month has no rows",
+          "state_out": "spend → can_launch and enforce_budget"
+        },
+        {
+          "tier": 3,
+          "file": "/Users/pbd/projects/flashpoint/gateway/application/budget.py",
+          "start_line": 34,
+          "end_line": 39,
+          "title": "The Kill Switch Is a Database Row",
+          "why": "In-memory flags die with the process. A row is visible to every gateway instance at once.",
+          "body": [
+            "Stored in the meters table under a fixed key.",
+            "Timestamp moves with it, so you can tell when it was armed."
+          ],
+          "state_in": "Nothing",
+          "gate": "PASS → switch armed | HALT → DynamoDB error propagates",
+          "state_out": "kill switch row → can_launch returns False everywhere"
+        },
+        {
+          "tier": 3,
+          "file": "/Users/pbd/projects/flashpoint/gateway/application/reconcile.py",
+          "start_line": 123,
+          "end_line": 130,
+          "title": "A Loop That Refuses to Die",
+          "why": "The ceiling is only real if it is re-checked on a timer, independent of traffic.",
+          "body": [
+            "Every 60 seconds regardless of requests.",
+            "An exception is logged and the loop continues, so a bad minute does not disable the guard."
+          ],
+          "state_in": "Nothing",
+          "gate": "PASS → next tick | HALT → never, except process exit",
+          "state_out": "enforce_budget → stopped warehouses"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,267 @@
+{
+  "title": "Flashpoint — How a Warehouse and a Query Actually Run",
+  "paths": [
+    {
+      "id": "overview",
+      "title": "Spine: From Create Warehouse to Billed Cost",
+      "summary": "The five moves that turn an HTTP call into a running Spark warehouse, then a query, then a meter entry.",
+      "steps": [
+        {
+          "tier": 1,
+          "file": "/Users/pbd/projects/flashpoint/gateway/application/warehouse_ops.py",
+          "start_line": 75,
+          "end_line": 85,
+          "title": "Claim the Name, Then Launch",
+          "why": "The claim happens before any AWS call, so two simultaneous creates cannot both win the name.",
+          "body": [
+            "Claim runs first and must succeed before a driver is launched.",
+            "Launch failure rolls back to the claim, so a failed create leaves no half-built warehouse."
+          ],
+          "state_in": "Validated size plus a requested name",
+          "gate": "PASS → name claimed, driver launches | HALT → 409 name already exists",
+          "state_out": "LaunchResult (task arn, ip, endpoint) → store_warehouses.update_warehouse_status"
+        },
+        {
+          "tier": 3,
+          "file": "/Users/pbd/projects/flashpoint/gateway/infrastructure/store_warehouses.py",
+          "start_line": 24,
+          "end_line": 34,
+          "title": "The Atomic Name Claim",
+          "why": "DynamoDB does the locking. No Python mutex, so two gateway instances agree.",
+          "body": [
+            "ConditionExpression makes the write fail if the key already exists.",
+            "ConditionalCheckFailed is turned into False, everything else re-raises."
+          ],
+          "state_in": "Name plus the fields dict",
+          "gate": "PASS → True (we own the name) | HALT → False, caller raises 409",
+          "state_out": "boolean → _claim_warehouse in warehouse_ops.py"
+        },
+        {
+          "tier": 1,
+          "file": "/Users/pbd/projects/flashpoint/gateway/api/queries.py",
+          "start_line": 26,
+          "end_line": 34,
+          "title": "SQL Route: Three Gates Before Any Spark",
+          "why": "Every query crosses role check, warehouse check, tenant check in that order, so a viewer never reaches Spark.",
+          "body": [
+            "assert_sql_allowed blocks DDL and DML for the viewer role.",
+            "require_running_warehouse rejects a suspended warehouse with 409.",
+            "assert_tenant_owner keeps tenants apart unless the caller is admin."
+          ],
+          "state_in": "QueryRequest with SQL, tenant and role headers",
+          "gate": "PASS → sync execution | HALT → 403 role, 404 missing, 409 suspended",
+          "state_out": "plans.execute_sync_with_plan → application/query_runner.py"
+        },
+        {
+          "tier": 1,
+          "file": "/Users/pbd/projects/flashpoint/gateway/application/query_runner.py",
+          "start_line": 118,
+          "end_line": 123,
+          "title": "Execute, Then Fetch the Profile",
+          "why": "The DAG profile is fetched after the rows land, using the session id the driver already knows.",
+          "body": [
+            "Bounded execution runs the SQL under a timeout.",
+            "The profile fetch is separate and failure there does not fail the query."
+          ],
+          "state_in": "Warehouse record, SQL string, generated query id",
+          "gate": "PASS → rows plus profile | FAIL → 504 on timeout, 400 on driver error",
+          "state_out": "record_sync_success → meters and history"
+        },
+        {
+          "tier": 2,
+          "file": "/Users/pbd/projects/flashpoint/gateway/application/meters.py",
+          "start_line": 18,
+          "end_line": 27,
+          "title": "Money Lands as a DynamoDB ADD",
+          "why": "ADD is atomic on the item, so concurrent accruals never overwrite each other.",
+          "body": [
+            "One row per warehouse per day, keyed wh:<name> and day:<YYYY-MM-DD>.",
+            "compute_seconds and cost_usd only ever grow within the day."
+          ],
+          "state_in": "Warehouse name, seconds, cost in USD",
+          "gate": "PASS → item incremented | HALT → exception bubbles to the caller",
+          "state_out": "meters table → budget.month_spend_usd and the cost center"
+        }
+      ]
+    },
+    {
+      "id": "hot-path",
+      "title": "Hot Path: One Live Query Under Pressure",
+      "summary": "What runs between the HTTP request and the rows, including the timeout that protects the driver.",
+      "steps": [
+        {
+          "tier": 2,
+          "file": "/Users/pbd/projects/flashpoint/gateway/application/warehouse_lifecycle.py",
+          "start_line": 35,
+          "end_line": 46,
+          "title": "Liveness Is Checked Twice",
+          "why": "Status in DynamoDB can lag reality, so ECS is asked as well before a query is allowed through.",
+          "body": [
+            "require_warehouse only proves the record exists.",
+            "require_running_warehouse adds both a status check and a live ECS check."
+          ],
+          "state_in": "Warehouse name from the URL",
+          "gate": "PASS → record | HALT → 404 not found, 409 not running",
+          "state_out": "warehouse dict → query execution"
+        },
+        {
+          "tier": 2,
+          "file": "/Users/pbd/projects/flashpoint/gateway/application/query_runner.py",
+          "start_line": 92,
+          "end_line": 98,
+          "title": "Bounded Execution in a Worker Thread",
+          "why": "Spark Connect has no cancel that is guaranteed to land, so the timeout lives in Python where it always fires.",
+          "body": [
+            "The collection runs in a single-worker pool so the caller can abandon it.",
+            "shutdown(wait=False) leaves the worker to finish while the request returns."
+          ],
+          "state_in": "Seeded Spark session, SQL, query id",
+          "gate": "PASS → rows with timeout still live | HALT → TimeoutError",
+          "state_out": "SyncQueryData → the caller, or the timeout branch below"
+        },
+        {
+          "tier": 3,
+          "file": "/Users/pbd/projects/flashpoint/gateway/application/query_runner.py",
+          "start_line": 104,
+          "end_line": 112,
+          "title": "Timeout Interrupts Spark and Records Failure",
+          "why": "A timeout is not silent. The job is interrupted on the cluster and the history row says why.",
+          "body": [
+            "interrupt, then record_history with status failed.",
+            "The gateway answers 504 rather than holding the socket."
+          ],
+          "state_in": "TimeoutError from the worker",
+          "gate": "PASS → clean 504 plus failed history | HALT → nothing, this is the terminal branch",
+          "state_out": "HTTP 504 → client, failed row → history ring buffer"
+        },
+        {
+          "tier": 2,
+          "file": "/Users/pbd/projects/flashpoint/gateway/infrastructure/dag_client.py",
+          "start_line": 78,
+          "end_line": 84,
+          "title": "Profile Fetch Never Fails the Query",
+          "why": "The rows are the product. A missing Spark UI costs you the picture, not the answer.",
+          "body": [
+            "Any exception is logged and turned into an empty dict.",
+            "Callers treat an empty profile as 'no DAG available'."
+          ],
+          "state_in": "Driver ip and Spark session id",
+          "gate": "PASS → DAG dict | HALT → {} after logging",
+          "state_out": "profile dict → response payload and the UI DAG view"
+        },
+        {
+          "tier": 3,
+          "file": "/Users/pbd/projects/flashpoint/gateway/infrastructure/dag_client.py",
+          "start_line": 61,
+          "end_line": 68,
+          "title": "Polling for the Completed SQL Execution",
+          "why": "Spark writes the DAG when the SQL execution finishes, which can be slightly after the rows arrive.",
+          "body": [
+            "The needle is the session id, so concurrent queries on one driver do not cross wires.",
+            "Polling stops at a deadline and returns empty rather than stalling the response."
+          ],
+          "state_in": "Driver ip, app id, session id",
+          "gate": "PASS → completed detail | HALT → {} at deadline",
+          "state_out": "raw DAG → domain/dag_transform.py for shaping"
+        }
+      ]
+    },
+    {
+      "id": "control-plane",
+      "title": "Control Plane: Budget, Reaping, Tenancy",
+      "summary": "The guards that decide when money stops being spent and who is allowed to spend it.",
+      "steps": [
+        {
+          "tier": 3,
+          "file": "/Users/pbd/projects/flashpoint/gateway/application/budget.py",
+          "start_line": 34,
+          "end_line": 46,
+          "title": "Arm the Kill Switch, Then Refuse Launches",
+          "why": "Two independent stops: the manual kill switch row, and the monthly ceiling minus a margin.",
+          "body": [
+            "The switch is a database row, so it survives restarts and reaches every instance.",
+            "The margin keeps the last dollars for teardown and final accruals."
+          ],
+          "state_in": "Nothing, or the current time",
+          "gate": "PASS → True, launch allowed | HALT → False, 429 to the caller",
+          "state_out": "boolean → create, resume, and enforce_budget"
+        },
+        {
+          "tier": 2,
+          "file": "/Users/pbd/projects/flashpoint/gateway/application/reconcile.py",
+          "start_line": 110,
+          "end_line": 120,
+          "title": "The Ceiling Actually Stops Warehouses",
+          "why": "A boolean alone saves nothing. This loop turns the ceiling into stopped tasks.",
+          "body": [
+            "Early return when there is budget left, so the common case costs one meter read.",
+            "The kill switch is set before stopping, so a racing create cannot slip through."
+          ],
+          "state_in": "Nothing, runs on a 60 second loop",
+          "gate": "PASS → 0 stopped | HALT → kill switch on, every running warehouse suspended",
+          "state_out": "count stopped → log, and suspended records in DynamoDB"
+        },
+        {
+          "tier": 2,
+          "file": "/Users/pbd/projects/flashpoint/gateway/application/reconcile.py",
+          "start_line": 98,
+          "end_line": 107,
+          "title": "Idle Reaper: Heartbeat or Stop",
+          "why": "Every warehouse gets billed up to now on each pass, then stopped if it has been idle past the TTL.",
+          "body": [
+            "A failed listing logs and continues, so the loop cannot die on one bad read.",
+            "Each record is handled separately, one warehouse's error does not block the rest."
+          ],
+          "state_in": "Warehouse TTL in seconds",
+          "gate": "PASS → accrued and kept alive | HALT → stopped via _reap_or_heartbeat",
+          "state_out": "meter rows and ECS stop calls"
+        },
+        {
+          "tier": 2,
+          "file": "/Users/pbd/projects/flashpoint/gateway/application/warehouse_lifecycle.py",
+          "start_line": 49,
+          "end_line": 57,
+          "title": "Every Stop Bills the Final Window",
+          "why": "The meter is checkpoint based, so the last partial window must be accrued before the task dies.",
+          "body": [
+            "Order matters: drop the Spark client, accrue, stop tasks, mark suspended.",
+            "Accruing after the stop would bill a window that never ran."
+          ],
+          "state_in": "Warehouse record with last_metered_at",
+          "gate": "PASS → final accrual done, tasks gone | HALT → exception leaves tasks running, visible in reconcile",
+          "state_out": "suspended record → reaper and cost center"
+        },
+        {
+          "tier": 3,
+          "file": "/Users/pbd/projects/flashpoint/gateway/domain/state.py",
+          "start_line": 61,
+          "end_line": 66,
+          "title": "Viewers Cannot Mutate Data",
+          "why": "Role enforcement is a string prefix check on normalized SQL, which is cheap and runs before Spark.",
+          "body": [
+            "Whitespace is collapsed and uppercased before matching.",
+            "This is a guard against mistakes, not a security boundary."
+          ],
+          "state_in": "Raw SQL and role header",
+          "gate": "PASS → continue | HALT → 403 viewer cannot execute mutating SQL",
+          "state_out": "None, or the request continues to warehouse checks"
+        },
+        {
+          "tier": 3,
+          "file": "/Users/pbd/projects/flashpoint/gateway/domain/state.py",
+          "start_line": 53,
+          "end_line": 59,
+          "title": "Tenant Isolation With One Escape Hatch",
+          "why": "Ownership is stored on the warehouse record, so isolation needs no extra table.",
+          "body": [
+            "Default tenant is the shared sandbox and skips the check.",
+            "Admin bypasses ownership entirely, for platform operations."
+          ],
+          "state_in": "Warehouse record, tenant header, role header",
+          "gate": "PASS → continue | HALT → 403 tenant mismatch",
+          "state_out": "None, or execution continues"
+        }
+      ]
+    }
+  ]
+}
