@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Header, HTTPException
 
 from application import warehouse_lifecycle, warehouse_ops
+from application.acl import permissions
 from domain.models import (
     CatalogPreviewRequest,
     CreateWarehouseRequest,
@@ -129,7 +130,13 @@ def preview_catalog_table(
     req: CatalogPreviewRequest,
     x_flashpoint_tenant: str = Header(default='default'),
     x_flashpoint_role: str = Header(default='admin'),
+    x_flashpoint_user: str = Header(default=''),
 ):
     record = warehouse_lifecycle.require_running_warehouse(name)
     assert_tenant_owner(record, x_flashpoint_tenant, x_flashpoint_role)
+    permissions.assert_table_access(
+        x_flashpoint_user or x_flashpoint_tenant,
+        x_flashpoint_role,
+        f'FROM {req.database}.{req.table}',
+    )
     return warehouse_lifecycle.preview_table(record, req.database, req.table, req.limit)

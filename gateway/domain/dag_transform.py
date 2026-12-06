@@ -89,3 +89,35 @@ def transform_dag(detail: dict) -> dict:
     shuffle_ids = {n['id'] for n in nodes if n['is_shuffle']}
     edges = [_build_dag_edge(raw, shuffle_ids) for raw in raw_edges]
     return {'nodes': nodes, 'edges': edges}
+
+
+_SCAN_METRIC_KEYS = ('size of files read', 'scan bytes', 'bytes read')
+_SIZE_UNIT_BYTES = (
+    ('tib', 1024**4),
+    ('gib', 1024**3),
+    ('mib', 1024**2),
+    ('kib', 1024),
+    ('tb', 1000**4),
+    ('gb', 1000**3),
+    ('mb', 1000**2),
+    ('kb', 1000),
+    ('b', 1),
+)
+
+
+def _node_scan_bytes(node: dict) -> int:
+    metrics = pick(node, 'metrics', {})
+    raw = next((str(metrics[k]) for k in _SCAN_METRIC_KEYS if k in metrics), '')
+    parts = metric_total(raw).lower().replace(',', '').split()
+    if len(parts) < 2 or not parts[0].replace('.', '', 1).isdigit():
+        return 0
+    num = float(parts[0])
+    factor = next((f for unit, f in _SIZE_UNIT_BYTES if parts[1] == unit), 0)
+    return max(0, int(num * factor))
+
+
+def extract_bytes_scanned(profile: dict) -> int:
+    """Sum scan byte metrics across Spark UI SQL DAG nodes."""
+    if not profile:
+        return 0
+    return sum(_node_scan_bytes(node) for node in pick(profile, 'nodes', []))

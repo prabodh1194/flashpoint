@@ -1,5 +1,6 @@
 """Pydantic API models and typed domain value objects."""
 
+import time
 from dataclasses import dataclass
 
 from pydantic import BaseModel, Field, field_validator
@@ -9,6 +10,20 @@ def pick(row: dict, key: str, fallback):
     if key in row:
         return row[key]
     return fallback
+
+
+def query_meter_row(
+    warehouse_name: str, qid: str, compute_seconds: float, bytes_scanned: int, cost_usd: float
+) -> dict:
+    """Build a canonical per-query meter payload shared across storage adapters."""
+    return {
+        'qid': qid,
+        'warehouse_name': warehouse_name,
+        'day': time.strftime('%Y-%m-%d'),
+        'compute_seconds': float(compute_seconds),
+        'bytes_scanned': int(max(0, bytes_scanned)),
+        'cost_usd': float(cost_usd),
+    }
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -131,6 +146,7 @@ class QueryResponse(BaseModel):
     duration_ms: int
     row_count: int
     compute_seconds: float = 0.0
+    bytes_scanned: int = 0
     estimated_cost_usd: float = 0.0
     profile: QueryProfile | None = None
     optimized: bool = False

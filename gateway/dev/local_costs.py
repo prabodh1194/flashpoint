@@ -4,6 +4,7 @@ import datetime
 import time
 
 from application import meters
+from dev import local_acl
 from dev.local_store import warehouses_db
 from domain.models import pick
 from infrastructure import cost_data
@@ -43,20 +44,20 @@ def _task_entry(arn: str, role: str, capacity: str, start: object) -> dict:
     }
 
 
-def _warehouse_tasks(wh: dict) -> list[dict]:
+def _append_wh_tasks(rows: list[dict], wh: dict) -> None:
     if pick(wh, 'status', '') != 'running' or not pick(wh, 'task_arn', ''):
-        return []
+        return
     ts = pick(wh, 'session_started_at', 0.0) or 0.0
     start = datetime.datetime.fromtimestamp(ts) if ts else None
-    exec_arns = pick(wh, 'executor_arns', []) or []
-    driver = [_task_entry(wh['task_arn'], 'spark-connect', 'FARGATE', start)]
-    return driver + [_task_entry(arn, 'spark-executor', 'FARGATE_SPOT', start) for arn in exec_arns]
+    rows.append(_task_entry(wh['task_arn'], 'spark-connect', 'FARGATE', start))
+    for arn in pick(wh, 'executor_arns', []) or []:
+        rows.append(_task_entry(arn, 'spark-executor', 'FARGATE_SPOT', start))
 
 
 def _local_tasks() -> list[dict]:
     rows: list[dict] = []
     for wh in warehouses_db().values():
-        rows.extend(_warehouse_tasks(wh))
+        _append_wh_tasks(rows, wh)
     return rows
 
 
@@ -119,6 +120,7 @@ def _local_daily(days: int = DEFAULT_COST_DAYS) -> list[dict]:
 def install_local_costs() -> None:
     meters.accrue = _meter_accrue  # ty: ignore[invalid-assignment]
     meters.list_meters = _meter_list  # ty: ignore[invalid-assignment]
+    local_acl.install_local_acl()
     cost_data.list_running_tasks = _local_tasks  # ty: ignore[invalid-assignment]
     cost_data.list_instances = _local_instances  # ty: ignore[invalid-assignment]
     cost_data.list_volumes = _local_volumes  # ty: ignore[invalid-assignment]

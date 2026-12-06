@@ -18,6 +18,8 @@ RESET = '\033[0m'
 
 CONNECT_TIMEOUT_S = 1
 HTTP_TIMEOUT_S = 300
+HTTP_SUCCESS_MIN = 200
+HTTP_SUCCESS_MAX = 299
 ERR_DETAIL_LEN = 500
 
 
@@ -50,33 +52,47 @@ def port_open(host: str, port: int) -> bool:
         return sock.connect_ex((host, port)) == 0
 
 
-def _poll_port(host: str, port: int, timeout_s: int) -> bool:
+def wait_port(port: int, timeout_s: int, host: str = '127.0.0.1') -> None:
     deadline = time.time() + timeout_s
     while time.time() < deadline:
         if port_open(host, port):
-            return True
+            return
         time.sleep(CONNECT_TIMEOUT_S)
-    return False
+    die(f'{host}:{port} did not come up within {timeout_s}s')
 
 
-def wait_port(port: int, timeout_s: int, host: str = '127.0.0.1') -> None:
-    if not _poll_port(host, port, timeout_s):
-        die(f'{host}:{port} did not come up within {timeout_s}s')
-
-
-def _send_request(req: urllib.request.Request, url: str) -> dict:
+def _open_http(
+    method: str, url: str, payload: bytes, headers: dict[str, str], expected_code: int
+) -> dict:
+    merged = {'Content-Type': 'application/json', **headers}
+    req = urllib.request.Request(url, data=(payload or None), method=method, headers=merged)
     try:
         with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT_S) as resp:
+            if expected_code == HTTP_SUCCESS_MIN and HTTP_SUCCESS_MIN <= resp.status <= HTTP_SUCCESS_MAX:
+                return json.loads(resp.read() or b'{}')
+            if expected_code != resp.status:
+                die(f'expected HTTP {expected_code} from {url}, got {resp.status}')
             return json.loads(resp.read() or b'{}')
     except urllib.error.HTTPError as exc:
+        if exc.code == expected_code:
+            return {}
         die(f'HTTP {exc.code} from {url}: {exc.read().decode()[:ERR_DETAIL_LEN]}')
     except urllib.error.URLError as exc:
         die(f'could not reach {url}: {exc.reason}')
 
 
-def http_json(method: str, url: str, payload: bytes = b'') -> dict:
-    data = payload if payload else None
-    req = urllib.request.Request(
-        url, data=data, method=method, headers={'Content-Type': 'application/json'}
-    )
-    return _send_request(req, url)
+def http_json(
+    method: str, url: str, payload: bytes = b'', headers: dict[str, str] | None = None
+) -> dict:
+    return _open_http(method, url, payload, headers or {}, expected_code=200)
+
+
+def expect_status(
+    method: str,
+    url: str,
+    expected_code: int,
+    payload: bytes = b'',
+    headers: dict[str, str] | None = None,
+) -> None:
+    """Assert that an HTTP request fails with expected_code (e.g., 403 RBAC/ACL)."""
+    _open_http(method, url, payload, headers or {}, expected_code=expected_code)

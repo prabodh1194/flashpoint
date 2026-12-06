@@ -4,7 +4,7 @@ import time
 from decimal import Decimal
 
 from config import REAL_HOURLY_RATE
-from domain.models import pick
+from domain.models import pick, query_meter_row
 from infrastructure.ddb_codec import meters_table
 
 SECONDS_PER_HOUR = 3600
@@ -42,6 +42,47 @@ def accrue_session(record: dict, now: float = 0.0) -> float:
     size = raw_size if raw_size in REAL_HOURLY_RATE else 'XS'
     accrue(record['name'], seconds, seconds / SECONDS_PER_HOUR * REAL_HOURLY_RATE[size])
     return seconds
+
+
+def accrue_query(
+    warehouse_name: str, qid: str, compute_seconds: float, bytes_scanned: int, cost_usd: float
+) -> None:
+    """Persist per-query compute-seconds, bytes scanned, and cost; roll into daily total."""
+    row = query_meter_row(warehouse_name, qid, compute_seconds, bytes_scanned, cost_usd)
+    meters_table().put_item(
+        Item={
+            **row,
+            'pk': f'qh:{warehouse_name}',
+            'sk': f'q:{int(time.time() * 1000)}:{qid}',
+            'compute_seconds': Decimal(str(row['compute_seconds'])),
+            'cost_usd': Decimal(str(row['cost_usd'])),
+        }
+    )
+    accrue(warehouse_name, compute_seconds, cost_usd)
+
+
+def _query_meter_item(item: dict, warehouse_name: str) -> dict:
+    pk = str(pick(item, 'pk', ''))
+    if not pk.startswith('qh:'):
+        return {}
+    wh = pk[3:]
+    if warehouse_name and wh != warehouse_name:
+        return {}
+    return {
+        'qid': str(pick(item, 'qid', '')),
+        'warehouse_name': wh,
+        'day': str(pick(item, 'day', '')),
+        'compute_seconds': float(pick(item, 'compute_seconds', 0.0)),
+        'bytes_scanned': int(pick(item, 'bytes_scanned', 0)),
+        'cost_usd': float(pick(item, 'cost_usd', 0.0)),
+    }
+
+
+def list_query_meters(warehouse_name: str = '') -> list[dict]:
+    """Return persisted per-query metered records from DynamoDB."""
+    items = pick(meters_table().scan(), 'Items', [])
+    rows = [_query_meter_item(item, warehouse_name) for item in items]
+    return [row for row in rows if row]
 
 
 def _add_meter_item(out: dict[str, dict[str, dict]], item: dict) -> None:

@@ -19,6 +19,7 @@ import os
 import signal
 import subprocess
 
+from demo_checks import verify_platform_features
 from demo_net import BOLD, DIM, GREEN, RESET, http_json, say, warn
 from demo_steps import (
     GATEWAY_PORT,
@@ -64,6 +65,7 @@ def run_query() -> str:
     say('step 5/5', 'running the join/group-by query')
     resp = http_json('POST', f'{base}/warehouses/demo/query', json.dumps({'sql': QUERY}).encode())
     _print_query_summary(resp)
+    verify_platform_features(base, resp['query_id'], resp)
     return resp['query_id']
 
 

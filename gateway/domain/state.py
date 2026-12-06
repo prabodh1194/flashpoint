@@ -25,6 +25,11 @@ _WRITE_SQL_PREFIXES = (
     'MERGE ',
 )
 _VALID_ROLES = frozenset({'admin', 'analyst', 'viewer'})
+_ROLE_ALIASES = {
+    'warehouse-operator': 'analyst',
+    'data-writer': 'analyst',
+    'data-reader': 'viewer',
+}
 WRITE_ROLES = frozenset({'admin', 'analyst'})
 query_history: deque[dict] = deque(maxlen=500)
 
@@ -43,24 +48,36 @@ def query_cost(size: str, duration_ms: int) -> QueryCost:
     return QueryCost(compute_seconds=secs, estimated_cost_usd=cost)
 
 
+def normalise_role(role: str) -> str:
+    """Resolve user/IAM role aliases to canonical RBAC roles."""
+    raw = role.strip().lower() or 'admin'
+    return pick(_ROLE_ALIASES, raw, raw)
+
+
 def assert_tenant_role(role: str, allowed: frozenset[str]) -> None:
-    """Enforce coarse RBAC roles (admin, analyst, viewer) at route entry."""
-    norm = role.strip().lower() or 'admin'
+    """Enforce RBAC roles at route entry."""
+    norm = normalise_role(role)
     if norm not in _VALID_ROLES or norm not in allowed:
         raise HTTPException(status_code=403, detail=f'role {norm!r} not permitted')
+
+
+def is_privileged(principal: str, role: str) -> bool:
+    """Return True for platform admins or the default system tenant/principal."""
+    clean = principal.strip() or 'default'
+    return clean == 'default' or normalise_role(role) == 'admin'
 
 
 def assert_tenant_owner(record: dict, tenant: str, role: str) -> None:
     """Enforce multi-tenant isolation unless caller is platform admin."""
     owner = str(pick(record, 'owner', 'default'))
     norm_tenant = tenant.strip() or 'default'
-    if norm_tenant != 'default' and role.strip().lower() != 'admin' and owner != norm_tenant:
+    if not is_privileged(norm_tenant, role) and owner != norm_tenant:
         raise HTTPException(status_code=403, detail='forbidden: tenant mismatch')
 
 
 def assert_sql_allowed(sql: str, role: str) -> None:
-    """Block DDL/DML mutations when caller role is read-only viewer."""
-    if role.strip().lower() != 'viewer':
+    """Block DDL/DML mutations when caller role is read-only."""
+    if normalise_role(role) != 'viewer':
         return
     upper = ' '.join(sql.strip().upper().split())
     if upper.startswith(_WRITE_SQL_PREFIXES):

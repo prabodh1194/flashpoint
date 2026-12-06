@@ -5,6 +5,7 @@ import logging
 from fastapi import HTTPException
 
 from application import meters
+from domain.catalog.stats import summarize_preview_stats
 from domain.models import WarehouseResponse, pick
 from domain.state import IDENT_RE, collect_spark_catalog
 from infrastructure import ecs_tasks, spark_client, store_warehouses
@@ -85,11 +86,19 @@ def list_catalog(record: dict) -> dict:
 
 
 def preview_table(record: dict, database: str, table: str, limit: int) -> dict:
-    """Return bounded sample rows for a catalog table using validated identifiers."""
+    """Return bounded sample rows, total row count, and column sparkbar stats."""
     if not IDENT_RE.match(database) or not IDENT_RE.match(table):
         raise HTTPException(status_code=400, detail='invalid database or table identifier')
     spark = spark_client.get_session(record['endpoint'], record['name'])
     capped = max(1, min(limit, _MAX_PREVIEW_ROWS))
     ref = table if database == 'temp' else f'{database}.{table}'
-    df = spark.table(ref).limit(capped)
-    return {'columns': list(df.columns), 'rows': [[str(v) for v in row] for row in df.collect()]}
+    rel = spark.table(ref)
+    total_rows = int(rel.count())
+    cols = list(rel.columns)
+    rows = [[str(v) for v in row] for row in rel.limit(capped).collect()]
+    return {
+        'columns': cols,
+        'rows': rows,
+        'total_rows': total_rows,
+        'stats': summarize_preview_stats(cols, rows),
+    }

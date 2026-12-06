@@ -9,6 +9,8 @@ import boto3
 from fastapi import HTTPException
 
 import config
+from application import meters
+from domain.dag_transform import extract_bytes_scanned
 from domain.models import QueryResponse, SyncQueryData, pick
 from domain.state import QueryStatus, query_cost, record_history
 from infrastructure import dag_client, spark_client, store_queries, store_warehouses
@@ -23,17 +25,14 @@ HTTP_GATEWAY_TIMEOUT = 504
 QUERY_TIMEOUT_S = config.QUERY_TIMEOUT_S
 
 
-def query_id(sql: str) -> str:
-    normalized = ' '.join(sql.strip().lower().split())
+def query_id(sql: str, warehouse_name: str = '') -> str:
+    """Compute a deterministic query ID, optionally salted by warehouse snapshot."""
+    salt = ''
+    if warehouse_name:
+        wh = store_warehouses.get_warehouse(warehouse_name)
+        salt = str(pick(wh, 'created_at', '')) if wh else ''
+    normalized = ' '.join(sql.strip().lower().split()) + salt
     return hashlib.sha256(normalized.encode()).hexdigest()[:QUERY_ID_HEX_LEN]
-
-
-def async_query_id(sql: str, warehouse_name: str) -> str:
-    """Stable ID: same (sql + warehouse snapshot) yields the same qid for cache hits."""
-    wh = store_warehouses.get_warehouse(warehouse_name)
-    created = str(pick(wh, 'created_at', '')) if wh else ''
-    payload = ' '.join(sql.strip().lower().split()) + created
-    return hashlib.sha256(payload.encode()).hexdigest()[:QUERY_ID_HEX_LEN]
 
 
 def fetch_query_dag(warehouse: dict, sid: str) -> dict:
@@ -45,23 +44,35 @@ def fetch_query_dag(warehouse: dict, sid: str) -> dict:
     return result
 
 
-def _collect_rows(spark, sql: str, qid: str) -> SyncQueryData:
-    spark.addTag(qid)
-    started = time.time()
-    df = spark.sql(sql)
-    collected = df.collect()
-    duration_ms = int((time.time() - started) * MS_PER_SECOND)
-    rows = [[str(val) for val in row] for row in collected]
-    return SyncQueryData(columns=list(df.columns), rows=rows, duration_ms=duration_ms)
+def run_bounded_sql(name: str, endpoint: str, sql: str, qid: str) -> SyncQueryData:
+    """Execute SQL once on Spark Connect under QUERY_TIMEOUT_S without recording history."""
+    spark = spark_client.get_session(endpoint, name)
+    pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+
+    def _collect() -> SyncQueryData:
+        spark.addTag(qid)
+        started = time.time()
+        df = spark.sql(sql)
+        collected = df.collect()
+        return SyncQueryData(
+            columns=list(df.columns),
+            rows=[[str(val) for val in row] for row in collected],
+            duration_ms=int((time.time() - started) * MS_PER_SECOND),
+        )
+
+    future = pool.submit(_collect)
+    pool.shutdown(wait=False)
+    return future.result(timeout=QUERY_TIMEOUT_S)
 
 
 def record_sync_success(
     sql: str, name: str, data: SyncQueryData, profile: dict, strategy: str = ''
 ) -> QueryResponse:
-    """Attach timing, per-query cost, and DAG profile to history and QueryResponse."""
+    """Attach timing, bytes scanned, and per-query cost to DDB meters and QueryResponse."""
     qid, started = query_id(sql), time.time() - (data.duration_ms / MS_PER_SECOND)
     wh = store_warehouses.get_warehouse(name)
     qcost = query_cost(str(pick(wh, 'size', 'XS')) if wh else 'XS', data.duration_ms)
+    bytes_scanned = extract_bytes_scanned(profile)
     if profile:
         profile['duration_ms'] = data.duration_ms
     entry = record_history(qid, sql, name, 'success', started)
@@ -71,10 +82,33 @@ def record_sync_success(
             'row_count': len(data.rows),
             'profile': profile or None,
             'compute_seconds': qcost.compute_seconds,
+            'bytes_scanned': bytes_scanned,
             'estimated_cost_usd': qcost.estimated_cost_usd,
         }
     )
-    log.info('Query %s on %s: %dms ($%.6f)', qid, name, data.duration_ms, qcost.estimated_cost_usd)
+    store_queries.put_query_record(
+        qid,
+        {
+            'warehouse_name': name,
+            'owner': str(pick(wh, 'owner', 'default')) if wh else 'default',
+            'sql': sql,
+            'status': QueryStatus.DONE,
+            'duration_ms': data.duration_ms,
+            'row_count': len(data.rows),
+            'compute_seconds': qcost.compute_seconds,
+            'bytes_scanned': bytes_scanned,
+            'estimated_cost_usd': qcost.estimated_cost_usd,
+        },
+    )
+    meters.accrue_query(name, qid, qcost.compute_seconds, bytes_scanned, qcost.estimated_cost_usd)
+    log.info(
+        'Query %s on %s: %dms, %d B scanned ($%.6f)',
+        qid,
+        name,
+        data.duration_ms,
+        bytes_scanned,
+        qcost.estimated_cost_usd,
+    )
     return QueryResponse(
         query_id=qid,
         columns=data.columns,
@@ -82,20 +116,12 @@ def record_sync_success(
         duration_ms=data.duration_ms,
         row_count=len(data.rows),
         compute_seconds=qcost.compute_seconds,
+        bytes_scanned=bytes_scanned,
         estimated_cost_usd=qcost.estimated_cost_usd,
         profile=profile or None,
         optimized=bool(strategy),
         strategy=strategy or None,
     )
-
-
-def run_bounded_sql(name: str, endpoint: str, sql: str, qid: str) -> SyncQueryData:
-    """Execute SQL once on Spark Connect under QUERY_TIMEOUT_S without recording history."""
-    spark = spark_client.get_session(endpoint, name)
-    pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
-    future = pool.submit(_collect_rows, spark, sql, qid)
-    pool.shutdown(wait=False)
-    return future.result(timeout=QUERY_TIMEOUT_S)
 
 
 def _run_bounded_sync(
@@ -134,11 +160,31 @@ def _execute_async_sql(qid: str, warehouse_name: str, sql: str) -> None:
     store_queries.update_query_status(qid, QueryStatus.RUNNING)
     started = time.time()
     df = spark.sql(sql)
-    s3_key = f'queries/{qid}/'
-    df.coalesce(1).write.mode('overwrite').parquet(f's3a://{config.QUERY_RESULTS_BUCKET}/{s3_key}')
+    df.coalesce(1).write.mode('overwrite').parquet(
+        f's3a://{config.QUERY_RESULTS_BUCKET}/queries/{qid}/'
+    )
     duration_ms = int((time.time() - started) * MS_PER_SECOND)
+    _store_async_done(qid, warehouse_name, wh, df.count(), duration_ms)
+
+
+def _store_async_done(
+    qid: str, warehouse_name: str, wh: dict, row_count: int, duration_ms: int
+) -> None:
+    sid = spark_client.session_id(warehouse_name) or ''
+    bytes_scanned = extract_bytes_scanned(fetch_query_dag(wh, sid) if sid else {})
+    qcost = query_cost(str(pick(wh, 'size', 'XS')), duration_ms)
     store_queries.update_query_status(
-        qid, QueryStatus.DONE, s3_key=s3_key, row_count=df.count(), duration_ms=duration_ms
+        qid,
+        QueryStatus.DONE,
+        s3_key=f'queries/{qid}/',
+        row_count=row_count,
+        duration_ms=duration_ms,
+        compute_seconds=qcost.compute_seconds,
+        bytes_scanned=bytes_scanned,
+        estimated_cost_usd=qcost.estimated_cost_usd,
+    )
+    meters.accrue_query(
+        warehouse_name, qid, qcost.compute_seconds, bytes_scanned, qcost.estimated_cost_usd
     )
 
 

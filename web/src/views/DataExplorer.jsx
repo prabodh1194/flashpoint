@@ -145,29 +145,51 @@ export function DataExplorer({ gatewayOnline }) {
   )
 }
 
+function Sparkbars({ bins }) {
+  if (!bins?.length) return <span style={{ color: 'var(--text-dim)' }}>—</span>
+  return (
+    <div style={s.sparkWrap} title="Sample value distribution">
+      {bins.map((pct, idx) => (
+        <span key={idx} style={{ ...s.sparkBar, height: `${Math.max(12, pct)}%` }} />
+      ))}
+    </div>
+  )
+}
+
 function TableDetail({ title, cols, preview }) {
+  const stats = preview?.stats || {}
+  const totalRows = preview?.total_rows
   return (
     <>
       <div style={s.detailHeader}>
         <span style={s.detailTitle}>{title}</span>
-        <span style={s.detailCount}>{cols.length} columns</span>
+        <span style={s.detailCount}>
+          {totalRows != null ? `${Number(totalRows).toLocaleString()} rows · ` : ''}
+          {cols.length} columns
+        </span>
       </div>
       <table style={s.colTable}>
         <thead>
-          <tr>{['Column', 'Type'].map((h) => <th key={h} style={s.th}>{h}</th>)}</tr>
+          <tr>{['Column', 'Type', 'Distinct (sample)', 'Nulls', 'Distribution'].map((h) => <th key={h} style={s.th}>{h}</th>)}</tr>
         </thead>
         <tbody>
-          {cols.map((col, i) => (
-            <tr key={col.name} style={i % 2 === 0 ? {} : s.altRow}>
-              <td style={s.td}>
-                <div style={s.colNameCell}>
-                  {typeIcon(col.type)}
-                  <span style={s.colNameMain}>{col.name}</span>
-                </div>
-              </td>
-              <td style={{ ...s.td, fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-dim)' }}>{col.type}</td>
-            </tr>
-          ))}
+          {cols.map((col, i) => {
+            const st = stats[col.name]
+            return (
+              <tr key={col.name} style={i % 2 === 0 ? {} : s.altRow}>
+                <td style={s.td}>
+                  <div style={s.colNameCell}>
+                    {typeIcon(col.type)}
+                    <span style={s.colNameMain}>{col.name}</span>
+                  </div>
+                </td>
+                <td style={{ ...s.td, fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-dim)' }}>{col.type}</td>
+                <td style={{ ...s.td, fontFamily: 'var(--font-mono)', fontSize: 11 }}>{st ? st.distinct : '—'}</td>
+                <td style={{ ...s.td, fontFamily: 'var(--font-mono)', fontSize: 11 }}>{st ? st.nulls : '—'}</td>
+                <td style={s.td}><Sparkbars bins={st?.bins} /></td>
+              </tr>
+            )
+          })}
         </tbody>
       </table>
       {preview && preview.rows?.length > 0 && <SampleGrid preview={preview} />}
@@ -226,4 +248,6 @@ const s = {
   sampleTd: { padding: '5px 12px', borderBottom: '1px solid var(--border-dim)', color: 'var(--text-mono)', whiteSpace: 'nowrap' },
   empty: { flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: 'var(--text-dim)' },
   emptyText: { fontSize: 12, color: 'var(--text-dim)' },
+  sparkWrap: { display: 'inline-flex', alignItems: 'flex-end', gap: 2, height: 14, width: 46, padding: '1px 2px', borderRadius: 3, background: 'rgba(255,255,255,0.03)' },
+  sparkBar: { flex: 1, minHeight: 2, borderRadius: 1, background: 'linear-gradient(180deg, rgba(243,112,30,0.9), rgba(243,112,30,0.35))' },
 }
