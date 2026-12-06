@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#0A0C12">
 <title>A Snowflake alternative on Spot compute &amp; Spark (AWS &amp; GCP) | Flashpoint DB</title>
 <meta name="description" content="A Snowflake-shaped warehouse on AWS or GCP: Spot workers, S3/GCS bucket storage, SQL worksheet, query profile, and per-second billing. Built on Apache Spark.">
 <link rel="canonical" href="https://flashpointdb.com/snowflake-alternative.html">
@@ -59,20 +59,26 @@
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
-<nav>
-  <a class="logo" href="/">Flashpoint<span></span></a>
-  <a class="nav-link" href="serverless-spark-connect.html">technical</a>
-  <a class="nav-link" href="for/cost.html">for cost</a>
-  <a class="nav-link sec" href="quickstart.html">quickstart</a>
-  <span class="spacer"></span>
-  <a class="nav-link" href="https://github.com/prabodh1194/flashpoint">github</a>
-  <a class="btn primary" style="height:32px;padding:0 16px;font-size:12.5px" href="#waitlist">Join waitlist</a>
-</nav>
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="logo" href="/">Flashpoint</a>
+    <nav class="links" aria-label="Site">
+      <a href="/worksheet.html">Worksheet</a>
+      <a href="/query-profile.html">Query Profile</a>
+      <a href="/cost-center.html">Cost Center</a>
+      <a href="/case-study.html">Case Study</a>
+    </nav>
+    <div class="nav-right">
+      <a href="https://github.com/prabodh1194/flashpoint">GitHub</a>
+      <a class="btn primary" href="/#waitlist">Join the waitlist</a>
+    </div>
+  </div>
+</header>
 
 <main id="main">
   <div class="wrap"><p class="crumb"><a href="/">flashpoint</a> / a snowflake alternative on aws &amp; gcp</p></div>
 
-  <header class="wrap center" style="padding-top:clamp(64px,9vw,112px)">
+  <header class="wrap" style="padding-top:clamp(64px,9vw,112px)">
     <p class="kicker">Snowflake alternative · Spot + bucket storage · AWS &amp; GCP</p>
     <h1>Snowflake ergonomics<br><em>on your Apache Spark.</em></h1>
     <p class="sub">Run SQL on Spot compute and bucket storage in your own AWS or GCP account, billed per compute-second with a query plan on every run.</p>
@@ -83,7 +89,7 @@
     </div>
   </header>
 
-  <section id="why">
+  <section class="slide-paper" id="why">
     <div class="wrap">
       <h2><span class="mono">01</span>Why not cluster-managed Spark</h2>
       <p>If you already run Apache Spark on AWS or GCP, you've usually had to pick between a long-lived EMR or Dataproc cluster and a managed workspace. Both are cluster-shaped and tie your team to one cloud's control plane.</p>
@@ -100,7 +106,7 @@
     </div>
   </section>
 
-  <section id="databricks">
+  <section class="slide-blue" id="databricks">
     <div class="wrap">
       <h2><span class="mono">02</span>A Databricks alternative, without the full platform</h2>
       <p>Databricks is a broad managed platform. Flashpoint DB is a focused open control plane for running SQL warehouses directly on your AWS or GCP account.</p>
@@ -121,7 +127,7 @@
     </div>
   </section>
 
-  <section id="serverless-sql">
+  <section class="slide-dark" id="serverless-sql">
     <div class="wrap">
       <h2><span class="mono">03</span>A serverless SQL warehouse on Spot and buckets</h2>
       <ul class="ticks">
@@ -132,7 +138,7 @@
     </div>
   </section>
 
-  <section id="waitlist-mid">
+  <section class="slide-gallery" id="waitlist-mid">
     <div class="wrap">
       <h2><span class="mono">04</span>Try the hosted pilot</h2>
       <p>The hosted try-it is invite-only and hard-capped to one short session at a fixed warehouse size under a monthly budget.</p>
@@ -147,7 +153,7 @@
     </div>
   </section>
 
-  <section id="mapping">
+  <section class="slide-paper" id="mapping">
     <div class="wrap">
       <h2><span class="mono">05</span>What maps to what</h2>
       <table>
@@ -168,7 +174,7 @@
     </div>
   </section>
 
-  <section id="faq">
+  <section class="slide-ember" id="faq">
     <div class="wrap">
       <h2><span class="mono">06</span>Frequently asked questions</h2>
       <div class="faq">
@@ -196,7 +202,7 @@
     </div>
   </section>
 
-  <section class="waitlist" id="waitlist">
+  <section class="waitlist slide-paper" id="waitlist">
     <div class="wrap wl">
       <div>
         <h2><span class="mono">07</span>Join the waitlist</h2>

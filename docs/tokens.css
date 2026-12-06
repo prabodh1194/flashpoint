@@ -1,48 +1,79 @@
-/* Flashpoint web tokens. Source of truth: Apple-AMOLED design language,
-   reconciled to WCAG 2.1 AA contrast minimums across #000000, #080809, and #101012. */
+/* Flashpoint web tokens — "Retro poster × fire rings".
+   Anchors: #0A0C12 blue-black · #023661 deep petrol · #3F3A42 plum ·
+   #76828E slate · #4B607F slate-blue · #E8D8C9 cream paper ·
+   #DB5227 burnt orange · #F3701E fire orange.
+   Poster layout: alternating black / cream / petrol / orange full-bleed slides,
+   massive condensed display type, flat surfaces (borders, no shadow/glow in chrome).
+   Contrast WCAG 2.1 vs --bg #0A0C12 unless noted. */
+@font-face{font-family:'Anton';font-style:normal;font-weight:400;font-display:swap;src:url('./fonts/anton-400.woff2') format('woff2');}
+@font-face{font-family:'Inter';font-style:normal;font-weight:400;font-display:swap;src:url('./fonts/inter-400.woff2') format('woff2');}
+@font-face{font-family:'Inter';font-style:normal;font-weight:500;font-display:swap;src:url('./fonts/inter-500.woff2') format('woff2');}
+@font-face{font-family:'Inter';font-style:normal;font-weight:600;font-display:swap;src:url('./fonts/inter-600.woff2') format('woff2');}
+@font-face{font-family:'Inter';font-style:normal;font-weight:700;font-display:swap;src:url('./fonts/inter-700.woff2') format('woff2');}
+@font-face{font-family:'Inter';font-style:normal;font-weight:800;font-display:swap;src:url('./fonts/inter-800.woff2') format('woff2');}
+
 :root{
-  /* ---- ink: three steps, tertiary raised to stay legible below 16px ---- */
-  --ink-1:#F5F5F7;               /* 19.29:1 on #000 */
-  --ink-2:#A1A1A6;               /*  8.16:1 on #000, 7.78:1 on #080809 */
-  --ink-3:#8E8E96;               /*  6.16:1 on #080809 (replaces #787880 / #71717a / #6e6e73) */
+  /* ---- ink on dark ---- */
+  --ink-1:#EDEFF2;               /* 17.0:1 */
+  --ink-2:#C3CAD3;               /* 11.8:1 */
+  --ink-3:#9AA6B2;               /*  7.9:1 */
 
-  /* ---- surfaces: AMOLED black stays, panels barely lift ---- */
-  --bg:#000000;
-  --surface:#080809;
-  --raised:#101012;
-  --hairline:rgba(255,255,255,.08);
-  --hairline-strong:rgba(255,255,255,.14);
+  /* ---- dark surfaces (plum-blue ramp) ---- */
+  --bg:#0A0C12;
+  --surface:#14161D;
+  --raised:#20232E;
+  --overlay:#2A2D38;
+  --hairline:rgba(237,239,242,.12);
+  --hairline-strong:rgba(237,239,242,.22);
 
-  /* ---- brand: neon orange for fills, soft orange for body text ---- */
-  --brand:#FF6B00;               /*  6.66:1 fill / icon / bar on #080809 */
-  --brand-hover:#FF8124;         /*  7.62:1 hover fill on #080809 */
-  --brand-text:#FFB340;          /* 10.66:1 body-size orange text on #080809 */
-  --brand-wash:rgba(255,107,0,.10);
+  /* ---- light poster slides (cream + stone linen are one paper family) ---- */
+  --paper:#E8D8C9;
+  --paper-2:#D9D1CA;
+  --paper-ink:#16181D;           /* 12.8:1 on paper */
+  --paper-dim:#5C554B;           /*  6.6:1 on paper */
+  --paper-line:rgba(22,24,29,.16);
 
-  /* ---- semantic: one meaning per hue, never shared with brand ---- */
-  --pass:#30D158;                /*  9.40:1 on #080809 */
-  --warn:#FFD426;                /* 13.30:1 on #080809 (distinct from brand #FF6B00) */
-  --fail:#FF6961;                /*  6.74:1 on #080809 */
+  /* ---- poster color fields: blue ramp + orange ramp ---- */
+  --blue-deep:#0B369A;           /* gallery blue slide; white text ~8:1 */
+  --blue-dark:#023661;           /* deep petrol — darker shade of same ramp */
+  --slate:#4B607F;               /* slate-blue fills, competitor series */
+  --plum:#3F3A42;
+  --ember-deep:#DB5227;          /* burnt orange (mid ramp); dark text 4.9:1 */
+  --terracotta:#C34811;          /* deep end of orange ramp — large fields */
 
-  /* ---- data series, fixed order 1..6 for charts and diagrams ---- */
-  --series-1:var(--brand-text);  /* #FFB340 */
-  --series-2:#64D2FF;
-  --series-3:#30D158;
-  --series-4:#7D7AFF;
-  --series-5:#DA8FFF;
-  --series-6:#FF6482;
+  /* ---- brand: fire orange ---- */
+  --brand:#F3701E;               /* fill on dark; dark text on it 6.7:1 */
+  --brand-hover:#FF8A3D;
+  --brand-text:#FF9E6B;          /*  9.6:1 on bg — body-size ember text */
+  --brand-wash:rgba(243,112,30,.14);
+  --brand-on-paper:#8A3A14;      /*  5.6:1 on cream */
+  --fire-hi:#F7C59F;             /* white-hot ring core (graphics only) */
 
-  /* ---- graphite: every "before" bar, non-text decoration ---- */
-  --graphite-hi:#4C4C50;
-  --graphite-lo:#2A2A2D;
+  /* ---- semantics, muted to blend ---- */
+  --pass:#8FC1A0;
+  --warn:#E3B95E;
+  --fail:#F08A7A;
 
-  /* ---- glow + tint formula ---- */
+  /* ---- data series, fixed order ---- */
+  --series-1:#FF9E6B;            /* fire — Flashpoint */
+  --series-2:#93A9BC;            /* slate — comparison */
+  --series-3:#8FC1A0;            /* sage — verified/win */
+  --series-4:#C4A3B8;            /* dusty plum */
+  --series-5:#E3B95E;            /* gold */
+  --series-6:#F08A7A;            /* coral */
+
+  /* ---- graphite from palette: plum -> slate ---- */
+  --graphite-hi:#76828E;
+  --graphite-lo:#3F3A42;
+
+  /* ---- flat chrome: no glow/shadow tokens ---- */
   --accent:var(--brand);
-  --tint:color-mix(in oklch, var(--accent) 15%, transparent);
-  --glow:0 0 28px color-mix(in oklch, var(--accent) 38%, transparent);
+  --tint:color-mix(in oklch, var(--accent) 14%, transparent);
+  --glow:none;
 
-  --r-sm:12px; --r:18px; --r-lg:28px;
-  --ui:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;
+  --r-sm:6px; --r:12px; --r-lg:16px;
+  --display:"Anton","Arial Narrow","Impact",Impact,sans-serif;
+  --ui:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Helvetica,Arial,sans-serif;
   --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
   --ease:cubic-bezier(.16,1,.3,1);
 }

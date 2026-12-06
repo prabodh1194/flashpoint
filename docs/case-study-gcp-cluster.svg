@@ -1,85 +1,85 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 410" role="img" aria-label="Comparison on a 4-node GCP Spot cluster over 280.64M NYC Taxi rows: Stock Catalyst and off-the-shelf Comet both shuffle 3.95 to 5.26 GB across 21 stages, whereas FlashpointPlanExtensions cuts shuffle 15.1x on JVM (348.95 MB) and 22.7x with Comet (232.26 MB).">
   <defs>
     <marker id="gc-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
-      <path d="M0 0 L10 5 L0 10 z" fill="#f87171"/>
+      <path d="M0 0 L10 5 L0 10 z" fill="#F08A7A"/>
     </marker>
     <marker id="gc-org" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M0 0 L10 5 L0 10 z" fill="#FF6B00"/>
+      <path d="M0 0 L10 5 L0 10 z" fill="#F3701E"/>
     </marker>
   </defs>
-  <rect width="960" height="410" rx="18" fill="#000000"/>
+  <rect width="960" height="410" rx="18" fill="#0A0C12"/>
 
   <g font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif">
-    <text x="32" y="34" fill="#787880" font-size="11" letter-spacing="1.4" font-family="ui-monospace, Menlo, monospace">GCP US-CENTRAL1-A · 1 DRIVER + 3 SPOT WORKERS (n2d-standard-4) · 280.64M ROWS OVER GCS</text>
+    <text x="32" y="34" fill="#9AA6B2" font-size="11" letter-spacing="1.4" font-family="ui-monospace, Menlo, monospace">GCP US-CENTRAL1-A · 1 DRIVER + 3 SPOT WORKERS (n2d-standard-4) · 280.64M ROWS OVER GCS</text>
 
     <!-- LEFT PANEL: Stock / Comet Alone -->
-    <rect x="32" y="54" width="436" height="330" rx="14" fill="#080809" stroke="rgba(255,255,255,0.14)"/>
-    <text x="54" y="82" fill="#ffffff" font-size="14.5" font-weight="600">Before: Stock Catalyst / Comet Alone</text>
-    <text x="54" y="101" fill="#f87171" font-size="11" font-family="ui-monospace, Menlo, monospace">21 stages · 5,264.69 MB shuf (JVM) · 3,950.69 MB (Comet)</text>
+    <rect x="32" y="54" width="436" height="330" rx="14" fill="#14161D" stroke="rgba(255,255,255,0.14)"/>
+    <text x="54" y="82" fill="#EDEFF2" font-size="14.5" font-weight="600">Before: Stock Catalyst / Comet Alone</text>
+    <text x="54" y="101" fill="#F08A7A" font-size="11" font-family="ui-monospace, Menlo, monospace">21 stages · 5,264.69 MB shuf (JVM) · 3,950.69 MB (Comet)</text>
 
-    <rect x="54" y="118" width="392" height="36" rx="8" fill="#101013" stroke="rgba(255,255,255,0.12)"/>
-    <text x="250" y="140" text-anchor="middle" fill="#b4b4bb" font-size="11" font-family="ui-monospace, Menlo, monospace">GCS Bucket: 239.47M FHVHV + 41.17M Yellow</text>
+    <rect x="54" y="118" width="392" height="36" rx="8" fill="#1B1E27" stroke="rgba(255,255,255,0.12)"/>
+    <text x="250" y="140" text-anchor="middle" fill="#C3CAD3" font-size="11" font-family="ui-monospace, Menlo, monospace">GCS Bucket: 239.47M FHVHV + 41.17M Yellow</text>
 
-    <rect x="54" y="176" width="118" height="58" rx="10" fill="#111114" stroke="rgba(255,255,255,0.14)"/>
-    <text x="113" y="201" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="600">Spot Worker 0</text>
-    <text x="113" y="219" text-anchor="middle" fill="#787880" font-size="10" font-family="ui-monospace, Menlo, monospace">10.10.0.4 · 4 vCPU</text>
+    <rect x="54" y="176" width="118" height="58" rx="10" fill="#1B1E27" stroke="rgba(255,255,255,0.14)"/>
+    <text x="113" y="201" text-anchor="middle" fill="#EDEFF2" font-size="12" font-weight="600">Spot Worker 0</text>
+    <text x="113" y="219" text-anchor="middle" fill="#9AA6B2" font-size="10" font-family="ui-monospace, Menlo, monospace">10.10.0.4 · 4 vCPU</text>
 
-    <rect x="191" y="176" width="118" height="58" rx="10" fill="#111114" stroke="rgba(255,255,255,0.14)"/>
-    <text x="250" y="201" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="600">Spot Worker 1</text>
-    <text x="250" y="219" text-anchor="middle" fill="#787880" font-size="10" font-family="ui-monospace, Menlo, monospace">10.10.0.3 · 4 vCPU</text>
+    <rect x="191" y="176" width="118" height="58" rx="10" fill="#1B1E27" stroke="rgba(255,255,255,0.14)"/>
+    <text x="250" y="201" text-anchor="middle" fill="#EDEFF2" font-size="12" font-weight="600">Spot Worker 1</text>
+    <text x="250" y="219" text-anchor="middle" fill="#9AA6B2" font-size="10" font-family="ui-monospace, Menlo, monospace">10.10.0.3 · 4 vCPU</text>
 
-    <rect x="328" y="176" width="118" height="58" rx="10" fill="#111114" stroke="rgba(255,255,255,0.14)"/>
-    <text x="387" y="201" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="600">Spot Worker 2</text>
-    <text x="387" y="219" text-anchor="middle" fill="#787880" font-size="10" font-family="ui-monospace, Menlo, monospace">10.10.0.6 · 4 vCPU</text>
+    <rect x="328" y="176" width="118" height="58" rx="10" fill="#1B1E27" stroke="rgba(255,255,255,0.14)"/>
+    <text x="387" y="201" text-anchor="middle" fill="#EDEFF2" font-size="12" font-weight="600">Spot Worker 2</text>
+    <text x="387" y="219" text-anchor="middle" fill="#9AA6B2" font-size="10" font-family="ui-monospace, Menlo, monospace">10.10.0.6 · 4 vCPU</text>
 
-    <line x1="113" y1="234" x2="113" y2="294" stroke="#f87171" stroke-width="1.3" stroke-dasharray="3 3" marker-end="url(#gc-red)"/>
-    <line x1="113" y1="234" x2="245" y2="294" stroke="#f87171" stroke-width="1.3" marker-end="url(#gc-red)"/>
-    <line x1="113" y1="234" x2="380" y2="294" stroke="#f87171" stroke-width="1.2" opacity="0.65" marker-end="url(#gc-red)"/>
-    <line x1="250" y1="234" x2="120" y2="294" stroke="#f87171" stroke-width="1.3" marker-end="url(#gc-red)"/>
-    <line x1="250" y1="234" x2="250" y2="294" stroke="#f87171" stroke-width="1.3" stroke-dasharray="3 3" marker-end="url(#gc-red)"/>
-    <line x1="250" y1="234" x2="380" y2="294" stroke="#f87171" stroke-width="1.3" marker-end="url(#gc-red)"/>
-    <line x1="387" y1="234" x2="120" y2="294" stroke="#f87171" stroke-width="1.2" opacity="0.65" marker-end="url(#gc-red)"/>
-    <line x1="387" y1="234" x2="255" y2="294" stroke="#f87171" stroke-width="1.3" marker-end="url(#gc-red)"/>
-    <line x1="387" y1="234" x2="387" y2="294" stroke="#f87171" stroke-width="1.3" stroke-dasharray="3 3" marker-end="url(#gc-red)"/>
+    <line x1="113" y1="234" x2="113" y2="294" stroke="#F08A7A" stroke-width="1.3" stroke-dasharray="3 3" marker-end="url(#gc-red)"/>
+    <line x1="113" y1="234" x2="245" y2="294" stroke="#F08A7A" stroke-width="1.3" marker-end="url(#gc-red)"/>
+    <line x1="113" y1="234" x2="380" y2="294" stroke="#F08A7A" stroke-width="1.2" opacity="0.65" marker-end="url(#gc-red)"/>
+    <line x1="250" y1="234" x2="120" y2="294" stroke="#F08A7A" stroke-width="1.3" marker-end="url(#gc-red)"/>
+    <line x1="250" y1="234" x2="250" y2="294" stroke="#F08A7A" stroke-width="1.3" stroke-dasharray="3 3" marker-end="url(#gc-red)"/>
+    <line x1="250" y1="234" x2="380" y2="294" stroke="#F08A7A" stroke-width="1.3" marker-end="url(#gc-red)"/>
+    <line x1="387" y1="234" x2="120" y2="294" stroke="#F08A7A" stroke-width="1.2" opacity="0.65" marker-end="url(#gc-red)"/>
+    <line x1="387" y1="234" x2="255" y2="294" stroke="#F08A7A" stroke-width="1.3" marker-end="url(#gc-red)"/>
+    <line x1="387" y1="234" x2="387" y2="294" stroke="#F08A7A" stroke-width="1.3" stroke-dasharray="3 3" marker-end="url(#gc-red)"/>
 
-    <rect x="114" y="251" width="272" height="24" rx="12" fill="#1f0a0a" stroke="rgba(248,113,113,0.45)"/>
-    <text x="250" y="267" text-anchor="middle" fill="#fca5a5" font-size="10.5" font-family="ui-monospace, Menlo, monospace">4.15 GB FHVHV Shuffle + 11.7m Sort</text>
+    <rect x="114" y="251" width="272" height="24" rx="12" fill="#241A1C" stroke="rgba(248,113,113,0.45)"/>
+    <text x="250" y="267" text-anchor="middle" fill="#F08A7A" font-size="10.5" font-family="ui-monospace, Menlo, monospace">4.15 GB FHVHV Shuffle + 11.7m Sort</text>
 
-    <rect x="54" y="298" width="392" height="68" rx="10" fill="#140909" stroke="rgba(248,113,113,0.3)"/>
-    <text x="72" y="322" fill="#ffffff" font-size="12.5" font-weight="600">JVM Stock: 124,797.1 ms (1,411.3s cluster exec)</text>
-    <text x="72" y="341" fill="#b4b4bb" font-size="11.5" font-family="ui-monospace, Menlo, monospace">Comet Alone (off-the-shelf): 75,640.9 ms</text>
-    <text x="72" y="357" fill="#f87171" font-size="10.5" font-family="ui-monospace, Menlo, monospace">100% network SortMergeJoin across 280.64M rows</text>
+    <rect x="54" y="298" width="392" height="68" rx="10" fill="#1D1517" stroke="rgba(248,113,113,0.3)"/>
+    <text x="72" y="322" fill="#EDEFF2" font-size="12.5" font-weight="600">JVM Stock: 124,797.1 ms (1,411.3s cluster exec)</text>
+    <text x="72" y="341" fill="#C3CAD3" font-size="11.5" font-family="ui-monospace, Menlo, monospace">Comet Alone (off-the-shelf): 75,640.9 ms</text>
+    <text x="72" y="357" fill="#F08A7A" font-size="10.5" font-family="ui-monospace, Menlo, monospace">100% network SortMergeJoin across 280.64M rows</text>
 
     <!-- RIGHT PANEL: FlashpointPlanExtensions -->
-    <rect x="492" y="54" width="436" height="330" rx="14" fill="#0d0702" stroke="#FF6B00" stroke-width="1.5"/>
-    <text x="514" y="82" fill="#ffffff" font-size="14.5" font-weight="600">After: Direct SparkPlan Hook Pipeline</text>
-    <text x="514" y="101" fill="#FF6B00" font-size="11" font-family="ui-monospace, Menlo, monospace">11 stages · 348.95 MB shuf (JVM) · 232.26 MB (Comet)</text>
+    <rect x="492" y="54" width="436" height="330" rx="14" fill="#14161D" stroke="#F3701E" stroke-width="1.5"/>
+    <text x="514" y="82" fill="#EDEFF2" font-size="14.5" font-weight="600">After: Direct SparkPlan Hook Pipeline</text>
+    <text x="514" y="101" fill="#F3701E" font-size="11" font-family="ui-monospace, Menlo, monospace">11 stages · 348.95 MB shuf (JVM) · 232.26 MB (Comet)</text>
 
-    <rect x="514" y="118" width="392" height="36" rx="8" fill="#140d07" stroke="rgba(255,107,0,0.4)"/>
-    <text x="710" y="140" text-anchor="middle" fill="#fdba74" font-size="11" font-family="ui-monospace, Menlo, monospace">BroadcastStageCache · Zero FHVHV Fact Shuffle</text>
+    <rect x="514" y="118" width="392" height="36" rx="8" fill="#171310" stroke="rgba(255,107,0,0.4)"/>
+    <text x="710" y="140" text-anchor="middle" fill="#FF9E6B" font-size="11" font-family="ui-monospace, Menlo, monospace">BroadcastStageCache · Zero FHVHV Fact Shuffle</text>
 
-    <rect x="514" y="176" width="118" height="58" rx="10" fill="#140c05" stroke="rgba(255,107,0,0.5)"/>
-    <text x="573" y="201" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="600">Spot Worker 0</text>
-    <text x="573" y="219" text-anchor="middle" fill="#fdba74" font-size="10" font-family="ui-monospace, Menlo, monospace">Local probe only</text>
+    <rect x="514" y="176" width="118" height="58" rx="10" fill="#171310" stroke="rgba(255,107,0,0.5)"/>
+    <text x="573" y="201" text-anchor="middle" fill="#EDEFF2" font-size="12" font-weight="600">Spot Worker 0</text>
+    <text x="573" y="219" text-anchor="middle" fill="#FF9E6B" font-size="10" font-family="ui-monospace, Menlo, monospace">Local probe only</text>
 
-    <rect x="651" y="176" width="118" height="58" rx="10" fill="#140c05" stroke="rgba(255,107,0,0.5)"/>
-    <text x="710" y="201" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="600">Spot Worker 1</text>
-    <text x="710" y="219" text-anchor="middle" fill="#fdba74" font-size="10" font-family="ui-monospace, Menlo, monospace">Local probe only</text>
+    <rect x="651" y="176" width="118" height="58" rx="10" fill="#171310" stroke="rgba(255,107,0,0.5)"/>
+    <text x="710" y="201" text-anchor="middle" fill="#EDEFF2" font-size="12" font-weight="600">Spot Worker 1</text>
+    <text x="710" y="219" text-anchor="middle" fill="#FF9E6B" font-size="10" font-family="ui-monospace, Menlo, monospace">Local probe only</text>
 
-    <rect x="788" y="176" width="118" height="58" rx="10" fill="#140c05" stroke="rgba(255,107,0,0.5)"/>
-    <text x="847" y="201" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="600">Spot Worker 2</text>
-    <text x="847" y="219" text-anchor="middle" fill="#fdba74" font-size="10" font-family="ui-monospace, Menlo, monospace">Local probe only</text>
+    <rect x="788" y="176" width="118" height="58" rx="10" fill="#171310" stroke="rgba(255,107,0,0.5)"/>
+    <text x="847" y="201" text-anchor="middle" fill="#EDEFF2" font-size="12" font-weight="600">Spot Worker 2</text>
+    <text x="847" y="219" text-anchor="middle" fill="#FF9E6B" font-size="10" font-family="ui-monospace, Menlo, monospace">Local probe only</text>
 
-    <line x1="573" y1="234" x2="573" y2="292" stroke="#FF6B00" stroke-width="1.8" marker-end="url(#gc-org)"/>
-    <line x1="710" y1="234" x2="710" y2="292" stroke="#FF6B00" stroke-width="1.8" marker-end="url(#gc-org)"/>
-    <line x1="847" y1="234" x2="847" y2="292" stroke="#FF6B00" stroke-width="1.8" marker-end="url(#gc-org)"/>
+    <line x1="573" y1="234" x2="573" y2="292" stroke="#F3701E" stroke-width="1.8" marker-end="url(#gc-org)"/>
+    <line x1="710" y1="234" x2="710" y2="292" stroke="#F3701E" stroke-width="1.8" marker-end="url(#gc-org)"/>
+    <line x1="847" y1="234" x2="847" y2="292" stroke="#F3701E" stroke-width="1.8" marker-end="url(#gc-org)"/>
 
-    <rect x="576" y="251" width="268" height="24" rx="12" fill="#190e04" stroke="#FF6B00"/>
-    <text x="710" y="267" text-anchor="middle" fill="#FF6B00" font-size="10.5" font-weight="600" font-family="ui-monospace, Menlo, monospace">22.7x less shuffle · 4.17x less exec</text>
+    <rect x="576" y="251" width="268" height="24" rx="12" fill="#201914" stroke="#F3701E"/>
+    <text x="710" y="267" text-anchor="middle" fill="#F3701E" font-size="10.5" font-weight="600" font-family="ui-monospace, Menlo, monospace">22.7x less shuffle · 4.17x less exec</text>
 
-    <rect x="514" y="298" width="392" height="68" rx="10" fill="#07190d" stroke="rgba(48,209,88,0.45)"/>
-    <text x="532" y="322" fill="#30d158" font-size="12.5" font-weight="600">JVM + Hooks: 36,619.6 ms (3.41x) · 2.07x vs Comet!</text>
-    <text x="532" y="341" fill="#ffffff" font-size="11.5" font-weight="600" font-family="ui-monospace, Menlo, monospace">Hooks + Comet SIMD: 34,485.7 ms (3.62x · 232 MB)</text>
-    <text x="532" y="357" fill="#86efac" font-size="10.5" font-family="ui-monospace, Menlo, monospace">sha256: fda85eadf412 · DENSE_RANK + COUNT(DISTINCT)</text>
+    <rect x="514" y="298" width="392" height="68" rx="10" fill="#121A17" stroke="rgba(48,209,88,0.45)"/>
+    <text x="532" y="322" fill="#8FC1A0" font-size="12.5" font-weight="600">JVM + Hooks: 36,619.6 ms (3.41x) · 2.07x vs Comet!</text>
+    <text x="532" y="341" fill="#EDEFF2" font-size="11.5" font-weight="600" font-family="ui-monospace, Menlo, monospace">Hooks + Comet SIMD: 34,485.7 ms (3.62x · 232 MB)</text>
+    <text x="532" y="357" fill="#A8CDB2" font-size="10.5" font-family="ui-monospace, Menlo, monospace">sha256: fda85eadf412 · DENSE_RANK + COUNT(DISTINCT)</text>
   </g>
 </svg>

@@ -4,150 +4,59 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Flashpoint web swatch</title>
+<title>Flashpoint poster palette — swatch</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="site.css">
 <style>
-:root{
-  --ink-1:#F5F5F7; --ink-2:#A1A1A6; --ink-3:#8E8E96;
-  --bg:#000; --surface:#080809; --raised:#101012;
-  --hairline:rgba(255,255,255,.08); --hairline-2:rgba(255,255,255,.14);
-  --brand:#FF6B00; --brand-text:#FFB340; --brand-wash:rgba(255,107,0,.10);
-  --pass:#30D158; --warn:#FFD426; --fail:#FF6961;
-  --ui:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",sans-serif;
-  --mono:ui-monospace,"SF Mono",Menlo,monospace;
-}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink-1);font-family:var(--ui);
-  font-size:15px;line-height:1.55;letter-spacing:-.011em;-webkit-font-smoothing:antialiased}
-.wrap{max-width:1080px;margin:0 auto;padding:56px 24px 96px}
-h1{font-size:clamp(28px,3.4vw,42px);letter-spacing:-.032em;line-height:1.05;margin:0}
-h2{font-size:22px;letter-spacing:-.025em;margin:64px 0 6px}
-p.sub{color:var(--ink-2);margin:10px 0 0;max-width:66ch}
-.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3);margin:0}
-.sw{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
-.chip{flex:1 1 150px;border-radius:14px;border:1px solid var(--hairline);padding:14px 14px 12px;background:var(--surface)}
-.chip .box{height:44px;border-radius:9px;margin-bottom:11px}
-.chip b{display:block;font-size:13px;font-weight:600}
-.chip code{font-family:var(--mono);font-size:11px;color:var(--ink-3)}
-.chip .r{font-family:var(--mono);font-size:11px;color:var(--ink-2);margin-top:6px}
-.chip .r i{font-style:normal;color:var(--pass)}
-.chip .r.bad i{color:var(--fail)}
-table{width:100%;border-collapse:collapse;margin-top:20px;font-size:13.5px}
-th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--hairline)}
-th{font-family:var(--mono);font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-3);font-weight:500}
-td.mono{font-family:var(--mono);font-size:12px}
-.card{border-radius:18px;border:1px solid var(--hairline);background:var(--surface);padding:22px;margin-top:22px}
-.rail{display:grid;gap:10px;margin-top:8px}
-.step{display:grid;grid-template-columns:38px 1fr;gap:14px;align-items:center;border-radius:14px;
-  border:1px solid var(--hairline);background:var(--raised);padding:14px 16px}
-.step .n{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-family:var(--mono);
-  font-size:13px;font-weight:700;background:color-mix(in oklch,var(--c) 15%,transparent);
-  border:1px solid color-mix(in oklch,var(--c) 34%,transparent);color:var(--c);
-  box-shadow:0 0 22px color-mix(in oklch,var(--c) 34%,transparent)}
-.step h4{margin:0;font-size:14.5px;font-weight:600}
-.step span{font-size:12px;font-family:var(--mono);color:var(--ink-2)}
-.bars{margin-top:16px;display:grid;gap:9px}
-.bar{display:grid;grid-template-columns:118px 1fr 64px;gap:12px;align-items:center;font-size:12px}
-.bar .t{height:10px;border-radius:6px}
-.bar .v{font-family:var(--mono);font-size:11px;color:var(--ink-2);text-align:right}
-.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:14px;font-size:12px;color:var(--ink-2)}
-.legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px}
-.note{font-size:12.5px;color:var(--ink-3);margin-top:10px}
-.btn{display:inline-block;margin-top:18px;background:var(--brand);color:#000;font-weight:600;
-  font-size:14px;padding:11px 20px;border-radius:980px;text-decoration:none}
-.btn2{display:inline-block;margin:18px 0 0 12px;color:var(--brand-text);font-size:14px;text-decoration:none}
+  .sw-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); gap: 14px; margin-top: 28px; }
+  .sw { border-radius: var(--r-lg); border: 1px solid var(--hairline-strong); padding: 18px; min-height: 128px; display: flex; flex-direction: column; justify-content: flex-end; }
+  .sw b { font-family: var(--display); font-weight: 400; text-transform: uppercase; letter-spacing: .02em; font-size: 20px; }
+  .sw code { font-family: var(--mono); font-size: 12px; opacity: .85; }
+  .sw .r { font-family: var(--mono); font-size: 11px; opacity: .75; margin-top: 4px; }
 </style>
 </head>
 <body>
-<div class="wrap">
-
-  <p class="eyebrow">Flashpoint web swatch &middot; v1</p>
-  <h1>Apple-AMOLED, formalized for the web.</h1>
-  <p class="sub">Same language as the deck and infographic system: pure black, one neon brand accent, an Apple high-contrast accent ladder for data, graphite for every "before" bar. Every role below carries its measured contrast on <code>#000</code>, <code>#080809</code>, and <code>#101012</code>.</p>
-
-  <h2>Ink</h2>
-  <p class="sub">One ramp. The site currently ships three greys for this job (<code>#787880</code>, <code>#71717a</code>, <code>#6e6e73</code>) and two of them fail AA.</p>
-  <div class="sw">
-    <div class="chip"><div class="box" style="background:#F5F5F7"></div><b>ink-1 &middot; primary</b><code>#F5F5F7</code><div class="r">19.29 <i>AA</i></div></div>
-    <div class="chip"><div class="box" style="background:#A1A1A6"></div><b>ink-2 &middot; secondary</b><code>#A1A1A6</code><div class="r">7.78 <i>AA</i></div></div>
-    <div class="chip"><div class="box" style="background:#8E8E96"></div><b>ink-3 &middot; tertiary</b><code>#8E8E96</code><div class="r">6.16 <i>AA</i></div></div>
-    <div class="chip"><div class="box" style="background:#6E6E73"></div><b>old tertiary</b><code>#6E6E73</code><div class="r bad">3.95 <i>fail</i></div></div>
-  </div>
-
-  <h2>Brand</h2>
-  <p class="sub">Neon orange fills. Soft orange for any orange text at body size, because neon orange at 13px on black vibrates.</p>
-  <div class="sw">
-    <div class="chip"><div class="box" style="background:#FF6B00"></div><b>brand &middot; fill</b><code>#FF6B00</code><div class="r">6.66 <i>AA</i></div></div>
-    <div class="chip"><div class="box" style="background:#FF8124"></div><b>brand &middot; hover</b><code>#FF8124</code><div class="r">7.62 <i>AA</i></div></div>
-    <div class="chip"><div class="box" style="background:#FFB340"></div><b>brand &middot; text</b><code>#FFB340</code><div class="r">10.66 <i>AA</i></div></div>
-    <div class="chip"><div class="box" style="background:rgba(255,107,0,.10);border:1px solid rgba(255,107,0,.34)"></div><b>brand &middot; wash</b><code>10% + 34% border</code><div class="r">chips, pills</div></div>
-  </div>
-
-  <h2>Semantic</h2>
-  <p class="sub">One meaning per hue. Today <code>--warn</code> and <code>--accent</code> are both <code>#FF6B00</code>, so every brand accent reads as a warning.</p>
-  <div class="sw">
-    <div class="chip"><div class="box" style="background:#30D158"></div><b>pass</b><code>#30D158</code><div class="r">9.40 <i>AA</i></div></div>
-    <div class="chip"><div class="box" style="background:#FFD426"></div><b>warn</b><code>#FFD426</code><div class="r">13.30 <i>AA</i></div></div>
-    <div class="chip"><div class="box" style="background:#FF6961"></div><b>fail / risk</b><code>#FF6961</code><div class="r">6.74 <i>AA</i></div></div>
-    <div class="chip"><div class="box" style="background:linear-gradient(180deg,#4C4C50,#2A2A2D)"></div><b>graphite</b><code>#4C4C50 &rarr; #2A2A2D</code><div class="r">decor only</div></div>
-  </div>
-
-  <h2>Data series</h2>
-  <p class="sub">Fixed order, never reused for decoration. This is what replaces the ad-hoc <code>#409cff</code> / <code>#64d2ff</code> story-step classes that sit next to the brand orange with no meaning.</p>
-  <div class="sw">
-    <div class="chip"><div class="box" style="background:#FFB340"></div><b>1 &middot; brand</b><code>#FFB340</code></div>
-    <div class="chip"><div class="box" style="background:#64D2FF"></div><b>2 &middot; cyan</b><code>#64D2FF</code></div>
-    <div class="chip"><div class="box" style="background:#30D158"></div><b>3 &middot; green</b><code>#30D158</code></div>
-    <div class="chip"><div class="box" style="background:#7D7AFF"></div><b>4 &middot; indigo</b><code>#7D7AFF</code></div>
-    <div class="chip"><div class="box" style="background:#DA8FFF"></div><b>5 &middot; purple</b><code>#DA8FFF</code></div>
-    <div class="chip"><div class="box" style="background:#FF6482"></div><b>6 &middot; pink</b><code>#FF6482</code></div>
-  </div>
-
-  <h2>Applied: a before/after block on the site</h2>
-  <p class="sub">Graphite is always "before", series-1 is always the accelerated result, the rest only label.</p>
-  <div class="card">
-    <div class="bars">
-      <div class="bar"><span>Stock Spark</span><span class="t" style="background:linear-gradient(180deg,#4C4C50,#2A2A2D)"></span><span class="v">857.3s</span></div>
-      <div class="bar"><span>RangeBucket hook</span><span class="t" style="background:#FFB340"></span><span class="v" style="color:#FFB340">3.1s</span></div>
-      <div class="bar"><span>Stock Comet SMJ</span><span class="t" style="background:linear-gradient(180deg,#4C4C50,#2A2A2D)"></span><span class="v">8,330 MB</span></div>
-      <div class="bar"><span>Hooked Comet BHJ</span><span class="t" style="background:#FFB340;margin-left:91.5%"></span><span class="v" style="color:#FFB340">529 MB</span></div>
+<main>
+  <section class="slide slide-dark" style="padding-top:56px">
+    <div class="wrap">
+      <div class="poster-meta"><span>Flashpoint web swatch</span><span class="slide-num">[v2]</span></div>
+      <h1 class="poster-title" style="font-size:clamp(44px,7vw,96px)">Retro poster<br><em>× fire rings.</em></h1>
+      <p class="lede" style="margin-top:20px">One blended family: blue-black base, petrol→gallery blue ramp, plum/slate greys, cream+stone paper, terracotta→burnt→fire orange ramp. Flat poster slides, Anton display type, no shadow/glow in chrome — glow lives only in the ring artwork.</p>
+      <div class="sw-grid">
+        <div class="sw" style="background:#0A0C12;color:#EDEFF2"><b>Blue-black</b><code>#0A0C12 · --bg</code><span class="r">base</span></div>
+        <div class="sw" style="background:#023661;color:#FFFFFF"><b>Deep petrol</b><code>#023661 · --blue-dark</code><span class="r">white 12.3:1</span></div>
+        <div class="sw" style="background:#0B369A;color:#FFFFFF"><b>Gallery blue</b><code>#0B369A · --blue-deep</code><span class="r">poster field</span></div>
+        <div class="sw" style="background:#4B607F;color:#EDEFF2"><b>Slate blue</b><code>#4B607F · --slate</code><span class="r">competitor series</span></div>
+        <div class="sw" style="background:#76828E;color:#0A0C12"><b>Slate</b><code>#76828E · --graphite-hi</code><span class="r">on bg 5.0:1</span></div>
+        <div class="sw" style="background:#3F3A42;color:#EDEFF2"><b>Plum</b><code>#3F3A42 · --plum</code><span class="r">surface tint</span></div>
+        <div class="sw" style="background:#E8D8C9;color:#16181D"><b>Cream paper</b><code>#E8D8C9 · --paper</code><span class="r">ink 12.8:1</span></div>
+        <div class="sw" style="background:#D9D1CA;color:#16181D"><b>Stone linen</b><code>#D9D1CA · --paper-2</code><span class="r">paper panels</span></div>
+        <div class="sw" style="background:#C34811;color:#FFFFFF"><b>Terracotta</b><code>#C34811</code><span class="r">deep orange field</span></div>
+        <div class="sw" style="background:#DB5227;color:#0A0C12"><b>Burnt orange</b><code>#DB5227 · --ember-deep</code><span class="r">dark text 4.9:1</span></div>
+        <div class="sw" style="background:#F3701E;color:#0A0C12"><b>Fire orange</b><code>#F3701E · --brand</code><span class="r">dark text 6.7:1</span></div>
+        <div class="sw" style="background:#FF9E6B;color:#0A0C12"><b>Ember text</b><code>#FF9E6B · --brand-text</code><span class="r">on bg 9.6:1</span></div>
+      </div>
+      <p class="foot-note">Ink on dark: #EDEFF2 (17.0:1) · #C3CAD3 (11.8:1) · #9AA6B2 (7.9:1) on #0A0C12. Semantics muted to blend: pass #8FC1A0 · warn #E3B95E · fail #F08A7A.</p>
     </div>
-    <div class="legend">
-      <span><i style="background:#4C4C50"></i>before</span>
-      <span><i style="background:#FFB340"></i>after</span>
-      <span><i style="background:#30D158"></i>verified pass</span>
-      <span><i style="background:#FFD426"></i>needs attention</span>
-      <span><i style="background:#FF6961"></i>regression</span>
+  </section>
+
+  <section class="slide slide-paper">
+    <div class="wrap">
+      <div class="poster-meta"><span>Applied</span><span class="slide-num">[01]</span><span>Poster rhythm</span></div>
+      <h2 class="poster-title" style="font-size:clamp(40px,6vw,84px)">Black. Paper.<br><em>Petrol. Ember.</em></h2>
+      <p class="lede" style="margin-top:18px">Slides alternate flat color fields; type does the shouting. Corner meta-labels and [numbers] keep the deck grammar on every page.</p>
+      <div class="cta"><a class="btn primary" href="index.html">See homepage</a><a class="btn" href="case-study.html">Case study</a></div>
     </div>
-    <a class="btn" href="#top">Join the waitlist</a><a class="btn2" href="#top">Run the local demo</a>
-  </div>
+  </section>
 
-  <h2>Applied: the story rail</h2>
-  <p class="sub">One accent hue, hue now means state instead of chapter. Today each step number glows a different Apple system color (blue, cyan, green, orange) so the rail reads as four unrelated features.</p>
-  <div class="card">
-    <div class="rail">
-      <div class="step" style="--c:#FFB340"><div class="n">01</div><div><h4>Ten manual edits run out of steam</h4><span>problem &middot; brand</span></div></div>
-      <div class="step" style="--c:#FFB340"><div class="n">02</div><div><h4>Let an LLM compress the trial loop</h4><span>method &middot; brand</span></div></div>
-      <div class="step" style="--c:#FFB340"><div class="n">03</div><div><h4>Physical and math walls</h4><span>method &middot; brand</span></div></div>
-      <div class="step" style="--c:#30D158"><div class="n">04</div><div><h4>Verified: 5.26 GB &rarr; 529 MB</h4><span>result &middot; pass</span></div></div>
+  <section class="slide slide-ember">
+    <div class="wrap">
+      <div class="poster-meta"><span>Applied</span><span class="slide-num">[02]</span><span>Giant numbers</span></div>
+      <div class="giant-num">32&times;</div>
+      <p class="giant-lab" style="font-weight:600">Cold range query vs Snowflake Small — one number per screen, caveat in the footnote, receipts in the case study.</p>
+      <p class="foot-note">Cold run, one each, GCP us-central1. Warm results: case study.</p>
     </div>
-    <p class="note">Colour carries state (in progress, verified, regressed), not "which chapter".</p>
-  </div>
-
-  <h2>What this deletes</h2>
-  <table>
-    <thead><tr><th>Today</th><th>Count</th><th>Problem</th><th>Becomes</th></tr></thead>
-    <tbody>
-      <tr><td class="mono">#787880 &middot; #71717a &middot; #6e6e73</td><td>3 greys</td><td>near-identical, two fail AA</td><td class="mono">--ink-3 #8E8E96</td></tr>
-      <tr><td class="mono">#0a0a0c &middot; #080809 &middot; #0a0a0b</td><td>3 surfaces</td><td>three names, one job</td><td class="mono">--surface #080809</td></tr>
-      <tr><td class="mono">--warn == --accent</td><td>1 token</td><td>brand reads as warning</td><td class="mono">--warn #FFD426</td></tr>
-      <tr><td class="mono">--blue: #FF8533</td><td>1 token</td><td>a warm orange named blue</td><td class="mono">--series-2 #64D2FF</td></tr>
-      <tr><td class="mono">.s-blue &middot; .s-cyan &middot; .s-green</td><td>3 classes</td><td>decoration hues with no meaning</td><td class="mono">state &rarr; hue</td></tr>
-      <tr><td class="mono">--amber-glow: var(--ink); --serif: var(--ui)</td><td>2 aliases</td><td>dead aliases with lying names</td><td>deleted</td></tr>
-      <tr><td>3 stylesheets, 3 token sets</td><td>index inline, site.css, persona.css</td><td>same palette, three names</td><td class="mono">tokens.css</td></tr>
-    </tbody>
-  </table>
-
-  <p class="note">Ratios measured with WCAG 2.1 relative luminance against #000, #080809 and #101012. Text minimum 4.5:1; graphite is decoration only.</p>
-</div>
+  </section>
+</main>
 </body>
 </html>

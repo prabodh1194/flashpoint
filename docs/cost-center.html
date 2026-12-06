@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#0A0C12">
 <title>Cost Center &amp; Per-Second Metering | Flashpoint DB</title>
 <meta name="description" content="Per-second DynamoDB warehouse metering (wh:&lt;name&gt; / day:YYYY-MM-DD), verified US-East-1 ARM Fargate rates, GCP 16-vCPU Spot pricing, /resources and /costs endpoints, idle auto-suspend, and budget kill switches.">
 <link rel="canonical" href="https://flashpointdb.com/cost-center.html">
@@ -58,17 +58,21 @@
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
-<nav>
-  <a class="logo" href="/">Flashpoint<span></span></a>
-  <a href="/">Home</a>
-  <a href="worksheet.html">Worksheet</a>
-  <a href="query-profile.html">Query profile</a>
-  <a href="cost-center.html" aria-current="page">Cost center</a>
-  <a href="case-study.html">Case study</a>
-  <span class="spacer"></span>
-  <a class="nav-link sec" href="deploy.html">Deploy</a>
-  <a href="https://github.com/prabodh1194/flashpoint">GitHub</a>
-</nav>
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="logo" href="/">Flashpoint</a>
+    <nav class="links" aria-label="Site">
+      <a href="/worksheet.html">Worksheet</a>
+      <a href="/query-profile.html">Query Profile</a>
+      <a href="/cost-center.html">Cost Center</a>
+      <a href="/case-study.html">Case Study</a>
+    </nav>
+    <div class="nav-right">
+      <a href="https://github.com/prabodh1194/flashpoint">GitHub</a>
+      <a class="btn primary" href="/#waitlist">Join the waitlist</a>
+    </div>
+  </div>
+</header>
 
 <main id="main">
   <div class="wrap"><p class="crumb"><a href="/">flashpoint</a> / cost-center</p></div>
@@ -96,7 +100,7 @@
   </header>
 
   <div class="wrap">
-    <section class="step" id="metering">
+    <section class="step slide-paper" id="metering">
       <span class="num">01 / metering</span>
       <h2>Per-second accounting in DynamoDB</h2>
       <p>Every billing counter is saved directly in DynamoDB so gateway restarts lose nothing. When a warehouse runs, <code>accrue_session</code> counts seconds since the last check and writes the delta atomically.</p>
@@ -106,7 +110,7 @@ Key:   pk = "wh:&lt;name&gt;"   sk = "day:YYYY-MM-DD"
 Op:    ADD compute_seconds :s, cost_usd :c</pre>
     </section>
 
-    <section class="step" id="rates">
+    <section class="step slide-blue" id="rates">
       <span class="num">02 / cloud rates</span>
       <h2>AWS Fargate ARM and GCP Spot rates</h2>
       <p>Hourly ceilings in <code>gateway/config.py</code> use AWS US-East-1 ARM on-demand Fargate pricing: <code>$0.03238</code> per vCPU-hour plus <code>$0.00356</code> per GB-hour. A 4 vCPU, 16 GB driver costs <code>$0.18648/hr</code>, and each 2 vCPU, 8 GB executor adds <code>$0.09324/hr</code>.</p>
@@ -123,7 +127,7 @@ Op:    ADD compute_seconds :s, cost_usd :c</pre>
       </table>
     </section>
 
-    <section class="step" id="endpoints-and-guards">
+    <section class="step slide-dark" id="endpoints-and-guards">
       <span class="num">03 / endpoints &amp; guards</span>
       <h2>Inventory, daily spend, and auto-suspend</h2>
       <p>Calling <code>GET /resources</code> joins live Fargate tasks with tagged EC2 nodes (like the <code>$0.0084/hr</code> <code>t4g.micro</code> gateway), EBS volumes at <code>$0.08/GB-mo</code>, and tagged storage or network resources.</p>

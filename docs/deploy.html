@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#0A0C12">
 <title>Deploy — Flashpoint DB on AWS &amp; GCP with OpenTofu | Flashpoint DB</title>
 <meta name="description" content="Boot Flashpoint DB on AWS or GCP with OpenTofu: lowest-common-denominator Spot workers, S3 or GCS bucket storage, Spark Connect drivers, and a live Cost Center.">
 <link rel="canonical" href="https://flashpointdb.com/deploy.html">
@@ -43,14 +43,21 @@
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
-<nav>
-  <a class="logo" href="/">Flashpoint<span></span></a>
-  <a href="quickstart.html">quickstart</a>
-  <a href="deploy.html">deploy</a>
-  <a class="nav-link sec" href="serverless-spark-connect.html">technical</a>
-  <span class="spacer"></span>
-  <a href="https://github.com/prabodh1194/flashpoint">github</a>
-</nav>
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="logo" href="/">Flashpoint</a>
+    <nav class="links" aria-label="Site">
+      <a href="/worksheet.html">Worksheet</a>
+      <a href="/query-profile.html">Query Profile</a>
+      <a href="/cost-center.html">Cost Center</a>
+      <a href="/case-study.html">Case Study</a>
+    </nav>
+    <div class="nav-right">
+      <a href="https://github.com/prabodh1194/flashpoint">GitHub</a>
+      <a class="btn primary" href="/#waitlist">Join the waitlist</a>
+    </div>
+  </div>
+</header>
 
 <main id="main">
   <div class="wrap"><p class="crumb"><a href="/">flashpoint</a> / deploy</p></div>
@@ -68,7 +75,7 @@
   </header>
 
   <div class="wrap">
-    <section class="step" id="step-0">
+    <section class="step slide-paper" id="step-0">
       <span class="num">step 0</span>
       <h2>Prerequisites</h2>
       <p>You need <code>tofu</code> (OpenTofu 1.x) (<a href="https://opentofu.org/docs/cli/install/">install</a>) and cloud credentials for either <code>aws</code> (<code>infra/</code>) or <code>gcloud</code> (<code>infra-gcp/</code>). Install Node 18+ as well if you want to run the Vite UI locally against the live gateway.</p>
@@ -78,7 +85,7 @@ aws sts get-caller-identity   <span class="c"># if deploying AWS (infra/)</span>
 gcloud auth list              <span class="c"># if deploying GCP (infra-gcp/)</span></pre>
     </section>
 
-    <section class="step" id="step-1">
+    <section class="step slide-blue" id="step-1">
       <span class="num">step 1</span>
       <h2>One apply on AWS or GCP</h2>
       <p>State stays local and gitignored. Run <code>tofu init</code> and <code>tofu apply -var-file=dev.tfvars -auto-approve</code> in your chosen directory, so you don't need remote state first.</p>
@@ -95,7 +102,7 @@ tofu apply -var-file=dev.tfvars -auto-approve</pre>
       <div class="note"><b>Spot quota note on GCP:</b> default projects often cap a single machine family at 16 vCPUs per zone, so <code>worker_count = 3</code> on <code>n2d-standard-4</code> gives 1 driver and 3 Spot workers for 16 vCPUs total.</div>
     </section>
 
-    <section class="step" id="step-2">
+    <section class="step slide-dark" id="step-2">
       <span class="num">step 2</span>
       <h2>Wait for first boot</h2>
       <p>On first boot the gateway installs Python 3.12 with uv, clones the repo, syncs packages, and starts <code>flashpoint-gateway</code> on <code>:8080</code>. That takes about 3 to 6 minutes, and <code>/healthz</code> returns <code>{"status":"ok"}</code> once it's up.</p>
@@ -105,7 +112,7 @@ curl -s http://$(tofu output -raw gateway_public_ip):8080/healthz</pre>
       <pre>{"status":"ok"}</pre>
     </section>
 
-    <section class="step" id="step-3">
+    <section class="step slide-gallery" id="step-3">
       <span class="num">step 3</span>
       <h2>Open the UI</h2>
       <p>The web app runs on your laptop and points at the live gateway via <code>VITE_GATEWAY_URL</code>. It's one command.</p>
@@ -115,7 +122,7 @@ VITE_GATEWAY_URL=http://$(cd ../infra && tofu output -raw gateway_public_ip):808
       <p>Open <code>http://localhost:5173</code>. Once a warehouse is running, the Cost Center shows the gateway EC2 row and live Fargate tasks.</p>
     </section>
 
-    <section class="step" id="step-4">
+    <section class="step slide-paper" id="step-4">
       <span class="num">step 4</span>
       <h2>First warehouse and query</h2>
       <p>Create an XS warehouse with an on-demand Fargate driver and one spot executor. A cold Spark JVM start takes about 2 to 3 minutes because the container image has to pull first, while warm resumes get back up in ~30s.</p>
@@ -128,7 +135,7 @@ curl -s -X POST $GATEWAY/warehouses/demo/query -H 'Content-Type: application/jso
   -d '{"sql":"SELECT count(*) AS rows FROM range(100000000)"}' | python3 -m json.tool</pre>
     </section>
 
-    <section class="step" id="step-5">
+    <section class="step slide-ember" id="step-5">
       <span class="num">step 5</span>
       <h2>Cost Center on real data</h2>
       <ul class="tight">
@@ -138,7 +145,7 @@ curl -s -X POST $GATEWAY/warehouses/demo/query -H 'Content-Type: application/jso
       </ul>
     </section>
 
-    <section class="step" id="step-6">
+    <section class="step slide-paper" id="step-6">
       <span class="num">step 6</span>
       <h2>What it costs and full teardown</h2>
       <p>On AWS, the always-on <code>t4g.micro</code> gateway EC2 costs ~$6.13/mo, and its 8 GB gp3 root volume adds ~$0.64/mo. Storage and logs (ECR, S3, DynamoDB, log groups) add ~$0.10/mo, and an active XS warehouse runs ~$0.21/h.</p>
@@ -159,7 +166,7 @@ bash scripts/teardown.sh
 bash scripts/teardown-gcp.sh</pre>
     </section>
 
-    <section class="step" id="next">
+    <section class="step slide-blue" id="next">
       <span class="num">next</span>
       <h2>What now</h2>
       <p>Read the <a href="case-study.html">distributed cloud case studies</a> on multi-node GCP Spot and GCS, or check the <a href="serverless-spark-connect.html">Serverless Spark Connect deep dive</a>.</p>

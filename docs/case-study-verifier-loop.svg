@@ -1,59 +1,59 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" role="img" aria-label="Flashpoint closed-loop query plan verifier: baseline SQL feeds EXPLAIN FORMATTED and Spark UI metrics into an optimizer, verifies canonical SHA-256 parity and latency win before pinning to DynamoDB, and automatically rolls back on execution drift.">
   <defs>
     <marker id="vl-wht" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M0 0 L10 5 L0 10 z" fill="#ffffff"/>
+      <path d="M0 0 L10 5 L0 10 z" fill="#EDEFF2"/>
     </marker>
     <marker id="vl-org" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M0 0 L10 5 L0 10 z" fill="#FF6B00"/>
+      <path d="M0 0 L10 5 L0 10 z" fill="#F3701E"/>
     </marker>
     <marker id="vl-grn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M0 0 L10 5 L0 10 z" fill="#30d158"/>
+      <path d="M0 0 L10 5 L0 10 z" fill="#8FC1A0"/>
     </marker>
   </defs>
-  <rect width="960" height="300" rx="18" fill="#000000"/>
+  <rect width="960" height="300" rx="18" fill="#0A0C12"/>
 
   <g font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif">
-    <text x="32" y="34" fill="#787880" font-size="11" letter-spacing="1.4" font-family="ui-monospace, Menlo, monospace">PRODUCT LOOP · CLOSED-LOOP PLAN SYNTHESIS, SHA-256 PROOF &amp; AUTO-ROLLBACK</text>
+    <text x="32" y="34" fill="#9AA6B2" font-size="11" letter-spacing="1.4" font-family="ui-monospace, Menlo, monospace">PRODUCT LOOP · CLOSED-LOOP PLAN SYNTHESIS, SHA-256 PROOF &amp; AUTO-ROLLBACK</text>
 
     <!-- 1 -->
-    <rect x="32" y="64" width="170" height="106" rx="12" fill="#080809" stroke="rgba(255,255,255,0.16)"/>
-    <text x="117" y="92" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="600">1. Baseline Profile</text>
-    <text x="117" y="114" text-anchor="middle" fill="#b4b4bb" font-size="10.5" font-family="ui-monospace, Menlo, monospace">EXPLAIN FORMATTED</text>
-    <text x="117" y="132" text-anchor="middle" fill="#b4b4bb" font-size="10.5" font-family="ui-monospace, Menlo, monospace">+ Spark :4040 DAG</text>
-    <text x="117" y="150" text-anchor="middle" fill="#787880" font-size="10" font-family="ui-monospace, Menlo, monospace">sha256(cols, rows)</text>
+    <rect x="32" y="64" width="170" height="106" rx="12" fill="#14161D" stroke="rgba(255,255,255,0.16)"/>
+    <text x="117" y="92" text-anchor="middle" fill="#EDEFF2" font-size="13" font-weight="600">1. Baseline Profile</text>
+    <text x="117" y="114" text-anchor="middle" fill="#C3CAD3" font-size="10.5" font-family="ui-monospace, Menlo, monospace">EXPLAIN FORMATTED</text>
+    <text x="117" y="132" text-anchor="middle" fill="#C3CAD3" font-size="10.5" font-family="ui-monospace, Menlo, monospace">+ Spark :4040 DAG</text>
+    <text x="117" y="150" text-anchor="middle" fill="#9AA6B2" font-size="10" font-family="ui-monospace, Menlo, monospace">sha256(cols, rows)</text>
 
-    <line x1="202" y1="117" x2="238" y2="117" stroke="#ffffff" stroke-width="1.5" marker-end="url(#vl-wht)"/>
+    <line x1="202" y1="117" x2="238" y2="117" stroke="#EDEFF2" stroke-width="1.5" marker-end="url(#vl-wht)"/>
 
     <!-- 2 -->
-    <rect x="244" y="64" width="194" height="106" rx="12" fill="#140900" stroke="#FF6B00" stroke-width="1.5"/>
-    <text x="341" y="92" text-anchor="middle" fill="#FF6B00" font-size="13" font-weight="600">2. Synthesize Plan</text>
-    <text x="341" y="114" text-anchor="middle" fill="#ffffff" font-size="10.5" font-family="ui-monospace, Menlo, monospace">LLM + heuristic fallback</text>
-    <text x="341" y="132" text-anchor="middle" fill="#fdba74" font-size="10.5" font-family="ui-monospace, Menlo, monospace">allowlisted spark.flashpoint.*</text>
-    <text x="341" y="150" text-anchor="middle" fill="#b4b4bb" font-size="10" font-family="ui-monospace, Menlo, monospace">session conf apply/restore</text>
+    <rect x="244" y="64" width="194" height="106" rx="12" fill="#171310" stroke="#F3701E" stroke-width="1.5"/>
+    <text x="341" y="92" text-anchor="middle" fill="#F3701E" font-size="13" font-weight="600">2. Synthesize Plan</text>
+    <text x="341" y="114" text-anchor="middle" fill="#EDEFF2" font-size="10.5" font-family="ui-monospace, Menlo, monospace">LLM + heuristic fallback</text>
+    <text x="341" y="132" text-anchor="middle" fill="#FF9E6B" font-size="10.5" font-family="ui-monospace, Menlo, monospace">allowlisted spark.flashpoint.*</text>
+    <text x="341" y="150" text-anchor="middle" fill="#C3CAD3" font-size="10" font-family="ui-monospace, Menlo, monospace">session conf apply/restore</text>
 
-    <line x1="438" y1="117" x2="474" y2="117" stroke="#FF6B00" stroke-width="1.6" marker-end="url(#vl-org)"/>
+    <line x1="438" y1="117" x2="474" y2="117" stroke="#F3701E" stroke-width="1.6" marker-end="url(#vl-org)"/>
 
     <!-- 3 -->
-    <rect x="480" y="64" width="214" height="106" rx="12" fill="#07190d" stroke="rgba(48,209,88,0.48)"/>
-    <text x="587" y="92" text-anchor="middle" fill="#30d158" font-size="13" font-weight="600">3. SHA-256 Parity Gate</text>
-    <text x="587" y="114" text-anchor="middle" fill="#ffffff" font-size="10.5" font-family="ui-monospace, Menlo, monospace">opt_sha == base_sha</text>
-    <text x="587" y="132" text-anchor="middle" fill="#86efac" font-size="10.5" font-family="ui-monospace, Menlo, monospace">AND opt_ms &lt;= base_ms</text>
-    <text x="587" y="150" text-anchor="middle" fill="#787880" font-size="10" font-family="ui-monospace, Menlo, monospace">rejects semantic drift</text>
+    <rect x="480" y="64" width="214" height="106" rx="12" fill="#121A17" stroke="rgba(48,209,88,0.48)"/>
+    <text x="587" y="92" text-anchor="middle" fill="#8FC1A0" font-size="13" font-weight="600">3. SHA-256 Parity Gate</text>
+    <text x="587" y="114" text-anchor="middle" fill="#EDEFF2" font-size="10.5" font-family="ui-monospace, Menlo, monospace">opt_sha == base_sha</text>
+    <text x="587" y="132" text-anchor="middle" fill="#A8CDB2" font-size="10.5" font-family="ui-monospace, Menlo, monospace">AND opt_ms &lt;= base_ms</text>
+    <text x="587" y="150" text-anchor="middle" fill="#9AA6B2" font-size="10" font-family="ui-monospace, Menlo, monospace">rejects semantic drift</text>
 
-    <line x1="694" y1="117" x2="730" y2="117" stroke="#30d158" stroke-width="1.6" marker-end="url(#vl-grn)"/>
+    <line x1="694" y1="117" x2="730" y2="117" stroke="#8FC1A0" stroke-width="1.6" marker-end="url(#vl-grn)"/>
 
     <!-- 4 -->
-    <rect x="736" y="64" width="192" height="106" rx="12" fill="#080809" stroke="rgba(255,255,255,0.16)"/>
-    <text x="832" y="92" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="600">4. Pin in DynamoDB</text>
-    <text x="832" y="114" text-anchor="middle" fill="#b4b4bb" font-size="10.5" font-family="ui-monospace, Menlo, monospace">auto-applied by qid</text>
-    <text x="832" y="132" text-anchor="middle" fill="#FF6B00" font-size="10.5" font-family="ui-monospace, Menlo, monospace">zero client SQL changes</text>
-    <text x="832" y="150" text-anchor="middle" fill="#787880" font-size="10" font-family="ui-monospace, Menlo, monospace">visible in Worksheet diff</text>
+    <rect x="736" y="64" width="192" height="106" rx="12" fill="#14161D" stroke="rgba(255,255,255,0.16)"/>
+    <text x="832" y="92" text-anchor="middle" fill="#EDEFF2" font-size="13" font-weight="600">4. Pin in DynamoDB</text>
+    <text x="832" y="114" text-anchor="middle" fill="#C3CAD3" font-size="10.5" font-family="ui-monospace, Menlo, monospace">auto-applied by qid</text>
+    <text x="832" y="132" text-anchor="middle" fill="#F3701E" font-size="10.5" font-family="ui-monospace, Menlo, monospace">zero client SQL changes</text>
+    <text x="832" y="150" text-anchor="middle" fill="#9AA6B2" font-size="10" font-family="ui-monospace, Menlo, monospace">visible in Worksheet diff</text>
 
     <!-- Bottom rollback bar -->
     <path d="M832 170 L832 212 Q832 222 822 222 L127 222 Q117 222 117 212 L117 176" fill="none" stroke="rgba(248,113,113,0.45)" stroke-dasharray="4 4" stroke-width="1.4" marker-end="url(#vl-wht)"/>
-    <rect x="275" y="208" width="410" height="28" rx="14" fill="#170a0a" stroke="rgba(248,113,113,0.45)"/>
-    <text x="480" y="226" text-anchor="middle" fill="#fca5a5" font-size="11" font-family="ui-monospace, Menlo, monospace">Execution failure / schema drift -&gt; automatic rollback to baseline SQL</text>
+    <rect x="275" y="208" width="410" height="28" rx="14" fill="#1B1E27" stroke="rgba(248,113,113,0.45)"/>
+    <text x="480" y="226" text-anchor="middle" fill="#F08A7A" font-size="11" font-family="ui-monospace, Menlo, monospace">Execution failure / schema drift -&gt; automatic rollback to baseline SQL</text>
 
-    <text x="32" y="274" fill="#787880" font-size="11.5">Implemented in gateway/api/plans.py + driver/ext/FlashpointPlanExtensions.scala + web/src/components/PlanDiff.jsx</text>
+    <text x="32" y="274" fill="#9AA6B2" font-size="11.5">Implemented in gateway/api/plans.py + driver/ext/FlashpointPlanExtensions.scala + web/src/components/PlanDiff.jsx</text>
   </g>
 </svg>

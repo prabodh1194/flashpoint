@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#0A0C12">
 <title>Cut the warehouse bill without leaving SQL | Flashpoint DB</title>
 <meta name="description" content="Keep the SQL worksheet and query profiles. Run Spark on Spot workers and bucket storage in your own AWS or GCP account, metered per second, with a cost center that shows where the money went.">
 <link rel="canonical" href="https://flashpointdb.com/for/cost.html">
@@ -25,13 +25,21 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<nav>
-  <a class="logo" href="/">Flashpoint</a>
-  <span class="sp"></span>
-  <a class="n" href="/serverless-spark-connect.html">technical</a>
-  <a href="platform-engineers.html">for Spark teams</a> &middot; <a href="security.html">for security</a>
-  <a class="n" href="https://github.com/prabodh1194/flashpoint">github</a>
-</nav>
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="logo" href="/">Flashpoint</a>
+    <nav class="links" aria-label="Site">
+      <a href="/worksheet.html">Worksheet</a>
+      <a href="/query-profile.html">Query Profile</a>
+      <a href="/cost-center.html">Cost Center</a>
+      <a href="/case-study.html">Case Study</a>
+    </nav>
+    <div class="nav-right">
+      <a href="https://github.com/prabodh1194/flashpoint">GitHub</a>
+      <a class="btn primary" href="/#waitlist">Join the waitlist</a>
+    </div>
+  </div>
+</header>
 
 <main id="main">
 <header class="wrap">
@@ -44,23 +52,23 @@
   </div>
 </header>
 
-<section>
+<section class="slide-paper">
   <div class="wrap">
     <h2><span>01 / the problem</span>Most of a warehouse bill pays for the SQL surface</h2>
     <p class="lede">A large part of a managed platform bill buys the SQL workspace and operational visibility. The actual bytes scanned could run in your own cloud account on spot capacity, billed by the second instead of bundled into credits.</p>
     <figure class="info"><svg viewBox="0 0 640 240" role="img" aria-label="A long grey bar for managed platform credits above a short orange bar for Spot compute and bucket storage you actually use in your own AWS or GCP account.">
 <g font-family="ui-monospace, 'SF Mono', Menlo, monospace">
 <text x="0" y="16" fill="#6e6e73" font-size="11" letter-spacing="1.5">TODAY</text>
-<text x="0" y="62" fill="#a1a1a6" font-size="12">Managed platform credits</text>
+<text x="0" y="62" fill="#C3CAD3" font-size="12">Managed platform credits</text>
 <rect x="0" y="76" width="560" height="22" rx="11" fill="#2c2c2e"/>
-<text x="0" y="142" fill="#a1a1a6" font-size="12">Spot compute + bucket storage</text>
-<rect x="0" y="156" width="96" height="22" rx="11" fill="#FF6B00"/>
+<text x="0" y="142" fill="#C3CAD3" font-size="12">Spot compute + bucket storage</text>
+<rect x="0" y="156" width="96" height="22" rx="11" fill="#F3701E"/>
 <text x="112" y="172" fill="#6e6e73" font-size="11">AWS / GCP own account</text>
 </g></svg></figure>
   </div>
 </section>
 
-<section>
+<section class="slide-blue">
   <div class="wrap">
     <h2><span>02 / what changes</span>What changes when you own the compute</h2>
     <div class="ba">
@@ -70,21 +78,21 @@
   </div>
 </section>
 
-<section>
+<section class="slide-dark">
   <div class="wrap">
     <h2><span>03 / how it works</span>How sizing, metering, and budgets work</h2>
     <div class="grid2"><div class="card"><h3>Resize live</h3><p>XS starts with one Spot executor, and you can scale out when a query needs more workers or shrink back down when it doesn't.</p></div><div class="card"><h3>Bill per second</h3><p>Metering starts at warehouse creation and is recorded per running warehouse in compute-seconds.</p></div><div class="card"><h3>Match against your cloud bill</h3><p>The cost center combines live meters with your cloud billing exports so you can project the month against a budget.</p></div></div>
   </div>
 </section>
 
-<section>
+<section class="slide-gallery">
   <div class="wrap">
     <h2><span>04 / questions</span>Straight answers</h2>
     <details class="faq"><summary>How is it priced?</summary><p>It's billed per compute-second on your own AWS or GCP bill, and only while a warehouse is running. There are no credits and no per-seat fees.</p></details><details class="faq"><summary>What am I actually paying for?</summary><p>You pay for a lightweight gateway, Spot workers plus an on-demand Spark driver while running, and S3 or GCS bucket storage. All of those show up as standard cloud line items.</p></details><details class="faq"><summary>Does suspending really stop the cost?</summary><p>Yes, compute charges stop once the warehouse is suspended. Bucket storage and always-on components keep billing normally, and the cost center shows both.</p></details><details class="faq"><summary>Can I see it before I commit?</summary><p>Yes. You can run it locally with the quickstart, or deploy it into your own AWS or GCP account using the deploy guide.</p></details>
   </div>
 </section>
 
-<section class="waitlist" id="waitlist">
+<section class="waitlist slide-paper" id="waitlist">
   <div class="wrap wl">
     <div>
       <h2><span></span>Join the waitlist</h2>

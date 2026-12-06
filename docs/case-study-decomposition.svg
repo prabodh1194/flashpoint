@@ -1,56 +1,56 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" role="img" aria-label="Speedup decomposition on 280.64M GCP rows showing pure JVM FlashpointPlanExtensions hooks reach 3.41x (2.07x faster than Comet alone) and cut 8-client concurrent BI burst shuffle by up to 18.9x.">
-  <rect width="960" height="400" rx="18" fill="#000000"/>
+  <rect width="960" height="400" rx="18" fill="#0A0C12"/>
 
   <g font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif">
-    <text x="32" y="34" fill="#787880" font-size="11" letter-spacing="1.4" font-family="ui-monospace, Menlo, monospace">ATTRIBUTION · OFF-THE-SHELF COMET SIMD vs FLASHPOINT PHYSICAL PLAN HOOKS (280.64M ROWS)</text>
+    <text x="32" y="34" fill="#9AA6B2" font-size="11" letter-spacing="1.4" font-family="ui-monospace, Menlo, monospace">ATTRIBUTION · OFF-THE-SHELF COMET SIMD vs FLASHPOINT PHYSICAL PLAN HOOKS (280.64M ROWS)</text>
 
     <!-- Workload A -->
-    <text x="32" y="72" fill="#ffffff" font-size="14" font-weight="600">Workload A: Full-Year 2024 Window + COUNT(DISTINCT) (280.64M rows, sha fda85eadf412)</text>
-    <text x="928" y="72" text-anchor="end" fill="#787880" font-size="11" font-family="ui-monospace, Menlo, monospace">Wall ms (shorter = faster)</text>
+    <text x="32" y="72" fill="#EDEFF2" font-size="14" font-weight="600">Workload A: Full-Year 2024 Window + COUNT(DISTINCT) (280.64M rows, sha fda85eadf412)</text>
+    <text x="928" y="72" text-anchor="end" fill="#9AA6B2" font-size="11" font-family="ui-monospace, Menlo, monospace">Wall ms (shorter = faster)</text>
 
-    <text x="32" y="103" fill="#b4b4bb" font-size="12" font-family="ui-monospace, Menlo, monospace">JVM Stock (21 stages)</text>
-    <rect x="235" y="90" width="490" height="16" rx="8" fill="#18181b"/>
-    <rect x="235" y="90" width="490" height="16" rx="8" fill="#3f3f46"/>
-    <text x="738" y="103" fill="#b4b4bb" font-size="12" font-family="ui-monospace, Menlo, monospace">124,797 ms · 5,265 MB shuf</text>
+    <text x="32" y="103" fill="#C3CAD3" font-size="12" font-family="ui-monospace, Menlo, monospace">JVM Stock (21 stages)</text>
+    <rect x="235" y="90" width="490" height="16" rx="8" fill="#20232E"/>
+    <rect x="235" y="90" width="490" height="16" rx="8" fill="#3F3A42"/>
+    <text x="738" y="103" fill="#C3CAD3" font-size="12" font-family="ui-monospace, Menlo, monospace">124,797 ms · 5,265 MB shuf</text>
 
-    <text x="32" y="133" fill="#b4b4bb" font-size="12" font-family="ui-monospace, Menlo, monospace">Comet Alone (off-the-shelf)</text>
-    <rect x="235" y="120" width="490" height="16" rx="8" fill="#18181b"/>
-    <rect x="235" y="120" width="297" height="16" rx="8" fill="#52525b"/>
-    <text x="738" y="133" fill="#b4b4bb" font-size="12" font-family="ui-monospace, Menlo, monospace">75,641 ms · 3,951 MB (1.65x)</text>
+    <text x="32" y="133" fill="#C3CAD3" font-size="12" font-family="ui-monospace, Menlo, monospace">Comet Alone (off-the-shelf)</text>
+    <rect x="235" y="120" width="490" height="16" rx="8" fill="#20232E"/>
+    <rect x="235" y="120" width="297" height="16" rx="8" fill="#646E7A"/>
+    <text x="738" y="133" fill="#C3CAD3" font-size="12" font-family="ui-monospace, Menlo, monospace">75,641 ms · 3,951 MB (1.65x)</text>
 
-    <text x="32" y="163" fill="#ffffff" font-size="12" font-weight="600" font-family="ui-monospace, Menlo, monospace">Pure JVM + Flashpoint Hooks</text>
-    <rect x="235" y="150" width="490" height="16" rx="8" fill="#18181b"/>
-    <rect x="235" y="150" width="144" height="16" rx="8" fill="#FF6B00"/>
-    <text x="738" y="163" fill="#FF6B00" font-size="12" font-weight="600" font-family="ui-monospace, Menlo, monospace">36,620 ms · 349 MB (3.41x)</text>
+    <text x="32" y="163" fill="#EDEFF2" font-size="12" font-weight="600" font-family="ui-monospace, Menlo, monospace">Pure JVM + Flashpoint Hooks</text>
+    <rect x="235" y="150" width="490" height="16" rx="8" fill="#20232E"/>
+    <rect x="235" y="150" width="144" height="16" rx="8" fill="#F3701E"/>
+    <text x="738" y="163" fill="#F3701E" font-size="12" font-weight="600" font-family="ui-monospace, Menlo, monospace">36,620 ms · 349 MB (3.41x)</text>
 
-    <text x="32" y="193" fill="#ffffff" font-size="12" font-weight="600" font-family="ui-monospace, Menlo, monospace">Hooks + Comet SIMD (stacked)</text>
-    <rect x="235" y="180" width="490" height="16" rx="8" fill="#18181b"/>
-    <rect x="235" y="180" width="135" height="16" rx="8" fill="#30d158"/>
-    <text x="738" y="193" fill="#30d158" font-size="12" font-weight="600" font-family="ui-monospace, Menlo, monospace">34,486 ms · 232 MB (3.62x)</text>
+    <text x="32" y="193" fill="#EDEFF2" font-size="12" font-weight="600" font-family="ui-monospace, Menlo, monospace">Hooks + Comet SIMD (stacked)</text>
+    <rect x="235" y="180" width="490" height="16" rx="8" fill="#20232E"/>
+    <rect x="235" y="180" width="135" height="16" rx="8" fill="#8FC1A0"/>
+    <text x="738" y="193" fill="#8FC1A0" font-size="12" font-weight="600" font-family="ui-monospace, Menlo, monospace">34,486 ms · 232 MB (3.62x)</text>
 
     <line x1="32" y1="216" x2="928" y2="216" stroke="rgba(255,255,255,0.1)"/>
 
     <!-- Workload B -->
-    <text x="32" y="246" fill="#ffffff" font-size="14" font-weight="600">Workload B: 8-Client Concurrent BI Burst Over 280.64M Rows (BroadcastStageCache Reuse)</text>
+    <text x="32" y="246" fill="#EDEFF2" font-size="14" font-weight="600">Workload B: 8-Client Concurrent BI Burst Over 280.64M Rows (BroadcastStageCache Reuse)</text>
 
-    <text x="32" y="277" fill="#b4b4bb" font-size="12" font-family="ui-monospace, Menlo, monospace">JVM Burst Stock (144 stages)</text>
-    <rect x="235" y="264" width="490" height="16" rx="8" fill="#18181b"/>
-    <rect x="235" y="264" width="490" height="16" rx="8" fill="#3f3f46"/>
-    <text x="738" y="277" fill="#b4b4bb" font-size="12" font-family="ui-monospace, Menlo, monospace">133,335 ms · 3,860 MB shuf</text>
+    <text x="32" y="277" fill="#C3CAD3" font-size="12" font-family="ui-monospace, Menlo, monospace">JVM Burst Stock (144 stages)</text>
+    <rect x="235" y="264" width="490" height="16" rx="8" fill="#20232E"/>
+    <rect x="235" y="264" width="490" height="16" rx="8" fill="#3F3A42"/>
+    <text x="738" y="277" fill="#C3CAD3" font-size="12" font-family="ui-monospace, Menlo, monospace">133,335 ms · 3,860 MB shuf</text>
 
-    <text x="32" y="307" fill="#b4b4bb" font-size="12" font-family="ui-monospace, Menlo, monospace">Comet Burst Alone (144 stages)</text>
-    <rect x="235" y="294" width="490" height="16" rx="8" fill="#18181b"/>
-    <rect x="235" y="294" width="293" height="16" rx="8" fill="#52525b"/>
-    <text x="738" y="307" fill="#b4b4bb" font-size="12" font-family="ui-monospace, Menlo, monospace">79,734 ms · 3,880 MB (1.67x)</text>
+    <text x="32" y="307" fill="#C3CAD3" font-size="12" font-family="ui-monospace, Menlo, monospace">Comet Burst Alone (144 stages)</text>
+    <rect x="235" y="294" width="490" height="16" rx="8" fill="#20232E"/>
+    <rect x="235" y="294" width="293" height="16" rx="8" fill="#646E7A"/>
+    <text x="738" y="307" fill="#C3CAD3" font-size="12" font-family="ui-monospace, Menlo, monospace">79,734 ms · 3,880 MB (1.67x)</text>
 
-    <text x="32" y="337" fill="#ffffff" font-size="12" font-weight="600" font-family="ui-monospace, Menlo, monospace">Pure JVM + Flashpoint Hooks</text>
-    <rect x="235" y="324" width="490" height="16" rx="8" fill="#18181b"/>
-    <rect x="235" y="324" width="279" height="16" rx="8" fill="#FF6B00"/>
-    <text x="738" y="337" fill="#FF6B00" font-size="12" font-weight="600" font-family="ui-monospace, Menlo, monospace">75,971 ms · 319 MB (12.1x shuf)</text>
+    <text x="32" y="337" fill="#EDEFF2" font-size="12" font-weight="600" font-family="ui-monospace, Menlo, monospace">Pure JVM + Flashpoint Hooks</text>
+    <rect x="235" y="324" width="490" height="16" rx="8" fill="#20232E"/>
+    <rect x="235" y="324" width="279" height="16" rx="8" fill="#F3701E"/>
+    <text x="738" y="337" fill="#F3701E" font-size="12" font-weight="600" font-family="ui-monospace, Menlo, monospace">75,971 ms · 319 MB (12.1x shuf)</text>
 
-    <text x="32" y="367" fill="#ffffff" font-size="12" font-weight="600" font-family="ui-monospace, Menlo, monospace">Hooks + Comet SIMD (stacked)</text>
-    <rect x="235" y="354" width="490" height="16" rx="8" fill="#18181b"/>
-    <rect x="235" y="354" width="196" height="16" rx="8" fill="#30d158"/>
-    <text x="738" y="367" fill="#30d158" font-size="12" font-weight="600" font-family="ui-monospace, Menlo, monospace">53,321 ms · 204 MB (18.9x shuf)</text>
+    <text x="32" y="367" fill="#EDEFF2" font-size="12" font-weight="600" font-family="ui-monospace, Menlo, monospace">Hooks + Comet SIMD (stacked)</text>
+    <rect x="235" y="354" width="490" height="16" rx="8" fill="#20232E"/>
+    <rect x="235" y="354" width="196" height="16" rx="8" fill="#8FC1A0"/>
+    <text x="738" y="367" fill="#8FC1A0" font-size="12" font-weight="600" font-family="ui-monospace, Menlo, monospace">53,321 ms · 204 MB (18.9x shuf)</text>
   </g>
 </svg>

@@ -1,60 +1,60 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 320" role="img" aria-label="SparkSessionExtensions execution pipeline showing how DirectBroadcastRule and ReuseBroadcastSwapRule mutate the physical plan at QueryStagePrep, and ReuseBroadcastCaptureRule caches the HashedRelation at QueryStageOptimizer.">
   <defs>
     <marker id="hk-org" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M0 0 L10 5 L0 10 z" fill="#FF6B00"/>
+      <path d="M0 0 L10 5 L0 10 z" fill="#F3701E"/>
     </marker>
     <marker id="hk-wht" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M0 0 L10 5 L0 10 z" fill="#ffffff"/>
+      <path d="M0 0 L10 5 L0 10 z" fill="#EDEFF2"/>
     </marker>
     <marker id="hk-grn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M0 0 L10 5 L0 10 z" fill="#30d158"/>
+      <path d="M0 0 L10 5 L0 10 z" fill="#8FC1A0"/>
     </marker>
   </defs>
-  <rect width="960" height="320" rx="18" fill="#000000"/>
+  <rect width="960" height="320" rx="18" fill="#0A0C12"/>
 
   <g font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif">
-    <text x="32" y="34" fill="#787880" font-size="11" letter-spacing="1.4" font-family="ui-monospace, Menlo, monospace">SPARKSESSIONEXTENSIONS · UNMODIFIED SQL INTERCEPTION</text>
+    <text x="32" y="34" fill="#9AA6B2" font-size="11" letter-spacing="1.4" font-family="ui-monospace, Menlo, monospace">SPARKSESSIONEXTENSIONS · UNMODIFIED SQL INTERCEPTION</text>
 
     <!-- 1. SQL -->
-    <rect x="32" y="64" width="144" height="84" rx="12" fill="#080809" stroke="rgba(255,255,255,0.16)"/>
-    <text x="104" y="96" text-anchor="middle" fill="#ffffff" font-size="13.5" font-weight="600">Unmodified SQL</text>
-    <text x="104" y="116" text-anchor="middle" fill="#b4b4bb" font-size="10.5" font-family="ui-monospace, Menlo, monospace">no hints added</text>
-    <text x="104" y="132" text-anchor="middle" fill="#787880" font-size="10" font-family="ui-monospace, Menlo, monospace">Spark Connect gRPC</text>
+    <rect x="32" y="64" width="144" height="84" rx="12" fill="#14161D" stroke="rgba(255,255,255,0.16)"/>
+    <text x="104" y="96" text-anchor="middle" fill="#EDEFF2" font-size="13.5" font-weight="600">Unmodified SQL</text>
+    <text x="104" y="116" text-anchor="middle" fill="#C3CAD3" font-size="10.5" font-family="ui-monospace, Menlo, monospace">no hints added</text>
+    <text x="104" y="132" text-anchor="middle" fill="#9AA6B2" font-size="10" font-family="ui-monospace, Menlo, monospace">Spark Connect gRPC</text>
 
-    <line x1="176" y1="106" x2="210" y2="106" stroke="#ffffff" stroke-width="1.5" marker-end="url(#hk-wht)"/>
+    <line x1="176" y1="106" x2="210" y2="106" stroke="#EDEFF2" stroke-width="1.5" marker-end="url(#hk-wht)"/>
 
     <!-- 2. Catalyst Planner -->
-    <rect x="216" y="64" width="160" height="84" rx="12" fill="#080809" stroke="rgba(255,255,255,0.16)"/>
-    <text x="296" y="96" text-anchor="middle" fill="#ffffff" font-size="13.5" font-weight="600">Catalyst Planner</text>
-    <text x="296" y="116" text-anchor="middle" fill="#b4b4bb" font-size="10.5" font-family="ui-monospace, Menlo, monospace">emits SortMergeJoin</text>
-    <text x="296" y="132" text-anchor="middle" fill="#787880" font-size="10" font-family="ui-monospace, Menlo, monospace">dim &gt; 10 MiB threshold</text>
+    <rect x="216" y="64" width="160" height="84" rx="12" fill="#14161D" stroke="rgba(255,255,255,0.16)"/>
+    <text x="296" y="96" text-anchor="middle" fill="#EDEFF2" font-size="13.5" font-weight="600">Catalyst Planner</text>
+    <text x="296" y="116" text-anchor="middle" fill="#C3CAD3" font-size="10.5" font-family="ui-monospace, Menlo, monospace">emits SortMergeJoin</text>
+    <text x="296" y="132" text-anchor="middle" fill="#9AA6B2" font-size="10" font-family="ui-monospace, Menlo, monospace">dim &gt; 10 MiB threshold</text>
 
-    <line x1="376" y1="106" x2="410" y2="106" stroke="#FF6B00" stroke-width="1.6" marker-end="url(#hk-org)"/>
+    <line x1="376" y1="106" x2="410" y2="106" stroke="#F3701E" stroke-width="1.6" marker-end="url(#hk-org)"/>
 
     <!-- 3. QueryStagePrepRule -->
-    <rect x="416" y="54" width="236" height="104" rx="14" fill="#140900" stroke="#FF6B00" stroke-width="1.5"/>
-    <text x="534" y="78" text-anchor="middle" fill="#FF6B00" font-size="10.5" letter-spacing="1" font-family="ui-monospace, Menlo, monospace">injectQueryStagePrepRule</text>
-    <text x="534" y="102" text-anchor="middle" fill="#ffffff" font-size="13.5" font-weight="600">DirectBroadcastRule</text>
-    <text x="534" y="121" text-anchor="middle" fill="#fdba74" font-size="10.5" font-family="ui-monospace, Menlo, monospace">+ ReuseBroadcastSwapRule</text>
-    <text x="534" y="141" text-anchor="middle" fill="#b4b4bb" font-size="10" font-family="ui-monospace, Menlo, monospace">strips left Exchange + Sort</text>
+    <rect x="416" y="54" width="236" height="104" rx="14" fill="#171310" stroke="#F3701E" stroke-width="1.5"/>
+    <text x="534" y="78" text-anchor="middle" fill="#F3701E" font-size="10.5" letter-spacing="1" font-family="ui-monospace, Menlo, monospace">injectQueryStagePrepRule</text>
+    <text x="534" y="102" text-anchor="middle" fill="#EDEFF2" font-size="13.5" font-weight="600">DirectBroadcastRule</text>
+    <text x="534" y="121" text-anchor="middle" fill="#FF9E6B" font-size="10.5" font-family="ui-monospace, Menlo, monospace">+ ReuseBroadcastSwapRule</text>
+    <text x="534" y="141" text-anchor="middle" fill="#C3CAD3" font-size="10" font-family="ui-monospace, Menlo, monospace">strips left Exchange + Sort</text>
 
-    <line x1="652" y1="106" x2="686" y2="106" stroke="#FF6B00" stroke-width="1.6" marker-end="url(#hk-org)"/>
+    <line x1="652" y1="106" x2="686" y2="106" stroke="#F3701E" stroke-width="1.6" marker-end="url(#hk-org)"/>
 
     <!-- 4. AQE Execution -->
-    <rect x="692" y="64" width="236" height="84" rx="12" fill="#080809" stroke="rgba(48,209,88,0.45)"/>
-    <text x="810" y="96" text-anchor="middle" fill="#30d158" font-size="13.5" font-weight="600">AQE Execution</text>
-    <text x="810" y="116" text-anchor="middle" fill="#ffffff" font-size="10.5" font-family="ui-monospace, Menlo, monospace">BroadcastHashJoinExec</text>
-    <text x="810" y="132" text-anchor="middle" fill="#86efac" font-size="10" font-family="ui-monospace, Menlo, monospace">zero left shuffle · exact SHA</text>
+    <rect x="692" y="64" width="236" height="84" rx="12" fill="#14161D" stroke="rgba(48,209,88,0.45)"/>
+    <text x="810" y="96" text-anchor="middle" fill="#8FC1A0" font-size="13.5" font-weight="600">AQE Execution</text>
+    <text x="810" y="116" text-anchor="middle" fill="#EDEFF2" font-size="10.5" font-family="ui-monospace, Menlo, monospace">BroadcastHashJoinExec</text>
+    <text x="810" y="132" text-anchor="middle" fill="#A8CDB2" font-size="10" font-family="ui-monospace, Menlo, monospace">zero left shuffle · exact SHA</text>
 
     <!-- Bottom feedback loop: BroadcastStageCache -->
-    <line x1="810" y1="148" x2="810" y2="196" stroke="#FF6B00" stroke-width="1.4" marker-end="url(#hk-org)"/>
-    <rect x="416" y="202" width="512" height="72" rx="12" fill="#080809" stroke="rgba(255,107,0,0.40)"/>
-    <text x="438" y="228" fill="#FF6B00" font-size="11" font-family="ui-monospace, Menlo, monospace">QueryStageOptimizerRule + FlashpointTelemetryHook</text>
-    <text x="438" y="248" fill="#ffffff" font-size="12.5">Captures materialized broadcasts and auto-arms rules from live QueryExecution telemetry</text>
-    <text x="438" y="264" fill="#b4b4bb" font-size="10.5" font-family="ui-monospace, Menlo, monospace">[FP-SWAP-HIT] cuts 280.64M runs 124.8s -&gt; 36.6s (3.41x) · sort_ms 732.9s -&gt; 7ms</text>
+    <line x1="810" y1="148" x2="810" y2="196" stroke="#F3701E" stroke-width="1.4" marker-end="url(#hk-org)"/>
+    <rect x="416" y="202" width="512" height="72" rx="12" fill="#14161D" stroke="rgba(255,107,0,0.40)"/>
+    <text x="438" y="228" fill="#F3701E" font-size="11" font-family="ui-monospace, Menlo, monospace">QueryStageOptimizerRule + FlashpointTelemetryHook</text>
+    <text x="438" y="248" fill="#EDEFF2" font-size="12.5">Captures materialized broadcasts and auto-arms rules from live QueryExecution telemetry</text>
+    <text x="438" y="264" fill="#C3CAD3" font-size="10.5" font-family="ui-monospace, Menlo, monospace">[FP-SWAP-HIT] cuts 280.64M runs 124.8s -&gt; 36.6s (3.41x) · sort_ms 732.9s -&gt; 7ms</text>
 
-    <path d="M416 238 H340 V192 H534 V158" fill="none" stroke="#30d158" stroke-width="1.4" stroke-dasharray="4 4" marker-end="url(#hk-grn)"/>
-    <text x="330" y="218" text-anchor="end" fill="#30d158" font-size="10" font-family="ui-monospace, Menlo, monospace">cache hit on</text>
-    <text x="330" y="232" text-anchor="end" fill="#30d158" font-size="10" font-family="ui-monospace, Menlo, monospace">next query</text>
+    <path d="M416 238 H340 V192 H534 V158" fill="none" stroke="#8FC1A0" stroke-width="1.4" stroke-dasharray="4 4" marker-end="url(#hk-grn)"/>
+    <text x="330" y="218" text-anchor="end" fill="#8FC1A0" font-size="10" font-family="ui-monospace, Menlo, monospace">cache hit on</text>
+    <text x="330" y="232" text-anchor="end" fill="#8FC1A0" font-size="10" font-family="ui-monospace, Menlo, monospace">next query</text>
   </g>
 </svg>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#0A0C12">
 <title>303M Rows on Four VMs for Half a Cent | Flashpoint DB</title>
 <meta name="description" content="Open-source Spark workspace on your own cloud Spot VMs ($0.33/hr): cuts cold 280M-row joins to $0.0037 (40.5s), slashes cluster shuffle 15x-23x, and speeds 14.3-minute temporal range joins up to 272x.">
 <link rel="canonical" href="https://flashpointdb.com/case-study.html">
@@ -54,625 +54,489 @@
 }
 </script>
 <style>
-  .cs-main .wrap { max-width: 880px; }
-  .cs-main section { padding: clamp(40px, 4.8vw, 60px) 0; border-top: 1px solid var(--line-soft); background: none; }
-  .cs-main section.hero { border-top: 0; padding: clamp(28px, 4vw, 46px) 0 clamp(36px, 4vw, 50px); }
+/* ============================================================
+   CASE STUDY — a book in one design language.
+   Paper poster system: cream page, terracotta accent, Anton display,
+   flat cards, dark chart/code insets. Old design discarded entirely.
+   ============================================================ */
+:root { --acc: #C34811; --acc-ink: #8A3A14; --card: #FFFDF8; --card-2: #F3EDE2; --pline: rgba(22,24,29,.16); }
+* { box-sizing: border-box; }
+body { background: var(--paper); color: var(--paper-ink); }
+body > header.nav, header.nav { background: var(--paper); border-bottom: 2px solid var(--paper-ink); }
+body > header.nav a, header.nav a { color: #45403A; }
+body > header.nav .logo, header.nav .logo { color: var(--paper-ink); }
+header.nav .btn.primary { background: var(--terracotta); border-color: var(--terracotta); color: #FFFFFF; }
+.cs-main { display: grid; grid-template-columns: 304px minmax(0, 1fr); max-width: 1340px; margin: 0 auto; background: var(--paper); }
+.cs-main > .wrap { grid-column: 2; padding: 16px 24px 0; justify-self: stretch; width: 100%; box-sizing: border-box; }
+.cs-main > section.chapter { position: relative; }
+.cs-main > section.chapter::before {
+  content: attr(data-n); position: absolute; top: 6px; right: 28px; z-index: 0;
+  font-family: var(--display); font-size: clamp(120px, 16vw, 210px); line-height: 1;
+  color: transparent; -webkit-text-stroke: 2px rgba(195,72,17,.28); pointer-events: none;
+}
+.cs-main > section.chapter > .wrap { position: relative; z-index: 1; }
+.cs-main > section { grid-column: 2; min-width: 0; background: var(--paper); color: var(--paper-ink); padding: clamp(36px, 4.5vw, 56px) 0 20px; }
+.cs-main > section.chapter[hidden] { display: none !important; }
+.cs-main .wrap { max-width: 920px; }
+.crumb { font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #8A8175; }
+.crumb a { color: var(--terracotta); font-weight: 700; }
 
-  .cs-prose p { color: var(--ink-2); font-size: 16.5px; line-height: 1.66; margin: 0 0 14px; max-width: 65ch; }
-  .cs-prose h2 { font-size: clamp(26px, 3.2vw, 37px); margin: 0 0 14px; max-width: 24ch; }
-  .cs-prose h3 { font-size: 18px; font-weight: 600; color: var(--ink-1); margin: 24px 0 8px; }
-  .cs-prose code { background: none; border: 0; padding: 0; color: var(--ink-1); font-size: .9em; }
+/* ---------- TOC: fixed paper, upgraded, adapts to focused chapter ---------- */
+.book-toc {
+  grid-column: 1; grid-row: 2; align-self: start; position: sticky; top: 54px;
+  height: calc(100vh - 54px); overflow-y: auto; padding: 38px 22px 26px;
+  background: var(--paper); border-right: 2px solid var(--paper-ink);
+  display: flex; flex-direction: column;
+}
+.book-toc .toc-k { font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: var(--terracotta); margin: 0 0 10px; }
+.book-toc .toc-t { font-family: var(--display); font-size: 38px; line-height: .95; text-transform: uppercase; color: var(--paper-ink); margin: 0 0 8px; }
+.book-toc .toc-sub-t { font-size: 12.5px; color: #6E6455; margin: 0 0 24px; line-height: 1.5; }
+.toc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.toc-list a {
+  display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 12px; align-items: start;
+  padding: 12px 12px; border-radius: 12px; text-decoration: none; border-left: 4px solid transparent;
+  transition: background .18s ease, transform .18s ease;
+}
+.toc-list a:hover { background: var(--card); transform: translateX(3px); }
+.toc-list a[aria-current="page"] { background: var(--terracotta); border-left-color: var(--paper-ink); }
+.toc-n { font-family: var(--display); font-size: 24px; line-height: 1; color: #C4B49A; }
+.toc-list a[aria-current="page"] .toc-n { color: #FFFFFF; }
+.toc-name { display: block; font-family: var(--display); font-size: 17px; text-transform: uppercase; letter-spacing: .01em; color: var(--paper-ink); line-height: 1.15; }
+.toc-list a[aria-current="page"] .toc-name { color: #FFFFFF; }
+.toc-sub { display: block; font-size: 12px; color: #6E6455; line-height: 1.45; margin-top: 3px; }
+.toc-list a[aria-current="page"] .toc-sub { color: #FFE3D1; }
+.toc-bar { height: 7px; background: var(--paper-2); border-radius: 4px; overflow: hidden; margin: auto 0 12px; }
+.toc-bar i { display: block; height: 100%; width: 10%; background: var(--terracotta); transition: width .5s cubic-bezier(.16,1,.3,1); }
+.toc-progress { font-family: var(--mono); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: #6E6455; margin: 0; padding-top: 12px; border-top: 1px solid var(--pline); }
+@media (max-width: 900px) {
+  .cs-main { grid-template-columns: minmax(0, 1fr); }
+  .cs-main > section { grid-column: 1; }
+  .book-toc { grid-column: 1 / -1; grid-row: auto; position: sticky; top: 54px; z-index: 40; height: auto; padding: 12px 16px; border-right: 0; border-bottom: 2px solid var(--paper-ink); flex-direction: row; align-items: center; }
+  .book-toc .toc-k, .book-toc .toc-t, .book-toc .toc-sub-t, .toc-progress, .toc-bar { display: none; }
+  .toc-list { display: flex; overflow-x: auto; gap: 8px; scrollbar-width: none; }
+  .toc-list::-webkit-scrollbar { display: none; }
+  .toc-list a { display: flex; gap: 8px; align-items: baseline; white-space: nowrap; border: 1px solid var(--pline); border-radius: 999px; padding: 8px 14px; }
+  .toc-list a[aria-current="page"] { border-color: var(--terracotta); }
+  .toc-n { font-size: 14px; }
+  .toc-name { font-size: 13px; }
+  .toc-sub { display: none; }
+}
 
-  .cs-kpis {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    border-top: 1px solid var(--line-soft);
-    border-bottom: 1px solid var(--line-soft);
-    margin-top: 34px;
-  }
-  .cs-kpi { padding: 22px 18px 22px 0; min-width: 0; }
-  .cs-kpi + .cs-kpi { padding-left: 22px; border-left: 1px solid var(--line-soft); }
-  .cs-kpi b { display: block; font-size: clamp(23px, 2.7vw, 31px); font-weight: 600; letter-spacing: -.03em; color: var(--ink-1); line-height: 1.1; }
-  .cs-kpi b em { font-style: normal; color: var(--brand-text); }
-  .cs-kpi span { display: block; margin-top: 7px; font-size: 13.5px; font-weight: 500; color: var(--ink-2); line-height: 1.42; }
-  @media (max-width: 680px) {
-    .cs-kpis { grid-template-columns: minmax(0, 1fr); }
-    .cs-kpi + .cs-kpi { border-left: 0; padding-left: 0; border-top: 1px solid var(--line-soft); }
-  }
+/* ---------- chapter chrome ---------- */
+.chapter-head { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; flex-wrap: wrap; padding: 18px 0 0; }
+.chapter-head .ch-n { font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--terracotta); }
+.chapter-head .ch-t { font-family: var(--display); font-size: clamp(20px, 2.4vw, 28px); text-transform: uppercase; color: var(--paper-ink); }
+.chapter-pager { display: flex; justify-content: space-between; gap: 24px; padding: 36px 0 48px; }
+.chapter-pager a { font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--terracotta); text-decoration: none; }
+.chapter-pager a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.chapter-pager .pg-next { text-align: right; margin-left: auto; }
 
-  .cs-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 20px 0 0; }
-  .cs-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 20px 0 0; }
-  @media (max-width: 760px) { .cs-grid-2, .cs-grid-3 { grid-template-columns: minmax(0, 1fr); } }
+/* ---------- chapter poster heroes ---------- */
+.ch-hero { border-radius: 18px; padding: clamp(24px, 3.4vw, 40px); margin: 22px 0 6px; border: 2px solid var(--terracotta); background: var(--paper); color: var(--paper-ink); position: relative; overflow: hidden; }
+.ch-hero-k { font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--terracotta); margin-bottom: 12px; }
+.ch-hero-t { font-family: var(--display); font-size: clamp(34px, 4.6vw, 58px); line-height: .98; text-transform: uppercase; letter-spacing: .005em; margin: 0; color: var(--paper-ink); }
+.ch-hero-sub { font-size: clamp(16px, 1.6vw, 19px); line-height: 1.5; max-width: 52ch; margin: 14px 0 0; color: #45403A; }
+.ch-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
+.ch-stat { border-top: 3px solid var(--terracotta); padding-top: 12px; }
+.ch-stat b { display: block; font-family: var(--display); font-weight: 400; font-size: clamp(26px, 3.2vw, 42px); line-height: 1; color: var(--terracotta); font-variant-numeric: tabular-nums; }
+.ch-stat span { display: block; font-size: 12.5px; line-height: 1.45; color: #45403A; margin-top: 7px; max-width: 26ch; }
+.ch-bars { margin-top: 24px; display: grid; gap: 8px; }
+.ch-bar { display: grid; grid-template-columns: 168px minmax(0, 1fr) 88px; gap: 12px; align-items: center; font-size: 12px; }
+.ch-bar .bl { font-family: var(--mono); letter-spacing: .04em; text-transform: uppercase; color: #45403A; }
+.ch-track { height: 20px; border-radius: 6px; background: var(--paper-2); overflow: hidden; }
+.ch-fill { display: block; height: 100%; min-width: 10px; background: var(--slate); border-radius: 6px; }
+.ch-fill.us { background: var(--terracotta); }
+.ch-bar .bv { font-family: var(--mono); font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; color: var(--paper-ink); }
+.ch-bullets { list-style: none; margin: 24px 0 0; padding: 0; display: grid; gap: 10px; }
+.ch-bullets li { position: relative; padding-left: 30px; font-size: 15.5px; line-height: 1.5; color: #45403A; }
+.ch-bullets li::before { content: "→"; position: absolute; left: 0; font-family: var(--mono); font-weight: 700; color: var(--terracotta); }
+.ch-bullets b { color: var(--paper-ink); font-weight: 700; }
+.ch-callout { position: absolute; top: 24px; right: 24px; max-width: 220px; border: 2px solid var(--paper-ink); border-radius: 12px; padding: 14px 16px; color: var(--paper-ink); }
+.ch-callout b { display: block; font-family: var(--display); font-weight: 400; font-size: 30px; line-height: 1; color: var(--terracotta); }
+.ch-callout span { display: block; font-size: 12px; line-height: 1.45; color: #45403A; margin-top: 6px; }
+.ch-donutwrap { display: flex; align-items: center; gap: 20px; margin-top: 22px; flex-wrap: wrap; }
+.ch-donut { position: relative; width: 150px; height: 150px; flex: none; }
+.ch-donut .ring { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(var(--terracotta) calc(var(--p) * 1%), var(--paper-2) 0); -webkit-mask: radial-gradient(circle, transparent 57%, #000 58%); mask: radial-gradient(circle, transparent 57%, #000 58%); }
+.ch-donut .c { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--display); font-size: 30px; color: var(--paper-ink); }
+.ch-donutwrap p { margin: 0; font-size: 14px; line-height: 1.55; color: #45403A; max-width: 34ch; }
+.ch-timeline { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 22px; }
+.ch-tl-step { border-top: 3px solid var(--terracotta); padding-top: 12px; position: relative; }
+.ch-tl-step::before { content: ""; position: absolute; top: -8px; left: 0; width: 13px; height: 13px; border-radius: 50%; background: var(--terracotta); }
+.ch-tl-step b { display: block; font-family: var(--display); font-weight: 400; font-size: 21px; text-transform: uppercase; color: var(--paper-ink); }
+.ch-tl-step span { display: block; font-size: 12.5px; line-height: 1.5; color: #45403A; margin-top: 5px; }
+.ch-fig { margin: 22px 0 0; background: #0A0C12; border-radius: 12px; padding: 14px; }
+.ch-fig img { width: 100%; height: auto; border-radius: 8px; display: block; }
+.ch-fig figcaption { font-family: var(--mono); font-size: 11px; color: #9AA6B2; padding: 10px 4px 0; line-height: 1.5; }
 
-  .cs-card {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r);
-    padding: 18px 20px;
-    min-width: 0;
-  }
-  .cs-card-k { font-family: var(--mono); font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--brand-text); margin: 0 0 7px; }
-  .cs-card h3 { margin: 0 0 8px; font-size: 16.5px; color: var(--ink-1); }
-  .cs-card p { margin: 0; font-size: 14px; line-height: 1.56; color: var(--ink-2); max-width: none; }
-  .cs-card ul { margin: 8px 0 0; padding-left: 18px; color: var(--ink-2); font-size: 14px; line-height: 1.55; }
-  .cs-card li { margin-bottom: 6px; }
-  .cs-card code { background: none; border: 0; padding: 0; color: var(--ink-1); font-size: .9em; }
+/* Rams principle numbers on card grids */
+.cs-grid-3, .cs-grid-2 { counter-reset: principle; }
+.cs-grid-3 .cs-card::before, .cs-grid-2 .cs-card::before {
+  counter-increment: principle; content: counter(principle, decimal-leading-zero);
+  display: block; font-family: var(--display); font-size: 44px; line-height: 1; color: var(--terracotta); margin-bottom: 8px;
+}
 
-  .cs-strip-3 {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
-    margin: 18px 0 0;
-  }
-  @media (max-width: 680px) { .cs-strip-3 { grid-template-columns: minmax(0, 1fr); } }
-  .cs-chip {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: 12px 14px;
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 8px;
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--ink-2);
-  }
-  .cs-chip strong { color: var(--ink-1); font-size: 13.5px; }
-  .cs-chip.hot { border-color: var(--accent-border); }
-  .cs-chip.hot strong { color: var(--brand-text); }
+/* bento percentage tile wall */
+.ch-bento { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 20px; }
+.bn-tile { border-radius: 16px; padding: 18px; min-height: 150px; display: flex; flex-direction: column; border: 1px solid var(--pline); background: var(--card); }
+.bn-tile span { font-size: 12px; font-weight: 700; line-height: 1.4; color: #45403A; }
+.bn-tile b { display: block; margin-top: auto; font-family: var(--display); font-weight: 400; font-size: clamp(34px, 4vw, 52px); line-height: 1; color: var(--paper-ink); font-variant-numeric: tabular-nums; }
+.bn-tile.t1 { background: #F3701E; border-color: transparent; } .bn-tile.t1 b, .bn-tile.t1 span { color: #16181D; }
+.bn-tile.t2 { background: #FF9E6B; border-color: transparent; } .bn-tile.t2 b, .bn-tile.t2 span { color: #16181D; }
+.bn-tile.t3 { background: #E8D8C9; } .bn-tile.t3 b { color: var(--terracotta); }
+.bn-tile.t4 { background: var(--card); } .bn-tile.t4 b { color: var(--terracotta); }
+@media (max-width: 760px) { .ch-bento { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ch-foot { display: flex; justify-content: space-between; gap: 16px; margin-top: 26px; padding-top: 14px; border-top: 1px solid var(--pline); font-family: var(--mono); font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: #8A8175; }
+@media (max-width: 760px) { .ch-callout { position: static; max-width: none; margin-bottom: 18px; } .ch-stats { grid-template-columns: minmax(0, 1fr); } .ch-timeline { grid-template-columns: minmax(0, 1fr); } .ch-bar { grid-template-columns: 108px minmax(0, 1fr) 66px; } }
 
-  .cs-note {
-    border-left: 2px solid var(--brand);
-    padding: 12px 18px;
-    background: var(--surface);
-    border-radius: 0 12px 12px 0;
-    margin: 20px 0 0;
-    font-size: 14.5px;
-    color: var(--ink-2);
-    line-height: 1.6;
-    max-width: 65ch;
-  }
-  .cs-note strong { color: var(--ink-1); }
-  .cs-note code { background: none; border: 0; padding: 0; color: var(--ink-1); font-size: .9em; }
+/* ---------- type & prose (fresh) ---------- */
+.eyebrow { font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--terracotta); margin: 0 0 12px; }
+.cs-prose h2, .cs-main h2 { font-family: var(--display); font-weight: 400; text-transform: uppercase; letter-spacing: .01em; line-height: 1.02; font-size: clamp(26px, 3.2vw, 42px); color: var(--paper-ink); margin: 0 0 16px; text-wrap: balance; }
+.cs-prose h3, .cs-main h3 { font-family: var(--display); font-weight: 400; text-transform: uppercase; letter-spacing: .01em; font-size: clamp(18px, 2vw, 24px); color: var(--paper-ink); margin: 26px 0 10px; }
+.cs-prose p, .cs-main p { font-size: 16px; line-height: 1.6; color: #45403A; margin: 0 0 14px; }
+.cs-prose p strong, .cs-main p strong { color: var(--paper-ink); }
+.cs-prose ul, .cs-main ul { color: #45403A; line-height: 1.55; }
+.cs-prose li::marker, .cs-main li::marker { color: var(--terracotta); }
+.cs-prose code, .cs-main code { font-family: var(--mono); font-size: .88em; background: var(--paper-2); color: var(--acc-ink); border: 1px solid var(--pline); border-radius: 6px; padding: 1px 6px; }
+.cs-prose { background: var(--card); border: 1px solid var(--pline); border-top: 4px solid var(--terracotta); border-radius: 16px; padding: 26px 28px; margin-bottom: 18px; }
+.hero .wrap { }
+.hero h1 { font-family: var(--display); font-size: clamp(40px, 5.4vw, 72px); line-height: 1; text-transform: uppercase; color: var(--paper-ink); margin: 0; }
+.hero h1 em { font-style: normal; color: var(--terracotta); }
+.hero .sub { font-size: clamp(17px, 1.7vw, 21px); line-height: 1.55; color: #45403A; max-width: 60ch; }
+.hero .sub code { background: #14161D; color: #EDEFF2; border-color: #14161D; }
+.kicker { font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--terracotta); }
 
-  details.cs-acc {
-    margin: 18px 0 0;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r);
-    padding: 0 18px;
-    max-width: 100%;
-  }
-  details.cs-acc summary {
-    cursor: pointer;
-    list-style: none;
-    padding: 14px 0;
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--ink-1);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-  }
-  details.cs-acc summary > span { min-width: 0; }
-  .rig-strip {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px;
-  }
-  @media (max-width: 780px) { .rig-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 480px) { .rig-strip { grid-template-columns: minmax(0, 1fr); } }
-  .rig-pill {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: 12px 14px;
-    font-family: var(--mono);
-    font-size: 11.5px;
-    color: var(--ink-2);
-    line-height: 1.45;
-  }
-  .rig-pill strong { display: block; color: var(--ink-1); font-size: 12.5px; margin-bottom: 2px; }
-  .pipe-strip {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-    margin: 18px 0 0;
-  }
-  @media (max-width: 720px) { .pipe-strip { grid-template-columns: minmax(0, 1fr); } }
-  .pipe-step {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: 11px 14px;
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--ink-2);
-  }
-  .pipe-step b { color: var(--brand-text); margin-right: 6px; }
-  .thesis-box {
-    margin: 22px 0 0;
-    background: var(--surface);
-    border: 1px solid var(--accent-border);
-    border-radius: var(--r-lg);
-    padding: 20px 22px;
-  }
-  .thesis-head { margin-bottom: 14px; }
-  .thesis-head .eyebrow { margin-bottom: 6px; color: var(--brand-text); }
-  .thesis-head h3 { margin: 0; font-size: clamp(19px, 2.2vw, 24px); color: var(--ink-1); letter-spacing: -.02em; }
-  .thesis-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-  @media (max-width: 760px) { .thesis-grid { grid-template-columns: minmax(0, 1fr); } }
-  .thesis-card {
-    background: var(--raised);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: 14px 16px;
-  }
-  .thesis-card.hot { border-color: var(--brand); background: var(--brand-wash); }
-  .thesis-card.win { border-color: rgba(48, 209, 88, .45); }
-  .thesis-k { font-family: var(--mono); font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 6px; }
-  .thesis-card.hot .thesis-k { color: var(--brand-text); }
-  .thesis-card.win .thesis-k { color: var(--pass); }
-  .thesis-card strong { display: block; font-size: 14.5px; color: var(--ink-1); margin-bottom: 4px; }
-  .thesis-card span { display: block; font-size: 12.5px; color: var(--ink-2); line-height: 1.45; margin-bottom: 8px; }
-  .thesis-num { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--ink-1); }
-  .thesis-card.hot .thesis-num { color: var(--brand-text); }
-  .thesis-card.win .thesis-num { color: var(--pass); }
-  .exp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 16px 0 0; }
-  @media (max-width: 720px) { .exp-grid { grid-template-columns: minmax(0, 1fr); } }
-  .exp-card {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r);
-    padding: 16px 18px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 10px;
-    min-width: 0;
-  }
-  .exp-k { font-family: var(--mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--brand-text); margin: 0 0 4px; }
-  .exp-card h4 { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink-1); }
-  .exp-pipe { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 9px 0 8px; }
-  .exp-pill {
-    font-family: var(--mono);
-    font-size: 11px;
-    padding: 3px 8px;
-    border-radius: 6px;
-    background: var(--raised);
-    border: 1px solid var(--line);
-    color: var(--ink-1);
-  }
-  .exp-arr { font-family: var(--mono); font-size: 11px; color: var(--brand-text); }
-  .exp-line { margin: 0; font-size: 13px; color: var(--ink-2); line-height: 1.48; }
-  .exp-line strong { color: var(--ink-1); font-weight: 600; }
-  .exp-line code { background: none; border: 0; padding: 0; color: var(--ink-3); font-size: .92em; }
-  .exp-jump {
-    align-self: flex-start;
-    font-family: var(--mono);
-    font-size: 11.5px;
-    color: var(--brand-text);
-    text-decoration: none;
-    border-bottom: 1px solid transparent;
-  }
-  .exp-jump:hover { border-bottom-color: var(--brand-text); }
+/* ---------- buttons, chips, tabs ---------- */
+.btn { display: inline-flex; align-items: center; height: 44px; padding: 0 22px; border-radius: 10px; font: 700 15px/1 var(--ui); background: var(--card); color: var(--paper-ink); border: 2px solid var(--paper-ink); text-decoration: none; }
+.btn:hover { background: var(--paper-2); text-decoration: none; }
+.btn.primary { background: var(--terracotta); border-color: var(--terracotta); color: #FFFFFF; }
+.btn.primary:hover { background: var(--ember-deep); }
+/* cover poster band (type-poster reference: orange block, cream type) */
+#cover .chapter-head { background: var(--terracotta); border-radius: 16px; padding: 20px 24px; margin-bottom: 8px; }
+#cover .chapter-head .ch-n { color: #FFE9D6; }
+#cover .chapter-head .ch-t { color: #FFFFFF; }
+.cta { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; margin-top: 26px; }
+.cta .alt { color: var(--terracotta); font-weight: 700; text-decoration: none; }
+.chart-btn, .cs-tab, .ui-tab { font-family: var(--mono); font-size: 11.5px; font-weight: 700; padding: 7px 14px; border-radius: 999px; border: 2px solid var(--pline); background: var(--card); color: #45403A; cursor: pointer; }
+.chart-btn.on, .cs-tab.on, .ui-tab.on { background: var(--terracotta); border-color: var(--terracotta); color: #FFFFFF; }
+.chart-controls, .cs-tabs, .ui-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.cs-chip, .loop-chip, .exp-pill { font-family: var(--mono); font-size: 12px; background: var(--card-2); border: 1px solid var(--pline); border-radius: 999px; padding: 6px 12px; color: #45403A; }
+.cs-chip strong, .loop-chip b { color: var(--paper-ink); }
+.cs-chip.hot { border-color: var(--terracotta); background: #FBEADD; }
+.cs-chip.hot strong { color: var(--terracotta); }
+.exp-pill { border-radius: 8px; }
+.exp-arr { color: var(--terracotta); font-weight: 700; }
 
-  /* ---------- AMOLED 6-step engineering story rail ---------- */
-  .story-rail { margin-top: 24px; display: flex; flex-direction: column; gap: 16px; }
-  .story-step {
-    display: grid;
-    grid-template-columns: 48px minmax(0, 1fr);
-    gap: 20px;
-    align-items: start;
-    padding: 22px 24px;
-    border-radius: var(--r-lg);
-    background: var(--surface);
-    border: 1px solid var(--hairline);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06);
-    --sc: var(--brand-text);
-  }
-  .story-step.is-pass { --sc: var(--pass); }
-  .step-n {
-    width: 44px;
-    height: 44px;
-    border-radius: 12px;
-    display: grid;
-    place-items: center;
-    flex: none;
-    font-family: var(--mono);
-    font-size: 14px;
-    font-weight: 700;
-    letter-spacing: -.02em;
-    color: var(--sc);
-    background: color-mix(in oklch, var(--sc) 12%, transparent);
-    border: 1px solid color-mix(in oklch, var(--sc) 34%, transparent);
-    box-shadow: 0 0 22px color-mix(in oklch, var(--sc) 22%, transparent);
-  }
-  .story-state {
-    display: inline-block;
-    font-family: var(--mono);
-    font-size: 10.5px;
-    letter-spacing: .09em;
-    text-transform: uppercase;
-    color: var(--sc);
-    margin-bottom: 6px;
-  }
-  .story-body h3 { font-size: clamp(18px, 1.9vw, 21px); margin: 0; color: var(--ink-1); }
-  .story-body p { margin: 10px 0 0; font-size: 15px; line-height: 1.62; color: var(--ink-2); max-width: 66ch; }
-  .story-body code {
-    font-family: var(--mono);
-    font-size: .88em;
-    color: var(--ink-1);
-    background: rgba(255, 255, 255, .06);
-    padding: 2px 6px;
-    border-radius: 6px;
-    border: 1px solid var(--hairline);
-  }
-  .loop-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-  .loop-chip {
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--ink-2);
-    background: var(--raised);
-    border: 1px solid var(--hairline);
-    border-radius: 999px;
-    padding: 5px 12px;
-  }
-  .loop-chip b { color: var(--ink-1); font-weight: 600; }
-  .meters { margin-top: 16px; display: grid; gap: 12px; }
-  .mbox { padding: 14px 16px; border-radius: 14px; background: var(--raised); border: 1px solid var(--hairline); }
-  .mbox-top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; font-size: 13.5px; margin-bottom: 8px; }
-  .mbox-top strong { color: var(--ink-1); font-weight: 600; }
-  .mbox-top span { color: var(--ink-3); font-family: var(--mono); font-size: 12px; }
-  .mrow { display: grid; grid-template-columns: 148px minmax(0, 1fr) 118px; gap: 12px; align-items: center; margin-top: 8px; }
-  .mrow .mlbl { font-size: 12.5px; color: var(--ink-3); }
-  .mtrack { height: 10px; border-radius: 5px; background: rgba(255, 255, 255, .05); overflow: hidden; }
-  .mtrack i { display: block; height: 100%; border-radius: 5px; width: var(--w); }
-  .mtrack i.old { background: linear-gradient(180deg, var(--graphite-hi), var(--graphite-lo)); }
-  .mtrack i.new { background: var(--brand-text); box-shadow: 0 0 12px color-mix(in oklch, var(--brand) 38%, transparent); }
-  .mtrack i.ok { background: var(--pass); box-shadow: 0 0 12px color-mix(in oklch, var(--pass) 38%, transparent); }
-  .mval { text-align: right; font-family: var(--mono); font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-  .mval.hot { color: var(--brand-text); font-weight: 600; }
-  .mval.ok { color: var(--pass); font-weight: 600; }
-  .limit-notes { margin-top: 12px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  .lnote-card {
-    padding: 13px 15px;
-    border-radius: 12px;
-    background: var(--raised);
-    border: 1px solid var(--hairline);
-    font-size: 13.5px;
-    line-height: 1.5;
-    color: var(--ink-2);
-  }
-  .lnote-card b { display: block; color: var(--ink-1); font-size: 13px; margin-bottom: 4px; }
-  .codeblk {
-    margin: 14px 0 0;
-    padding: 14px 16px;
-    border-radius: 14px;
-    background: #050506;
-    border: 1px solid var(--hairline);
-    font-family: var(--mono);
-    font-size: 12.5px;
-    line-height: 1.62;
-    color: var(--ink-2);
-    overflow-x: auto;
-    white-space: pre;
-  }
-  .codeblk .dimc { color: var(--ink-3); }
-  .codeblk .bad { color: var(--fail); }
-  .codeblk .good { color: var(--pass); }
-  .codeblk .hi { color: var(--brand-text); }
-  .hook-proof { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
-  .status-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 5px 12px;
-    border-radius: 999px;
-    font-family: var(--mono);
-    font-size: 11.5px;
-    color: var(--pass);
-    background: rgba(48, 209, 88, .11);
-    border: 1px solid rgba(48, 209, 88, .34);
-  }
-  @media (max-width: 720px) {
-    .story-step { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 18px; }
-    .mrow { grid-template-columns: 112px minmax(0, 1fr) 92px; }
-    .limit-notes { grid-template-columns: minmax(0, 1fr); }
-  }
+/* ---------- cards & grids ---------- */
+.cs-grid-2, .cs-grid-3, .exp-grid, .thesis-grid, .econ-grid, .cs-strip-3, .rig-strip, .pipe-strip, .limit-notes, .cta-paths { display: grid; gap: 14px; margin: 18px 0 0; }
+.cs-grid-2, .exp-grid, .thesis-grid, .cta-paths { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cs-grid-3, .econ-grid, .cs-strip-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.rig-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.pipe-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.limit-notes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 760px) { .cs-grid-2, .cs-grid-3, .exp-grid, .thesis-grid, .econ-grid, .cs-strip-3, .rig-strip, .pipe-strip, .limit-notes, .cta-paths { grid-template-columns: minmax(0, 1fr); } }
+.cs-card, .exp-card, .thesis-card, .econ-tier, .rig-pill, .pipe-step, .lnote-card {
+  background: var(--card); border: 1px solid var(--pline); border-top: 4px solid var(--terracotta);
+  border-radius: 14px; padding: 18px 20px; min-width: 0;
+}
+.cs-card-k, .econ-k, .thesis-k { font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--terracotta); margin: 0 0 8px; }
+.cs-card h3, .exp-card h4 { margin: 0 0 8px; }
+.cs-card p, .exp-line, .lnote-card p { font-size: 14px; color: #45403A; }
+.thesis-num, .econ-rate { font-family: var(--mono); font-weight: 700; color: var(--terracotta); }
+.econ-tier ul { list-style: none; margin: 8px 0 0; padding: 0; font-size: 12.5px; color: #45403A; line-height: 1.55; }
+.econ-tier li strong { font-family: var(--mono); color: var(--paper-ink); }
+.exp-pipe { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0; }
+.exp-jump { font-family: var(--mono); font-size: 11.5px; font-weight: 700; color: var(--terracotta); text-decoration: none; }
+.thesis-box { background: var(--card); border: 2px solid var(--terracotta); border-radius: 16px; padding: 22px; margin: 18px 0 0; }
+.thesis-head h3 { margin: 0 0 14px; }
+.rig-pill strong { display: block; color: var(--paper-ink); margin-bottom: 4px; }
+.pipe-step b { color: var(--terracotta); margin-right: 6px; }
 
-  /* ---------- per-query cost callout under #snowflake-iceberg ---------- */
-  .econ-callout {
-    margin: 18px 0 0;
-    background: var(--surface);
-    border: 1px solid var(--hairline-strong);
-    border-radius: var(--r-lg);
-    padding: 20px 22px;
-  }
-  .econ-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 16px; margin-bottom: 14px; }
-  .econ-head h4 { margin: 0; font-size: 15.5px; font-weight: 600; color: var(--ink-1); }
-  .econ-head span { font-family: var(--mono); font-size: 11.5px; color: var(--ink-3); }
-  .econ-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-  @media (max-width: 760px) { .econ-grid { grid-template-columns: minmax(0, 1fr); } }
-  .econ-tier {
-    background: var(--raised);
-    border: 1px solid var(--hairline);
-    border-radius: 12px;
-    padding: 14px 16px;
-    min-width: 0;
-  }
-  .econ-tier.is-pass { border-color: rgba(48, 209, 88, .42); }
-  .econ-tier.is-brand { border-color: rgba(255, 107, 0, .42); }
-  .econ-k { font-family: var(--mono); font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 6px; }
-  .econ-tier.is-pass .econ-k { color: var(--pass); }
-  .econ-tier.is-brand .econ-k { color: var(--brand-text); }
-  .econ-rate { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--ink-1); margin-bottom: 6px; }
-  .econ-tier ul { list-style: none; margin: 8px 0 0; padding: 0; font-size: 12.5px; color: var(--ink-2); line-height: 1.55; }
-  .econ-tier li { margin-bottom: 4px; }
-  .econ-tier li strong { color: var(--ink-1); font-family: var(--mono); }
-  .econ-tier.is-pass li strong { color: var(--pass); }
-  .econ-tier.is-brand li strong { color: var(--brand-text); }
-  .econ-foot { margin: 12px 0 0; font-size: 12.5px; color: var(--ink-3); line-height: 1.55; max-width: 74ch; }
+/* ---------- KPIs ---------- */
+.cs-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 3px solid var(--paper-ink); border-bottom: 3px solid var(--paper-ink); margin-top: 34px; }
+.cs-kpi { padding: 22px 18px 20px 0; min-width: 0; }
+.cs-kpi + .cs-kpi { padding-left: 22px; border-left: 1px solid var(--pline); }
+.cs-kpi b { display: block; font-family: var(--display); font-weight: 400; font-size: clamp(23px, 2.6vw, 32px); line-height: 1.05; color: var(--paper-ink); font-variant-numeric: tabular-nums; }
+.cs-kpi b em { font-style: normal; color: var(--terracotta); }
+.cs-kpi span { display: block; margin-top: 8px; font-size: 13px; line-height: 1.5; color: #45403A; }
+@media (max-width: 680px) { .cs-kpis { grid-template-columns: minmax(0, 1fr); } .cs-kpi + .cs-kpi { padding-left: 0; border-left: 0; border-top: 1px solid var(--pline); } }
 
-  .hook-row-dashed td { border-top: 1px dashed rgba(255,107,0,.45); background: rgba(255,107,0,.04); }
-  .ctrl-bar {
-    margin: 12px 0 0;
-    padding: 10px 14px;
-    border-radius: 10px;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 16px;
-    font-family: var(--mono);
-    font-size: 11.5px;
-    color: var(--ink-2);
-  }
-  .ctrl-bar strong { color: var(--brand-text); text-transform: uppercase; letter-spacing: .07em; font-size: 10.5px; }
-  .mode-matrix {
-    margin: 14px 0 0;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r);
-    overflow-x: auto;
-  }
-  .mode-matrix table { width: 100%; border-collapse: collapse; margin: 0; font-size: 12.5px; }
-  .mode-matrix th, .mode-matrix td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
-  .mode-matrix tr:last-child td { border-bottom: 0; }
-  .mode-matrix th { font-family: var(--mono); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
-  .mode-matrix td { color: var(--ink-2); line-height: 1.45; }
-  .mode-matrix td:first-child { color: var(--ink-1); font-weight: 600; white-space: nowrap; }
-  .mode-matrix td code { background: none; border: 0; padding: 0; color: var(--ink-3); font-size: .9em; }
-  details.cs-acc summary::-webkit-details-marker { display: none; }
-  details.cs-acc summary::after {
-    content: "+";
-    margin-left: auto;
-    font-family: var(--mono);
-    font-size: 15px;
-    color: var(--brand-text);
-  }
-  details.cs-acc[open] summary::after { content: "−"; }
-  details.cs-acc .cs-acc-body {
-    border-top: 1px solid var(--line-soft);
-    padding: 12px 0 16px;
-    font-size: 14px;
-    line-height: 1.62;
-    color: var(--ink-2);
-    max-width: 65ch;
-  }
-  details.cs-acc code { background: none; border: 0; padding: 0; color: var(--ink-1); font-size: .9em; }
-  details.cs-acc .cs-acc-body ul { margin: 0; padding-left: 18px; }
-  details.cs-acc .cs-acc-body li { margin-bottom: 8px; }
-  details.cs-acc .cs-acc-body li:last-child { margin-bottom: 0; }
-  details.cs-acc .cs-acc-body strong { color: var(--ink-1); }
+/* ---------- story rail & meters ---------- */
+.story-rail { display: flex; flex-direction: column; gap: 14px; margin-top: 24px; }
+.story-step { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 18px; background: var(--card); border: 1px solid var(--pline); border-top: 4px solid var(--terracotta); border-radius: 14px; padding: 20px 22px; }
+.story-step.is-pass { border-top-color: #5E9C7F; }
+.step-n { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; font-family: var(--display); font-size: 19px; background: var(--terracotta); color: #FFFFFF; }
+.story-step.is-pass .step-n { background: #5E9C7F; }
+.story-state { display: inline-block; font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--terracotta); margin-bottom: 6px; }
+.story-step.is-pass .story-state { color: #3E7A5C; }
+.story-body h3 { margin: 0; }
+.story-body p { font-size: 14.5px; }
+.loop-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.meters { margin-top: 16px; display: grid; gap: 12px; }
+.mbox { background: var(--card-2); border: 1px solid var(--pline); border-radius: 12px; padding: 14px 16px; }
+.mbox-top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; font-size: 13.5px; margin-bottom: 8px; }
+.mbox-top strong { color: var(--paper-ink); }
+.mbox-top span { color: #8A8175; font-family: var(--mono); font-size: 12px; }
+.mrow { display: grid; grid-template-columns: 150px minmax(0, 1fr) 124px; gap: 12px; align-items: center; margin-top: 8px; }
+.mrow .mlbl { font-size: 12.5px; color: #6E6455; }
+.mtrack { height: 12px; border-radius: 6px; background: var(--paper-2); overflow: hidden; }
+.mtrack i { display: block; height: 100%; border-radius: 6px; width: var(--w); }
+.mtrack i.old { background: var(--slate); }
+.mtrack i.new { background: var(--terracotta); }
+.mtrack i.ok { background: #5E9C7F; }
+.mval { text-align: right; font-family: var(--mono); font-size: 12px; color: #45403A; font-variant-numeric: tabular-nums; }
+.mval.hot { color: var(--terracotta); font-weight: 700; }
+.mval.ok { color: #3E7A5C; font-weight: 700; }
+@media (max-width: 720px) { .story-step { grid-template-columns: minmax(0, 1fr); } .mrow { grid-template-columns: 112px minmax(0, 1fr) 92px; } }
+.status-pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 13px; border-radius: 999px; font-family: var(--mono); font-size: 11.5px; font-weight: 700; color: #2E6B4C; background: #E2EFE6; border: 1px solid #5E9C7F; }
+.hook-proof { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
 
-  .chart-box {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r-lg);
-    padding: 20px 22px;
-    margin: 22px 0 0;
-  }
-  .chart-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
-  .chart-head h3 { margin: 0; font-size: 16px; color: var(--ink-1); font-weight: 600; }
-  .chart-caption { margin: 4px 0 0; font-size: 13px; color: var(--ink-3); max-width: 65ch; }
-  .chart-controls, .cs-tabs, .ui-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 12px; }
-  .chart-btn, .cs-tab, .ui-tab {
-    font-family: var(--mono);
-    font-size: 11.5px;
-    padding: 6px 13px;
-    border-radius: 980px;
-    border: 1px solid var(--line);
-    background: var(--raised);
-    color: var(--ink-2);
-    cursor: pointer;
-    transition: .18s var(--ease);
-  }
-  .chart-btn:hover, .cs-tab:hover, .ui-tab:hover { border-color: rgba(255,255,255,.28); color: var(--ink-1); }
-  .chart-btn.on, .cs-tab.on, .ui-tab.on { background: var(--brand); color: #000; font-weight: 600; border-color: var(--brand); }
-  .chart-svg svg { width: 100%; height: auto; display: block; overflow: hidden; }
-  .chart-legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 10px; font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
-  .chart-legend span { display: inline-flex; align-items: center; gap: 7px; }
-  .chart-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+/* ---------- code (always dark inset) ---------- */
+.codeblk, pre, .cs-diff pre {
+  background: var(--card); color: var(--paper-ink); border: 1px solid var(--pline);
+  border-radius: 8px; padding: 16px 18px; font-family: var(--mono); font-size: 12.5px; line-height: 1.65; overflow-x: auto; white-space: pre;
+}
+.codeblk .good { color: #3E7A5C; }
+.codeblk .hi { color: var(--terracotta); font-weight: 700; }
+.codeblk .bad { color: #B3261E; }
+.codeblk .dimc { color: #8A8175; }
+body[data-theme="dark"] .codeblk, body[data-theme="dark"] pre, body[data-theme="dark"] .cs-diff pre {
+  background: #14161D; color: #EDEFF2; border-color: #2A2D38;
+}
+body[data-theme="dark"] .codeblk .good { color: #8FC1A0; }
+body[data-theme="dark"] .codeblk .hi { color: #FF9E6B; }
+body[data-theme="dark"] .codeblk .bad { color: #F08A7A; }
+body[data-theme="dark"] .codeblk .dimc { color: #9AA6B2; }
+.cs-diff { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin: 18px 0 0; }
+.cs-diff pre { margin: 0; font-size: 11px; }
+.cs-diff-lbl { font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8A8175; margin: 0 0 8px; }
+.cs-diff-lbl.hot { color: var(--terracotta); }
+@media (max-width: 780px) { .cs-diff { grid-template-columns: minmax(0, 1fr); } }
 
-  .stage3d-wrap {
-    position: relative;
-    height: 360px;
-    border-radius: var(--r);
-    border: 1px solid var(--line-soft);
-    background: radial-gradient(60% 60% at 50% 45%, rgba(255,107,0,.06), #040406 75%);
-    overflow: hidden;
-  }
-  .stage3d-wrap canvas { display: block; width: 100%; height: 100%; cursor: grab; }
-  .stage3d-wrap canvas:active { cursor: grabbing; }
-  .stage3d-labels { position: absolute; inset: 0; pointer-events: none; }
-  .stage3d-tag {
-    position: absolute;
-    transform: translate(-50%, -100%);
-    font-family: var(--mono);
-    font-size: 10.5px;
-    padding: 3px 7px;
-    border-radius: 6px;
-    background: rgba(8, 8, 12, .86);
-    border: 1px solid rgba(255,255,255,.16);
-    color: var(--ink-1);
-    white-space: nowrap;
-  }
-  .stage3d-hud {
-    position: absolute;
-    left: 14px;
-    bottom: 12px;
-    pointer-events: none;
-    font-family: var(--mono);
-    font-size: 11px;
-    color: var(--ink-2);
-    background: rgba(8, 8, 12, .88);
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 7px 10px;
-  }
-  .stage3d-hud strong { color: var(--brand-text); font-weight: 600; }
-  .stage3d-hint {
-    position: absolute;
-    right: 14px;
-    bottom: 12px;
-    pointer-events: none;
-    font-family: var(--mono);
-    font-size: 10.5px;
-    color: var(--ink-3);
-  }
+/* ---------- tables ---------- */
+.cs-main table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 18px 0; }
+.cs-main th, .cs-main td { text-align: left; padding: 13px 15px; border-bottom: 1px solid var(--pline); color: #45403A; vertical-align: top; }
+.cs-main th { background: var(--terracotta); color: #FFFFFF; font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.cs-main td strong { color: var(--paper-ink); }
+.cs-main td.mono, .cs-main td.num { font-family: var(--mono); }
+.cs-table-wrap, .mode-matrix { overflow-x: auto; margin: 18px 0 0; border: 1px solid var(--pline); border-radius: 14px; background: var(--card); }
+.cs-table-wrap table, .mode-matrix table { margin: 0; font-size: 13.5px; }
+.cs-table-wrap th, .cs-table-wrap td, .mode-matrix th, .mode-matrix td { white-space: nowrap; }
+.mode-matrix td:first-child { color: var(--paper-ink); font-weight: 700; }
+.hook-row-dashed td { background: #FBEADD; }
 
-  .slider-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 14px;
-    margin: 6px 0 14px;
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--ink-2);
-  }
-  .slider-row input[type=range] {
-    flex: 1 1 220px;
-    accent-color: var(--brand);
-    cursor: pointer;
-  }
+/* ---------- charts: dark poster cards ---------- */
+.chart-box { background: #14161D; border: 2px solid var(--terracotta); border-radius: 16px; padding: 22px 24px; margin: 22px 0 0; color: #EDEFF2; }
+.chart-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.chart-head h3 { margin: 0; color: #FFFFFF; }
+.chart-caption { margin: 4px 0 0; font-size: 13px; color: #9AA6B2; max-width: 68ch; }
+.chart-box .chart-btn, .chart-box .cs-tab { background: #20232E; border-color: #3A3F4E; color: #C3CAD3; }
+.chart-box .chart-btn.on, .chart-box .cs-tab.on { background: var(--terracotta); border-color: var(--terracotta); color: #FFFFFF; }
+.chart-svg svg { width: 100%; height: auto; display: block; overflow: hidden; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px; font-family: var(--mono); font-size: 11px; color: #9AA6B2; }
+.chart-legend span { display: inline-flex; align-items: center; gap: 7px; }
+.chart-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+.chart-tip { position: fixed; pointer-events: none; z-index: 200; background: #0A0C12; border: 2px solid var(--terracotta); border-radius: 10px; padding: 10px 14px; font-family: var(--mono); font-size: 11.5px; line-height: 1.55; color: #EDEFF2; opacity: 0; transition: opacity .1s ease; max-width: 320px; }
+.chart-tip strong { color: #FF9E6B; display: block; margin-bottom: 3px; font-size: 12px; }
+.slider-row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin: 6px 0 14px; font-family: var(--mono); font-size: 12px; color: #C3CAD3; }
+.slider-row input[type=range] { flex: 1 1 220px; accent-color: var(--terracotta); cursor: pointer; }
 
-  .cs-main figure.diagram { margin: 22px 0 0; padding: 18px; }
-  .cs-main figure.diagram figcaption { font-size: 12.5px; padding-top: 12px; }
+/* keynote bars (JS-generated, inside dark chart boxes) */
+.keynote-grid { display: grid; gap: 18px; margin-top: 14px; }
+.keynote-row { display: grid; grid-template-columns: 210px minmax(0, 1fr) 118px; gap: 18px; align-items: center; }
+.keynote-name strong { display: block; font-family: var(--display); font-weight: 400; font-size: 17px; text-transform: uppercase; color: #FFFFFF; line-height: 1.15; }
+.keynote-name span { display: block; font-family: var(--mono); font-size: 10.5px; color: #9AA6B2; margin-top: 4px; }
+.keynote-tracks { display: grid; gap: 7px; min-width: 0; }
+.keynote-line { display: grid; grid-template-columns: minmax(0, 1fr) 74px; gap: 10px; align-items: center; }
+.keynote-track { height: 22px; border-radius: 6px; background: rgba(255,255,255,.07); overflow: hidden; }
+.keynote-fill { display: block; height: 100%; width: 0; border-radius: 6px; transition: width .7s cubic-bezier(.16,1,.3,1); font-family: var(--mono); font-size: 9.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; padding: 5px 8px; white-space: nowrap; overflow: hidden; }
+.keynote-fill.sf { background: var(--slate); color: #EDEFF2; }
+.keynote-fill.fp { background: var(--terracotta); color: #FFFFFF; }
+.keynote-fill.win { background: #5E9C7F; color: #FFFFFF; }
+.keynote-fill.muted { background: #646E7A; color: #EDEFF2; }
+.keynote-val { font-family: var(--mono); font-size: 12.5px; color: #C3CAD3; font-variant-numeric: tabular-nums; text-align: right; }
+.keynote-val.hot { color: #FF9E6B; font-weight: 700; }
+.keynote-val.win { color: #8FC1A0; font-weight: 700; }
+.keynote-val.muted { color: #9AA6B2; }
+.keynote-mult { justify-self: end; font-family: var(--display); font-size: 19px; text-transform: uppercase; color: #FF9E6B; font-variant-numeric: tabular-nums; }
+.keynote-mult.win { color: #8FC1A0; }
+.keynote-mult.muted { color: #9AA6B2; font-size: 14px; }
+@media (max-width: 760px) { .keynote-row { grid-template-columns: minmax(0, 1fr); gap: 8px; } .keynote-mult { justify-self: start; } }
 
-  .cs-table-wrap { overflow-x: auto; margin: 18px 0 0; }
-  .cs-table-wrap table { font-size: 13.5px; margin: 0; }
-  .cs-table-wrap th, .cs-table-wrap td { padding: 11px 10px; white-space: nowrap; }
+/* stage 3d */
+.stage3d-wrap { position: relative; height: 360px; border-radius: 14px; border: 2px solid var(--terracotta); background: #05060B; overflow: hidden; margin-top: 18px; }
+.stage3d-wrap canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+.stage3d-wrap canvas:active { cursor: grabbing; }
+.stage3d-labels { position: absolute; inset: 0; pointer-events: none; }
+.stage3d-tag { position: absolute; transform: translate(-50%, -100%); font-family: var(--mono); font-size: 10.5px; padding: 3px 7px; border-radius: 6px; background: rgba(10,12,18,.88); border: 1px solid rgba(255,255,255,.16); color: #EDEFF2; white-space: nowrap; }
+.stage3d-hud { position: absolute; left: 14px; bottom: 12px; pointer-events: none; font-family: var(--mono); font-size: 11px; color: #C3CAD3; background: rgba(10,12,18,.88); border: 1px solid #3A3F4E; border-radius: 8px; padding: 7px 10px; }
+.stage3d-hud strong { color: #FF9E6B; }
+.stage3d-hint { position: absolute; right: 14px; bottom: 12px; pointer-events: none; font-family: var(--mono); font-size: 10.5px; color: #9AA6B2; }
 
-  .cs-panel, .ui-panel { display: none; }
-  .cs-panel.on, .ui-panel.on { display: block; }
-  .cs-diff { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
-  .cs-diff pre { margin: 0; font-size: 11px; line-height: 1.56; padding: 16px 18px; }
-  .cs-diff-lbl { font-family: var(--mono); font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 8px; }
-  .cs-diff-lbl.hot { color: var(--brand-text); }
-  @media (max-width: 780px) { .cs-diff { grid-template-columns: minmax(0, 1fr); } }
+/* ---------- details, notes, misc ---------- */
+details.cs-acc { margin: 18px 0 0; background: var(--card); border: 1px solid var(--pline); border-top: 4px solid var(--terracotta); border-radius: 14px; padding: 0 18px; }
+details.cs-acc summary { cursor: pointer; list-style: none; padding: 16px 0; font-family: var(--display); font-size: 17px; text-transform: uppercase; color: var(--paper-ink); display: flex; align-items: center; gap: 14px; }
+details.cs-acc summary::-webkit-details-marker { display: none; }
+details.cs-acc summary::after { content: "+"; margin-left: auto; font-family: var(--mono); font-size: 18px; color: var(--terracotta); }
+details.cs-acc[open] summary::after { content: "−"; }
+details.cs-acc .cs-acc-body { border-top: 1px solid var(--pline); padding: 14px 0 18px; font-size: 14px; line-height: 1.6; color: #45403A; max-width: 68ch; }
+details.cs-acc .cs-acc-body strong { color: var(--paper-ink); }
+.cs-note { border-left: 5px solid var(--terracotta); background: #FBEADD; border-radius: 0 14px 14px 0; padding: 14px 18px; margin: 18px 0 0; font-size: 14.5px; color: #45403A; max-width: 68ch; }
+.cs-note strong { color: var(--paper-ink); }
+.ctrl-bar { margin: 12px 0 0; padding: 11px 14px; border-radius: 10px; background: var(--card-2); border: 1px solid var(--pline); display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--mono); font-size: 11.5px; color: #45403A; }
+.ctrl-bar strong { color: var(--terracotta); text-transform: uppercase; letter-spacing: .07em; font-size: 10.5px; }
+figure.diagram { margin: 22px 0 0; padding: 18px; background: #0A0C12; border: 1px solid #0A0C12; border-radius: 14px; }
+figure.diagram img { width: 100%; height: auto; border-radius: 8px; }
+figure.diagram figcaption { font-size: 12.5px; color: #9AA6B2; padding-top: 12px; border: 0; }
+.ui-frame { background: #14161D; border: 2px solid var(--terracotta); border-radius: 16px; padding: 16px; }
+.ui-scroll { max-height: 520px; overflow-y: auto; border-radius: 10px; border: 1px solid #3A3F4E; background: #FFFFFF; }
+.ui-frame img { border-radius: 10px; width: 100%; height: auto; display: block; }
+.ui-cap { margin: 12px 0 0; font-size: 13px; color: #9AA6B2; line-height: 1.55; max-width: 68ch; }
+.cs-panel, .ui-panel { display: none; }
+.cs-panel.on, .ui-panel.on { display: block; }
+.econ-callout { margin: 18px 0 0; background: var(--card); border: 2px solid var(--terracotta); border-radius: 16px; padding: 22px; }
+.econ-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 16px; margin-bottom: 14px; }
+.econ-head h4 { margin: 0; }
+.econ-head span { font-family: var(--mono); font-size: 11.5px; color: #8A8175; }
+.econ-foot { margin: 12px 0 0; font-size: 12.5px; color: #6E6455; line-height: 1.55; max-width: 74ch; }
+.ui-tabs { margin-bottom: 14px; }
+.waitlist { background: var(--paper); }
+footer { background: var(--paper); border-top: 2px solid var(--paper-ink); color: #6E6455; }
+footer a { color: #45403A; }
+@media print {
+  .book-toc, .chapter-pager, .chapter-head, header.nav { display: none !important; }
+  .cs-main { display: block; }
+  .cs-main > section.chapter[hidden] { display: block !important; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
-  .ui-frame {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r-lg);
-    padding: 16px;
-  }
-  .ui-scroll {
-    max-height: 520px;
-    overflow-y: auto;
-    border-radius: var(--r);
-    border: 1px solid var(--line-soft);
-    background: #ffffff;
-  }
-  .ui-frame img { border-radius: var(--r); width: 100%; height: auto; display: block; }
-  .ui-cap { margin: 12px 0 0; font-size: 13px; color: var(--ink-3); line-height: 1.55; max-width: 65ch; }
+/* ---------- dark theme (Ink) — toggle adapts whole page + TOC ---------- */
+body[data-theme="dark"] {
+  --paper: #0A0C12; --paper-2: #20232E; --paper-ink: #EDEFF2;
+  --card: #14161D; --card-2: #1B1E27; --pline: rgba(237,239,242,.14);
+  --terracotta: #FF8A3D; --acc-ink: #FFB25E;
+}
+body[data-theme="dark"] .cs-prose p, body[data-theme="dark"] .cs-main p,
+body[data-theme="dark"] .hero .sub, body[data-theme="dark"] .sub, body[data-theme="dark"] .lede,
+body[data-theme="dark"] .cs-card p, body[data-theme="dark"] .exp-line, body[data-theme="dark"] .lnote-card p,
+body[data-theme="dark"] .cs-main table td, body[data-theme="dark"] details.cs-acc .cs-acc-body,
+body[data-theme="dark"] .econ-foot, .cs-main > section.theme-paper details.cs-acc .cs-acc-body,
+body[data-theme="dark"] .story-body p, body[data-theme="dark"] .cs-kpi span,
+body[data-theme="dark"] .ch-hero-sub, body[data-theme="dark"] .ch-stat span,
+body[data-theme="dark"] .ch-bullets li, body[data-theme="dark"] .ch-tl-step span,
+body[data-theme="dark"] .ch-donutwrap p, body[data-theme="dark"] .toc-sub,
+body[data-theme="dark"] .toc-progress, body[data-theme="dark"] footer,
+body[data-theme="dark"] .crumb, body[data-theme="dark"] .econ-tier li { color: var(--ink-2); }
+body[data-theme="dark"] .book-toc { border-right-color: #2A2D38; }
+body[data-theme="dark"] .toc-bar { background: #20232E; }
+body[data-theme="dark"] header.nav a { color: var(--ink-2); }
+body[data-theme="dark"] header.nav .logo { color: var(--paper-ink); }
+body[data-theme="dark"] .cs-prose h2, body[data-theme="dark"] .cs-prose h3,
+body[data-theme="dark"] .cs-main h2, body[data-theme="dark"] .cs-main h3 { color: var(--paper-ink); }
+body[data-theme="dark"] .cs-prose code { background: #20232E; }
+body[data-theme="dark"] .cs-note { background: #2A1D16; color: #E8DDD0; }
+body[data-theme="dark"] .cs-table-wrap, body[data-theme="dark"] .mode-matrix { background: var(--card); }
+.theme-toggle {
+  font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+  border: 2px solid var(--paper-ink); background: var(--card); color: var(--paper-ink);
+  border-radius: 999px; padding: 9px 16px; cursor: pointer; margin: 0 0 18px; text-align: center;
+}
+.theme-toggle:hover { border-color: var(--terracotta); color: var(--terracotta); }
+body[data-theme="dark"] .theme-toggle { background: var(--terracotta); border-color: var(--terracotta); color: #140D08; }
 
-  .cta-paths { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 22px; }
-  @media (max-width: 760px) { .cta-paths { grid-template-columns: minmax(0, 1fr); } }
+/* ---------- deck fields (unified with main page) + adaptive TOC ---------- */
+.cs-main > section.theme-blue { background: var(--blue-dark); }
+.cs-main > section.theme-gallery { background: var(--blue-deep); }
+.cs-main > section.theme-ember { background: var(--terracotta); }
+.cs-main > section.theme-dark { background: var(--bg); }
+body[data-field="blue"] { background: var(--blue-dark); }
+body[data-field="gallery"] { background: var(--blue-deep); }
+body[data-field="ember"] { background: var(--terracotta); }
+body[data-field="dark"] { background: var(--bg); }
+body[data-field="paper"] { background: var(--paper); }
+.cs-main > section:not(.theme-paper) .chapter-head .ch-t { color: #FFFFFF; }
+.cs-main > section.theme-ember .chapter-head .ch-t { color: #16181D; }
+.cs-main > section:not(.theme-paper) .chapter-head .ch-n { color: #FFB25E; }
+.cs-main > section.theme-ember .chapter-head .ch-n { color: #16181D; }
+.cs-main > section:not(.theme-paper) h1, .cs-main > section:not(.theme-paper) h2 { color: #FFFFFF; }
+.cs-main > section.theme-ember h1, .cs-main > section.theme-ember h2 { color: #16181D; }
+.cs-main > section:not(.theme-paper) h1 em { color: #FFB25E; }
+.cs-main > section.theme-ember h1 em { color: #FFFFFF; }
+.cs-main > section:not(.theme-paper) .sub, .cs-main > section:not(.theme-paper) .lede { color: var(--ink-2); }
+.cs-main > section.theme-ember .sub, .cs-main > section.theme-ember .lede { color: #2A211C; }
+.cs-main > section:not(.theme-paper) .crumb { color: var(--ink-3); }
 
-  .chart-tip {
-    position: fixed;
-    pointer-events: none;
-    z-index: 200;
-    background: rgba(10, 10, 14, .96);
-    border: 1px solid var(--accent-border);
-    border-radius: 10px;
-    padding: 10px 14px;
-    font-family: var(--mono);
-    font-size: 11.5px;
-    line-height: 1.55;
-    color: var(--ink-1);
-    box-shadow: 0 18px 42px rgba(0,0,0,.85);
-    opacity: 0;
-    transition: opacity .1s ease;
-    max-width: 320px;
-  }
-  .chart-tip strong { color: var(--brand-text); display: block; margin-bottom: 3px; font-size: 12px; }
-  .keynote-grid { display: grid; gap: 10px; margin-top: 12px; }
-  .keynote-row {
-    display: grid; grid-template-columns: 184px minmax(0, 1fr) 118px; gap: 16px; align-items: center;
-    padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.05);
-    background: rgba(255,255,255,.015);
-  }
-  .keynote-name strong { display: block; font-size: 13px; color: var(--ink-1); }
-  .keynote-name span { font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
-  .keynote-tracks { display: grid; gap: 6px; }
-  .keynote-line { display: grid; grid-template-columns: minmax(0, 1fr) 74px; gap: 10px; align-items: center; }
-  .keynote-track {
-    height: 22px; border-radius: 7px; background: rgba(255,255,255,.04);
-    border: 1px solid rgba(255,255,255,.06); overflow: hidden;
-  }
-  .keynote-fill {
-    display: flex; align-items: center; padding: 0 9px; height: 100%; border-radius: 6px; width: 0;
-    font-family: var(--mono); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
-    white-space: nowrap; overflow: hidden; transition: width .65s cubic-bezier(.16,1,.3,1);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.25);
-  }
-  .keynote-fill.sf { background: linear-gradient(90deg, rgba(130,134,150,.10), rgba(162,168,186,.34)); border-right: 1.5px solid rgba(196,202,220,.42); color: rgba(240,242,248,.86); }
-  .keynote-fill.fp { background: linear-gradient(90deg, rgba(255,107,0,.14), rgba(255,156,56,.62)); border-right: 1.5px solid rgba(255,190,110,.82); color: #fff6ee; box-shadow: inset 0 1px 0 rgba(255,220,180,.28), 0 0 22px rgba(255,107,0,.22); }
-  .keynote-fill.win { background: linear-gradient(90deg, rgba(48,209,88,.14), rgba(48,209,88,.58)); border-right: 1.5px solid rgba(135,255,168,.80); color: #ebfff0; box-shadow: inset 0 1px 0 rgba(195,255,212,.28), 0 0 22px rgba(48,209,88,.20); }
-  .keynote-fill.muted { background: linear-gradient(90deg, rgba(136,140,158,.10), rgba(164,170,190,.32)); border-right: 1.5px solid rgba(205,210,226,.40); color: rgba(236,238,245,.86); }
-  .keynote-val { font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; color: var(--ink-2); }
-  .keynote-val.hot { color: var(--brand-text); font-weight: 700; }
-  .keynote-val.win { color: var(--green); font-weight: 700; }
-  .keynote-val.muted { color: var(--ink-2); font-weight: 600; }
-  .keynote-mult {
-    justify-self: end; text-align: right; font-family: var(--mono); font-size: 13px; font-weight: 700;
-    color: var(--brand-text); font-variant-numeric: tabular-nums;
-  }
-  .keynote-mult.win { color: var(--green); }
-  .keynote-mult.muted { color: var(--ink-2); font-size: 12px; }
-  @media (max-width: 760px) {
-    .keynote-row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-    .keynote-mult { justify-self: start; }
-  }
+/* hero variants */
+.ch-blue { background: var(--blue-dark); color: #FFFFFF; border-color: transparent; }
+.ch-blue .ch-hero-t { color: #FFFFFF; }
+.ch-blue .ch-hero-sub, .ch-blue .ch-stat span, .ch-blue .ch-bullets li, .ch-blue .ch-donutwrap p { color: #C3CAD3; }
+.ch-blue .ch-stat b, .ch-blue .ch-bullets li::before, .ch-blue .ch-hero-k { color: #FFB25E; }
+.ch-blue .ch-bullets b, .ch-blue .ch-donut .c { color: #FFFFFF; }
+.ch-blue .ch-callout { border-color: #FFFFFF; color: #FFFFFF; }
+.ch-blue .ch-callout b { color: #FFB25E; } .ch-blue .ch-callout span { color: #C3CAD3; }
+.ch-blue .ch-callout span, .ch-blue .ch-stat span { opacity: 1; }
+.ch-gallery { background: var(--blue-deep); color: #FFFFFF; border-color: transparent; }
+.ch-gallery .ch-hero-t { color: #FFFFFF; }
+.ch-gallery .ch-hero-sub, .ch-gallery .ch-stat span, .ch-gallery .ch-bullets li, .ch-gallery .ch-donutwrap p { color: #DCE6F5; }
+.ch-gallery .ch-stat b, .ch-gallery .ch-bullets li::before, .ch-gallery .ch-hero-k { color: #F7C59F; }
+.ch-gallery .ch-bullets b, .ch-gallery .ch-donut .c { color: #FFFFFF; }
+.ch-gallery .ch-callout { border-color: #FFFFFF; color: #FFFFFF; }
+.ch-gallery .ch-callout b { color: #F7C59F; } .ch-gallery .ch-callout span { color: #DCE6F5; }
+.ch-ember { background: radial-gradient(120% 90% at 85% 0%, rgba(255,158,107,.85) 0%, rgba(255,158,107,0) 48%), radial-gradient(95% 130% at 8% 115%, rgba(122,30,8,.9) 0%, rgba(122,30,8,0) 55%), linear-gradient(135deg, #C34811 0%, #E4570B 52%, #8F2A0C 100%); color: #FFF3E6; border-color: transparent; }
+.ch-ember .ch-hero-t { color: #FFFFFF; }
+.ch-ember .ch-hero-sub, .ch-ember .ch-stat span, .ch-ember .ch-bullets li, .ch-ember .ch-donutwrap p { color: #FFE3D1; }
+.ch-ember .ch-stat b, .ch-ember .ch-bullets li::before, .ch-ember .ch-hero-k, .ch-ember .ch-bullets b, .ch-ember .ch-donut .c { color: #FFFFFF; }
+.ch-ember .ch-callout { border-color: #FFFFFF; color: #FFFFFF; }
+.ch-ember .ch-callout b { color: #FFFFFF; } .ch-ember .ch-callout span { color: #FFE3D1; }
+.ch-dark { background: var(--surface); color: var(--ink-1); border-color: var(--hairline-strong); }
+.ch-dark .ch-hero-t { color: var(--ink-1); }
+.ch-dark .ch-hero-sub, .ch-dark .ch-stat span, .ch-dark .ch-bullets li { color: var(--ink-2); }
+.ch-dark .ch-stat b, .ch-dark .ch-bullets li::before, .ch-dark .ch-hero-k { color: var(--brand-text); }
+.ch-dark .ch-bullets b, .ch-dark .ch-donut .c { color: var(--ink-1); }
+.ch-dark .ch-callout { border-color: var(--ink-1); color: var(--ink-1); }
+.ch-dark .ch-callout b { color: var(--brand-text); } .ch-dark .ch-callout span { color: var(--ink-2); }
+
+/* TOC adapts to focused chapter field */
+.book-toc[data-theme="blue"] { background: var(--blue-dark); border-right-color: rgba(255,255,255,.25); }
+.book-toc[data-theme="gallery"] { background: var(--blue-deep); border-right-color: rgba(255,255,255,.25); }
+.book-toc[data-theme="dark"] { background: var(--bg); border-right-color: #2A2D38; }
+.book-toc[data-theme="ember"] { background: var(--terracotta); border-right-color: #16181D; }
+.book-toc[data-theme="blue"] .toc-t, .book-toc[data-theme="gallery"] .toc-t, .book-toc[data-theme="dark"] .toc-t { color: #FFFFFF; }
+.book-toc[data-theme="ember"] .toc-t { color: #16181D; }
+.book-toc[data-theme="blue"] .toc-name, .book-toc[data-theme="gallery"] .toc-name, .book-toc[data-theme="dark"] .toc-name { color: #EDEFF2; }
+.book-toc[data-theme="ember"] .toc-name { color: #16181D; }
+.book-toc[data-theme="blue"] .toc-sub, .book-toc[data-theme="gallery"] .toc-sub, .book-toc[data-theme="dark"] .toc-sub { color: #9AA6B2; }
+.book-toc[data-theme="ember"] .toc-sub { color: #2A211C; }
+.book-toc[data-theme="blue"] .toc-sub-t, .book-toc[data-theme="gallery"] .toc-sub-t, .book-toc[data-theme="dark"] .toc-sub-t { color: #9AA6B2; }
+.book-toc[data-theme="ember"] .toc-sub-t { color: #2A211C; }
+.book-toc[data-theme="blue"] .toc-k, .book-toc[data-theme="gallery"] .toc-k, .book-toc[data-theme="dark"] .toc-k { color: #FFB25E; }
+.book-toc[data-theme="ember"] .toc-k { color: #16181D; }
+.book-toc[data-theme="blue"] .toc-n, .book-toc[data-theme="gallery"] .toc-n { color: #6FA8DC; }
+.book-toc[data-theme="dark"] .toc-n { color: #646E7A; }
+.book-toc[data-theme="ember"] .toc-n { color: #F7C59F; }
+.book-toc[data-theme="blue"] .toc-list a:hover, .book-toc[data-theme="gallery"] .toc-list a:hover, .book-toc[data-theme="dark"] .toc-list a:hover { background: #20232E; }
+.book-toc[data-theme="ember"] .toc-list a:hover { background: #E4570B; }
+.book-toc[data-theme="blue"] .toc-progress, .book-toc[data-theme="gallery"] .toc-progress, .book-toc[data-theme="dark"] .toc-progress { color: #9AA6B2; border-top-color: rgba(255,255,255,.18); }
+.book-toc[data-theme="ember"] .toc-progress { color: #2A211C; border-top-color: rgba(22,24,29,.25); }
+.book-toc[data-theme="blue"] .toc-bar, .book-toc[data-theme="gallery"] .toc-bar, .book-toc[data-theme="dark"] .toc-bar { background: #20232E; }
+.book-toc[data-theme="ember"] .toc-bar { background: rgba(22,24,29,.25); }
+@media (max-width: 900px) { .theme-toggle { margin: 0 0 0 10px; white-space: nowrap; } }
 </style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="nav">
-  <div class="nav-in">
-    <a class="logo" href="/">Flashpoint<span></span></a>
-    <nav class="links" aria-label="Sections">
-      <a href="#story">Story</a>
-      <a href="#setup">Setup</a>
-      <a href="#problem">Bottleneck</a>
-      <a href="#benchmarks">280M Join</a>
-      <a href="#range">Range Join</a>
-      <a href="#telemetry">Self-Tuning</a>
-      <a href="#data">Results</a>
-      <a href="#platform">Product UI</a>
+  <div class="wrap nav-in">
+    <a class="logo" href="/">Flashpoint</a>
+    <nav class="links" aria-label="Site">
+      <a href="/worksheet.html">Worksheet</a>
+      <a href="/query-profile.html">Query Profile</a>
+      <a href="/cost-center.html">Cost Center</a>
+      <a href="/case-study.html">Case Study</a>
     </nav>
     <div class="nav-right">
-      <a href="serverless-spark-connect.html">Architecture</a>
       <a href="https://github.com/prabodh1194/flashpoint">GitHub</a>
-      <a class="btn primary" style="height:32px;padding:0 16px;font-size:12.5px" href="deploy.html">Deploy</a>
+      <a class="btn primary" href="/#waitlist">Join the waitlist</a>
     </div>
   </div>
 </header>
@@ -984,9 +848,9 @@
         </div>
         <div class="chart-svg" id="chart-stage-autopsy"></div>
         <div class="chart-legend">
-          <span><i style="background:#ff453a"></i>Eliminated shuffle &amp; sort stages</span>
-          <span><i style="background:#FF6B00"></i>Retained stages</span>
-          <span><i style="background:#71717a"></i>Metadata &amp; CSV lookup</span>
+          <span><i style="background:#F08A7A"></i>Eliminated shuffle &amp; sort stages</span>
+          <span><i style="background:#F3701E"></i>Retained stages</span>
+          <span><i style="background:#9AA6B2"></i>Metadata &amp; CSV lookup</span>
         </div>
       </div>
     </div>
@@ -1029,10 +893,10 @@
         </div>
         <div class="chart-svg" id="chart-mega-matrix"></div>
         <div class="chart-legend">
-          <span><i style="background:#52525b"></i>Baseline / Comet Alone</span>
-          <span><i style="background:#FF8533"></i>Flashpoint &middot; Plain Spark (Cold)</span>
-          <span><i style="background:#FF6B00"></i>Flashpoint &middot; Plain Spark (Warm)</span>
-          <span><i style="background:#30d158"></i>Flashpoint + Comet (Warm)</span>
+          <span><i style="background:#646E7A"></i>Baseline / Comet Alone</span>
+          <span><i style="background:#FF8A3D"></i>Flashpoint &middot; Plain Spark (Cold)</span>
+          <span><i style="background:#F3701E"></i>Flashpoint &middot; Plain Spark (Warm)</span>
+          <span><i style="background:#8FC1A0"></i>Flashpoint + Comet (Warm)</span>
         </div>
       </div>
 
@@ -1370,11 +1234,11 @@
         </div>
         <div class="chart-svg" id="chart-snowflake"></div>
         <div class="chart-legend" id="sf-chart-legend">
-          <span><i style="background:#FFD426"></i>Snowflake Warm SSD Lead (&lt;1.0x)</span>
-          <span><i style="background:#4C4C50"></i>Snowflake X-Small ($2.00/hr list)</span>
-          <span><i style="background:#8E8E96"></i>Snowflake Small ($4.00/hr list)</span>
-          <span><i style="background:#FF6B00"></i>Flashpoint Spot Cold / Comet</span>
-          <span><i style="background:#30D158"></i>Range Rule Win / Cost Leader</span>
+          <span><i style="background:#E3B95E"></i>Snowflake Warm SSD Lead (&lt;1.0x)</span>
+          <span><i style="background:#76828E"></i>Snowflake X-Small ($2.00/hr list)</span>
+          <span><i style="background:#9AA6B2"></i>Snowflake Small ($4.00/hr list)</span>
+          <span><i style="background:#F3701E"></i>Flashpoint Spot Cold / Comet</span>
+          <span><i style="background:#8FC1A0"></i>Range Rule Win / Cost Leader</span>
         </div>
         <p class="chart-caption" style="margin-top:8px">Methodology: 1 cold run (USE_CACHED_RESULT=FALSE + warehouse suspend), 1 warm run, and 8-client burst per mode; 16-vCPU 4&times; n2d-standard-4 ($0.33/hr Spot est.) or 28-vCPU Spot ($0.49/hr est.) vs Snowflake Standard list (60s minimum on &lt;60s starts).</p>
       </div>
@@ -1763,9 +1627,9 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
         </div>
         <div class="chart-svg" id="chart-payback"></div>
         <div class="chart-legend">
-          <span><i style="background:#ff453a"></i>Baseline &middot; Stock Spark (124.8s / run)</span>
-          <span><i style="background:#FF6B00"></i>Flashpoint Auto-Tune (Run 1: 129.5s, Run 2+: 49.0s)</span>
-          <span><i style="background:#30d158"></i>Flashpoint + Comet Warm (34.5s / run)</span>
+          <span><i style="background:#F08A7A"></i>Baseline &middot; Stock Spark (124.8s / run)</span>
+          <span><i style="background:#F3701E"></i>Flashpoint Auto-Tune (Run 1: 129.5s, Run 2+: 49.0s)</span>
+          <span><i style="background:#8FC1A0"></i>Flashpoint + Comet Warm (34.5s / run)</span>
         </div>
       </div>
 
@@ -2095,7 +1959,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 <script>
 (function () {
   function gradFill(svg, hex, reverse) {
-    var col = String(hex || '#FF6B00').replace('#', '');
+    var col = String(hex || '#F3701E').replace('#', '');
     var id = 'fg-' + col + (reverse ? '-rev' : '');
     var defs = svg.select('defs');
     if (defs.empty()) defs = svg.insert('defs', ':first-child');
@@ -2168,15 +2032,15 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       .call(function (g) {
         g.select('.domain').remove();
         g.selectAll('line').attr('stroke', 'rgba(255,255,255,0.07)').attr('stroke-dasharray', '3 4');
-        g.selectAll('text').attr('fill', '#71717a').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11);
+        g.selectAll('text').attr('fill', '#9AA6B2').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11);
       });
 
-    var colorOf = function (r) { return r === 'eliminated' ? '#ff453a' : (r === 'retained' ? '#FF6B00' : '#71717a'); };
+    var colorOf = function (r) { return r === 'eliminated' ? '#F08A7A' : (r === 'retained' ? '#F3701E' : '#9AA6B2'); };
     var rows = svg.selectAll('.srow').data(stageData).join('g').attr('class', 'srow');
 
     rows.append('text')
       .attr('x', m.l - 12).attr('y', function (d) { return y(d.id) + y.bandwidth() / 2 + 4; })
-      .attr('text-anchor', 'end').attr('fill', '#d4d4d8').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11)
+      .attr('text-anchor', 'end').attr('fill', '#C3CAD3').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11)
       .text(function (d) { return d.id; });
 
     rows.append('rect')
@@ -2212,52 +2076,52 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     wall: {
       unit: 's',
       rows: [
-        { k: 'Baseline · Stock (21 stg)', v: 124.80, raw: '124,797.1 ms ($0.0114)', c: '#52525b', exec: '1,411.3s', shuf: '5,264.69 MB', sha: 'fda85eadf412' },
-        { k: 'Comet Alone (off-shelf)', v: 75.64, raw: '75,640.9 ms ($0.0069)', c: '#71717a', exec: '825.6s', shuf: '3,950.69 MB', sha: '10a99ebdf4ad (200-part Float AVG)' },
-        { k: 'Flashpoint (Plain Spark · Cold)', v: 48.21, raw: '48,206.4 ms ($0.0044)', c: '#FF8533', exec: '432.5s', shuf: '348.95 MB', sha: 'fda85eadf412' },
-        { k: 'Flashpoint + Comet (Cold)', v: 40.47, raw: '40,465.8 ms ($0.0037)', c: '#25a244', exec: '393.8s', shuf: '232.26 MB', sha: 'fda85eadf412' },
-        { k: 'Flashpoint (Plain Spark · Warm)', v: 36.62, raw: '36,619.6 ms ($0.0034)', c: '#FF6B00', exec: '338.7s', shuf: '348.95 MB', sha: 'fda85eadf412' },
-        { k: 'Flashpoint + Comet (Warm)', v: 34.49, raw: '34,485.7 ms ($0.0032)', c: '#30d158', exec: '355.5s', shuf: '232.26 MB', sha: 'fda85eadf412' }
+        { k: 'Baseline · Stock (21 stg)', v: 124.80, raw: '124,797.1 ms ($0.0114)', c: '#646E7A', exec: '1,411.3s', shuf: '5,264.69 MB', sha: 'fda85eadf412' },
+        { k: 'Comet Alone (off-shelf)', v: 75.64, raw: '75,640.9 ms ($0.0069)', c: '#9AA6B2', exec: '825.6s', shuf: '3,950.69 MB', sha: '10a99ebdf4ad (200-part Float AVG)' },
+        { k: 'Flashpoint (Plain Spark · Cold)', v: 48.21, raw: '48,206.4 ms ($0.0044)', c: '#FF8A3D', exec: '432.5s', shuf: '348.95 MB', sha: 'fda85eadf412' },
+        { k: 'Flashpoint + Comet (Cold)', v: 40.47, raw: '40,465.8 ms ($0.0037)', c: '#8FC1A0', exec: '393.8s', shuf: '232.26 MB', sha: 'fda85eadf412' },
+        { k: 'Flashpoint (Plain Spark · Warm)', v: 36.62, raw: '36,619.6 ms ($0.0034)', c: '#F3701E', exec: '338.7s', shuf: '348.95 MB', sha: 'fda85eadf412' },
+        { k: 'Flashpoint + Comet (Warm)', v: 34.49, raw: '34,485.7 ms ($0.0032)', c: '#8FC1A0', exec: '355.5s', shuf: '232.26 MB', sha: 'fda85eadf412' }
       ]
     },
     exec: {
       unit: 's',
       rows: [
-        { k: 'Baseline · Stock (21 stg)', v: 1411.3, raw: '1,411.3s exec', c: '#52525b', exec: '1,411.3s', shuf: '5,264.69 MB', sha: 'fda85eadf412' },
-        { k: 'Comet Alone (off-shelf)', v: 825.6, raw: '825.6s exec (1.71x)', c: '#71717a', exec: '825.6s', shuf: '3,950.69 MB', sha: '10a99ebdf4ad (200-part Float AVG)' },
-        { k: 'Flashpoint (Plain Spark · Cold)', v: 432.5, raw: '432.5s exec (3.26x)', c: '#FF8533', exec: '432.5s', shuf: '348.95 MB', sha: 'fda85eadf412' },
-        { k: 'Flashpoint + Comet (Cold)', v: 393.8, raw: '393.8s exec (3.58x)', c: '#25a244', exec: '393.8s', shuf: '232.26 MB', sha: 'fda85eadf412' },
-        { k: 'Flashpoint (Plain Spark · Warm)', v: 338.7, raw: '338.7s exec (4.17x)', c: '#FF6B00', exec: '338.7s', shuf: '348.95 MB', sha: 'fda85eadf412' },
-        { k: 'Flashpoint + Comet (Warm)', v: 355.5, raw: '355.5s exec (3.97x)', c: '#30d158', exec: '355.5s', shuf: '232.26 MB', sha: 'fda85eadf412' }
+        { k: 'Baseline · Stock (21 stg)', v: 1411.3, raw: '1,411.3s exec', c: '#646E7A', exec: '1,411.3s', shuf: '5,264.69 MB', sha: 'fda85eadf412' },
+        { k: 'Comet Alone (off-shelf)', v: 825.6, raw: '825.6s exec (1.71x)', c: '#9AA6B2', exec: '825.6s', shuf: '3,950.69 MB', sha: '10a99ebdf4ad (200-part Float AVG)' },
+        { k: 'Flashpoint (Plain Spark · Cold)', v: 432.5, raw: '432.5s exec (3.26x)', c: '#FF8A3D', exec: '432.5s', shuf: '348.95 MB', sha: 'fda85eadf412' },
+        { k: 'Flashpoint + Comet (Cold)', v: 393.8, raw: '393.8s exec (3.58x)', c: '#8FC1A0', exec: '393.8s', shuf: '232.26 MB', sha: 'fda85eadf412' },
+        { k: 'Flashpoint (Plain Spark · Warm)', v: 338.7, raw: '338.7s exec (4.17x)', c: '#F3701E', exec: '338.7s', shuf: '348.95 MB', sha: 'fda85eadf412' },
+        { k: 'Flashpoint + Comet (Warm)', v: 355.5, raw: '355.5s exec (3.97x)', c: '#8FC1A0', exec: '355.5s', shuf: '232.26 MB', sha: 'fda85eadf412' }
       ]
     },
     shuf: {
       unit: 'MB',
       rows: [
-        { k: 'Baseline · Stock (21 stg)', v: 5264.69, raw: '5,264.69 MB', c: '#ff453a', exec: '1,411.3s', shuf: '5,264.69 MB', sha: 'fda85eadf412' },
-        { k: 'Comet Alone (off-shelf)', v: 3950.69, raw: '3,950.69 MB (1.33x)', c: '#71717a', exec: '825.6s', shuf: '3,950.69 MB', sha: '10a99ebdf4ad (200-part Float AVG)' },
-        { k: 'Flashpoint (Plain Spark · Cold)', v: 348.95, raw: '348.95 MB (15.1x drop)', c: '#FF8533', exec: '432.5s', shuf: '348.95 MB', sha: 'fda85eadf412' },
-        { k: 'Flashpoint + Comet (Cold)', v: 232.26, raw: '232.26 MB (22.7x drop)', c: '#25a244', exec: '393.8s', shuf: '232.26 MB', sha: 'fda85eadf412' },
-        { k: 'Flashpoint (Plain Spark · Warm)', v: 348.95, raw: '348.95 MB (15.1x drop)', c: '#FF6B00', exec: '338.7s', shuf: '348.95 MB', sha: 'fda85eadf412' },
-        { k: 'Flashpoint + Comet (Warm)', v: 232.26, raw: '232.26 MB (22.7x drop)', c: '#30d158', exec: '355.5s', shuf: '232.26 MB', sha: 'fda85eadf412' }
+        { k: 'Baseline · Stock (21 stg)', v: 5264.69, raw: '5,264.69 MB', c: '#F08A7A', exec: '1,411.3s', shuf: '5,264.69 MB', sha: 'fda85eadf412' },
+        { k: 'Comet Alone (off-shelf)', v: 3950.69, raw: '3,950.69 MB (1.33x)', c: '#9AA6B2', exec: '825.6s', shuf: '3,950.69 MB', sha: '10a99ebdf4ad (200-part Float AVG)' },
+        { k: 'Flashpoint (Plain Spark · Cold)', v: 348.95, raw: '348.95 MB (15.1x drop)', c: '#FF8A3D', exec: '432.5s', shuf: '348.95 MB', sha: 'fda85eadf412' },
+        { k: 'Flashpoint + Comet (Cold)', v: 232.26, raw: '232.26 MB (22.7x drop)', c: '#8FC1A0', exec: '393.8s', shuf: '232.26 MB', sha: 'fda85eadf412' },
+        { k: 'Flashpoint (Plain Spark · Warm)', v: 348.95, raw: '348.95 MB (15.1x drop)', c: '#F3701E', exec: '338.7s', shuf: '348.95 MB', sha: 'fda85eadf412' },
+        { k: 'Flashpoint + Comet (Warm)', v: 232.26, raw: '232.26 MB (22.7x drop)', c: '#8FC1A0', exec: '355.5s', shuf: '232.26 MB', sha: 'fda85eadf412' }
       ]
     },
     burst_wall: {
       unit: 's',
       rows: [
-        { k: 'Baseline Burst (144 stg)', v: 133.34, raw: '133,335.1 ms ($0.0122)', c: '#52525b', exec: '144 stages', shuf: '3,860.06 MB', sha: '97ea.. / 1920.. per shard' },
-        { k: 'Comet Alone Burst (144 stg)', v: 79.73, raw: '79,734.4 ms ($0.0073)', c: '#71717a', exec: '144 stages', shuf: '3,879.81 MB', sha: '97ea.. / 1920.. per shard' },
-        { k: 'Flashpoint (Plain Spark · 72 stg)', v: 75.97, raw: '75,971.1 ms ($0.0070)', c: '#FF6B00', exec: '72 stages', shuf: '318.53 MB', sha: 'abb4.. / 9b86.. (Float order)' },
-        { k: 'Flashpoint + Comet (88 stg)', v: 53.32, raw: '53,321.2 ms ($0.0049)', c: '#30d158', exec: '88 stages', shuf: '203.93 MB', sha: '97ea.. / 1920.. per shard' }
+        { k: 'Baseline Burst (144 stg)', v: 133.34, raw: '133,335.1 ms ($0.0122)', c: '#646E7A', exec: '144 stages', shuf: '3,860.06 MB', sha: '97ea.. / 1920.. per shard' },
+        { k: 'Comet Alone Burst (144 stg)', v: 79.73, raw: '79,734.4 ms ($0.0073)', c: '#9AA6B2', exec: '144 stages', shuf: '3,879.81 MB', sha: '97ea.. / 1920.. per shard' },
+        { k: 'Flashpoint (Plain Spark · 72 stg)', v: 75.97, raw: '75,971.1 ms ($0.0070)', c: '#F3701E', exec: '72 stages', shuf: '318.53 MB', sha: 'abb4.. / 9b86.. (Float order)' },
+        { k: 'Flashpoint + Comet (88 stg)', v: 53.32, raw: '53,321.2 ms ($0.0049)', c: '#8FC1A0', exec: '88 stages', shuf: '203.93 MB', sha: '97ea.. / 1920.. per shard' }
       ]
     },
     burst_shuf: {
       unit: 'MB',
       rows: [
-        { k: 'Baseline Burst (144 stg)', v: 3860.06, raw: '3,860.06 MB', c: '#ff453a', exec: '133.3s wall', shuf: '3,860.06 MB', sha: '144 stages' },
-        { k: 'Comet Alone Burst (144 stg)', v: 3879.81, raw: '3,879.81 MB', c: '#71717a', exec: '79.7s wall', shuf: '3,879.81 MB', sha: '144 stages' },
-        { k: 'Flashpoint (Plain Spark · 72 stg)', v: 318.53, raw: '318.53 MB (12.1x drop)', c: '#FF6B00', exec: '76.0s wall', shuf: '318.53 MB', sha: '72 stages' },
-        { k: 'Flashpoint + Comet (88 stg)', v: 203.93, raw: '203.93 MB (18.9x drop)', c: '#30d158', exec: '53.3s wall', shuf: '203.93 MB', sha: '88 stages' }
+        { k: 'Baseline Burst (144 stg)', v: 3860.06, raw: '3,860.06 MB', c: '#F08A7A', exec: '133.3s wall', shuf: '3,860.06 MB', sha: '144 stages' },
+        { k: 'Comet Alone Burst (144 stg)', v: 3879.81, raw: '3,879.81 MB', c: '#9AA6B2', exec: '79.7s wall', shuf: '3,879.81 MB', sha: '144 stages' },
+        { k: 'Flashpoint (Plain Spark · 72 stg)', v: 318.53, raw: '318.53 MB (12.1x drop)', c: '#F3701E', exec: '76.0s wall', shuf: '318.53 MB', sha: '72 stages' },
+        { k: 'Flashpoint + Comet (88 stg)', v: 203.93, raw: '203.93 MB (18.9x drop)', c: '#8FC1A0', exec: '53.3s wall', shuf: '203.93 MB', sha: '88 stages' }
       ]
     }
   };
@@ -2277,13 +2141,13 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       .call(function (g) {
         g.select('.domain').remove();
         g.selectAll('line').attr('stroke', 'rgba(255,255,255,0.07)').attr('stroke-dasharray', '3 4');
-        g.selectAll('text').attr('fill', '#71717a').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11);
+        g.selectAll('text').attr('fill', '#9AA6B2').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11);
       });
 
     var gRows = svg.selectAll('.mrow').data(spec.rows).join('g').attr('class', 'mrow');
     gRows.append('text')
       .attr('x', m.l - 12).attr('y', function (d) { return y(d.k) + y.bandwidth() / 2 + 4; })
-      .attr('text-anchor', 'end').attr('fill', '#e4e4e7').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11)
+      .attr('text-anchor', 'end').attr('fill', '#EDEFF2').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11)
       .text(function (d) { return d.k; });
 
     gRows.append('rect')
@@ -2302,7 +2166,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     gRows.append('text')
       .attr('x', function (d) { return Math.max(m.l + 8, x(d.v) + 10); })
       .attr('y', function (d) { return y(d.k) + y.bandwidth() / 2 + 4; })
-      .attr('fill', function (d) { return d.c === '#52525b' || d.c === '#71717a' ? '#a1a1aa' : d.c; })
+      .attr('fill', function (d) { return d.c === '#646E7A' || d.c === '#9AA6B2' ? '#C3CAD3' : d.c; })
       .attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11).attr('font-weight', 600)
       .text(function (d) { return d.raw; });
   }
@@ -2335,24 +2199,24 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     var svg = root.append('svg').attr('viewBox', '0 0 ' + w + ' ' + h);
 
     var stockEdges = [
-      ['fhvhv', 'ex4', '#ff453a', false],
-      ['ex4', 'sort7', '#ff453a', false],
-      ['sort7', 'join18', '#ff453a', false],
-      ['yellow', 'agg16', '#71717a', false],
-      ['agg16', 'sort17', '#71717a', false],
-      ['sort17', 'join18', '#71717a', false],
-      ['zones', 'agg30', '#71717a', false],
-      ['join18', 'agg30', '#FF6B00', false],
-      ['agg30', 'top25', '#FF6B00', false]
+      ['fhvhv', 'ex4', '#F08A7A', false],
+      ['ex4', 'sort7', '#F08A7A', false],
+      ['sort7', 'join18', '#F08A7A', false],
+      ['yellow', 'agg16', '#9AA6B2', false],
+      ['agg16', 'sort17', '#9AA6B2', false],
+      ['sort17', 'join18', '#9AA6B2', false],
+      ['zones', 'agg30', '#9AA6B2', false],
+      ['join18', 'agg30', '#F3701E', false],
+      ['agg30', 'top25', '#F3701E', false]
     ];
     var afterEdges = [
-      ['fhvhv', 'join18', '#30d158', true],
-      ['yellow', 'agg16', '#71717a', false],
-      ['agg16', 'sort17', '#FF6B00', false],
-      ['sort17', 'join18', '#FF6B00', true],
-      ['zones', 'agg30', '#71717a', false],
-      ['join18', 'agg30', '#30d158', false],
-      ['agg30', 'top25', '#30d158', false]
+      ['fhvhv', 'join18', '#8FC1A0', true],
+      ['yellow', 'agg16', '#9AA6B2', false],
+      ['agg16', 'sort17', '#F3701E', false],
+      ['sort17', 'join18', '#F3701E', true],
+      ['zones', 'agg30', '#9AA6B2', false],
+      ['join18', 'agg30', '#8FC1A0', false],
+      ['agg30', 'top25', '#8FC1A0', false]
     ];
 
     var byId = {};
@@ -2380,7 +2244,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         var isCut = e[0] === 'fhvhv' && e[1] === 'ex4' || e[0] === 'ex4' || e[0] === 'sort7';
         drawEdge(e[0], e[1], e[2], isCut, isCut ? 0.45 : 0.75);
       });
-      drawEdge('fhvhv', 'join18', '#30d158', true, 0.95);
+      drawEdge('fhvhv', 'join18', '#8FC1A0', true, 0.95);
     } else {
       afterEdges.forEach(function (e) { drawEdge(e[0], e[1], e[2], e[3], 0.9); });
     }
@@ -2402,17 +2266,17 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
     gNodes.append('rect')
       .attr('width', nw).attr('height', nh).attr('rx', 9)
-      .attr('fill', '#101014')
+      .attr('fill', '#14161D')
       .attr('stroke', function (d) {
-        if (d.role === 'drop' && mode !== 'stock') return '#ff453a';
-        if (d.role === 'swap' && mode !== 'stock') return '#30d158';
-        return d.role === 'drop' ? '#ff453a' : 'rgba(255,255,255,0.22)';
+        if (d.role === 'drop' && mode !== 'stock') return '#F08A7A';
+        if (d.role === 'swap' && mode !== 'stock') return '#8FC1A0';
+        return d.role === 'drop' ? '#F08A7A' : 'rgba(255,255,255,0.22)';
       })
       .attr('stroke-dasharray', function (d) { return (d.role === 'drop' && mode !== 'stock') ? '4 3' : null; });
 
     gNodes.append('text')
       .attr('x', nw / 2).attr('y', 19).attr('text-anchor', 'middle')
-      .attr('fill', function (d) { return d.role === 'drop' ? '#ff453a' : (d.role === 'swap' && mode !== 'stock' ? '#30d158' : '#ffffff'); })
+      .attr('fill', function (d) { return d.role === 'drop' ? '#F08A7A' : (d.role === 'swap' && mode !== 'stock' ? '#8FC1A0' : '#ffffff'); })
       .attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 10.5).attr('font-weight', 600)
       .attr('text-decoration', function (d) { return (d.role === 'drop' && mode !== 'stock') ? 'line-through' : null; })
       .text(function (d) {
@@ -2423,7 +2287,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
     gNodes.append('text')
       .attr('x', nw / 2).attr('y', 35).attr('text-anchor', 'middle')
-      .attr('fill', '#a1a1aa').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 9.5)
+      .attr('fill', '#C3CAD3').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 9.5)
       .text(function (d) {
         if (mode !== 'stock' && d.id === 'join18') return '0 MB left shuffle';
         if (mode !== 'stock' && d.id === 'sort17') return 'Shared in StageCache';
@@ -2461,12 +2325,12 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       .call(function (g) {
         g.select('.domain').remove();
         g.selectAll('line').remove();
-        g.selectAll('text').attr('fill', '#71717a').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 10.5);
+        g.selectAll('text').attr('fill', '#9AA6B2').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 10.5);
       });
 
     svg.selectAll('.ylbl').data(yPickups).join('text')
       .attr('x', m.l - 10).attr('y', function (d) { return y(d.label) + y.bandwidth() / 2 + 4; })
-      .attr('text-anchor', 'end').attr('fill', '#e4e4e7').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 10.5)
+      .attr('text-anchor', 'end').attr('fill', '#EDEFF2').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 10.5)
       .text(function (d) { return d.label; });
 
     var cells = [];
@@ -2490,8 +2354,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       .on('mouseleave', hideTip)
       .transition().duration(450).delay(function (d) { return d.hr * 12; })
       .attr('fill', function (d) {
-        if (mode === 'stock') return '#ff453a';
-        return d.match ? '#30d158' : '#27272a';
+        if (mode === 'stock') return '#F08A7A';
+        return d.match ? '#8FC1A0' : '#20232E';
       })
       .attr('opacity', function (d) {
         if (mode === 'stock') return 0.42;
@@ -2500,7 +2364,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
     svg.append('text')
       .attr('x', m.l).attr('y', 14)
-      .attr('fill', mode === 'stock' ? '#ff453a' : '#30d158')
+      .attr('fill', mode === 'stock' ? '#F08A7A' : '#8FC1A0')
       .attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11)
       .text(mode === 'stock'
         ? 'BroadcastNestedLoopJoin: checks all 24 weather bins for every taxi pickup (O(N x M), 857.3s)'
@@ -2516,9 +2380,9 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
   /* 5. Range Join Bar Chart */
   var rangeRows = [
-    { k: 'Baseline (NestedLoopJoin)', wall_ms: 857341.8, cpu_s: 7952.7, shuf: '0.05 MB', lbl_wall: '857,341.8 ms ($0.0786)', lbl_cpu: '7,952.7s exec', c: '#ff453a' },
-    { k: 'Flashpoint + Comet (Bucket)', wall_ms: 4570.3, cpu_s: 29.0, shuf: '0.08 MB', lbl_wall: '4,570.3 ms ($0.00042)', lbl_cpu: '29.0s exec (274.7x)', c: '#30d158' },
-    { k: 'Flashpoint (Plain Spark · Bucket)', wall_ms: 3141.3, cpu_s: 25.0, shuf: '0.05 MB', lbl_wall: '3,141.3 ms ($0.00029)', lbl_cpu: '25.0s exec (317.7x)', c: '#FF6B00' }
+    { k: 'Baseline (NestedLoopJoin)', wall_ms: 857341.8, cpu_s: 7952.7, shuf: '0.05 MB', lbl_wall: '857,341.8 ms ($0.0786)', lbl_cpu: '7,952.7s exec', c: '#F08A7A' },
+    { k: 'Flashpoint + Comet (Bucket)', wall_ms: 4570.3, cpu_s: 29.0, shuf: '0.08 MB', lbl_wall: '4,570.3 ms ($0.00042)', lbl_cpu: '29.0s exec (274.7x)', c: '#8FC1A0' },
+    { k: 'Flashpoint (Plain Spark · Bucket)', wall_ms: 3141.3, cpu_s: 25.0, shuf: '0.05 MB', lbl_wall: '3,141.3 ms ($0.00029)', lbl_cpu: '25.0s exec (317.7x)', c: '#F3701E' }
   ];
 
   function renderRange(scaleMode) {
@@ -2542,13 +2406,13 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       .call(function (g) {
         g.select('.domain').remove();
         g.selectAll('line').attr('stroke', 'rgba(255,255,255,0.07)').attr('stroke-dasharray', '3 4');
-        g.selectAll('text').attr('fill', '#71717a').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11);
+        g.selectAll('text').attr('fill', '#9AA6B2').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11);
       });
 
     var rows = svg.selectAll('.rrow').data(rangeRows).join('g').attr('class', 'rrow');
     rows.append('text')
       .attr('x', m.l - 12).attr('y', function (d) { return y(d.k) + y.bandwidth() / 2 + 4; })
-      .attr('text-anchor', 'end').attr('fill', '#e4e4e7').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11)
+      .attr('text-anchor', 'end').attr('fill', '#EDEFF2').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11)
       .text(function (d) { return d.k; });
 
     rows.append('rect')
@@ -2596,19 +2460,19 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     var rows = svg.selectAll('.trow').data(telMetrics).join('g').attr('class', 'trow');
     rows.append('text')
       .attr('x', m.l - 12).attr('y', function (d) { return y(d.name) + y.bandwidth() / 2 + 4; })
-      .attr('text-anchor', 'end').attr('fill', '#e4e4e7').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11)
+      .attr('text-anchor', 'end').attr('fill', '#EDEFF2').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11)
       .text(function (d) { return d.name; });
 
     rows.append('rect')
       .attr('x', m.l).attr('y', function (d) { return y(d.name); })
       .attr('width', x(100) - m.l).attr('height', y.bandwidth()).attr('rx', 7)
-      .attr('fill', '#27272a');
+      .attr('fill', '#20232E');
 
     rows.append('rect')
       .attr('x', m.l).attr('y', function (d) { return y(d.name); })
       .attr('height', y.bandwidth()).attr('rx', 7)
-      .attr('fill', gradFill(svg, '#FF6B00'))
-      .attr('stroke', '#FF6B00').attr('stroke-opacity', 0.5).attr('stroke-width', 1)
+      .attr('fill', gradFill(svg, '#F3701E'))
+      .attr('stroke', '#F3701E').attr('stroke-opacity', 0.5).attr('stroke-width', 1)
       .attr('width', x(100) - m.l)
       .on('mousemove', function (ev, d) {
         showTip(ev, d.name, ['Run 1 (Cold): ' + d.r1, 'Run 2 (Auto-Armed): ' + d.r2, d.drop, d.note]);
@@ -2620,7 +2484,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     rows.append('text')
       .attr('x', x(100) + 12)
       .attr('y', function (d) { return y(d.name) + y.bandwidth() / 2 + 4; })
-      .attr('fill', '#FF6B00').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11).attr('font-weight', 600)
+      .attr('fill', '#F3701E').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11).attr('font-weight', 600)
       .text(function (d) { return d.short; });
   })();
 
@@ -2667,7 +2531,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       .call(function (g) {
         g.select('.domain').attr('stroke', 'rgba(255,255,255,0.12)');
         g.selectAll('line').attr('stroke', 'rgba(255,255,255,0.07)');
-        g.selectAll('text').attr('fill', '#71717a').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11);
+        g.selectAll('text').attr('fill', '#9AA6B2').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11);
       });
 
     svg.append('g').attr('transform', 'translate(' + m.l + ',0)')
@@ -2675,16 +2539,16 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       .call(function (g) {
         g.select('.domain').remove();
         g.selectAll('line').attr('stroke', 'rgba(255,255,255,0.07)').attr('stroke-dasharray', '3 4');
-        g.selectAll('text').attr('fill', '#71717a').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11);
+        g.selectAll('text').attr('fill', '#9AA6B2').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11);
       });
 
     var area = d3.area().x(function (d) { return x(d.r); }).y0(function (d) { return y(d.comet); }).y1(function (d) { return y(d.stock); });
-    svg.append('path').datum(data.filter(function (d) { return d.r <= selectedN; })).attr('fill', 'rgba(48,209,88,0.10)').attr('d', area);
+    svg.append('path').datum(data.filter(function (d) { return d.r <= selectedN; })).attr('fill', 'rgba(143,193,160,0.10)').attr('d', area);
 
     var mkLine = function (key) { return d3.line().x(function (d) { return x(d.r); }).y(function (d) { return y(d[key]); }); };
-    svg.append('path').datum(data).attr('fill', 'none').attr('stroke', '#ff453a').attr('stroke-width', 2).attr('d', mkLine('stock'));
-    svg.append('path').datum(data).attr('fill', 'none').attr('stroke', '#FF6B00').attr('stroke-width', 2).attr('d', mkLine('auto'));
-    svg.append('path').datum(data).attr('fill', 'none').attr('stroke', '#30d158').attr('stroke-width', 2.4).attr('d', mkLine('comet'));
+    svg.append('path').datum(data).attr('fill', 'none').attr('stroke', '#F08A7A').attr('stroke-width', 2).attr('d', mkLine('stock'));
+    svg.append('path').datum(data).attr('fill', 'none').attr('stroke', '#F3701E').attr('stroke-width', 2).attr('d', mkLine('auto'));
+    svg.append('path').datum(data).attr('fill', 'none').attr('stroke', '#8FC1A0').attr('stroke-width', 2.4).attr('d', mkLine('comet'));
 
     svg.append('line')
       .attr('x1', x(selectedN)).attr('x2', x(selectedN)).attr('y1', m.t).attr('y2', h - m.b)
@@ -2731,48 +2595,48 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       cap: 'Cold GCS scans (0% to 38% local SSD cache in Snowflake) vs unbuffered Flashpoint Spot + Comet 1.2.0.',
       unit: 's',
       groups: [
-        { k: wf.taxi280m.name, bars: [{ l: 'SF X-Small', v: wf.taxi280m.sf_xs_cold_s, c: '#4C4C50', t: '189.7s ($0.1054)' }, { l: 'SF Small', v: wf.taxi280m.sf_sm_cold_s, c: '#8E8E96', t: '112.6s ($0.1251)' }, { l: 'Flashpoint', v: wf.taxi280m.fp_cold_s, c: '#FF6B00', t: wf.taxi280m.fp_cold_s + 's (' + wf.taxi280m.speedup_vs_sm_cold + ')' }] },
-        { k: wf.taxi560m.name, bars: [{ l: 'SF X-Small', v: wf.taxi560m.sf_xs_cold_s, c: '#4C4C50', t: '198.8s ($0.1105)' }, { l: 'SF Small', v: wf.taxi560m.sf_sm_cold_s, c: '#8E8E96', t: '122.1s ($0.1356)' }, { l: 'Flashpoint', v: wf.taxi560m.fp_cold_s, c: '#FF6B00', t: wf.taxi560m.fp_cold_s + 's (' + wf.taxi560m.speedup_vs_sm_cold + ')' }] },
-        { k: wf.clickbench.name, bars: [{ l: 'SF X-Small', v: wf.clickbench.sf_xs_cold_s, c: '#4C4C50', t: '252.7s ($0.1404)' }, { l: 'SF Small', v: wf.clickbench.sf_sm_cold_s, c: '#8E8E96', t: '164.6s ($0.1829)' }, { l: 'Flashpoint', v: wf.clickbench.fp_cold_s, c: '#FF6B00', t: wf.clickbench.fp_cold_s + 's (' + wf.clickbench.speedup_vs_sm_cold + ')' }] },
-        { k: wf.range41m.name, bars: [{ l: 'SF X-Small', v: wf.range41m.sf_xs_cold_s, c: '#4C4C50', t: '145.6s ($0.0809)' }, { l: 'SF Small', v: wf.range41m.sf_sm_cold_s, c: '#8E8E96', t: '62.6s ($0.0696)' }, { l: 'Flashpoint', v: wf.range41m.fp_cold_s, c: '#30D158', t: '3.1s (19.9x vs Small)' }] },
-        { k: wf.flights14m.name, bars: [{ l: 'SF Small', v: wf.flights14m.sf_sm_cold_s, c: '#8E8E96', t: '333.0s ($0.3700)' }, { l: 'Flashpoint', v: wf.flights14m.fp_cold_s, c: '#30D158', t: '10.3s (32.3x vs Small)' }] }
+        { k: wf.taxi280m.name, bars: [{ l: 'SF X-Small', v: wf.taxi280m.sf_xs_cold_s, c: '#76828E', t: '189.7s ($0.1054)' }, { l: 'SF Small', v: wf.taxi280m.sf_sm_cold_s, c: '#9AA6B2', t: '112.6s ($0.1251)' }, { l: 'Flashpoint', v: wf.taxi280m.fp_cold_s, c: '#F3701E', t: wf.taxi280m.fp_cold_s + 's (' + wf.taxi280m.speedup_vs_sm_cold + ')' }] },
+        { k: wf.taxi560m.name, bars: [{ l: 'SF X-Small', v: wf.taxi560m.sf_xs_cold_s, c: '#76828E', t: '198.8s ($0.1105)' }, { l: 'SF Small', v: wf.taxi560m.sf_sm_cold_s, c: '#9AA6B2', t: '122.1s ($0.1356)' }, { l: 'Flashpoint', v: wf.taxi560m.fp_cold_s, c: '#F3701E', t: wf.taxi560m.fp_cold_s + 's (' + wf.taxi560m.speedup_vs_sm_cold + ')' }] },
+        { k: wf.clickbench.name, bars: [{ l: 'SF X-Small', v: wf.clickbench.sf_xs_cold_s, c: '#76828E', t: '252.7s ($0.1404)' }, { l: 'SF Small', v: wf.clickbench.sf_sm_cold_s, c: '#9AA6B2', t: '164.6s ($0.1829)' }, { l: 'Flashpoint', v: wf.clickbench.fp_cold_s, c: '#F3701E', t: wf.clickbench.fp_cold_s + 's (' + wf.clickbench.speedup_vs_sm_cold + ')' }] },
+        { k: wf.range41m.name, bars: [{ l: 'SF X-Small', v: wf.range41m.sf_xs_cold_s, c: '#76828E', t: '145.6s ($0.0809)' }, { l: 'SF Small', v: wf.range41m.sf_sm_cold_s, c: '#9AA6B2', t: '62.6s ($0.0696)' }, { l: 'Flashpoint', v: wf.range41m.fp_cold_s, c: '#8FC1A0', t: '3.1s (19.9x vs Small)' }] },
+        { k: wf.flights14m.name, bars: [{ l: 'SF Small', v: wf.flights14m.sf_sm_cold_s, c: '#9AA6B2', t: '333.0s ($0.3700)' }, { l: 'Flashpoint', v: wf.flights14m.fp_cold_s, c: '#8FC1A0', t: '10.3s (32.3x vs Small)' }] }
       ]
     },
     warm: {
       cap: 'Repeat warm runs: Snowflake NVMe SSD cache (87% to 100%) vs Flashpoint Local NVMe + Comet 1.2.0.',
       unit: 's',
       groups: [
-        { k: '280.64M Warm', bars: [{ l: 'SF X-Small', v: wf.taxi280m.sf_xs_warm_s, c: '#4C4C50', t: '32.0s (98.5% SSD)' }, { l: 'SF Small', v: wf.taxi280m.sf_sm_warm_s, c: '#8E8E96', t: '25.0s (97.2% SSD)' }, { l: 'Flashpoint', v: wf.taxi280m.fp_warm_s, c: '#FF6B00', t: wf.taxi280m.fp_warm_s + 's (Comet RAM)' }] },
-        { k: '560M Warm', bars: [{ l: 'SF X-Small', v: wf.taxi560m.sf_xs_warm_s, c: '#4C4C50', t: '39.4s (98.2% SSD)' }, { l: 'SF Small', v: wf.taxi560m.sf_sm_warm_s, c: '#8E8E96', t: '30.6s (98.7% SSD)' }, { l: 'Flashpoint', v: wf.taxi560m.fp_warm_s, c: '#FF6B00', t: wf.taxi560m.fp_warm_s + 's (NVMe+Comet)' }] },
-        { k: 'ClickBench Warm', bars: [{ l: 'SF X-Small', v: wf.clickbench.sf_xs_warm_s, c: '#4C4C50', t: '22.6s (99.3% SSD)' }, { l: 'SF Small', v: wf.clickbench.sf_sm_warm_s, c: '#8E8E96', t: '31.7s (96.5% SSD)' }, { l: 'Flashpoint', v: wf.clickbench.fp_warm_s, c: '#30D158', t: wf.clickbench.fp_warm_s + 's (1.77x vs Small)' }] },
-        { k: '41.17M Range Warm', bars: [{ l: 'SF X-Small', v: wf.range41m.sf_xs_warm_s, c: '#4C4C50', t: '492.5s (100% SSD, $0.2736)' }, { l: 'SF Small', v: wf.range41m.sf_sm_warm_s, c: '#8E8E96', t: '42.3s (87.1% SSD)' }, { l: 'Flashpoint', v: wf.range41m.fp_warm_s, c: '#30D158', t: '3.1s (13.6x-157x faster)' }] }
+        { k: '280.64M Warm', bars: [{ l: 'SF X-Small', v: wf.taxi280m.sf_xs_warm_s, c: '#76828E', t: '32.0s (98.5% SSD)' }, { l: 'SF Small', v: wf.taxi280m.sf_sm_warm_s, c: '#9AA6B2', t: '25.0s (97.2% SSD)' }, { l: 'Flashpoint', v: wf.taxi280m.fp_warm_s, c: '#F3701E', t: wf.taxi280m.fp_warm_s + 's (Comet RAM)' }] },
+        { k: '560M Warm', bars: [{ l: 'SF X-Small', v: wf.taxi560m.sf_xs_warm_s, c: '#76828E', t: '39.4s (98.2% SSD)' }, { l: 'SF Small', v: wf.taxi560m.sf_sm_warm_s, c: '#9AA6B2', t: '30.6s (98.7% SSD)' }, { l: 'Flashpoint', v: wf.taxi560m.fp_warm_s, c: '#F3701E', t: wf.taxi560m.fp_warm_s + 's (NVMe+Comet)' }] },
+        { k: 'ClickBench Warm', bars: [{ l: 'SF X-Small', v: wf.clickbench.sf_xs_warm_s, c: '#76828E', t: '22.6s (99.3% SSD)' }, { l: 'SF Small', v: wf.clickbench.sf_sm_warm_s, c: '#9AA6B2', t: '31.7s (96.5% SSD)' }, { l: 'Flashpoint', v: wf.clickbench.fp_warm_s, c: '#8FC1A0', t: wf.clickbench.fp_warm_s + 's (1.77x vs Small)' }] },
+        { k: '41.17M Range Warm', bars: [{ l: 'SF X-Small', v: wf.range41m.sf_xs_warm_s, c: '#76828E', t: '492.5s (100% SSD, $0.2736)' }, { l: 'SF Small', v: wf.range41m.sf_sm_warm_s, c: '#9AA6B2', t: '42.3s (87.1% SSD)' }, { l: 'Flashpoint', v: wf.range41m.fp_warm_s, c: '#8FC1A0', t: '3.1s (13.6x-157x faster)' }] }
       ]
     },
     cost: {
       cap: 'Per-query cold compute cost in cents (all cold SF runs >60s; warm starts incur 60s Snowflake resume minimum).',
       unit: 'c',
       groups: [
-        { k: wf.taxi280m.name, bars: [{ l: 'SF X-Small', v: wf.taxi280m.sf_xs_cold_cents, c: '#4C4C50', t: '10.54c ($0.1054)' }, { l: 'SF Small', v: wf.taxi280m.sf_sm_cold_cents, c: '#8E8E96', t: '12.51c ($0.1251)' }, { l: 'Flashpoint', v: wf.taxi280m.fp_cold_cents, c: '#30D158', t: '0.37c (34x cheaper)' }] },
-        { k: wf.taxi560m.name, bars: [{ l: 'SF X-Small', v: wf.taxi560m.sf_xs_cold_cents, c: '#4C4C50', t: '11.05c ($0.1105)' }, { l: 'SF Small', v: wf.taxi560m.sf_sm_cold_cents, c: '#8E8E96', t: '13.56c ($0.1356)' }, { l: 'Flashpoint', v: wf.taxi560m.fp_cold_cents, c: '#30D158', t: wf.taxi560m.fp_cold_cents + 'c (26x cheaper)' }] },
-        { k: wf.clickbench.name, bars: [{ l: 'SF X-Small', v: wf.clickbench.sf_xs_cold_cents, c: '#4C4C50', t: '14.04c ($0.1404)' }, { l: 'SF Small', v: wf.clickbench.sf_sm_cold_cents, c: '#8E8E96', t: '18.29c ($0.1829)' }, { l: 'Flashpoint', v: wf.clickbench.fp_cold_cents, c: '#30D158', t: wf.clickbench.fp_cold_cents + 'c (50x cheaper)' }] },
-        { k: wf.range41m.name, bars: [{ l: 'SF X-Small', v: wf.range41m.sf_xs_cold_cents, c: '#4C4C50', t: '8.09c ($0.0809)' }, { l: 'SF Small', v: wf.range41m.sf_sm_cold_cents, c: '#8E8E96', t: '6.96c ($0.0696)' }, { l: 'Flashpoint', v: wf.range41m.fp_cold_cents, c: '#30D158', t: '0.03c (240x cheaper)' }] },
-        { k: wf.flights14m.name, bars: [{ l: 'SF Small', v: wf.flights14m.sf_sm_cold_cents, c: '#8E8E96', t: '37.00c ($0.3700)' }, { l: 'Flashpoint', v: wf.flights14m.fp_cold_cents, c: '#30D158', t: '0.14c (264x cheaper)' }] }
+        { k: wf.taxi280m.name, bars: [{ l: 'SF X-Small', v: wf.taxi280m.sf_xs_cold_cents, c: '#76828E', t: '10.54c ($0.1054)' }, { l: 'SF Small', v: wf.taxi280m.sf_sm_cold_cents, c: '#9AA6B2', t: '12.51c ($0.1251)' }, { l: 'Flashpoint', v: wf.taxi280m.fp_cold_cents, c: '#8FC1A0', t: '0.37c (34x cheaper)' }] },
+        { k: wf.taxi560m.name, bars: [{ l: 'SF X-Small', v: wf.taxi560m.sf_xs_cold_cents, c: '#76828E', t: '11.05c ($0.1105)' }, { l: 'SF Small', v: wf.taxi560m.sf_sm_cold_cents, c: '#9AA6B2', t: '13.56c ($0.1356)' }, { l: 'Flashpoint', v: wf.taxi560m.fp_cold_cents, c: '#8FC1A0', t: wf.taxi560m.fp_cold_cents + 'c (26x cheaper)' }] },
+        { k: wf.clickbench.name, bars: [{ l: 'SF X-Small', v: wf.clickbench.sf_xs_cold_cents, c: '#76828E', t: '14.04c ($0.1404)' }, { l: 'SF Small', v: wf.clickbench.sf_sm_cold_cents, c: '#9AA6B2', t: '18.29c ($0.1829)' }, { l: 'Flashpoint', v: wf.clickbench.fp_cold_cents, c: '#8FC1A0', t: wf.clickbench.fp_cold_cents + 'c (50x cheaper)' }] },
+        { k: wf.range41m.name, bars: [{ l: 'SF X-Small', v: wf.range41m.sf_xs_cold_cents, c: '#76828E', t: '8.09c ($0.0809)' }, { l: 'SF Small', v: wf.range41m.sf_sm_cold_cents, c: '#9AA6B2', t: '6.96c ($0.0696)' }, { l: 'Flashpoint', v: wf.range41m.fp_cold_cents, c: '#8FC1A0', t: '0.03c (240x cheaper)' }] },
+        { k: wf.flights14m.name, bars: [{ l: 'SF Small', v: wf.flights14m.sf_sm_cold_cents, c: '#9AA6B2', t: '37.00c ($0.3700)' }, { l: 'Flashpoint', v: wf.flights14m.fp_cold_cents, c: '#8FC1A0', t: '0.14c (264x cheaper)' }] }
       ]
     },
     burst: {
       cap: '8 concurrent clients (latency in seconds): Snowflake warm NVMe SSD vs Flashpoint BroadcastStageCache.',
       unit: 's',
       groups: [
-        { k: 'Burst Total Wall (s)', bars: [{ l: 'SF X-Small Warm', v: wf.burst8.sf_xs_wall_s, c: '#4C4C50', t: '89.4s ($2/hr, 96.9% SSD)' }, { l: 'SF Small Warm', v: wf.burst8.sf_sm_wall_s, c: '#8E8E96', t: '52.3s ($4/hr, 95.3% SSD)' }, { l: 'Flashpoint + Comet', v: wf.burst8.fp_wall_s, c: '#FF6B00', t: '53.3s ($0.33/hr, $0.0049)' }] },
-        { k: 'Median Client p50 (s)', bars: [{ l: 'SF X-Small Warm', v: wf.burst8.sf_xs_p50_s, c: '#4C4C50', t: '84.3s p50' }, { l: 'SF Small Warm', v: wf.burst8.sf_sm_p50_s, c: '#8E8E96', t: '51.0s p50' }, { l: 'Flashpoint + Comet', v: wf.burst8.fp_p50_s, c: '#30D158', t: '52.7s p50 ($0.0049 burst)' }] }
+        { k: 'Burst Total Wall (s)', bars: [{ l: 'SF X-Small Warm', v: wf.burst8.sf_xs_wall_s, c: '#76828E', t: '89.4s ($2/hr, 96.9% SSD)' }, { l: 'SF Small Warm', v: wf.burst8.sf_sm_wall_s, c: '#9AA6B2', t: '52.3s ($4/hr, 95.3% SSD)' }, { l: 'Flashpoint + Comet', v: wf.burst8.fp_wall_s, c: '#F3701E', t: '53.3s ($0.33/hr, $0.0049)' }] },
+        { k: 'Median Client p50 (s)', bars: [{ l: 'SF X-Small Warm', v: wf.burst8.sf_xs_p50_s, c: '#76828E', t: '84.3s p50' }, { l: 'SF Small Warm', v: wf.burst8.sf_sm_p50_s, c: '#9AA6B2', t: '51.0s p50' }, { l: 'Flashpoint + Comet', v: wf.burst8.fp_p50_s, c: '#8FC1A0', t: '52.7s p50 ($0.0049 burst)' }] }
       ]
     },
     spill: {
       cap: '8 concurrent clients (spill & shuffle in MB): Snowflake X-Small local SSD spill vs Flashpoint cluster shuffle.',
       unit: ' MB',
       groups: [
-        { k: 'Local Disk Spill (MB)', bars: [{ l: 'SF X-Small Warm', v: wf.burst8.sf_xs_spill_mb, c: '#ff453a', t: '1,950.0 MB local spill' }, { l: 'SF Small Warm', v: 0.1, c: '#8E8E96', t: '0.0 MB spill' }, { l: 'Flashpoint + Comet', v: 0.1, c: '#30D158', t: '0.0 MB spill' }] },
-        { k: 'Cluster Shuffle Write (MB)', bars: [{ l: 'Stock Spark Burst', v: wf.burst8.stock_shuf_mb, c: '#4C4C50', t: '3,860.1 MB shuffle' }, { l: 'Flashpoint + Comet', v: wf.burst8.fp_shuf_mb, c: '#FF6B00', t: '203.9 MB shuffle (18.9x drop)' }] }
+        { k: 'Local Disk Spill (MB)', bars: [{ l: 'SF X-Small Warm', v: wf.burst8.sf_xs_spill_mb, c: '#F08A7A', t: '1,950.0 MB local spill' }, { l: 'SF Small Warm', v: 0.1, c: '#9AA6B2', t: '0.0 MB spill' }, { l: 'Flashpoint + Comet', v: 0.1, c: '#8FC1A0', t: '0.0 MB spill' }] },
+        { k: 'Cluster Shuffle Write (MB)', bars: [{ l: 'Stock Spark Burst', v: wf.burst8.stock_shuf_mb, c: '#76828E', t: '3,860.1 MB shuffle' }, { l: 'Flashpoint + Comet', v: wf.burst8.fp_shuf_mb, c: '#F3701E', t: '203.9 MB shuffle (18.9x drop)' }] }
       ]
     }
   };
@@ -2784,16 +2648,16 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     root.selectAll('*').remove();
 
     var rows = [
-      { k: '14M Flights Cold', ratio: wf.flights14m.sf_sm_cold_s / wf.flights14m.fp_cold_s, win: true, c: '#30D158', txt: '32.3x faster (10.3s vs 333.0s)', tip: 'Flashpoint 10.3s (~$0.0014) vs Snowflake Small 333.0s ($0.3700)' },
-      { k: '41M Range Cold', ratio: wf.range41m.sf_sm_cold_s / wf.range41m.fp_cold_s, win: true, c: '#30D158', txt: '19.9x faster (3.1s vs 62.6s)', tip: 'RangeBucketOptimizerRule 3.1s ($0.0003) vs Snowflake Small 62.6s ($0.0696)' },
-      { k: '41M Range Warm', ratio: wf.range41m.sf_sm_warm_s / wf.range41m.fp_warm_s, win: true, c: '#30D158', txt: '13.6x faster warm (3.1s vs 42.3s)', tip: 'Flashpoint 3.1s vs Snowflake Small 42.3s warm (87.1% SSD) · X-Small 492.5s warm' },
-      { k: 'ClickBench Cold', ratio: wf.clickbench.sf_sm_cold_s / wf.clickbench.fp_cold_s, win: true, c: '#FF6B00', txt: '6.12x faster (' + wf.clickbench.fp_cold_s + 's vs 164.6s)', tip: wf.clickbench.detail_cold },
-      { k: '560M Cold', ratio: wf.taxi560m.sf_sm_cold_s / wf.taxi560m.fp_cold_s, win: true, c: '#FF6B00', txt: '3.16x faster (' + wf.taxi560m.fp_cold_s + 's vs 122.1s)', tip: wf.taxi560m.detail_cold },
-      { k: '280.64M Cold', ratio: wf.taxi280m.sf_sm_cold_s / wf.taxi280m.fp_cold_s, win: true, c: '#FF6B00', txt: '2.78x faster (40.5s vs 112.6s)', tip: 'Flashpoint + Comet 40.5s ($0.0037) vs Snowflake Small 112.6s ($0.1251)' },
-      { k: 'ClickBench Warm NVMe', ratio: wf.clickbench.sf_sm_warm_s / wf.clickbench.fp_warm_s, win: true, c: '#30D158', txt: '1.77x faster warm (' + wf.clickbench.fp_warm_s + 's vs 31.7s)', tip: wf.clickbench.detail_warm },
-      { k: '8-Client BI Burst', ratio: wf.burst8.sf_sm_wall_s / wf.burst8.fp_wall_s, win: true, c: '#A1A1A6', txt: '1.0x wall tie \u00b7 12x cheaper', tip: 'Flashpoint 53.3s ($0.0049) vs Snowflake Small warm 52.3s ($0.067 min)' },
-      { k: '560M Warm NVMe', ratio: wf.taxi560m.sf_sm_warm_s / wf.taxi560m.fp_warm_s, win: false, c: '#A1A1A6', txt: '0.97x speed (31.6s vs 30.6s · 8.2x cheaper/hr)', tip: wf.taxi560m.detail_warm },
-      { k: '280M Warm (pre-NVMe)', ratio: wf.taxi280m.sf_sm_warm_s / wf.taxi280m.fp_warm_s, win: false, c: '#FFD426', txt: 'SF Small 1.38x (25.0s vs 34.5s RAM)', tip: 'Pre-NVMe RAM baseline: Snowflake Small warm (97.2% SSD) 25.0s vs Spark RAM 34.5s' }
+      { k: '14M Flights Cold', ratio: wf.flights14m.sf_sm_cold_s / wf.flights14m.fp_cold_s, win: true, c: '#8FC1A0', txt: '32.3x faster (10.3s vs 333.0s)', tip: 'Flashpoint 10.3s (~$0.0014) vs Snowflake Small 333.0s ($0.3700)' },
+      { k: '41M Range Cold', ratio: wf.range41m.sf_sm_cold_s / wf.range41m.fp_cold_s, win: true, c: '#8FC1A0', txt: '19.9x faster (3.1s vs 62.6s)', tip: 'RangeBucketOptimizerRule 3.1s ($0.0003) vs Snowflake Small 62.6s ($0.0696)' },
+      { k: '41M Range Warm', ratio: wf.range41m.sf_sm_warm_s / wf.range41m.fp_warm_s, win: true, c: '#8FC1A0', txt: '13.6x faster warm (3.1s vs 42.3s)', tip: 'Flashpoint 3.1s vs Snowflake Small 42.3s warm (87.1% SSD) · X-Small 492.5s warm' },
+      { k: 'ClickBench Cold', ratio: wf.clickbench.sf_sm_cold_s / wf.clickbench.fp_cold_s, win: true, c: '#F3701E', txt: '6.12x faster (' + wf.clickbench.fp_cold_s + 's vs 164.6s)', tip: wf.clickbench.detail_cold },
+      { k: '560M Cold', ratio: wf.taxi560m.sf_sm_cold_s / wf.taxi560m.fp_cold_s, win: true, c: '#F3701E', txt: '3.16x faster (' + wf.taxi560m.fp_cold_s + 's vs 122.1s)', tip: wf.taxi560m.detail_cold },
+      { k: '280.64M Cold', ratio: wf.taxi280m.sf_sm_cold_s / wf.taxi280m.fp_cold_s, win: true, c: '#F3701E', txt: '2.78x faster (40.5s vs 112.6s)', tip: 'Flashpoint + Comet 40.5s ($0.0037) vs Snowflake Small 112.6s ($0.1251)' },
+      { k: 'ClickBench Warm NVMe', ratio: wf.clickbench.sf_sm_warm_s / wf.clickbench.fp_warm_s, win: true, c: '#8FC1A0', txt: '1.77x faster warm (' + wf.clickbench.fp_warm_s + 's vs 31.7s)', tip: wf.clickbench.detail_warm },
+      { k: '8-Client BI Burst', ratio: wf.burst8.sf_sm_wall_s / wf.burst8.fp_wall_s, win: true, c: '#C3CAD3', txt: '1.0x wall tie \u00b7 12x cheaper', tip: 'Flashpoint 53.3s ($0.0049) vs Snowflake Small warm 52.3s ($0.067 min)' },
+      { k: '560M Warm NVMe', ratio: wf.taxi560m.sf_sm_warm_s / wf.taxi560m.fp_warm_s, win: false, c: '#C3CAD3', txt: '0.97x speed (31.6s vs 30.6s · 8.2x cheaper/hr)', tip: wf.taxi560m.detail_warm },
+      { k: '280M Warm (pre-NVMe)', ratio: wf.taxi280m.sf_sm_warm_s / wf.taxi280m.fp_warm_s, win: false, c: '#E3B95E', txt: 'SF Small 1.38x (25.0s vs 34.5s RAM)', tip: 'Pre-NVMe RAM baseline: Snowflake Small warm (97.2% SSD) 25.0s vs Spark RAM 34.5s' }
     ];
 
     var w = 840, h = rows.length * 32 + 54, m = { t: 22, r: 225, b: 30, l: 175 };
@@ -2807,12 +2671,12 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         .attr('stroke-dasharray', p === 0 ? null : '3 4');
       var lbl = p === 0 ? '1.0x Parity' : (p < 0 ? 'SF ' + Math.pow(2, -p) + 'x' : Math.pow(2, p) + 'x');
       svg.append('text').attr('x', x(p)).attr('y', h - 10).attr('text-anchor', 'middle')
-        .attr('fill', p === 0 ? '#F5F5F7' : '#8E8E96').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 10.5)
+        .attr('fill', p === 0 ? '#EDEFF2' : '#9AA6B2').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 10.5)
         .text(lbl);
     });
 
-    svg.append('text').attr('x', zeroX - 10).attr('y', 13).attr('text-anchor', 'end').attr('fill', '#FFD426').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 10.5).text('\u2190 SF NVMe SSD');
-    svg.append('text').attr('x', zeroX + 10).attr('y', 13).attr('text-anchor', 'start').attr('fill', '#30D158').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 10.5).text('FLASHPOINT LEADS \u2192');
+    svg.append('text').attr('x', zeroX - 10).attr('y', 13).attr('text-anchor', 'end').attr('fill', '#E3B95E').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 10.5).text('\u2190 SF NVMe SSD');
+    svg.append('text').attr('x', zeroX + 10).attr('y', 13).attr('text-anchor', 'start').attr('fill', '#8FC1A0').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 10.5).text('FLASHPOINT LEADS \u2192');
 
     rows.forEach(function (d, idx) {
       var cy = m.t + idx * 32 + 6;
@@ -2821,7 +2685,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       var bw = Math.max(3, Math.abs(x(lv) - zeroX));
 
       svg.append('text').attr('x', m.l - 12).attr('y', cy + 13).attr('text-anchor', 'end')
-        .attr('fill', '#F5F5F7').attr('font-size', 11.5).attr('font-weight', 600).text(d.k);
+        .attr('fill', '#EDEFF2').attr('font-size', 11.5).attr('font-weight', 600).text(d.k);
 
       var r = svg.append('rect').attr('x', zeroX).attr('y', cy).attr('height', 16).attr('rx', 5)
         .attr('fill', gradFill(svg, d.c, lv < 0))
@@ -2858,7 +2722,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       .call(function (g) {
         g.select('.domain').remove();
         g.selectAll('line').attr('stroke', 'rgba(255,255,255,0.07)').attr('stroke-dasharray', '3 4');
-        g.selectAll('text').attr('fill', '#8E8E96').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11);
+        g.selectAll('text').attr('fill', '#9AA6B2').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11);
       });
 
     var yPos = m.t;
@@ -2868,7 +2732,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
           .attr('stroke', 'rgba(255,255,255,0.06)');
       }
       svg.append('text').attr('x', m.l - 12).attr('y', yPos + grp.bars.length * 11)
-        .attr('text-anchor', 'end').attr('fill', '#F5F5F7').attr('font-size', 12).attr('font-weight', 600)
+        .attr('text-anchor', 'end').attr('fill', '#EDEFF2').attr('font-size', 12).attr('font-weight', 600)
         .text(grp.k);
 
       grp.bars.forEach(function (b) {
@@ -2882,7 +2746,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
         svg.append('text')
           .attr('x', Math.max(m.l + 8, x(b.v) + 8)).attr('y', yPos + 12)
-          .attr('fill', b.c === '#4C4C50' ? '#A1A1A9' : b.c)
+          .attr('fill', b.c === '#76828E' ? '#C3CAD3' : b.c)
           .attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 10.5).attr('font-weight', 600)
           .text(b.l + ': ' + b.t);
         yPos += 22;
@@ -2953,6 +2817,258 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       renderKeynoteBars(b.getAttribute('data-kn'));
     });
   });
+})();
+</script>
+<script>
+/* Book mode: TOC left, one chapter in view on the right. Hash deep-links to
+   chapters AND to elements inside chapters both work. */
+(function () {
+  var CHAPTERS = [
+    { id: 'cover', n: '00', t: 'Cover', sub: '303M rows for under half a cent' },
+    { id: 'story', n: '01', t: 'A plan of its own', sub: 'How unedited SQL gets its own physical plan',
+      hero: { acc: 'blue', kick: 'The mechanism', title: 'Unedited SQL.<br>Its own plan.',
+        sub: 'Flashpoint reads the real execution plan, writes one small tuning rule for that exact query shape, and pins it only if the results are byte-identical.',
+        stats: [['0', 'SQL changes — your query text never moves'], ['100%', 'SHA-256 output parity required before pinning'], ['272×', 'range join speedup after its rule (14.3 min → 3.1s)']],
+        bullets: [['Inspect —', 'raw EXPLAIN plan plus stage and shuffle telemetry.'], ['Write the hook —', 'a targeted Scala planner rule, drafted offline.'], ['Verify —', 'byte-for-byte identical results, or it never ships.']] } },
+    { id: 'setup', n: '02', t: 'The rig', sub: 'Cluster, data, and ground rules',
+      hero: { acc: 'paper', kick: 'The rig', title: 'Four VMs.<br>303M rows.',
+        sub: 'One on-demand driver plus three Spot workers in GCP us-central1, reading NYC taxi and weather tables from a GCS bucket.',
+        stats: [['4', 'nodes — 1 driver + 3 Spot workers'], ['$0.33/hr', '16-vCPU Spot cluster, compute only'], ['303M', 'rows — 280.64M taxi + 22.28M weather']],
+        bullets: [['Same SQL, three ways —', 'stock Spark, Comet, and hooked plans on identical queries.'], ['Cold means cold —', 'result cache off, warehouse freshly suspended.'], ['Every run priced —', 'Spot cost per query, not just wall time.']] } },
+    { id: 'problem', n: '03', t: 'The 4 GB shuffle storm', sub: 'Native execution was not enough',
+      hero: { acc: 'ember', kick: 'The bottleneck', title: 'Fast CPU.<br>Slow network.',
+        sub: 'Comet made the math faster. The 4 GB sort-merge exchange across nodes stayed exactly where it was.',
+        stats: [['124.8s', 'stock Spark on the 280M join'], ['75.6s', 'Comet alone — faster, same shuffle'], ['5.26 GB', 'shuffled across nodes by stock Spark']],
+        bullets: [['The exchange is the wall —', '200 partitions sorted and shipped node-to-node.'], ['Native execution helps compute —', 'it cannot fix a plan that moves too much data.'], ['The fix —', 'change the exchange itself, verified identical.']] } },
+    { id: 'benchmarks', n: '04', t: 'First run drops the shuffle', sub: 'Repeat queries share the broadcast',
+      hero: { acc: 'gallery', kick: '280M join & BI burst', title: 'First run drops<br>the shuffle.',
+        sub: 'Rewriting the join removes the cross-node sort entirely — then repeat queries share one broadcast across dashboard threads.',
+        stats: [['40.5s', '280M cold join with Comet + hook'], ['349 MB', 'shuffle on plain Spark — from 5.26 GB'], ['232 MB', 'shuffle with Comet — 15–23× less overall']],
+        bullets: [['Broadcast replaces sort-merge —', 'the small side travels once, not per partition.'], ['Warm runs reuse it —', '8-client burst shares a single broadcast table.'], ['Cost follows time —', '$0.0037 per cold run at Spot prices.']] } },
+    { id: 'range', n: '05', t: '14.3 min → 3.1 seconds', sub: 'Cutting the range join',
+      hero: { acc: 'paper', kick: 'Range join', title: '14.3 minutes.<br>3.1 seconds.',
+        sub: 'The range join fell into an 857-second nested loop. One verified rule replaces it with a bucketed range plan.',
+        stats: [['272×', 'faster than stock Spark, same SQL'], ['0.05 MB', 'shuffle after the RangeBucket rule'], ['$0.0003', 'compute cost of the tuned run']],
+        bullets: [['Same query text —', 'only the physical plan underneath changes.'], ['Verified identical —', 'SHA-256 parity against stock output.'], ['Snowflake context —', '62.6s cold on Small once tuned Spark runs in 3.1s.']] } },
+    { id: 'telemetry', n: '06', t: 'Run #1 learns', sub: 'Run #2 tunes itself from one flag',
+      hero: { acc: 'blue', kick: 'Self-tuning', title: 'Run #1 learns.<br>Run #2 tunes itself.',
+        sub: 'A telemetry hook watches stage durations and shuffle — the next run can apply what the first one learned.',
+        stats: [['1 flag', 'turns on auto-tuning for the warehouse'], ['2 runs', 'learn, then apply — no manual rewrite'], ['Auto-rollback', 'schema drift returns stock Spark instantly']],
+        bullets: [['Pins by normalized SQL —', 'verified speedups stored in DynamoDB.'], ['Drift triggers rollback —', 'no broken dashboards, ever.'], ['Offline synthesis —', 'rules are drafted and verified away from production.']] } },
+    { id: 'data', n: '07', t: 'Raw timings & EXPLAIN diffs', sub: 'Every number, including the losses',
+      hero: { acc: 'dark', kick: 'Raw data', title: 'Every number.<br>Including the losses.',
+        sub: 'Cold, warm, and cost tabs for six workloads against Snowflake — the appendix bears the burden of proof.',
+        stats: [['32.3×', 'best cold speedup vs Snowflake Small'], ['264×', 'cheapest cold cost gap per query'], ['n = 1', 'per cell — repeated-run caveats in the tables']],
+        bullets: [['Cold —', 'cache off, warehouse just resumed: Flashpoint’s strongest axis.'], ['Warm —', 'repeat queries are close; Snowflake leads one workload, shown below.'], ['Cost —', 'fractions of a cent vs dimes at list prices.']] } },
+    { id: 'platform', n: '08', t: 'Worksheet, DAG, payback', sub: 'The product around the engine',
+      hero: { acc: 'gallery', kick: 'The product', title: 'Worksheet. Profile.<br>Payback.',
+        sub: 'The warehouse surface Spark always lacked — built on the same Spot engine the benchmarks ran on.',
+        stats: [['3', 'surfaces — worksheet, DAG profile, cost center'], ['$0.21/hr', 'XS warehouse, the everyday default'], ['$0', 'while suspended — no idle warehouse bill']],
+        bullets: [['Worksheet —', 'SQL on demand, history and exports, no permanent cluster.'], ['Query profile —', 'see the expensive step, with a shareable per-run URL.'], ['Cost center —', 'per-second meters next to your cloud bill.']] } },
+    { id: 'cta', n: '09', t: 'Run it yourself', sub: 'Deploy, or join the waitlist',
+      hero: { acc: 'ember', kick: 'Your turn', title: 'Run it on<br>your VMs.',
+        sub: 'MIT-licensed, deployed into your AWS or GCP account with OpenTofu. Your tables stay in your bucket.',
+        stats: [['MIT', 'open source — no license fee'], ['$0.21/hr', 'start on XS Spot, $0 when idle'], ['0', 'data migration — Iceberg reads in place']],
+        bullets: [['Deploy on AWS or GCP —', 'Fargate/GCE Spot workers in your VPC.'], ['Try it locally first —', 'the e2e demo runs the whole loop mocked.'], ['Or join the waitlist —', 'one email when your batch opens.']] } }
+  ];
+  var main = document.querySelector('.cs-main');
+  if (!main) return;
+  var byId = {};
+  CHAPTERS.forEach(function (c) { byId[c.id] = c; });
+  var sections = {};
+  CHAPTERS.forEach(function (c) {
+    var el = document.getElementById(c.id);
+    if (!el && c.id === 'cover') { el = main.querySelector('section.hero'); if (el) el.id = 'cover'; }
+    if (!el) return;
+    sections[c.id] = el;
+    el.classList.add('chapter');
+    el.classList.add('theme-paper');
+    el.setAttribute('data-acc', 'paper');
+    el.setAttribute('data-n', c.n);
+    var head = document.createElement('div');
+    head.className = 'wrap chapter-head';
+    head.innerHTML = '<span class="ch-n">Chapter ' + c.n + ' / ' + c.t + '</span><span class="ch-t">' + c.sub + '</span>';
+    el.insertBefore(head, el.firstChild);
+    if (c.hero) {
+      var BARS = {
+        story: [['Stock Spark', '124.8s', 100, 'them'], ['Hooked plan', '48.2s', 39, 'us']],
+        setup: [['AWS XS · 6 vCPU', '$0.21/hr', 43, 'us'], ['GCP 16-vCPU Spot', '$0.33/hr', 67, 'us'], ['GCP 28-vCPU Spot', '$0.49/hr', 100, 'us']],
+        problem: [['Stock Spark', '124.8s', 100, 'them'], ['Comet alone', '75.6s', 61, 'them'], ['Flashpoint hooked', '48.2s', 39, 'us']],
+        benchmarks: [['Stock shuffle', '5.26 GB', 100, 'them'], ['Hooked · plain Spark', '349 MB', 7, 'us'], ['Hooked · Comet', '232 MB', 5, 'us']],
+        range: [['Stock nested loop', '857.3s', 100, 'them'], ['RangeBucket rule', '3.1s', 4, 'us'], ['Snowflake Small cold', '62.6s', 8, 'them']],
+        telemetry: [['Run #1 · stock', '124.8s', 100, 'them'], ['Run #2 · tuned', '40.5s', 32, 'us']],
+        data: [['280M join · Snowflake Small', '12.51¢', 100, 'them'], ['280M join · Flashpoint', '0.37¢', 4, 'us'], ['ClickBench · Snowflake Small', '18.29¢', 100, 'them'], ['ClickBench · Flashpoint', '0.37¢', 3, 'us']],
+        platform: [['Flashpoint XS', '$0.21/hr', 6, 'us'], ['Snowflake X-Small', '$2.00/hr', 50, 'them'], ['Snowflake Small', '$4.00/hr', 100, 'them']],
+        cta: [['Flashpoint XS Spot', '$0.21/hr', 6, 'us'], ['Snowflake X-Small', '$2.00/hr', 50, 'them']]
+      };
+      var h = c.hero;
+      var hero = document.createElement('div');
+      hero.className = 'wrap';
+      var barsHtml = '';
+      if (BARS[c.id]) {
+        barsHtml = '<div class="ch-bars">' + BARS[c.id].map(function (b) {
+          return '<div class="ch-bar"><span class="bl">' + b[0] + '</span><span class="ch-track"><span class="ch-fill ' + b[3] + '" style="width:' + b[2] + '%"></span></span><span class="bv">' + b[1] + '</span></div>';
+        }).join('') + '</div>';
+      }
+      hero.innerHTML = '<div class="ch-hero ch-paper">' +
+        '<div class="ch-hero-k">Chapter ' + c.n + ' — ' + h.kick + '</div>' +
+        '<h3 class="ch-hero-t">' + h.title + '</h3>' +
+        '<p class="ch-hero-sub">' + h.sub + '</p>' +
+        '<div class="ch-stats">' + h.stats.map(function (s) { return '<div class="ch-stat"><b>' + s[0] + '</b><span>' + s[1] + '</span></div>'; }).join('') + '</div>' +
+        barsHtml +
+        '<ul class="ch-bullets">' + h.bullets.map(function (b) { return '<li><b>' + b[0] + '</b> ' + b[1] + '</li>'; }).join('') + '</ul>' +
+        '</div>';
+      var FIGS = {
+        story: ['case-study-plan-tree.svg', 'The plan tree — where the shuffle storm is born, and where the hook rewrites it.'],
+        setup: ['case-study-gcp-cluster.svg', 'The rig: one driver, three Spot workers, tables in your GCS bucket.'],
+        problem: ['case-study-decomposition.svg', 'Where the time goes: the exchange dominates, the math does not.'],
+        benchmarks: ['case-study-weather.svg', 'The join shape: broadcast the small side instead of sort-merging everything.'],
+        range: ['case-study-range-join.svg', 'The range plan before and after its verified rule.'],
+        telemetry: ['case-study-verifier-loop.svg', 'Synthesize offline → SHA-256 gate → pin in DynamoDB → rollback on drift.'],
+        data: ['case-study-economics.svg', 'Per-query economics: Spot fractions of a cent vs Snowflake dimes.']
+      };
+      if (FIGS[c.id]) {
+        var fig = document.createElement('figure');
+        fig.className = 'ch-fig';
+        fig.innerHTML = '<img src="' + FIGS[c.id][0] + '" alt="" loading="lazy"><figcaption>' + FIGS[c.id][1] + '</figcaption>';
+        hero.querySelector('.ch-hero').appendChild(fig);
+      }
+      var CALLOUTS = {
+        story: ['100%', 'SHA-256 parity — identical results or the rule never ships'],
+        setup: ['$0.33/hr', '16-vCPU Spot cluster · 1 driver + 3 workers'],
+        problem: ['5.26 GB', 'shuffled by stock Spark on one join'],
+        benchmarks: ['40.5s', '280M cold join — $0.0037 of Spot compute'],
+        range: ['272×', 'faster than stock Spark, same SQL text'],
+        telemetry: ['1 flag', 'from stock Spark to self-tuning runs'],
+        data: ['32.3×', 'best cold speedup vs Snowflake Small'],
+        platform: ['$0.21/hr', 'XS warehouse · $0 while suspended'],
+        cta: ['MIT', 'Open source — deploy in your own account']
+      };
+      var DONUTS = {
+        benchmarks: [93, '<b>93% less shuffle</b> on the 280M join — 5.26 GB down to 349 MB.'],
+        range: [99, '<b>99% less time</b> than the stock nested-loop plan — 857.3s down to 3.1s.'],
+        data: [97, '<b>97% lower cost</b> per cold 280M query — $0.1251 down to $0.0037.']
+      };
+      var heroBox = hero.querySelector('.ch-hero');
+      if (CALLOUTS[c.id]) {
+        var co = document.createElement('div');
+        co.className = 'ch-callout';
+        co.innerHTML = '<b>' + CALLOUTS[c.id][0] + '</b><span>' + CALLOUTS[c.id][1] + '</span>';
+        heroBox.appendChild(co);
+      }
+      if (DONUTS[c.id]) {
+        var dw = document.createElement('div');
+        dw.className = 'ch-donutwrap';
+        dw.innerHTML = '<div class="ch-donut" style="--p:' + DONUTS[c.id][0] + '"><span class="ring"></span><span class="c">' + DONUTS[c.id][0] + '%</span></div><p>' + DONUTS[c.id][1] + '</p>';
+        heroBox.appendChild(dw);
+      }
+      if (c.id === 'telemetry') {
+        var tl = document.createElement('div');
+        tl.className = 'ch-timeline';
+        tl.innerHTML = '<div class="ch-tl-step"><b>Run #1 — learns</b><span>Stock plan stalls: 124.8s, 5.26 GB shuffle. Telemetry captures both.</span></div>' +
+          '<div class="ch-tl-step"><b>Verify — gate</b><span>Drafted rule must match stock output SHA-256 exactly.</span></div>' +
+          '<div class="ch-tl-step"><b>Run #2 — tuned</b><span>Pinned rule applies: 40.5s, 232 MB shuffle. Drift → auto-rollback.</span></div>';
+        heroBox.appendChild(tl);
+      }
+      var foot = document.createElement('div');
+      foot.className = 'ch-foot';
+      foot.innerHTML = '<span>Flashpoint — Case Study</span><span>Page ' + c.n + ' / 09</span>';
+      heroBox.appendChild(foot);
+      var BENTO = {
+        benchmarks: [['97%', 'lower cost per cold run — $0.1251 → $0.0037', 't1'], ['93%', 'less shuffle — 5.26 GB → 349 MB', 't3'], ['64%', 'less wall time — 112.6s → 40.5s vs Snowflake Small', 't2'], ['1', 'shared broadcast for 8 dashboard clients', 't4']],
+        range: [['99%', 'less time — 857.3s → 3.1s, same SQL', 't1'], ['272×', 'faster than stock Spark nested loop', 't3'], ['19.9×', 'faster than Snowflake Small cold', 't2'], ['0.05 MB', 'shuffle after the RangeBucket rule', 't4']],
+        data: [['97%', 'lower cost per cold query — 280M join', 't1'], ['99%', 'lower cost — ClickBench 100M scan', 't2'], ['93%', 'less shuffle on the corridor join', 't3'], ['32.3×', 'best cold speedup vs Snowflake Small', 't4']],
+        platform: [['$0', 'while suspended — no idle warehouse bill', 't1'], ['$0.21', 'per hour XS Spot to start', 't3'], ['3', 'surfaces — worksheet, profile, cost center', 't2'], ['100%', 'in your VPC, your bucket, your IAM', 't4']]
+      };
+      if (BENTO[c.id]) {
+        var bento = document.createElement('div');
+        bento.className = 'ch-bento';
+        bento.setAttribute('aria-label', 'Key numbers');
+        bento.innerHTML = BENTO[c.id].map(function (t) {
+          return '<div class="bn-tile ' + t[2] + '"><span>' + t[1] + '</span><b>' + t[0] + '</b></div>';
+        }).join('');
+        heroBox.insertBefore(bento, foot);
+      }
+      el.insertBefore(hero, head.nextSibling);
+      var PULL = { benchmarks: '#chart-stage-autopsy', telemetry: '#chart-telemetry-slope', data: '#cs-keynote-bars', platform: '#chart-payback' };
+      if (PULL[c.id]) {
+        var chartEl = el.querySelector(PULL[c.id]);
+        var chartBox = chartEl ? chartEl.closest('.chart-box') : null;
+        if (chartBox) hero.after(chartBox);
+      }
+    }
+    var idx = CHAPTERS.indexOf(c);
+    var prev = CHAPTERS[idx - 1], next = CHAPTERS[idx + 1];
+    var pager = document.createElement('div');
+    pager.className = 'wrap chapter-pager';
+    pager.innerHTML =
+      (prev ? '<a class="pg-prev" href="#' + prev.id + '">← ' + prev.n + ' · ' + prev.t + '</a>' : '<span></span>') +
+      (next ? '<a class="pg-next" href="#' + next.id + '">' + next.n + ' · ' + next.t + ' →</a>'
+            : '<a class="pg-next" href="#cover">Back to cover ↑</a>');
+    el.appendChild(pager);
+  });
+
+  var toc = document.createElement('aside');
+  toc.className = 'book-toc';
+  toc.setAttribute('aria-label', 'Case study table of contents');
+  toc.innerHTML = '<p class="toc-k">Case Study</p><p class="toc-t">Spark<br>vs Snowflake</p><p class="toc-sub-t">303M rows, cold · warm · cost — every number on the table.</p><button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false">☾ Ink theme</button><ol class="toc-list">' +
+    CHAPTERS.filter(function (c) { return sections[c.id]; }).map(function (c) {
+      return '<li><a href="#' + c.id + '" data-ch="' + c.id + '"><span class="toc-n">' + c.n + '</span><span><span class="toc-name">' + c.t + '</span><span class="toc-sub">' + c.sub + '</span></span></a></li>';
+    }).join('') +
+    '</ol><div class="toc-bar"><i id="toc-bar-fill"></i></div><p class="toc-progress" id="toc-progress"></p>';
+  var crumb = main.querySelector(':scope > .wrap');
+  if (crumb && crumb.nextSibling) main.insertBefore(toc, crumb.nextSibling);
+  else main.insertBefore(toc, main.firstChild);
+
+  var current = null;
+  function show(id, scrollToEl) {
+    if (!sections[id]) id = 'cover';
+    CHAPTERS.forEach(function (c) { if (sections[c.id]) sections[c.id].hidden = (c.id !== id); });
+    toc.querySelectorAll('a[data-ch]').forEach(function (a) {
+      if (a.getAttribute('data-ch') === id) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    });
+    var c = byId[id], idx = CHAPTERS.indexOf(c);
+    var prog = document.getElementById('toc-progress');
+    if (prog) prog.textContent = 'Chapter ' + c.n + ' of ' + CHAPTERS.length + ' · ' + c.t;
+    var barFill = document.getElementById('toc-bar-fill');
+    if (barFill) barFill.style.width = (((idx + 1) / CHAPTERS.length) * 100) + '%';
+    document.body.setAttribute('data-chapter', id);
+    toc.setAttribute('data-theme', document.body.getAttribute('data-theme') || 'paper');
+    current = id;
+    window.dispatchEvent(new Event('resize'));
+    requestAnimationFrame(function () {
+      var target = scrollToEl || sections[id];
+      if (target) target.scrollIntoView({ block: 'start' });
+    });
+  }
+  function resolve() {
+    var hash = (location.hash || '').slice(1);
+    if (!hash) { show('cover'); return; }
+    if (sections[hash]) { show(hash); return; }
+    var el = document.getElementById(hash);
+    if (el) {
+      var sec = el.closest('section.chapter');
+      if (sec) { show(sec.id, el); return; }
+    }
+    show('cover');
+  }
+  window.addEventListener('hashchange', resolve);
+  var themeBtn = document.getElementById('theme-toggle');
+  function applyTheme(dark) {
+    document.body.setAttribute('data-theme', dark ? 'dark' : 'paper');
+    toc.setAttribute('data-theme', dark ? 'dark' : 'paper');
+    if (themeBtn) {
+      themeBtn.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      themeBtn.textContent = dark ? '☀ Paper theme' : '☾ Ink theme';
+    }
+    try { localStorage.setItem('fp-cs-theme', dark ? 'dark' : 'paper'); } catch (e) {}
+  }
+  if (themeBtn) themeBtn.addEventListener('click', function () {
+    applyTheme(document.body.getAttribute('data-theme') !== 'dark');
+  });
+  try { if (localStorage.getItem('fp-cs-theme') === 'dark') applyTheme(true); } catch (e) {}
+  resolve();
 })();
 </script>
 <script defer src="/funnel.js"></script>

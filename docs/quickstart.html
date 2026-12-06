@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#0A0C12">
 <title>Quickstart — Run Flashpoint DB locally | Flashpoint DB</title>
 <meta name="description" content="Run the full Flashpoint DB stack on a laptop: local Spark Connect server, seeded demo data (1M customers × 10M orders), gateway, and a 21-node query profile.">
 <link rel="canonical" href="https://flashpointdb.com/quickstart.html">
@@ -43,14 +43,21 @@
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
-<nav>
-  <a class="logo" href="/">Flashpoint<span></span></a>
-  <a href="quickstart.html">quickstart</a>
-  <a href="deploy.html">deploy</a>
-  <a class="nav-link sec" href="serverless-spark-connect.html">technical</a>
-  <span class="spacer"></span>
-  <a href="https://github.com/prabodh1194/flashpoint">github</a>
-</nav>
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="logo" href="/">Flashpoint</a>
+    <nav class="links" aria-label="Site">
+      <a href="/worksheet.html">Worksheet</a>
+      <a href="/query-profile.html">Query Profile</a>
+      <a href="/cost-center.html">Cost Center</a>
+      <a href="/case-study.html">Case Study</a>
+    </nav>
+    <div class="nav-right">
+      <a href="https://github.com/prabodh1194/flashpoint">GitHub</a>
+      <a class="btn primary" href="/#waitlist">Join the waitlist</a>
+    </div>
+  </div>
+</header>
 
 <main id="main">
   <div class="wrap"><p class="crumb"><a href="/">flashpoint</a> / quickstart</p></div>
@@ -68,7 +75,7 @@
   </header>
 
   <div class="wrap">
-    <section class="step" id="step-0">
+    <section class="step slide-paper" id="step-0">
       <span class="num">step 0</span>
       <h2>Prerequisites</h2>
       <p>You need <code>git</code>, Python 3.12+ with <code>uv</code> (<a href="https://docs.astral.sh/uv/#installation">install uv</a>), and JDK 17 or 21 (Spark 4.0.2 fails on Java 24+). Plan on about 8 GB of free disk for the demo parquet files and about 4 GB of free RAM for the JVM.</p>
@@ -85,7 +92,7 @@ java -version</pre>
       </div>
     </section>
 
-    <section class="step" id="step-1">
+    <section class="step slide-blue" id="step-1">
       <span class="num">step 1</span>
       <h2>Clone the repo</h2>
       <p>Clone the repository and change into <code>flashpoint</code>.</p>
@@ -99,7 +106,7 @@ cd flashpoint</pre>
       </div>
     </section>
 
-    <section class="step" id="step-2">
+    <section class="step slide-dark" id="step-2">
       <span class="num">step 2</span>
       <h2>Run the one-shot script</h2>
       <p>Run <code>python3 scripts/e2e_demo.py</code> to boot Spark Connect, seed the data, start the gateway, and run the join query.</p>
@@ -123,7 +130,7 @@ done.</pre>
       </div>
     </section>
 
-    <section class="step" id="step-3">
+    <section class="step slide-gallery" id="step-3">
       <span class="num">step 3</span>
       <h2>Manual path</h2>
       <p>If you want to start each process by hand, sync gateway dependencies with <code>uv</code> and open terminals A to D:</p>
@@ -170,7 +177,7 @@ curl -s -X POST localhost:8080/warehouses/demo/query -H 'Content-Type: applicati
   | python3 -m json.tool</pre>
     </section>
 
-    <section class="step" id="step-4">
+    <section class="step slide-paper" id="step-4">
       <span class="num">step 4</span>
       <h2>Open the UI and view the profile</h2>
       <p>With the gateway running (from <code>--keep</code> or terminal C), install and start the web app:</p>
@@ -180,7 +187,7 @@ npm run dev</pre>
       <p>Go to <code>http://localhost:5173</code>. Run a query in the worksheet or re-run one from History so you can click the query id and open its profile at <code>#/history/&lt;query_id&gt;</code>.</p>
     </section>
 
-    <section class="step" id="step-5">
+    <section class="step slide-ember" id="step-5">
       <span class="num">step 5</span>
       <h2>Teardown</h2>
       <p>If you ran the script, pressing <code>Ctrl-C</code> in its terminal stops everything. If you started processes by hand, kill the listeners on ports 15002 and 8080.</p>
@@ -190,7 +197,7 @@ lsof -nP -iTCP:15002 -sTCP:LISTEN | awk 'NR==2{print $2}' | xargs kill
 lsof -nP -iTCP:8080  -sTCP:LISTEN | awk 'NR==2{print $2}' | xargs kill</pre>
     </section>
 
-    <section class="step" id="next">
+    <section class="step slide-paper" id="next">
       <span class="num">next</span>
       <h2>Next steps</h2>
       <p>Explore the gateway docs at <code>http://localhost:8080/docs</code> for warehouse CRUD and sync or async queries, or watch the live Spark UI at <code>http://localhost:4040</code> while a query runs. The profile pipeline lives in <code>gateway/infrastructure/dag_client.py</code> and <code>gateway/domain/dag_transform.py</code>, and when you're ready for real Spot compute you can follow the <a href="deploy.html">AWS &amp; GCP deploy guide</a>.</p>

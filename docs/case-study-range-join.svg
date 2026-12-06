@@ -1,61 +1,61 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" role="img" aria-label="Full-year 2024 41.17M Airport Yellow Taxi times 22.28M Aviation Weather temporal range join on GCP Spot cluster: Stock Catalyst BroadcastNestedLoopJoin takes 857,341.8 ms (14.3 minutes), whereas RangeBucketOptimizerRule executes an equi-join in 3,141.3 ms (272.9x faster, 317.7x less cluster CPU).">
   <defs>
     <marker id="rj-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M0 0 L10 5 L0 10 z" fill="#f87171"/>
+      <path d="M0 0 L10 5 L0 10 z" fill="#F08A7A"/>
     </marker>
     <marker id="rj-org" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M0 0 L10 5 L0 10 z" fill="#FF6B00"/>
+      <path d="M0 0 L10 5 L0 10 z" fill="#F3701E"/>
     </marker>
     <marker id="rj-grn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M0 0 L10 5 L0 10 z" fill="#30d158"/>
+      <path d="M0 0 L10 5 L0 10 z" fill="#8FC1A0"/>
     </marker>
   </defs>
-  <rect width="960" height="360" rx="18" fill="#000000"/>
+  <rect width="960" height="360" rx="18" fill="#0A0C12"/>
 
   <g font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif">
-    <text x="32" y="34" fill="#787880" font-size="11" letter-spacing="1.4" font-family="ui-monospace, Menlo, monospace">FULL-YEAR 2024 GCP SPOT · 41.17M AIRPORT TAXI × 22.28M AVIATION WEATHER (±30 MIN)</text>
+    <text x="32" y="34" fill="#9AA6B2" font-size="11" letter-spacing="1.4" font-family="ui-monospace, Menlo, monospace">FULL-YEAR 2024 GCP SPOT · 41.17M AIRPORT TAXI × 22.28M AVIATION WEATHER (±30 MIN)</text>
 
     <!-- ROW 1: Stock Nested Loop -->
-    <rect x="32" y="56" width="896" height="122" rx="14" fill="#080809" stroke="rgba(255,255,255,0.14)"/>
-    <text x="54" y="82" fill="#ffffff" font-size="13.5" font-weight="600">Stock Catalyst Plan: Unbounded Inequality Forces O(N × M) Nested-Loop Scan</text>
+    <rect x="32" y="56" width="896" height="122" rx="14" fill="#14161D" stroke="rgba(255,255,255,0.14)"/>
+    <text x="54" y="82" fill="#EDEFF2" font-size="13.5" font-weight="600">Stock Catalyst Plan: Unbounded Inequality Forces O(N × M) Nested-Loop Scan</text>
 
-    <rect x="54" y="98" width="246" height="60" rx="10" fill="#121215" stroke="rgba(255,255,255,0.12)"/>
-    <text x="177" y="123" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="600">Predicate without Eq key</text>
-    <text x="177" y="142" text-anchor="middle" fill="#b4b4bb" font-size="10.5" font-family="ui-monospace, Menlo, monospace">ts &gt;= obs - 30m AND ts &lt; obs + 30m</text>
+    <rect x="54" y="98" width="246" height="60" rx="10" fill="#1B1E27" stroke="rgba(255,255,255,0.12)"/>
+    <text x="177" y="123" text-anchor="middle" fill="#EDEFF2" font-size="12" font-weight="600">Predicate without Eq key</text>
+    <text x="177" y="142" text-anchor="middle" fill="#C3CAD3" font-size="10.5" font-family="ui-monospace, Menlo, monospace">ts &gt;= obs - 30m AND ts &lt; obs + 30m</text>
 
-    <line x1="300" y1="128" x2="344" y2="128" stroke="#f87171" stroke-width="1.6" marker-end="url(#rj-red)"/>
+    <line x1="300" y1="128" x2="344" y2="128" stroke="#F08A7A" stroke-width="1.6" marker-end="url(#rj-red)"/>
 
-    <rect x="350" y="98" width="308" height="60" rx="10" fill="#1d0b0b" stroke="rgba(248,113,113,0.45)"/>
-    <text x="504" y="123" text-anchor="middle" fill="#fca5a5" font-size="12" font-weight="600">BroadcastNestedLoopJoinExec</text>
-    <text x="504" y="142" text-anchor="middle" fill="#f87171" font-size="10.5" font-family="ui-monospace, Menlo, monospace">scans O(pickups × 17.5k airport weather hrs)</text>
+    <rect x="350" y="98" width="308" height="60" rx="10" fill="#241A1C" stroke="rgba(248,113,113,0.45)"/>
+    <text x="504" y="123" text-anchor="middle" fill="#F08A7A" font-size="12" font-weight="600">BroadcastNestedLoopJoinExec</text>
+    <text x="504" y="142" text-anchor="middle" fill="#F08A7A" font-size="10.5" font-family="ui-monospace, Menlo, monospace">scans O(pickups × 17.5k airport weather hrs)</text>
 
-    <line x1="658" y1="128" x2="700" y2="128" stroke="#f87171" stroke-width="1.6" marker-end="url(#rj-red)"/>
+    <line x1="658" y1="128" x2="700" y2="128" stroke="#F08A7A" stroke-width="1.6" marker-end="url(#rj-red)"/>
 
-    <rect x="706" y="98" width="200" height="60" rx="10" fill="#140909" stroke="rgba(248,113,113,0.35)"/>
-    <text x="806" y="124" text-anchor="middle" fill="#f87171" font-size="16" font-weight="700">857,341.8 ms</text>
-    <text x="806" y="143" text-anchor="middle" fill="#b4b4bb" font-size="10.5" font-family="ui-monospace, Menlo, monospace">14.3 min · 7,952.7s cluster CPU</text>
+    <rect x="706" y="98" width="200" height="60" rx="10" fill="#1D1517" stroke="rgba(248,113,113,0.35)"/>
+    <text x="806" y="124" text-anchor="middle" fill="#F08A7A" font-size="16" font-weight="700">857,341.8 ms</text>
+    <text x="806" y="143" text-anchor="middle" fill="#C3CAD3" font-size="10.5" font-family="ui-monospace, Menlo, monospace">14.3 min · 7,952.7s cluster CPU</text>
 
     <!-- ROW 2: RangeBucketOptimizerRule -->
-    <rect x="32" y="198" width="896" height="136" rx="14" fill="#0d0702" stroke="#FF6B00" stroke-width="1.5"/>
-    <text x="54" y="224" fill="#FF6B00" font-size="13.5" font-weight="600">Automated RangeBucketOptimizerRule (Logical SparkRule on Unmodified SQL)</text>
+    <rect x="32" y="198" width="896" height="136" rx="14" fill="#14161D" stroke="#F3701E" stroke-width="1.5"/>
+    <text x="54" y="224" fill="#F3701E" font-size="13.5" font-weight="600">Automated RangeBucketOptimizerRule (Logical SparkRule on Unmodified SQL)</text>
 
-    <rect x="54" y="242" width="246" height="72" rx="10" fill="#150d06" stroke="rgba(255,107,0,0.4)"/>
-    <text x="177" y="267" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="600">Expand [low, high] Hour Bins</text>
-    <text x="177" y="286" text-anchor="middle" fill="#fdba74" font-size="10.5" font-family="ui-monospace, Menlo, monospace">Sequence(bkt(low), bkt(high), 1)</text>
-    <text x="177" y="303" text-anchor="middle" fill="#787880" font-size="10" font-family="ui-monospace, Menlo, monospace">Explode + Floor(ts/3600) equi-key</text>
+    <rect x="54" y="242" width="246" height="72" rx="10" fill="#1B1E27" stroke="rgba(255,107,0,0.4)"/>
+    <text x="177" y="267" text-anchor="middle" fill="#EDEFF2" font-size="12" font-weight="600">Expand [low, high] Hour Bins</text>
+    <text x="177" y="286" text-anchor="middle" fill="#FF9E6B" font-size="10.5" font-family="ui-monospace, Menlo, monospace">Sequence(bkt(low), bkt(high), 1)</text>
+    <text x="177" y="303" text-anchor="middle" fill="#9AA6B2" font-size="10" font-family="ui-monospace, Menlo, monospace">Explode + Floor(ts/3600) equi-key</text>
 
-    <line x1="300" y1="278" x2="344" y2="278" stroke="#FF6B00" stroke-width="1.6" marker-end="url(#rj-org)"/>
+    <line x1="300" y1="278" x2="344" y2="278" stroke="#F3701E" stroke-width="1.6" marker-end="url(#rj-org)"/>
 
-    <rect x="350" y="242" width="308" height="72" rx="10" fill="#190e04" stroke="#FF6B00"/>
-    <text x="504" y="267" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="600">BroadcastHashJoinExec (BuildRight)</text>
-    <text x="504" y="286" text-anchor="middle" fill="#fdba74" font-size="10.5" font-family="ui-monospace, Menlo, monospace">O(1) Hash lookup on (zone_id, bucket)</text>
-    <text x="504" y="303" text-anchor="middle" fill="#b4b4bb" font-size="10" font-family="ui-monospace, Menlo, monospace">0.05 MB shuffle · exact bounds kept</text>
+    <rect x="350" y="242" width="308" height="72" rx="10" fill="#201914" stroke="#F3701E"/>
+    <text x="504" y="267" text-anchor="middle" fill="#EDEFF2" font-size="12" font-weight="600">BroadcastHashJoinExec (BuildRight)</text>
+    <text x="504" y="286" text-anchor="middle" fill="#FF9E6B" font-size="10.5" font-family="ui-monospace, Menlo, monospace">O(1) Hash lookup on (zone_id, bucket)</text>
+    <text x="504" y="303" text-anchor="middle" fill="#C3CAD3" font-size="10" font-family="ui-monospace, Menlo, monospace">0.05 MB shuffle · exact bounds kept</text>
 
-    <line x1="658" y1="278" x2="700" y2="278" stroke="#30d158" stroke-width="1.6" marker-end="url(#rj-grn)"/>
+    <line x1="658" y1="278" x2="700" y2="278" stroke="#8FC1A0" stroke-width="1.6" marker-end="url(#rj-grn)"/>
 
-    <rect x="706" y="242" width="200" height="72" rx="10" fill="#07190d" stroke="rgba(48,209,88,0.5)"/>
-    <text x="806" y="268" text-anchor="middle" fill="#30d158" font-size="16" font-weight="700">3,141.3 ms (272.9x)</text>
-    <text x="806" y="287" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="600">317.7x less cluster CPU (25.0s)</text>
-    <text x="806" y="304" text-anchor="middle" fill="#86efac" font-size="10" font-family="ui-monospace, Menlo, monospace">sha b7e9caa1de73 · EXACT PARITY</text>
+    <rect x="706" y="242" width="200" height="72" rx="10" fill="#121A17" stroke="rgba(48,209,88,0.5)"/>
+    <text x="806" y="268" text-anchor="middle" fill="#8FC1A0" font-size="16" font-weight="700">3,141.3 ms (272.9x)</text>
+    <text x="806" y="287" text-anchor="middle" fill="#EDEFF2" font-size="11.5" font-weight="600">317.7x less cluster CPU (25.0s)</text>
+    <text x="806" y="304" text-anchor="middle" fill="#A8CDB2" font-size="10" font-family="ui-monospace, Menlo, monospace">sha b7e9caa1de73 · EXACT PARITY</text>
   </g>
 </svg>

@@ -1,0 +1,113 @@
+# Flashpoint Design Constitution
+
+_One design language for every page. If a component disagrees with this
+document, the component loses. Source of truth: `docs/tokens.css`,
+`docs/site.css`, `docs/persona.css`, case-study `<style>`._
+
+## 1. Palette — one blended family, four fields
+
+| Role | Hex | Token | Use |
+|------|-----|-------|-----|
+| Blue-black | `#0A0C12` | `--bg` | Dark base (homepage hero, footers, dark bands) |
+| Deep petrol | `#023661` | `--blue-dark` | Cover heroes, blue bands |
+| Gallery blue | `#0B369A` | `--blue-deep` | Vivid blue band (security) |
+| Plum / slate | `#3F3A42` / `#76828E` | `--plum` / `--graphite-hi` | Competitor series, borders, muted fills |
+| Slate-blue | `#4B607F` | `--slate` | "Before" bars, comparison data |
+| Cream paper | `#E8D8C9` | `--paper` | Light bands, case-study book, nav bar |
+| Stone linen | `#D9D1CA` | `--paper-2` | Paper panels, tracks |
+| Terracotta | `#C34811` | `--terracotta` | Ember fields, accents on paper |
+| Burnt orange | `#DB5227` | `--ember-deep` | Mid-ramp fills |
+| Fire orange | `#F3701E` | `--brand` | Buttons/fills on dark, fire-ring strokes |
+| Ember text | `#FF9E6B` | `--brand-text` | Orange text on dark only (never on cream) |
+| On-paper ember | `#8A3A14` | `--brand-on-paper` | Orange text on cream |
+
+Rules: orange is a *ramp* (terracotta → burnt → fire), never neon-on-black.
+Text on cream is always `#16181D` / `#45403A`. Text on dark is
+`#EDEFF2` / `#C3CAD3` / `#9AA6B2`. Green `#8FC1A0` means verified/win only.
+No gradients in chrome (flat fields); gradients allowed only inside the
+fire-ring artwork and the ember wave hero.
+
+## 2. Type
+
+- Display: **Anton** (local `@font-face`), uppercase, tight leading
+  (0.95–1.05). Used for H1/H2, poster titles, giant numbers, TOC numbers.
+- Body/UI: **Inter** (local), 15–17px, 1.55 line-height.
+- Mono: system mono for eyebrows, meta labels, data, code.
+- Eyebrows/meta: mono or Inter 700, 10.5–12px, letter-spacing .14–.2em,
+  uppercase. Terracotta on cream, ember-amber on dark.
+- Giant numbers: Anton, tabular-nums, the hero of any proof moment.
+
+## 3. Grid & alignment (the non-negotiables)
+
+- Content grid: **1080px** site-wide (`1040` legacy persona pages align to
+  the same left edge at ≥1128px viewports via the same calc).
+- One left edge: nav logo, hero eyebrow, H1, body copy, and section
+  headings all start at the grid edge. Nothing hugs the viewport edge,
+  nothing centers unless the whole block is centered by design.
+- Full-bleed bands break out to `100vw` but keep content padding:
+  `padding-inline: max(24px, calc((100vw - 1080px) / 2))`.
+- Heroes are left-aligned posters. Centered heroes are retired.
+- Eyebrows never wrap alone: full-width measure, short text.
+
+## 4. Page structure
+
+- Every page: **paper navbar** → **petrol poster cover** → alternating
+  full-bleed bands (paper / blue / dark / gallery / ember) → footer.
+- Homepage is the deck: dark title slide, paper proof, ember cost,
+  petrol mechanism, paper product, dark pricing, gallery security.
+- Case study is the book: cream was its fixed theme; per-chapter fields
+  and the Paper/Ink switcher (TOC) must still read as the same system —
+  same type, same tiles, same rules, one accent per chapter.
+- One topic per view (book chapters); one number per hero.
+
+## 5. Navbar (single spec, all pages)
+
+Paper bar, 58px, 2px ink bottom border. Left: terracotta square mark +
+Anton `FLASHPOINT`. Links: Worksheet / Query Profile / Cost Center /
+Case Study (Inter 600, uppercase, `.09em`). Right: GitHub + terracotta
+`Join the waitlist` pill-button. Mobile: links hide, mark + CTA remain.
+Case-study navbar is the same bar (paper), above the book.
+
+## 6. Components
+
+- **Buttons:** flat rectangles (radius 8–10px), 2px border. Primary =
+  terracotta fill, white text. Ghost = transparent, ink border.
+- **Cards/tiles:** flat solid surface, 1px hairline border, radius
+  14–16px, **no shadows, no glow, no blur**. Accent top-rule (3px) on
+  principle cards. Giant Anton number/stat, short label, ≤3 lines text.
+- **Code:** flat — paper pages: white card, 1px border, ink mono,
+  terracotta highlights; dark pages: raised panel, hairline border.
+  No dark glass slabs, no thick spines, radius ≤8px.
+- **Charts:** flat bars (slate = before/them, terracotta/fire = us,
+  sage = verified). One common scale per chart, axis labelled, values
+  at bar ends, caveat footnote in-chart. Donuts/bentos allowed; 3D only
+  in the case-study shuffle visualizer (existing).
+- **Tables:** accent header row, hairline row rules, mono numerals.
+- **Fire rings:** SVG ember-ramp strokes; the only glow in the system.
+- **Images:** product screenshots in-palette, flat 1px frame, no shadow.
+  Diagrams keep dark insets on light pages (framed cards).
+
+## 7. Motion
+
+Scroll-reveal once (fade/translate 16px), bar races animate width once,
+counters/timelines static under `prefers-reduced-motion`. No carousels
+that fight reading, no parallax. Motion is narrative, not decoration.
+
+## 8. Page inventory & status
+
+| Page | System | Notes |
+|------|--------|-------|
+| `index.html` | Deck (dark/paper/ember/blue fields) | Reference implementation |
+| `case-study.html` | Book (cream, TOC + chapters) | Theme switcher: Paper ⇄ Ink |
+| `worksheet/query-profile/cost-center.html` | Petrol cover + bands | |
+| `serverless-spark-connect.html`, `snowflake-alternative.html` | Petrol cover + bands | Left-aligned heroes |
+| `quickstart.html`, `deploy.html` | Petrol cover + bands, flat code | |
+| `for/*.html` (persona) | Petrol cover + bands | Same nav spec |
+| `swatch.html` | Palette proof | Internal |
+| `mockups.html` | Internal gallery | Exempt from nav spec |
+
+## 9. Change rule
+
+New components must be expressible as: flat field + Anton/Inter/mono +
+one accent + hairline border. If it needs a shadow, a blur, or a second
+accent to make sense, redesign the component, not the system.

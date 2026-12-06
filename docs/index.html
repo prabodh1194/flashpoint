@@ -3,1066 +3,299 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#000000">
-<title>Flashpoint DB: Snowflake ergonomics on commodity Spark (AWS &amp; GCP)</title>
-<meta name="description" content="Flashpoint DB puts a SQL worksheet, operator query profile, and per-second cost center over Apache Spark on Spot workers and S3 or GCS bucket storage inside your own VPC.">
+<meta name="theme-color" content="#0A0C12">
+<title>Flashpoint DB: Spark is free. The warehouse isn't. Until now.</title>
+<meta name="description" content="Apache Spark is free and open source. Flashpoint adds the warehouse Snowflake charges for — SQL worksheet, query profile, per-second billing — on Spot compute in your AWS/GCP VPC. $0 when idle.">
 <link rel="canonical" href="https://flashpointdb.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Flashpoint DB">
-<meta property="og:title" content="Flashpoint DB: Snowflake ergonomics on commodity Spark (AWS &amp; GCP)">
-<meta property="og:description" content="Spot workers and S3 or GCS bucket storage inside your own VPC: SQL worksheet, query profile, and per-second cost center.">
+<meta property="og:title" content="Flashpoint DB: Spark is free. The warehouse isn't. Until now.">
+<meta property="og:description" content="SQL warehouse on Spot Spark in your VPC: per-second billing, $0 idle, cold queries up to 32x faster than Snowflake Small.">
 <meta property="og:url" content="https://flashpointdb.com/">
 <meta property="og:image" content="https://flashpointdb.com/mock-worksheet.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Flashpoint DB: Snowflake ergonomics on commodity Spark (AWS &amp; GCP)">
-<meta name="twitter:description" content="SQL worksheet, query profile, and per-second cost center on Spot Spark workers in your AWS or GCP VPC.">
-<meta name="twitter:image" content="https://flashpointdb.com/mock-worksheet.png">
-<meta name="robots" content="index, follow">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="tokens.css">
-<script src="facts.js" defer></script>
-<script type="importmap">
-{
-  "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-  }
-}
-</script>
+<link rel="stylesheet" href="site.css">
 <script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  "name": "Flashpoint DB",
-  "applicationCategory": "DeveloperApplication",
-  "operatingSystem": "Cloud (AWS, GCP)",
-  "url": "https://flashpointdb.com/",
-  "description": "Snowflake ergonomics on Apache Spark running on Spot workers and S3 or GCS bucket storage inside your own VPC: SQL worksheet, query profile, and cost center.",
-  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
-}
-</script>
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  "mainEntity": [
-    {
-      "@type": "Question",
-      "name": "How close is it to Snowflake?",
-      "acceptedAnswer": { "@type": "Answer", "text": "You get warehouses, a SQL worksheet, an operator query profile, and per-second billing. Tables stay in Parquet and Iceberg inside your own bucket, so any engine can read them." }
-    },
-    {
-      "@type": "Question",
-      "name": "Why do the pages show both $0.21/hr and $0.33/hr?",
-      "acceptedAnswer": { "@type": "Answer", "text": "They measure different cluster sizes. An AWS XS warehouse (6 vCPU: one on-demand driver and one Spot executor) costs $0.21/hr, or $0.28/hr on-demand fallback. The 16-vCPU GCP Spot cluster (4x n2d-standard-4) used in the 280M case study costs $0.33/hr, and the 28-vCPU validation cluster costs ~$0.49/hr. Suspended warehouses bill $0 compute." }
-    },
-    {
-      "@type": "Question",
-      "name": "Where does my data live?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Everything stays in your own AWS or GCP account. Parquet and Iceberg tables live in S3 or GCS, catalogs stay in Glue or Iceberg, and workers run inside your VPC under your IAM roles." }
-    },
-    {
-      "@type": "Question",
-      "name": "Can I use it from a notebook or PySpark?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Yes. Any Spark Connect client attaches to a warehouse gRPC endpoint on port 15002, and the REST gateway handles SQL and warehouse lifecycle calls." }
-    },
-    {
-      "@type": "Question",
-      "name": "How does Flashpoint speed up slow queries?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Flashpoint sends raw EXPLAIN plans and stage telemetry to an LLM offline to write per-pipeline Scala planner hooks, and each hook must pass exact SHA-256 output parity against stock Spark before pinning." }
-    }
-  ]
-}
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Flashpoint DB","applicationCategory":"DeveloperApplication","operatingSystem":"Cloud (AWS, GCP)","url":"https://flashpointdb.com/","description":"Snowflake-equivalent SQL warehouse on Apache Spark over Spot workers and S3/GCS Iceberg storage inside your VPC.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
 </script>
 <style>
-  *{box-sizing:border-box}
-  html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;overflow-x:clip}
-  body{
-    margin:0;background:var(--bg);color:var(--ink-1);font-family:var(--ui);
-    font-size:17px;line-height:1.55;letter-spacing:-.011em;overflow-x:clip;
-    -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
-  }
-  img{max-width:100%;display:block;height:auto}
-  a{color:var(--brand-text);text-decoration:none}
-  a:hover{text-decoration:underline;text-underline-offset:3px}
-  code{
-    font-family:var(--mono);font-size:.86em;color:var(--ink-1);
-    background:var(--raised);border:1px solid var(--hairline);
-    border-radius:6px;padding:1px 6px;
-  }
-  .wrap{max-width:1040px;margin:0 auto;padding:0 24px}
-  .mono{font-family:var(--mono)}
-  .skip{position:absolute;left:-9999px;top:0;background:var(--ink-1);color:var(--bg);padding:10px 16px;z-index:100;border-radius:var(--r-sm)}
-  .skip:focus{left:12px;top:12px}
-  :focus-visible{outline:2px solid var(--brand);outline-offset:3px;border-radius:6px}
-
-  /* ---------- type ---------- */
-  .eyebrow{margin:0;font-size:13px;font-weight:500;letter-spacing:.01em;color:var(--ink-3)}
-  .eyebrow .pip{
-    display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--brand);
-    margin-right:9px;vertical-align:middle;box-shadow:var(--glow);
-  }
-  h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.032em;line-height:1.05;color:var(--ink-1);text-wrap:balance}
-  h1{font-size:clamp(30px,4.9vw,64px)}
-  h2{font-size:clamp(30px,3.7vw,46px)}
-  h3{font-size:21px;line-height:1.22;letter-spacing:-.02em}
-  .lede{margin:18px 0 0;font-size:clamp(17px,1.5vw,20px);line-height:1.5;color:var(--ink-2);max-width:60ch;letter-spacing:-.012em}
-  .center{text-align:center}
-  .center .lede{margin-left:auto;margin-right:auto}
-
-  /* ---------- nav ---------- */
-  header.nav{
-    position:fixed;top:0;left:0;right:0;z-index:50;
-    background:rgba(0,0,0,.64);backdrop-filter:saturate(180%) blur(22px);-webkit-backdrop-filter:saturate(180%) blur(22px);
-    border-bottom:1px solid transparent;transition:border-color .3s ease,background .3s ease;
-  }
-  header.nav.scrolled{border-bottom-color:var(--hairline);background:rgba(0,0,0,.84)}
-  .nav-in{display:flex;align-items:center;gap:30px;height:52px}
-  .logo{display:flex;align-items:center;gap:9px;color:var(--ink-1);font-size:15px;font-weight:600;letter-spacing:-.02em}
-  .logo:hover{text-decoration:none}
-  .logo .spark{width:9px;height:9px;border-radius:50%;background:var(--brand);box-shadow:var(--glow)}
-  nav.links{display:flex;gap:24px;font-size:12.5px}
-  nav.links a{color:var(--ink-2);letter-spacing:-.005em}
-  nav.links a:hover{color:var(--ink-1);text-decoration:none}
-  .nav-right{margin-left:auto;display:flex;align-items:center;gap:20px;font-size:12.5px}
-  .nav-right a.plain{color:var(--ink-2)}
-  .nav-right a.plain:hover{color:var(--ink-1);text-decoration:none}
-  @media(max-width:900px){nav.links{display:none}.nav-in{gap:12px}}
-  @media(max-width:520px){
-    .wrap{padding:0 16px}
-    .nav-right{gap:12px;font-size:12px}
-    .btn-sm{padding:0 12px;font-size:12px}
-  }
-
-  /* ---------- buttons ---------- */
-  .btn{
-    display:inline-flex;align-items:center;justify-content:center;gap:7px;height:44px;padding:0 22px;
-    border-radius:980px;font-size:15px;font-weight:500;letter-spacing:-.012em;cursor:pointer;
-    border:1px solid transparent;transition:background .25s var(--ease),transform .25s var(--ease),border-color .25s var(--ease),color .25s var(--ease);
-  }
-  .btn:hover{text-decoration:none;transform:translateY(-1px)}
-  .btn-primary{background:var(--brand);color:var(--bg);font-weight:600}
-  .btn-primary:hover{background:var(--brand-hover);color:var(--bg)}
-  .btn-ghost{border-color:var(--hairline-strong);color:var(--ink-1);background:transparent}
-  .btn-ghost:hover{background:rgba(255,255,255,.06);border-color:var(--ink-3)}
-  .btn-sm{height:32px;padding:0 16px;font-size:12.5px}
-  .more{display:inline-flex;align-items:center;gap:5px;font-size:15px;color:var(--brand-text)}
-  .more::after{content:"›";font-size:17px;line-height:1;transform:translateY(-1px);transition:transform .25s var(--ease)}
-  .more:hover::after{transform:translate(3px,-1px)}
-  .more:hover{text-decoration:none}
-
-  /* ---------- hero ---------- */
-  .hero{position:relative;padding:clamp(112px,14vw,156px) 0 0;overflow:hidden}
-  .hero::before{
-    content:"";position:absolute;inset:-20% 0 auto;height:820px;pointer-events:none;
-    background:radial-gradient(44% 38% at 50% 22%,rgba(255,107,0,.13),rgba(255,107,0,.035) 48%,transparent 70%);
-  }
-  .hero .wrap{position:relative}
-  .hero h1 .line{display:block}
-  .hero h1 .line-2{color:var(--ink-2)}
-  .hero .cta{display:flex;flex-wrap:wrap;gap:14px;margin-top:34px;align-items:center;justify-content:center}
-  .hero .cta .more{margin-left:4px}
-  .hero-figure{position:relative;margin:clamp(48px,6vw,78px) 0 0}
-  .hero-figure::after{
-    content:"";position:absolute;left:8%;right:8%;bottom:-40px;height:140px;
-    background:radial-gradient(50% 60% at 50% 50%,rgba(255,107,0,.22),transparent 70%);filter:blur(30px);pointer-events:none;
-  }
-  .frame{
-    position:relative;border-radius:var(--r-lg);overflow:hidden;background:var(--surface);
-    border:1px solid var(--hairline);box-shadow:0 60px 140px rgba(0,0,0,.9);z-index:1;
-  }
-  .frame img{width:100%}
-  .frame figcaption{
-    border-top:1px solid var(--hairline);padding:13px 20px;font-size:12px;color:var(--ink-3);
-    background:var(--raised);display:flex;gap:10px;align-items:center;
-  }
-  .frame figcaption .dot{width:6px;height:6px;border-radius:50%;background:var(--graphite-hi)}
-  figure{margin:0}
-
-  /* ---------- proof strip ---------- */
-  .stats{border-top:1px solid var(--hairline);border-bottom:1px solid var(--hairline);margin-top:clamp(44px,6vw,72px);padding:34px 0 0}
-  .stats-in{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
-  .stat{padding:38px 28px 34px 0;min-width:0}
-  .stat + .stat{padding-left:28px;border-left:1px solid var(--hairline)}
-  .stat .n{font-size:clamp(28px,3.1vw,38px);font-weight:600;letter-spacing:-.03em;color:var(--ink-1);line-height:1}
-  .stat .n em{font-style:normal;color:var(--brand-text)}
-  .stat .l{margin-top:10px;font-size:14px;line-height:1.45;color:var(--ink-2);max-width:30ch}
-  .stats-foot{border-top:1px solid var(--hairline);padding:16px 0;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
-  .stats-foot span{font-size:13px;color:var(--ink-3)}
-  .bench-panel{
-    margin:0;padding:34px 32px 28px;border-radius:var(--r-lg);
-    background:radial-gradient(ellipse 90% 55% at 50% 0%,rgba(255,107,0,.05),transparent 55%),
-               linear-gradient(180deg,rgba(255,255,255,.02),rgba(255,255,255,.006));
-    border:1px solid var(--hairline-strong);overflow:hidden;
-  }
-  .bench-top{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:flex-end;justify-content:space-between;padding-bottom:20px}
-  .bench-title{max-width:62ch}
-  .bench-title h2{font-size:clamp(24px,3.2vw,36px);letter-spacing:-.03em;margin:8px 0 0;color:var(--ink-1);line-height:1.08}
-  .bench-title p{margin:10px 0 0;font-size:15px;color:var(--ink-2);line-height:1.45}
-  .hero3d-stage{
-    position:relative;height:418px;margin:8px 0 22px;border-radius:18px;overflow:hidden;
-    border:1px solid rgba(255,255,255,.07);
-    background:radial-gradient(ellipse 46% 58% at 18% 54%,rgba(255,95,20,.20),transparent 68%),
-               radial-gradient(ellipse 52% 62% at 52% 42%,rgba(40,150,255,.18),transparent 70%),
-               radial-gradient(ellipse 48% 64% at 82% 46%,rgba(30,235,155,.18),transparent 70%),
-               linear-gradient(180deg,#05060b 0%,#030408 100%);
-    cursor:grab;user-select:none;
-  }
-  .hero3d-stage:active{cursor:grabbing}
-  .hero3d-stage canvas{display:block;width:100%;height:100%}
-  .hero3d-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-  .hero3d-pill{
-    position:absolute;transform:translate(-50%,-100%);
-    display:flex;flex-direction:column;align-items:center;text-align:center;
-    pointer-events:none;transition:opacity .2s ease,transform .25s var(--ease);
-  }
-  .hero3d-pill strong{
-    display:block;font-size:clamp(20px,2.4vw,28px);font-weight:700;letter-spacing:-.035em;line-height:1;
-    color:#fff;text-shadow:0 4px 20px rgba(0,0,0,.9);font-variant-numeric:tabular-nums;
-  }
-  .hero3d-pill.c1 strong{color:#ffb347}
-  .hero3d-pill.c2 strong{color:#ff7b54}
-  .hero3d-pill.c3 strong{color:#5eead4}
-  .hero3d-pill.c4 strong{color:#4ade80}
-  .hero3d-pill.base strong{font-size:13px;font-weight:600;color:#94a3b8;letter-spacing:-.01em}
-  .hero3d-pill span{
-    display:block;margin-top:4px;font-size:11.5px;font-weight:500;color:rgba(245,245,247,.84);
-    white-space:nowrap;text-shadow:0 2px 10px rgba(0,0,0,.95);
-  }
-  .hero3d-pill.base span{font-size:10.5px;color:rgba(161,161,166,.75)}
-  .hero3d-stem{width:1px;height:14px;background:linear-gradient(180deg,rgba(255,255,255,.45),transparent);margin-top:5px}
-  .hero3d-pill.base .hero3d-stem{height:10px;opacity:.5}
-  .hero3d-hud{
-    position:absolute;left:16px;top:14px;pointer-events:none;
-    font-size:12px;font-weight:500;color:var(--ink-2);letter-spacing:-.005em;
-  }
-  .hero3d-hud b{color:var(--ink-1);font-weight:600}
-  @media(max-width:760px){.bench-panel{padding:22px 16px}.hero3d-stage{height:300px}.hero3d-pill strong{font-size:18px}.hero3d-pill span{font-size:10px}}
-  .bench-rows{display:grid;gap:10px}
-  .bench-row{
-    display:grid;grid-template-columns:210px minmax(0,1fr) 142px;gap:18px;align-items:center;
-    padding:14px 16px;border-radius:14px;border:1px solid rgba(255,255,255,.05);
-    background:rgba(255,255,255,.014);cursor:pointer;
-    transition:background .2s var(--ease),border-color .2s var(--ease);
-  }
-  .bench-row:hover,.bench-row.active{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.16)}
-  .bench-lbl strong{display:block;font-size:14.5px;font-weight:600;color:var(--ink-1);line-height:1.25}
-  .bench-lbl span{font-size:12px;color:var(--ink-3)}
-  .bench-bars{display:grid;gap:7px;min-width:0}
-  .bar-line{display:grid;grid-template-columns:minmax(0,1fr) 74px;gap:10px;align-items:center}
-  .bar-track{
-    height:20px;border-radius:7px;background:rgba(255,255,255,.035);
-    border:1px solid rgba(255,255,255,.055);overflow:hidden;position:relative;
-  }
-  .bar-fill{
-    display:flex;align-items:center;justify-content:flex-start;padding:0 9px;
-    height:100%;border-radius:6px;width:0;overflow:hidden;white-space:nowrap;
-    font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;
-    transition:width .72s cubic-bezier(.16,1,.3,1);
-  }
-  .bar-fill.sf{background:linear-gradient(90deg,rgba(128,134,152,.10),rgba(164,172,192,.32));border-right:1.5px solid rgba(200,208,226,.45);color:rgba(240,242,248,.86)}
-  .bar-fill.fp{
-    background:linear-gradient(90deg,rgba(255,107,0,.14),rgba(255,158,58,.64));
-    border-right:1.5px solid rgba(255,196,120,.85);color:#fff7ef;
-    box-shadow:inset 0 1px 0 rgba(255,225,185,.28),0 0 22px rgba(255,107,0,.22);
-  }
-  .bar-fill.win{
-    background:linear-gradient(90deg,rgba(48,209,88,.14),rgba(52,216,122,.62));
-    border-right:1.5px solid rgba(145,255,186,.82);color:#ecfff2;
-    box-shadow:inset 0 1px 0 rgba(200,255,218,.28),0 0 22px rgba(48,209,88,.20);
-  }
-  .bar-val{font-family:var(--mono);font-size:12.5px;font-variant-numeric:tabular-nums;color:var(--ink-2);text-align:right;white-space:nowrap}
-  .bar-val.hot{color:var(--brand-text);font-weight:700}
-  .bar-val.win{color:var(--pass);font-weight:700}
-  .bench-badge{
-    justify-self:end;font-family:var(--mono);font-size:12.5px;font-weight:700;white-space:nowrap;
-    padding:6px 13px;border-radius:999px;font-variant-numeric:tabular-nums;letter-spacing:-.01em;
-    background:var(--brand-wash);color:var(--brand-text);border:1px solid rgba(255,107,0,.42);
-  }
-  .bench-badge.win{background:rgba(48,209,88,.14);color:var(--pass);border-color:rgba(48,209,88,.42)}
-  @media(max-width:760px){
-    .bench-panel{padding:20px 16px}
-    .bench-row{grid-template-columns:minmax(0,1fr);gap:8px}
-    .bench-badge{justify-self:start}
-  }
-
-  /* ---------- sections ---------- */
-  section.band{padding:clamp(72px,8.5vw,112px) 0}
-  .band + .band{border-top:1px solid var(--hairline)}
-  .sec-head{max-width:70ch}
-
-  /* before / after */
-  .ba{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:44px}
-  .ba-col{background:var(--surface);border:1px solid var(--hairline);border-radius:var(--r-lg);padding:32px;min-width:0}
-  .ba-label{margin:0 0 18px;font-size:12px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-3)}
-  .ba-col ul{list-style:none;margin:0;padding:0}
-  .ba-col li{position:relative;padding-left:22px;margin:14px 0;font-size:15.5px;color:var(--ink-2);line-height:1.48}
-  .ba-col li::before{position:absolute;left:0;top:0;color:var(--ink-3);content:"—"}
-  .ba-col.after{
-    border-color:rgba(255,107,0,.34);
-    background:linear-gradient(180deg,var(--brand-wash),rgba(255,107,0,.015) 60%,transparent),var(--surface);
-  }
-  .ba-col.after .ba-label{color:var(--brand-text)}
-  .ba-col.after li{color:var(--ink-1)}
-  .ba-col.after li::before{content:"›";color:var(--brand-text);font-weight:600}
-  @media(max-width:760px){.ba{grid-template-columns:minmax(0,1fr);margin-top:32px}}
-
-  /* hook strip */
-  .hook-strip{
-    margin-top:24px;padding:24px 28px;border-radius:var(--r-lg);
-    background:var(--surface);border:1px solid var(--hairline);
-    display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:20px;align-items:center;
-  }
-  .hook-step .hook-k{font-family:var(--mono);font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--brand-text);margin-bottom:4px}
-  .hook-step p{margin:0;font-size:14.5px;line-height:1.45;color:var(--ink-2)}
-  @media(max-width:860px){.hook-strip{grid-template-columns:minmax(0,1fr);gap:14px;padding:22px}}
-
-  /* product surfaces */
-  .surfaces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:24px}
-  .surface-card{
-    display:flex;flex-direction:column;justify-content:space-between;gap:14px;
-    background:var(--surface);border:1px solid var(--hairline);border-radius:var(--r);
-    padding:24px;min-width:0;transition:border-color .25s var(--ease),transform .25s var(--ease);
-  }
-  .surface-card:hover{border-color:var(--hairline-strong);transform:translateY(-2px);text-decoration:none}
-  .surface-name{display:block;font-size:17px;font-weight:600;color:var(--ink-1);letter-spacing:-.015em}
-  .surface-desc{margin:8px 0 0;font-size:14.5px;line-height:1.5;color:var(--ink-2)}
-  .surface-card .more{font-size:14px}
-  @media(max-width:820px){.surfaces{grid-template-columns:minmax(0,1fr)}}
-
-  /* who it's for */
-  .who-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:44px}
-  .who-col{
-    background:var(--surface);border:1px solid var(--hairline);border-radius:var(--r-lg);
-    padding:30px;display:flex;flex-direction:column;justify-content:space-between;gap:18px;min-width:0;
-  }
-  .who-col h3{font-size:20px;color:var(--ink-1)}
-  .who-col p{margin:12px 0 0;font-size:15.5px;line-height:1.55;color:var(--ink-2)}
-  @media(max-width:840px){.who-grid{grid-template-columns:minmax(0,1fr);margin-top:32px}}
-
-  /* pricing + vpc */
-  .compare{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:44px}
-  .cmp{background:var(--surface);border:1px solid var(--hairline);border-radius:var(--r-lg);padding:32px;min-width:0}
-  .cmp .who{font-size:13px;color:var(--ink-3);letter-spacing:.01em}
-  .cmp .price{margin-top:14px;font-size:clamp(36px,4.2vw,52px);font-weight:600;letter-spacing:-.04em;line-height:1;color:var(--ink-1)}
-  .cmp .price small{font-size:.34em;font-weight:500;color:var(--ink-3);letter-spacing:0;margin-left:6px}
-  .cmp .bar{height:6px;border-radius:3px;background:var(--graphite-lo);margin-top:24px;overflow:hidden}
-  .cmp .bar i{display:block;height:100%;border-radius:3px;background:var(--graphite-hi);width:var(--w)}
-  .cmp .note{margin:16px 0 0;font-size:14px;line-height:1.5;color:var(--ink-2)}
-  .cmp.ours{
-    border-color:rgba(255,107,0,.35);
-    background:linear-gradient(180deg,var(--brand-wash),rgba(255,107,0,.018) 55%,transparent),var(--surface);
-  }
-  .cmp.ours .price{color:var(--brand-text)}
-  .cmp.ours .bar i{background:var(--brand);box-shadow:var(--glow)}
-  @media(max-width:760px){.compare{grid-template-columns:minmax(0,1fr);margin-top:32px}}
-
-  .tier-table{
-    margin-top:18px;background:var(--surface);border:1px solid var(--hairline);
-    border-radius:var(--r);overflow-x:auto;
-  }
-  .tier-table table{width:100%;border-collapse:collapse;font-size:14px}
-  .tier-table th,.tier-table td{padding:14px 18px;text-align:left;border-bottom:1px solid var(--hairline);color:var(--ink-2)}
-  .tier-table tr:last-child td{border-bottom:0}
-  .tier-table th{font-size:11.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
-  .tier-table td strong{color:var(--ink-1);font-weight:600}
-  .tier-table td.num{font-family:var(--mono);color:var(--brand-text);white-space:nowrap}
-
-  .vpc-card{
-    margin-top:18px;padding:26px 28px;border-radius:var(--r-lg);
-    background:var(--surface);border:1px solid var(--hairline);
-    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:28px;align-items:center;
-  }
-  .vpc-copy h3{font-size:18px;color:var(--ink-1);margin-bottom:8px}
-  .vpc-copy p{margin:0;font-size:15px;line-height:1.55;color:var(--ink-2)}
-  .vpc-diagram svg{width:100%;height:auto;display:block}
-  @media(max-width:820px){.vpc-card{grid-template-columns:minmax(0,1fr);padding:22px}}
-
-  /* faq + waitlist */
-  .faq-list{margin-top:36px;border-top:1px solid var(--hairline)}
-  details.faq{border-bottom:1px solid var(--hairline)}
-  details.faq summary{
-    cursor:pointer;list-style:none;display:flex;align-items:center;gap:20px;
-    padding:22px 0;font-size:17px;font-weight:500;color:var(--ink-1);letter-spacing:-.015em;
-  }
-  details.faq summary::-webkit-details-marker{display:none}
-  details.faq summary::after{
-    content:"";margin-left:auto;width:9px;height:9px;flex:0 0 auto;
-    border-right:1.5px solid var(--ink-3);border-bottom:1.5px solid var(--ink-3);
-    transform:rotate(45deg) translateY(-3px);transition:transform .3s var(--ease);
-  }
-  details.faq[open] summary::after{transform:rotate(225deg) translateY(-2px);border-color:var(--brand)}
-  details.faq summary:hover{color:var(--ink-1)}
-  details.faq p{margin:0;padding:0 40px 24px 0;color:var(--ink-2);font-size:15.5px;line-height:1.6;max-width:74ch}
-
-  .waitlist-box{
-    margin-top:64px;padding:clamp(36px,5vw,56px) 24px;border-radius:var(--r-lg);
-    border:1px solid var(--hairline);
-    background:radial-gradient(60% 90% at 50% 0%,var(--brand-wash),transparent 72%),var(--surface);
-  }
-  .wl-in{max-width:600px;margin:0 auto;text-align:center}
-  .wl-in h2{font-size:clamp(28px,3.3vw,38px)}
-  form.wl{display:flex;gap:10px;margin-top:28px;align-items:center;justify-content:center;flex-wrap:wrap}
-  form.wl input[type=email]{
-    flex:1 1 280px;height:46px;padding:0 20px;border-radius:980px;
-    border:1px solid var(--hairline-strong);background:var(--raised);color:var(--ink-1);
-    font:inherit;font-size:15px;letter-spacing:-.01em;transition:border-color .25s var(--ease);
-  }
-  form.wl input[type=email]::placeholder{color:var(--ink-3)}
-  form.wl input[type=email]:focus{outline:none;border-color:var(--ink-2)}
-  form.wl input[type=email]:invalid:not(:placeholder-shown){border-color:var(--fail)}
-  .hp{position:absolute;left:-9999px}
-  .form-note{font-size:12.5px;line-height:1.5;color:var(--ink-3);margin:16px auto 0;max-width:44ch}
-
-  /* ---------- footer ---------- */
-  footer.band{border-top:1px solid var(--hairline);padding:52px 0 60px;font-size:12px;color:var(--ink-3);line-height:1.7}
-  .foot-top{
-    display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:space-between;
-    padding-bottom:24px;margin-bottom:24px;border-bottom:1px solid var(--hairline);
-  }
-  .foot-brand{display:flex;align-items:center;gap:8px;color:var(--ink-2);font-size:13px;font-weight:500}
-  .foot-brand .spark{width:7px;height:7px;border-radius:50%;background:var(--brand)}
-  .foot-links{display:flex;flex-wrap:wrap;gap:18px 22px}
-  footer a{color:var(--ink-3)}
-  footer a:hover{color:var(--ink-1);text-decoration:none}
-
-  /* ---------- motion ---------- */
-  .reveal{opacity:0;transform:translateY(22px);transition:opacity .8s var(--ease),transform .8s var(--ease)}
-  .reveal.in{opacity:1;transform:none}
-  @media(prefers-reduced-motion:reduce){
-    html{scroll-behavior:auto}
-    .reveal{opacity:1;transform:none;transition:none}
-    *{animation:none!important}
-  }
+  .hero-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 48px; align-items: center; }
+  @media (max-width: 900px) { .hero-grid { grid-template-columns: minmax(0, 1fr); } }
+  .hero-ring { width: min(420px, 80vw); margin: 0 auto; }
+  .shot-flat { border: 1px solid var(--hairline-strong); border-radius: var(--r-lg); overflow: hidden; background: var(--surface); margin-top: 40px; }
+  .shot-flat img { width: 100%; }
+  .shot-flat figcaption { border-top: 1px solid var(--line-soft); padding: 12px 18px; font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+  .strike { text-decoration: line-through; text-decoration-thickness: .06em; opacity: .45; }
+  .steps3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin-top: 36px; }
+  .step-tile { border: 1px solid var(--hairline-strong); border-radius: var(--r-lg); padding: 24px; }
+  .slide-paper .step-tile { border-color: var(--paper-line); }
+  .step-tile .n { font-family: var(--display); font-size: 44px; line-height: 1; color: var(--brand); }
+  .slide-paper .step-tile .n { color: var(--terracotta); }
+  .step-tile h3 { margin: 12px 0 6px; font-size: 18px; }
+  .step-tile p { margin: 0; font-size: 14.5px; }
+  .mini-table { width: 100%; border-collapse: collapse; margin-top: 28px; font-size: 14px; }
+  .mini-table th, .mini-table td { padding: 12px 14px; border-bottom: 1px solid var(--line-soft); text-align: left; }
+  .mini-table th { font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+  .slide-paper .mini-table th { color: var(--paper-dim); }
+  .slide-paper .mini-table td { border-bottom-color: var(--paper-line); color: #45403A; }
+  .mini-table td.num { font-family: var(--mono); color: var(--brand-text); }
+  .slide-paper .mini-table td.num { color: var(--brand-on-paper); }
+  .price-hero { font-family: var(--display); font-size: clamp(64px, 11vw, 150px); line-height: .95; }
+  .split-shot { display: grid; grid-template-columns: 58% 42%; margin-top: 40px; }
+  .split-shot img { width: 100%; height: 100%; min-height: 300px; object-fit: cover; object-position: left top; }
+  .split-shot figcaption { background: var(--terracotta); color: #FFFFFF; border: 0; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: clamp(24px, 3.5vw, 44px); }
+  .split-shot .ss-k { font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: #FFE3D1; }
+  .split-shot .ss-t { font-family: var(--display); font-size: clamp(32px, 4.2vw, 56px); line-height: .95; text-transform: uppercase; }
+  .split-shot .ss-s { font-size: 14px; line-height: 1.55; color: #FFE3D1; max-width: 30ch; }
+  @media (max-width: 760px) { .split-shot { grid-template-columns: minmax(0, 1fr); } .split-shot img { min-height: 210px; } }
 </style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
-<header class="nav" id="nav">
+<!-- reusable fire-ring artwork: ember ramp strokes on transparent -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="fireGrad" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#C34811"/>
+      <stop offset=".45" stop-color="#F3701E"/>
+      <stop offset=".78" stop-color="#FF9E6B"/>
+      <stop offset="1" stop-color="#F7C59F"/>
+    </linearGradient>
+  </defs>
+  <symbol id="fire-ring" viewBox="0 0 200 200">
+    <circle cx="100" cy="100" r="72" fill="none" stroke="url(#fireGrad)" stroke-width="7" stroke-linecap="round" stroke-dasharray="430 22" transform="rotate(-38 100 100)"/>
+    <circle cx="100" cy="100" r="60" fill="none" stroke="#F3701E" stroke-width="2.5" opacity=".65" stroke-dasharray="340 30" transform="rotate(120 100 100)"/>
+    <circle cx="100" cy="100" r="83" fill="none" stroke="#FF9E6B" stroke-width="1.6" opacity=".5" stroke-dasharray="8 14"/>
+    <circle cx="158" cy="52" r="3.2" fill="#F7C59F"/>
+    <circle cx="172" cy="74" r="2" fill="#FF9E6B"/>
+    <circle cx="42" cy="148" r="2.4" fill="#F3701E"/>
+    <circle cx="150" cy="158" r="1.8" fill="#F7C59F"/>
+  </symbol>
+</svg>
+
+<header class="nav">
   <div class="wrap nav-in">
-    <a class="logo" href="#top"><span class="spark" aria-hidden="true"></span>Flashpoint</a>
-    <nav class="links" aria-label="Sections">
-      <a href="#what">What changes</a>
-      <a href="#who">Who it's for</a>
-      <a href="#pricing">Pricing</a>
-      <a href="#faq">FAQ</a>
+    <a class="logo" href="/">Flashpoint</a>
+    <nav class="links" aria-label="Site">
+      <a href="/worksheet.html">Worksheet</a>
+      <a href="/query-profile.html">Query Profile</a>
+      <a href="/cost-center.html">Cost Center</a>
+      <a href="/case-study.html">Case Study</a>
     </nav>
     <div class="nav-right">
-      <a class="plain" href="case-study.html">Case study</a>
-      <a class="plain" href="https://github.com/prabodh1194/flashpoint">GitHub</a>
-      <a class="btn btn-primary btn-sm" href="#waitlist">Join the waitlist</a>
+      <a href="https://github.com/prabodh1194/flashpoint">GitHub</a>
+      <a class="btn primary" href="/#waitlist">Join the waitlist</a>
     </div>
   </div>
 </header>
 
 <main id="main">
-  <!-- 1. Hero -->
-  <section class="hero" id="top">
+  <!-- [01] HERO — dark title slide -->
+  <section class="slide slide-dark" id="top" style="padding-top:clamp(48px,6vw,72px)">
     <div class="wrap">
-      <p class="eyebrow center"><span class="pip" aria-hidden="true"></span>Spot Compute + Bucket Storage &middot; AWS &amp; GCP</p>
-      <h1 class="center" style="margin-top:22px">
-        <span class="line">Snowflake ergonomics</span>
-        <span class="line line-2">on commodity Spark.</span>
-      </h1>
-      <p class="lede center">
-        SQL worksheet, operator query profile, and per-second billing over Spark Connect on Spot workers inside your AWS or GCP VPC.
-      </p>
-      <div class="cta">
-        <a class="btn btn-primary" href="#waitlist">Join the waitlist</a>
-        <a class="btn btn-ghost" href="quickstart.html">Run the local demo</a>
-        <a class="more" href="case-study.html">Read the case study</a>
+      <div class="poster-meta"><span>Flashpoint DB</span><span>AWS · GCP · Your VPC</span></div>
+      <div class="hero-grid">
+        <div>
+          <h1 class="poster-title">
+            <span class="row">Spark is free.</span>
+            <span class="row">The warehouse</span>
+            <span class="row">isn&rsquo;t. <em>Until now.</em></span>
+          </h1>
+          <p class="lede" style="margin-top:26px">Apache Spark is free and open source — Flashpoint adds the warehouse around it: SQL worksheet, query profile, per-second billing. Snowflake&rsquo;s comfort, at Spot compute prices, running in <strong>your</strong> AWS or GCP account. Same SQL. No license fee.</p>
+          <div class="cta">
+            <a class="btn primary" href="#waitlist">Book a pilot</a>
+            <a class="btn" href="#proof">See the proof ↓</a>
+          </div>
+          <p class="foot-note">MIT-licensed · Apache Spark · Iceberg/Parquet in your bucket · $0 when idle</p>
+        </div>
+        <div class="hero-ring" aria-hidden="true">
+          <svg viewBox="0 0 200 200" role="img" aria-label="Glowing ember ring"><use href="#fire-ring"/></svg>
+        </div>
       </div>
-
-      <figure class="hero-figure frame">
-        <img src="mock-worksheet.png" width="1600" height="629"
-             alt="The Flashpoint DB worksheet: SQL editor beside a results grid, with a running warehouse shown in the header.">
-        <figcaption><span class="dot" aria-hidden="true"></span>Worksheet with SQL on the left, results on the right, metered per compute-second</figcaption>
+      <figure class="shot-flat split-shot">
+        <img src="mock-worksheet.png" width="1600" height="629" alt="Flashpoint worksheet: SQL editor beside a results grid, warehouse running in the header.">
+        <figcaption><span class="ss-k">The product</span><span class="ss-t">Write SQL.<br>See the cost.</span><span class="ss-s">Worksheet · Query profile · Cost center — metered per second, profiled per run.</span></figcaption>
       </figure>
     </div>
   </section>
 
-  <!-- 2. Flashpoint vs Snowflake Headline -->
-  <section class="stats" id="proof" aria-label="Flashpoint vs Snowflake">
+  <!-- [02] PROOF — paper slide, giant number + bar race -->
+  <section class="slide slide-paper" id="proof">
     <div class="wrap">
-      <div class="bench-panel" id="bench-spotlight" aria-label="Flashpoint vs Snowflake comparison">
-        <div class="bench-top">
-          <div class="bench-title">
-            <p class="eyebrow" style="margin:0"><span class="pip" aria-hidden="true"></span>Flashpoint vs Snowflake</p>
-            <h2>Same SQL. Orders of magnitude faster and cheaper.</h2>
-            <p>Peak verified gains vs Snowflake Standard warehouses on cold reads, cached warm queries, and compute bills.</p>
-          </div>
-          <a class="more" href="case-study.html#snowflake-iceberg" style="font-size:14px;white-space:nowrap">Full benchmark study</a>
-        </div>
-        <div class="hero3d-stage" id="fp-hero-3d" aria-label="3D prism chart comparing Flashpoint speed and cost multiples to Snowflake 1x baseline">
-          <canvas id="fp-hero-3d-canvas"></canvas>
-          <div class="hero3d-labels" id="fp-hero-3d-labels"></div>
-          <div class="hero3d-hud" id="fp-hero-3d-hud"><b>Flashpoint vs Snowflake 1.0&times;</b> &middot; Drag to orbit</div>
-        </div>
-        <div class="bench-rows" id="bench-rows"></div>
-      </div>
+      <div class="poster-meta"><span>Proof</span><span class="slide-num">[02]</span><span>Cold runs · GCP us-central1</span></div>
+      <h2 class="poster-title" style="font-size:clamp(40px,6vw,84px);line-height:1.08">Same SQL.<br><span class="strike">14.3&nbsp;min</span> <em>3.1&nbsp;sec.</em></h2>
+      <p class="lede" style="margin-top:20px">A 41M-row range join, before and after its tuning rule — SQL unchanged, results verified byte-for-byte identical. And against Snowflake Small, cold:</p>
 
-      <div class="stats-foot">
-        <span>Peak verified gains across cold scans, warm cache, and hourly Spot compute. Raw millisecond logs and SQL live in the case study.</span>
-        <a class="more" href="case-study.html">Read the case study</a>
+      <div class="race reveal" aria-label="Cold query times on a shared 0 to 350 second scale, Flashpoint Spot versus Snowflake Small">
+        <div class="race-group">
+          <div class="race-ghead"><span>14M Flights — range join</span><span class="mult">32× faster</span></div>
+          <div class="race-row"><span class="race-lab">Snowflake Small</span><span class="race-track"><span class="race-fill them" style="--w:95%"></span></span><span class="race-val">333s</span></div>
+          <div class="race-row"><span class="race-lab">Flashpoint Spot</span><span class="race-track"><span class="race-fill us" style="--w:3%"></span></span><span class="race-val">10.3s</span></div>
+        </div>
+        <div class="race-group">
+          <div class="race-ghead"><span>ClickBench — 100M scan</span><span class="mult">6.1× faster</span></div>
+          <div class="race-row"><span class="race-lab">Snowflake Small</span><span class="race-track"><span class="race-fill them" style="--w:47%"></span></span><span class="race-val">164.6s</span></div>
+          <div class="race-row"><span class="race-lab">Flashpoint Spot</span><span class="race-track"><span class="race-fill us" style="--w:8%"></span></span><span class="race-val">26.9s</span></div>
+        </div>
+        <div class="race-group">
+          <div class="race-ghead"><span>560M taxi — corridor join</span><span class="mult">3.2× faster</span></div>
+          <div class="race-row"><span class="race-lab">Snowflake Small</span><span class="race-track"><span class="race-fill them" style="--w:35%"></span></span><span class="race-val">122.1s</span></div>
+          <div class="race-row"><span class="race-lab">Flashpoint Spot</span><span class="race-track"><span class="race-fill us" style="--w:11%"></span></span><span class="race-val">38.6s</span></div>
+        </div>
+        <div class="race-axis" aria-hidden="true"><span>0s</span><span>175s</span><span>350s — bar length = seconds, same scale everywhere</span></div>
+      </div>
+      <div class="chart-notes" aria-label="How to read this chart">
+        <div class="chart-note"><span class="cn-k">Cold</span><span>First run, empty cache — warehouse just started.</span></div>
+        <div class="chart-note"><span class="cn-k">Runs</span><span>One run per engine. Repeated runs live in the case study.</span></div>
+        <div class="chart-note"><span class="cn-k">Prices</span><span>Snowflake Small $4.00/hr list vs Flashpoint Spot $0.33–0.49/hr.</span></div>
+        <div class="chart-note"><span class="cn-k">Warm</span><span>Repeat queries are much closer. <a href="case-study.html">See the honest warm tables →</a></span></div>
       </div>
     </div>
   </section>
 
-  <!-- 3. What changes + 35-word hook loop + 3 Product Surfaces -->
-  <section class="band reveal" id="what">
+  <!-- [03] COST — ember slide -->
+  <section class="slide slide-ember" id="cost">
     <div class="wrap">
-      <div class="sec-head">
-        <p class="eyebrow">What changes</p>
-        <h2 style="margin-top:16px">What changes for your team.</h2>
-        <p class="lede">Your Spark SQL and DataFrame jobs run unchanged. Flashpoint adds the warehouse layer on top.</p>
+      <div class="poster-meta"><span>Cost</span><span class="slide-num">[03]</span><span>Per cold query · compute only</span></div>
+      <div class="giant-num">37&cent; &rarr; &frac12;&cent;</div>
+      <p class="giant-lab" style="font-weight:600;max-width:52ch">One cold flights query. Snowflake Small spends 37.0&cent; of compute on it; Flashpoint Spot spends 0.14&cent;. Same question, same answer — a 264&times; smaller bill for that run. Why? Spot machines, and a plan that moves a fraction of the data.</p>
+      <div class="tile-grid">
+        <div class="tile"><b>~$21/mo</b><span>what 100 active hours on XS looks like — vs ~$200/mo for Snowflake X-Small at list, before its 60-second minimums</span></div>
+        <div class="tile"><b>$0 idle</b><span>suspended warehouses bill $0 compute. Evenings, weekends, and gaps between queries cost nothing</span></div>
+        <div class="tile"><b>By the second</b><span>every query and every step shows its own cost — budgets per team, not one mystery invoice</span></div>
+        <div class="tile"><b>Your cloud bill</b><span>Spot compute + your S3/GCS storage, paid direct to AWS/GCP. No Flashpoint license fee in the price</span></div>
       </div>
+      <p class="foot-note">Per-query compute at list prices — Snowflake Small $4.00/hr (us-central1) vs the $0.49/hr Spot cluster behind this workload. One cold run each; warm runs are closer. <a href="case-study.html" style="color:#16181D;font-weight:700">Full method &amp; warm tables →</a> · <a href="#pricing" style="color:#16181D;font-weight:700">See warehouse pricing ↓</a></p>
+    </div>
+  </section>
 
-      <div class="ba">
-        <div class="ba-col">
-          <p class="ba-label">Spark today</p>
-          <ul>
-            <li>Notebooks pinned to a long-lived cluster</li>
-            <li>Raw job logs with no operator query profile</li>
-            <li>A shared bill you can't split by query</li>
-          </ul>
-        </div>
-        <div class="ba-col after">
-          <p class="ba-label">Spark with Flashpoint</p>
-          <ul>
-            <li>Warehouses start on demand behind a SQL worksheet</li>
-            <li>Tailored planner hooks pinned after SHA-256 output parity</li>
-            <li>Operator query profiles and per-second cost meters</li>
-          </ul>
-        </div>
+  <!-- [04] HOW SPARK WINS — petrol slide -->
+  <section class="slide slide-blue" id="how">
+    <div class="wrap">
+      <div class="poster-meta"><span>How Spark wins</span><span class="slide-num">[04]</span><span>Your VPC · Your tables</span></div>
+      <h2 class="poster-title" style="font-size:clamp(40px,6vw,84px)">Cheap VMs don&rsquo;t beat Snowflake.<br><em>Tuned plans do.</em></h2>
+      <div class="steps3">
+        <div class="step-tile"><div class="n">01</div><h3>Your SQL runs unchanged</h3><p>Notebooks and DataFrames attach over Spark Connect or REST. No migration, no rewrite.</p></div>
+        <div class="step-tile"><div class="n">02</div><h3>Slow query? It gets its own tuning rule</h3><p>Written from the query&rsquo;s real execution plan and telemetry — just for that query shape. Shuffle on one benchmark fell 5.26&nbsp;GB &rarr; 349&nbsp;MB.</p></div>
+        <div class="step-tile"><div class="n">03</div><h3>Kept only if results are identical</h3><p>Every rule must pass exact SHA-256 output parity against stock Spark before it ships. No silent rewrites.</p></div>
       </div>
+      <p class="foot-note">Drivers, Spot workers and Iceberg/Parquet tables stay in your AWS/GCP account under your IAM roles.</p>
+    </div>
+  </section>
 
-      <div class="hook-strip" aria-label="Per-pipeline hook loop">
-        <div class="hook-step">
-          <div class="hook-k">01 &middot; Inspect</div>
-          <p>Read raw <code>EXPLAIN</code> plans and stage metrics when SQL edits stall.</p>
-        </div>
-        <div class="hook-step">
-          <div class="hook-k">02 &middot; Write hook</div>
-          <p>Draft a targeted Scala <code>SparkSessionExtensions</code> rule offline.</p>
-        </div>
-        <div class="hook-step">
-          <div class="hook-k">03 &middot; Verify</div>
-          <p>Confirm byte-for-byte SHA-256 parity before pinning.</p>
-        </div>
-        <a class="more" href="case-study.html#story">See the hook loop</a>
-      </div>
-
-      <div class="surfaces">
-        <a class="surface-card" href="worksheet.html">
-          <div>
-            <span class="surface-name">SQL Worksheet</span>
-            <p class="surface-desc">Run SQL on demand with query history and CSV exports.</p>
-          </div>
-          <span class="more">Explore Worksheet</span>
-        </a>
-        <a class="surface-card" href="query-profile.html">
-          <div>
-            <span class="surface-name">Query Profile</span>
-            <p class="surface-desc">Trace bottleneck stages in an operator tree with per-run URLs.</p>
-          </div>
-          <span class="more">Explore Query Profile</span>
-        </a>
-        <a class="surface-card" href="cost-center.html">
-          <div>
-            <span class="surface-name">Cost Center</span>
-            <p class="surface-desc">Watch per-second warehouse meters next to daily cloud spend.</p>
-          </div>
-          <span class="more">Explore Cost Center</span>
-        </a>
+  <!-- [05] PRODUCT — paper slide -->
+  <section class="slide slide-paper" id="product">
+    <div class="wrap">
+      <div class="poster-meta"><span>Product</span><span class="slide-num">[05]</span><span>The warehouse Spark was missing</span></div>
+      <h2 class="poster-title" style="font-size:clamp(40px,6vw,84px)">Write SQL.<br>See the cost.</h2>
+      <div class="steps3">
+        <a class="card" href="worksheet.html" style="text-decoration:none"><span class="ic">Surface 01</span><h3>Worksheet</h3><p>Run SQL on a warehouse that starts on demand — history, exports, no permanent cluster.</p><span class="more" style="color:var(--brand-on-paper);font-weight:700">Explore →</span></a>
+        <a class="card" href="query-profile.html" style="text-decoration:none"><span class="ic">Surface 02</span><h3>Query Profile</h3><p>See which step of your query is slow — and what that step cost, with a shareable per-run URL.</p><span class="more" style="color:var(--brand-on-paper);font-weight:700">Explore →</span></a>
+        <a class="card" href="cost-center.html" style="text-decoration:none"><span class="ic">Surface 03</span><h3>Cost Center</h3><p>Per-second warehouse meters beside your daily cloud spend. Budgets per team, not one mystery invoice.</p><span class="more" style="color:var(--brand-on-paper);font-weight:700">Explore →</span></a>
       </div>
     </div>
   </section>
 
-  <!-- 4. Who it's for (3 visible side-by-side columns, no JS carousel) -->
-  <section class="band reveal" id="who">
+  <!-- [06] PRICING — dark slide -->
+  <section class="slide slide-dark" id="pricing">
     <div class="wrap">
-      <div class="sec-head">
-        <p class="eyebrow">Who it's for</p>
-        <h2 style="margin-top:16px">Who uses Flashpoint.</h2>
-        <p class="lede">Built for Spark teams, or teams moving SQL analytics off Snowflake pricing.</p>
+      <div class="poster-meta"><span>Pricing</span><span class="slide-num">[06]</span><span>You pay your cloud — nothing else</span></div>
+      <h2 class="poster-title" style="font-size:clamp(40px,6vw,84px)">Pay for seconds.<br><em>Not for sitting idle.</em></h2>
+      <p class="lede" style="margin-top:20px">Start with the XS warehouse at <strong>$0.21/hr while it runs — $0.00 when it doesn&rsquo;t.</strong> There is no Flashpoint license fee: you pay AWS or GCP directly for Spot compute and your own bucket storage, billed by the second. The worksheet, query profile, and cost center come with every warehouse.</p>
+
+      <div class="tile-grid" style="margin-top:8px">
+        <div class="tile"><b>~$21/mo</b><span>100 active hours on XS — vs ~$200/mo for Snowflake X-Small list, before its 60-second minimums</span></div>
+        <div class="tile"><b>$0 idle</b><span>Suspend the warehouse and compute billing stops. Storage stays on your S3/GCS bill either way</span></div>
+        <div class="tile"><b>No license</b><span>MIT-licensed and self-hosted in your account. No per-seat fee hiding in the price</span></div>
+        <div class="tile"><b>Per-second</b><span>Every query shows its own cost in the profile — budgets per team, not one mystery invoice</span></div>
       </div>
 
-      <div class="who-grid">
-        <div class="who-col">
-          <div>
-            <h3>You already run Spark</h3>
-            <p>Add a worksheet, operator profiles, and query metering without rewriting notebooks.</p>
-          </div>
-          <a class="more" href="for/platform-engineers.html">For Spark teams</a>
-        </div>
-        <div class="who-col">
-          <div>
-            <h3>The bill is too high</h3>
-            <p>Run SQL on commodity Spot VMs and bucket storage billed directly to your cloud.</p>
-          </div>
-          <a class="more" href="for/cost.html">For cost control</a>
-        </div>
-        <div class="who-col">
-          <div>
-            <h3>Data stays in your account</h3>
-            <p>Keep drivers, Spot workers, buckets, and Glue catalogs inside your own VPC.</p>
-          </div>
-          <a class="more" href="for/security.html">For security teams</a>
-        </div>
-      </div>
+      <h3 style="margin-top:44px">Which warehouse should you start with?</h3>
+      <p style="color:var(--ink-2);max-width:62ch;margin:0">Start with XS. Move up only when a query shape needs more workers — warehouses are sized independently, so a big job never forces your everyday SQL onto a big bill.</p>
+      <table class="mini-table" aria-label="Warehouse sizes, rates, and guidance">
+        <tr><th>Warehouse</th><th>Best for</th><th>Shape</th><th>Running</th><th>Suspended</th></tr>
+        <tr><td><strong>XS</strong></td><td>Everyday SQL, notebooks, dashboards — most teams stop here</td><td>6 vCPU · driver + Spot executor</td><td class="num">$0.21/hr</td><td class="num">$0</td></tr>
+        <tr><td><strong>16-vCPU Spot</strong></td><td>Large joins over hundreds of millions of rows</td><td>4 × n2d-standard-4 (GCP)</td><td class="num">$0.33/hr</td><td class="num">$0</td></tr>
+        <tr><td><strong>28-vCPU Spot</strong></td><td>Biggest scans and benchmark-class workloads</td><td>Spot cluster + NVMe (GCP)</td><td class="num">$0.49/hr</td><td class="num">$0</td></tr>
+      </table>
+      <p class="foot-note">Rates are cloud list prices for the compute shapes above, billed per second while running. For comparison: Snowflake X-Small $2.00/hr · Small $4.00/hr (us-central1 Standard list), with a 60-second minimum on every resume. Need the receipts? <a href="case-study.html">Benchmark clusters &amp; per-query costs →</a></p>
+      <div class="cta"><a class="btn primary" href="#waitlist">Start with XS</a><a class="btn" href="quickstart.html">Run it locally first</a></div>
     </div>
   </section>
 
-  <!-- 5. Pricing & In-VPC (folding lifecycle) -->
-  <section class="band reveal" id="pricing">
+  <!-- [07] SECURITY — gallery slide -->
+  <section class="slide slide-gallery" id="security">
     <div class="wrap">
-      <div class="sec-head">
-        <p class="eyebrow">Pricing &amp; Lifecycle</p>
-        <h2 style="margin-top:16px">What compute costs per hour.</h2>
-        <p class="lede">Warehouses start on Spot, bill per compute-second with zero minimum, and suspend idle compute at $0.</p>
+      <div class="poster-meta"><span>Yours</span><span class="slide-num">[07]</span><span>Exit costs nothing</span></div>
+      <h2 class="poster-title" style="font-size:clamp(40px,6vw,84px)">Your data never leaves your account.</h2>
+      <p class="lede" style="margin-top:20px">Tables live in <strong>your</strong> S3/GCS bucket as open Iceberg/Parquet. Catalogs, IAM, workers — all inside your VPC. Leaving means pointing another engine at the same tables.</p>
+      <div class="tile-grid">
+        <div class="tile"><b>Your VPC</b><span>gateway, driver, Spot workers</span></div>
+        <div class="tile"><b>Your bucket</b><span>Iceberg + Parquet, readable by any engine</span></div>
+        <div class="tile"><b>Your IAM</b><span>your roles, your audit trail</span></div>
+        <div class="tile"><b>MIT</b><span>open code — no lock-in to exit</span></div>
       </div>
-
-      <div class="compare">
-        <div class="cmp">
-          <div class="who">Snowflake &middot; us-central1 Standard</div>
-          <div class="price">$2.00<small>/ hour (XS)</small></div>
-          <div class="bar"><i style="--w:100%"></i></div>
-          <p class="note">X-Small: 1 credit/hr ($2/hr list, 60s minimum); Small: 2 credits/hr ($4/hr).</p>
-        </div>
-        <div class="cmp ours">
-          <div class="who">Flashpoint &middot; AWS XS Fargate (6 vCPU)</div>
-          <div class="price">$0.21<small>/ hour (XS)</small></div>
-          <div class="bar"><i style="--w:11%"></i></div>
-          <p class="note">4-vCPU driver + 2-vCPU Spot executor, no minimum ($0.28/hr on-demand cap).</p>
-        </div>
-      </div>
-
-      <div class="tier-table" aria-label="Cluster sizes and benchmark rates">
-        <table>
-          <thead>
-            <tr>
-              <th>Cluster / Warehouse</th>
-              <th>Compute Layout</th>
-              <th>Hourly Rate</th>
-              <th>Measured Benchmark</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><strong>Starter <code>XS</code></strong></td>
-              <td>6 vCPU managed Spot warehouse (AWS Fargate)</td>
-              <td class="num"><span data-fact="rates.aws_xs.spot_hr">$0.21/hr</span> (<span data-fact="rates.aws_xs.ondemand_short">$0.28/hr</span> on-demand)</td>
-              <td>90% cheaper per hour than Snowflake X-Small ($2/hr)</td>
-            </tr>
-            <tr>
-              <td><strong>Standard <code>16-vCPU</code></strong></td>
-              <td>Multi-node Spot cluster (GCP)</td>
-              <td class="num" data-fact="rates.gcp_16.hr">$0.33/hr</td>
-              <td>Up to 157&times; faster warm queries vs Snowflake SSD</td>
-            </tr>
-            <tr>
-              <td><strong>Performance <code>28-vCPU</code></strong></td>
-              <td>Spot compute + local NVMe flash cache (GCP)</td>
-              <td class="num" data-fact="rates.gcp_28.hr">$0.49/hr</td>
-              <td>Up to 32&times; faster cold queries &middot; 264&times; lower bill</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="vpc-card">
-        <div class="vpc-copy">
-          <h3>Spark Connect and storage inside your VPC</h3>
-          <p>Notebooks attach directly over Spark Connect gRPC (<code>:15002</code>) or REST. Drivers, Spot workers, S3 or GCS Iceberg buckets, and Glue metadata stay inside your account.</p>
-        </div>
-        <figure class="vpc-diagram">
-          <svg viewBox="0 0 560 268" role="img" aria-label="Clients connect over gRPC into your AWS or GCP VPC, which holds the gateway, Spark driver and Spot workers, and S3 or GCS bucket storage.">
-            <title>Spark Connect and storage inside your VPC</title>
-            <defs>
-              <marker id="va" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-                <path d="M0 0 L10 5 L0 10 z" fill="#FF6B00"/>
-              </marker>
-            </defs>
-            <g font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, sans-serif">
-              <rect x="144" y="10" width="406" height="244" rx="20" fill="none" stroke="rgba(255,107,0,.42)" stroke-dasharray="5 6"/>
-              <text x="166" y="36" fill="#8E8E96" font-size="10.5" letter-spacing="1.4" font-family="ui-monospace, SF Mono, Menlo, monospace">YOUR CLOUD ACCOUNT &middot; AWS OR GCP VPC</text>
-
-              <rect x="6" y="108" width="110" height="58" rx="14" fill="#080809" stroke="rgba(255,255,255,.14)"/>
-              <text x="61" y="133" text-anchor="middle" fill="#F5F5F7" font-size="12.5" font-weight="600">Client</text>
-              <text x="61" y="151" text-anchor="middle" fill="#8E8E96" font-size="10" font-family="ui-monospace, SF Mono, Menlo, monospace">gRPC / REST</text>
-
-              <line x1="116" y1="137" x2="162" y2="137" stroke="#FF6B00" stroke-width="1.5" marker-end="url(#va)"/>
-              <text x="138" y="125" text-anchor="middle" fill="#FFB340" font-size="10" font-family="ui-monospace, SF Mono, Menlo, monospace">:15002</text>
-
-              <rect x="172" y="106" width="128" height="62" rx="14" fill="#080809" stroke="rgba(255,107,0,.45)"/>
-              <text x="236" y="132" text-anchor="middle" fill="#F5F5F7" font-size="12.5" font-weight="600">Gateway</text>
-              <text x="236" y="150" text-anchor="middle" fill="#8E8E96" font-size="10" font-family="ui-monospace, SF Mono, Menlo, monospace">stateless control</text>
-
-              <line x1="300" y1="137" x2="334" y2="137" stroke="#FF6B00" stroke-width="1.5" marker-end="url(#va)"/>
-
-              <rect x="344" y="52" width="186" height="120" rx="16" fill="none" stroke="rgba(255,255,255,.14)" stroke-dasharray="4 5"/>
-              <text x="437" y="72" text-anchor="middle" fill="#8E8E96" font-size="10" font-family="ui-monospace, SF Mono, Menlo, monospace">FARGATE SPOT / GCE SPOT</text>
-              <rect x="356" y="82" width="162" height="36" rx="10" fill="#101012" stroke="rgba(255,255,255,.12)"/>
-              <text x="437" y="105" text-anchor="middle" fill="#F5F5F7" font-size="12">Driver &middot; on-demand</text>
-              <rect x="356" y="124" width="162" height="36" rx="10" fill="#101012" stroke="rgba(255,255,255,.12)"/>
-              <text x="437" y="147" text-anchor="middle" fill="#F5F5F7" font-size="12">Executors &times;N &middot; Spot</text>
-
-              <line x1="437" y1="172" x2="437" y2="196" stroke="rgba(255,255,255,.22)" stroke-width="1.3"/>
-              <rect x="356" y="198" width="162" height="38" rx="10" fill="#080809" stroke="rgba(48,209,88,.38)"/>
-              <text x="437" y="222" text-anchor="middle" fill="#30D158" font-size="12">S3 / GCS &middot; Iceberg / Parquet</text>
-            </g>
-          </svg>
-        </figure>
-      </div>
+      <div class="cta"><a class="btn" href="for/security.html">For security teams →</a><a class="btn" href="for/cost.html">For cost control →</a><a class="btn" href="for/platform-engineers.html">For Spark teams →</a></div>
     </div>
   </section>
 
-  <!-- 6. FAQ + Waitlist -->
-  <section class="band reveal" id="faq">
+  <!-- [08] FAQ + WAITLIST -->
+  <section class="slide slide-dark" id="faq">
     <div class="wrap">
-      <div class="sec-head">
-        <p class="eyebrow">Questions</p>
-        <h2 style="margin-top:16px">Common questions.</h2>
-      </div>
+      <div class="poster-meta"><span>Questions</span><span class="slide-num">[08]</span><span>Straight answers</span></div>
       <div class="faq-list">
-        <details class="faq">
-          <summary>How close is it to Snowflake?</summary>
-          <p>You get warehouses, a SQL worksheet, a query profile, and per-second billing over open Parquet and Iceberg buckets.</p>
-        </details>
-        <details class="faq">
-          <summary>Why do pages list $0.21/hr, $0.33/hr, and $0.49/hr?</summary>
-          <p>Those are three warehouse sizes: <code>$0.21/hr</code> for AWS Starter XS (6 vCPU), <code>$0.33/hr</code> for 16-vCPU Spot, and <code>$0.49/hr</code> for 28-vCPU Spot with local NVMe. Idle warehouses bill $0 compute.</p>
-        </details>
-        <details class="faq">
-          <summary>Where does my data live?</summary>
-          <p>Inside your AWS or GCP VPC under your IAM roles: Parquet and Iceberg buckets, Glue catalogs, and Spot workers never leave your account.</p>
-        </details>
-        <details class="faq">
-          <summary>Can I use it from a notebook or PySpark?</summary>
-          <p>Yes. Attach any Spark Connect client to port <code>15002</code>, or run queries over REST.</p>
-        </details>
-        <details class="faq">
-          <summary>How does Flashpoint speed up slow queries?</summary>
-          <p>Offline synthesis compiles raw <code>EXPLAIN</code> plans and telemetry into per-pipeline Scala rules, pinned only after exact SHA-256 output parity.</p>
-        </details>
+        <details class="faq"><summary>Is Spark really faster than Snowflake?</summary><p>Sometimes — and we show when. On cold, uncached scan/join queries, tuned Spark/Spot is 2.8–32× faster in our runs. Warm, the engines are close and Snowflake leads one workload. Every table, including the losses, is in the <a href="case-study.html">case study</a>.</p></details>
+        <details class="faq"><summary>Why are there three hourly prices?</summary><p>Three warehouse sizes. $0.21/hr is the everyday AWS XS default; $0.33 and $0.49/hr are the larger GCP clusters used for the biggest benchmarks. Start small; scale the warehouse, not the bill.</p></details>
+        <details class="faq"><summary>Do we migrate data or rewrite SQL?</summary><p>No. Tables stay where they are in open Iceberg/Parquet, SQL and notebooks run unchanged over Spark Connect (<code>:15002</code>) or REST.</p></details>
+        <details class="faq"><summary>What if a tuning rule changes results?</summary><p>It never ships. Each rule must produce byte-identical output to stock Spark (SHA-256 parity) before it is pinned.</p></details>
+        <details class="faq"><summary>Where does our data live?</summary><p>Inside your AWS/GCP account: your VPC, your bucket, your IAM roles. Nothing is copied to Flashpoint infrastructure.</p></details>
       </div>
 
-      <div class="waitlist-box" id="waitlist">
-        <div class="wl-in">
-          <p class="eyebrow">Waitlist</p>
-          <h2 style="margin-top:14px">Sign up for early access.</h2>
-          <p class="lede center" style="margin-top:14px">Leave an address for one email when an early-access batch opens.</p>
-          <form class="wl" action="https://waitlist.flashpointdb.com" method="post" aria-label="Join the waitlist">
-            <label class="hp" for="hp">Leave this field empty</label>
-            <input class="hp" id="hp" type="text" name="company_url" tabindex="-1" autocomplete="off">
-            <label class="hp" for="wl-email">Email address</label>
-            <input id="wl-email" type="email" name="email" required placeholder="you@company.com" autocomplete="email">
-            <button class="btn btn-primary" type="submit">Join the waitlist</button>
-          </form>
-          <p class="form-note">One notification email only; never sold or shared.</p>
-        </div>
+      <div id="waitlist" style="margin-top:64px;border-top:1px solid var(--hairline);padding-top:48px">
+        <h2 class="poster-title" style="font-size:clamp(36px,5vw,72px)">See your queries<br>beat your bill.</h2>
+        <form class="waitlist-form" action="https://waitlist.flashpointdb.com" method="post" aria-label="Join the waitlist" style="max-width:560px;margin-top:26px">
+          <label class="hp" for="hp">Leave this field empty</label>
+          <input class="hp" id="hp" type="text" name="company_url" tabindex="-1" autocomplete="off">
+          <label class="sr-only" for="wl-email">Email address</label>
+          <input id="wl-email" type="email" name="email" required placeholder="you@company.com" autocomplete="email">
+          <button class="btn primary" type="submit">Join the waitlist</button>
+        </form>
+        <p class="form-note">One email when your early-access batch opens. No spam, ever.</p>
+        <p class="foot-note">Engineers: <a href="quickstart.html">run the local demo →</a> · <a href="deploy.html">deploy guide →</a></p>
       </div>
     </div>
   </section>
 </main>
 
-<footer class="band">
+<footer>
   <div class="wrap">
-    <div class="foot-top">
-      <div class="foot-brand"><span class="spark" aria-hidden="true"></span>Flashpoint DB</div>
-      <div class="foot-links">
-        <a href="worksheet.html">Worksheet</a>
-        <a href="query-profile.html">Query profile</a>
-        <a href="cost-center.html">Cost center</a>
-        <a href="for/platform-engineers.html">For Spark teams</a>
-        <a href="for/cost.html">For cost</a>
-        <a href="for/security.html">For security</a>
-        <a href="quickstart.html">Quickstart</a>
-        <a href="deploy.html">Deploy</a>
-        <a href="case-study.html">Case study</a>
-        <a href="serverless-spark-connect.html">Serverless Spark</a>
-        <a href="snowflake-alternative.html">Snowflake alternative</a>
+    <div class="foot-in">
+      <div><strong style="color:var(--ink-1)">Flashpoint DB</strong></div>
+      <nav aria-label="Footer" style="display:flex;gap:16px;flex-wrap:wrap">
+        <a href="worksheet.html">Worksheet</a><a href="query-profile.html">Query profile</a><a href="cost-center.html">Cost center</a>
+        <a href="case-study.html">Case study</a><a href="snowflake-alternative.html">Snowflake alternative</a><a href="serverless-spark-connect.html">Serverless Spark</a>
+        <a href="quickstart.html">Quickstart</a><a href="deploy.html">Deploy</a>
         <a href="https://github.com/prabodh1194/flashpoint">GitHub</a>
-      </div>
+      </nav>
     </div>
-    <p style="margin:0">MIT licensed &middot; built on Apache Spark &middot; not affiliated with the Apache Software Foundation.
-       An independent, personal project, not affiliated with, endorsed by or supported by any employer or vendor.</p>
+    <p style="margin:0">MIT licensed · Built on Apache Spark · Not affiliated with the Apache Software Foundation, Snowflake, AWS, or GCP.</p>
   </div>
 </footer>
 
-<script defer src="/funnel.js"></script>
 <script>
-  (function () {
-    var nav = document.getElementById('nav');
-    function onScroll() { nav.classList.toggle('scrolled', scrollY > 8); }
-    addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
-  })();
-
-  (function () {
-    var els = document.querySelectorAll('.reveal');
-    var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduce || !('IntersectionObserver' in window)) {
-      els.forEach(function (el) { el.classList.add('in'); });
-      return;
-    }
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) {
-        if (e.isIntersecting) {
-          e.target.classList.add('in');
-          io.unobserve(e.target);
-        }
-      });
-    }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
-    els.forEach(function (el) { io.observe(el); });
-  })();
-
-  (function () {
-    var rowsEl = document.getElementById('bench-rows');
-    if (!rowsEl) return;
-    function renderSummary() {
-      var wf = (window.FP_FACTS && window.FP_FACTS.workloads) || {};
-      var fl = wf.flights14m || { sf_sm_cold_s: 333.0, fp_cold_s: 10.3, sf_sm_cold_cents: 37.0, fp_cold_cents: 0.14 };
-      var rg = wf.range41m || { sf_xs_warm_s: 492.5, fp_warm_s: 3.1 };
-      var list = [
-        { idx: 1, name: 'Hourly Warehouse Rate', meta: 'Spot cluster rate vs Snowflake list', sfLbl: 'Snowflake Small', fpLbl: 'Flashpoint XS', sfVal: '$4.00/hr', fpVal: '$0.21/hr', pct: 6, badge: '19× cheaper/hr', cls: 'fp' },
-        { idx: 2, name: 'Cold Storage Queries', meta: 'First-run read straight from S3 or GCS', sfLbl: 'Snowflake Small', fpLbl: 'Flashpoint', sfVal: fl.sf_sm_cold_s.toFixed(1) + 's', fpVal: fl.fp_cold_s.toFixed(1) + 's', pct: 6, badge: '32× faster', cls: 'fp' },
-        { idx: 3, name: 'Warm Cache Queries', meta: 'Repeat analytics with local flash cache', sfLbl: 'Snowflake SSD', fpLbl: 'Flashpoint NVMe', sfVal: rg.sf_xs_warm_s.toFixed(1) + 's', fpVal: rg.fp_warm_s.toFixed(1) + 's', pct: 4, badge: '157× faster', cls: 'win' },
-        { idx: 4, name: 'Cost per Query', meta: 'Per-second billing with zero 60s minimum', sfLbl: 'Snowflake Small', fpLbl: 'Flashpoint Spot', sfVal: fl.sf_sm_cold_cents.toFixed(1) + '¢', fpVal: fl.fp_cold_cents.toFixed(2) + '¢', pct: 4, badge: '264× cheaper', cls: 'win' }
-      ];
-      rowsEl.innerHTML = list.map(function (r, i) {
-        return '<div class="bench-row' + (i === 0 ? ' active' : '') + '" data-pidx="' + r.idx + '">'
-          + '<div class="bench-lbl"><strong>' + r.name + '</strong><span>' + r.meta + '</span></div>'
-          + '<div class="bench-bars">'
-          + '<div class="bar-line"><span class="bar-track"><i class="bar-fill sf" data-w="100%">' + r.sfLbl + '</i></span><span class="bar-val">' + r.sfVal + '</span></div>'
-          + '<div class="bar-line"><span class="bar-track"><i class="bar-fill ' + r.cls + '" data-w="' + r.pct + '%"></i></span><span class="bar-val ' + (r.cls === 'win' ? 'win' : 'hot') + '">' + r.fpVal + '</span></div>'
-          + '</div>'
-          + '<span class="bench-badge ' + (r.cls === 'win' ? 'win' : '') + '">' + r.badge + '</span>'
-          + '</div>';
-      }).join('');
-      requestAnimationFrame(function () {
-        rowsEl.querySelectorAll('.bar-fill').forEach(function (el) { el.style.width = el.getAttribute('data-w'); });
-      });
-      rowsEl.querySelectorAll('.bench-row').forEach(function (row) {
-        row.addEventListener('mouseenter', function () {
-          rowsEl.querySelectorAll('.bench-row').forEach(function (x) { x.classList.toggle('active', x === row); });
-          window.dispatchEvent(new CustomEvent('fpPrismFocus', { detail: parseInt(row.getAttribute('data-pidx'), 10) }));
-        });
-      });
-    }
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', renderSummary);
-    else renderSummary();
-  })();
+(function () {
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var els = document.querySelectorAll('.reveal, .race');
+  if (reduce || !('IntersectionObserver' in window)) { els.forEach(function (e) { e.classList.add('in'); }); return; }
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
+  }, { threshold: 0.15, rootMargin: '0px 0px -8% 0px' });
+  els.forEach(function (e) { io.observe(e); });
+})();
 </script>
-<script type="module">
-  import * as THREE from 'three';
-  import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-
-  function initHero3D() {
-    var wrap = document.getElementById('fp-hero-3d');
-    var canvas = document.getElementById('fp-hero-3d-canvas');
-    var labelsEl = document.getElementById('fp-hero-3d-labels');
-    if (!wrap || !canvas) return;
-
-    var renderer;
-    try {
-      renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
-    } catch (e) {
-      wrap.style.display = 'none';
-      return;
-    }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.18;
-
-    var scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x04050a, 0.075);
-    var camera = new THREE.PerspectiveCamera(31, wrap.clientWidth / Math.max(1, wrap.clientHeight), 0.1, 100);
-    camera.position.set(-2.2, 2.52, 8.9);
-
-    var controls = new OrbitControls(camera, canvas);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.08;
-    controls.enableZoom = false;
-    controls.enablePan = false;
-    controls.minPolarAngle = 0.45;
-    controls.maxPolarAngle = Math.PI * 0.46;
-    controls.target.set(0.25, 1.36, -0.2);
-
-    // Seamless infinite satin dark floor matching deep fog at horizon
-    var floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(80, 80),
-      new THREE.MeshPhysicalMaterial({ color: 0x05060b, roughness: 0.22, metalness: 0.72, clearcoat: 0.65, transparent: true, opacity: 0.74 })
-    );
-    floor.rotation.x = -Math.PI / 2;
-    scene.add(floor);
-
-    function makeGlowTex(rgb) {
-      var c = document.createElement('canvas');
-      c.width = 128; c.height = 128;
-      var ctx = c.getContext('2d');
-      var g = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
-      g.addColorStop(0, 'rgba(' + rgb + ',0.66)');
-      g.addColorStop(0.45, 'rgba(' + rgb + ',0.22)');
-      g.addColorStop(1, 'rgba(' + rgb + ',0.0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, 128, 128);
-      return new THREE.CanvasTexture(c);
-    }
-
-    function makePrismMat(botHex, topHex, rimHex, bAlpha, tAlpha, isRefl) {
-      return new THREE.ShaderMaterial({
-        transparent: true,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-        uniforms: {
-          uBot: { value: new THREE.Color(botHex) },
-          uTop: { value: new THREE.Color(topHex) },
-          uRim: { value: new THREE.Color(rimHex) },
-          uBAlpha: { value: bAlpha },
-          uTAlpha: { value: tAlpha },
-          uBoost: { value: 0.0 },
-          uRefl: { value: isRefl ? 1.0 : 0.0 }
-        },
-        vertexShader: [
-          'varying float vY;',
-          'varying float vX;',
-          'varying vec3 vN;',
-          'varying vec3 vW;',
-          'varying vec3 vV;',
-          'void main() {',
-          '  vY = position.y;',
-          '  vX = position.x;',
-          '  vN = normalize(normal);',
-          '  vec4 mv = modelViewMatrix * vec4(position, 1.0);',
-          '  vW = normalize(normalMatrix * normal);',
-          '  vV = normalize(-mv.xyz);',
-          '  gl_Position = projectionMatrix * mv;',
-          '}'
-        ].join('\n'),
-        fragmentShader: [
-          'uniform vec3 uBot;',
-          'uniform vec3 uTop;',
-          'uniform vec3 uRim;',
-          'uniform float uBAlpha;',
-          'uniform float uTAlpha;',
-          'uniform float uBoost;',
-          'uniform float uRefl;',
-          'varying float vY;',
-          'varying float vX;',
-          'varying vec3 vN;',
-          'varying vec3 vW;',
-          'varying vec3 vV;',
-          'void main() {',
-          '  float g = clamp(vY, 0.0, 1.0);',
-          '  float diag = clamp(vX * 1.4 + 0.5, 0.0, 1.0);',
-          '  float fres = pow(1.0 - abs(dot(normalize(vW), normalize(vV))), 1.75);',
-          '  float cap = smoothstep(0.75, 1.0, abs(vN.y));',
-          '  vec3 body = mix(uBot, uTop, smoothstep(0.05, 0.98, g * 0.65 + diag * 0.35));',
-          '  vec3 col = mix(body, uRim, clamp(fres * 0.65 + cap * 0.48 + uBoost * 0.16, 0.0, 1.0));',
-          '  float baseA = mix(uBAlpha, uTAlpha, pow(g, 0.7)) + fres * 0.28 + cap * 0.14 + uBoost * 0.12;',
-          '  if (uRefl > 0.5) {',
-          '    baseA = (1.0 - g) * (0.34 + uBoost * 0.14) + (1.0 - g) * fres * 0.14;',
-          '  }',
-          '  gl_FragColor = vec4(col, clamp(baseA, 0.01, 0.92));',
-          '}'
-        ].join('\n')
-      });
-    }
-
-    var prismDefs = [
-      { cls: 'base', big: '1.0×', sub: 'Snowflake Baseline', x: -2.60, z: 0.96, h: 0.36, bot: 0x26354d, top: 0x4b6a96, rim: 0xaec8ec, glow: '80,130,210', edge: 0x9fc0eb, bA: 0.22, tA: 0.52 },
-      { cls: 'c1', big: '19×', sub: 'Lower Hourly Rate', x: -1.28, z: 0.48, h: 0.98, bot: 0xff4500, top: 0xffb338, rim: 0xffe4b8, glow: '255,130,30', edge: 0xffdfa8, bA: 0.28, tA: 0.76 },
-      { cls: 'c2', big: '32×', sub: 'Faster Cold Queries', x: 0.05, z: 0.00, h: 1.48, bot: 0xe61c66, top: 0xff7b47, rim: 0xffd1c2, glow: '255,75,110', edge: 0xffc6b8, bA: 0.28, tA: 0.78 },
-      { cls: 'c3', big: '157×', sub: 'Faster Warm Cache', x: 1.38, z: -0.48, h: 2.00, bot: 0x0ea5e9, top: 0x4ef0d0, rim: 0xcffafe, glow: '56,214,255', edge: 0xbef8ff, bA: 0.28, tA: 0.78 },
-      { cls: 'c4', big: '264×', sub: 'Lower Cost / Query', x: 2.72, z: -0.96, h: 2.52, bot: 0x059669, top: 0x38f29e, rim: 0xd1fae5, glow: '48,225,135', edge: 0xc4ffdf, bA: 0.30, tA: 0.82 }
-    ];
-
-    var colGeo = new THREE.BoxGeometry(0.68, 1, 0.68);
-    colGeo.translate(0, 0.5, 0);
-    var colEdgesGeo = new THREE.EdgesGeometry(colGeo);
-
-    var prisms = prismDefs.map(function (d) {
-      var mat = makePrismMat(d.bot, d.top, d.rim, d.bA, d.tA, false);
-      var mesh = new THREE.Mesh(colGeo, mat);
-      mesh.position.set(d.x, 0, d.z);
-      mesh.scale.y = d.h;
-      scene.add(mesh);
-
-      var eMat = new THREE.LineBasicMaterial({ color: d.edge, transparent: true, opacity: d.cls === 'base' ? 0.55 : 0.88 });
-      mesh.add(new THREE.LineSegments(colEdgesGeo, eMat));
-
-      var rMat = makePrismMat(d.bot, d.top, d.rim, 0.2, 0.2, true);
-      var rMesh = new THREE.Mesh(colGeo, rMat);
-      rMesh.position.set(d.x, -0.004, d.z);
-      rMesh.scale.y = -d.h * 0.66;
-      scene.add(rMesh);
-
-      var gMat = new THREE.MeshBasicMaterial({ map: makeGlowTex(d.glow), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: d.cls === 'base' ? 0.32 : 0.68 });
-      var gMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 2.7), gMat);
-      gMesh.rotation.x = -Math.PI / 2;
-      gMesh.position.set(d.x, 0.004, d.z);
-      scene.add(gMesh);
-
-      var pill = document.createElement('div');
-      pill.className = 'hero3d-pill ' + d.cls;
-      pill.innerHTML = '<strong>' + d.big + '</strong><span>' + d.sub + '</span><div class="hero3d-stem"></div>';
-      labelsEl.appendChild(pill);
-
-      return { d: d, mat: mat, rMat: rMat, gMat: gMat, mesh: mesh, rMesh: rMesh, pill: pill, curBoost: 0, tgtBoost: 0 };
-    });
-
-    function focusPrism(idx) {
-      prisms.forEach(function (p, i) {
-        p.tgtBoost = (i === idx) ? 1.0 : 0.0;
-      });
-    }
-    focusPrism(1);
-    window.addEventListener('fpPrismFocus', function (ev) { focusPrism(ev.detail || 1); });
-
-    function resize() {
-      var w = wrap.clientWidth, h = wrap.clientHeight;
-      if (!w || !h) return;
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      renderer.setSize(w, h, false);
-    }
-    resize();
-    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(wrap);
-
-    var tmpV = new THREE.Vector3();
-    var startT = performance.now();
-    var userInteracted = false;
-    controls.addEventListener('start', function () { userInteracted = true; });
-
-    function tick(now) {
-      var cw = wrap.clientWidth, ch = wrap.clientHeight;
-      var t = (now - startT) * 0.001;
-      if (!userInteracted) {
-        camera.position.x = -2.15 + Math.sin(t * 0.32) * 0.25;
-        camera.position.y = 2.35 + Math.cos(t * 0.25) * 0.06;
-      }
-      prisms.forEach(function (p) {
-        p.curBoost += (p.tgtBoost - p.curBoost) * 0.12;
-        p.mat.uniforms.uBoost.value = p.curBoost;
-        p.rMat.uniforms.uBoost.value = p.curBoost;
-        p.gMat.opacity = (p.d.cls === 'base' ? 0.32 : 0.62) + p.curBoost * 0.28;
-        tmpV.set(p.d.x, p.d.h + 0.05, p.d.z).project(camera);
-        p.pill.style.left = ((tmpV.x * 0.5 + 0.5) * cw) + 'px';
-        p.pill.style.top = ((-tmpV.y * 0.5 + 0.5) * ch) + 'px';
-      });
-      controls.update();
-      renderer.render(scene, camera);
-      requestAnimationFrame(tick);
-    }
-    requestAnimationFrame(tick);
-  }
-
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initHero3D);
-  else initHero3D();
-</script>
-<!-- Cloudflare Web Analytics: cookieless, no banner, first-party provider. -->
-<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "bd7e87646c024b2aae6d5b8db9255ec0"}'></script>
+<script defer src="/funnel.js"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#0A0C12">
 <title>Warehouse UX for teams that already run Spark on AWS &amp; GCP | Flashpoint DB</title>
 <meta name="description" content="Turn an existing Spark footprint on Spot workers and bucket storage (AWS or GCP) into a warehouse your team can use: SQL worksheet, query profiles and a cost center, no data migration and no rewrite.">
 <link rel="canonical" href="https://flashpointdb.com/for/platform-engineers.html">
@@ -25,13 +25,21 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<nav>
-  <a class="logo" href="/">Flashpoint</a>
-  <span class="sp"></span>
-  <a class="n" href="/serverless-spark-connect.html">technical</a>
-  <a href="cost.html">for cost</a> &middot; <a href="security.html">for security</a>
-  <a class="n" href="https://github.com/prabodh1194/flashpoint">github</a>
-</nav>
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="logo" href="/">Flashpoint</a>
+    <nav class="links" aria-label="Site">
+      <a href="/worksheet.html">Worksheet</a>
+      <a href="/query-profile.html">Query Profile</a>
+      <a href="/cost-center.html">Cost Center</a>
+      <a href="/case-study.html">Case Study</a>
+    </nav>
+    <div class="nav-right">
+      <a href="https://github.com/prabodh1194/flashpoint">GitHub</a>
+      <a class="btn primary" href="/#waitlist">Join the waitlist</a>
+    </div>
+  </div>
+</header>
 
 <main id="main">
 <header class="wrap">
@@ -44,7 +52,7 @@
   </div>
 </header>
 
-<section>
+<section class="slide-paper">
   <div class="wrap">
     <h2><span>01 / the problem</span>The engine works; the analyst tools are missing</h2>
     <p class="lede">You already run Spark clusters and notebooks for your jobs. What you don't have is a worksheet for analysts, a profile for each query, or a way to see what a single query cost. Engineers end up reading job logs while the bill sits as one unattributed line item.</p>
@@ -52,11 +60,11 @@
 <g font-family="ui-monospace, 'SF Mono', Menlo, monospace">
 <text x="0" y="16" fill="#6e6e73" font-size="11" letter-spacing="1.5">TODAY</text>
 <rect x="0" y="38" width="240" height="70" rx="12" fill="#0a0a0b" stroke="rgba(255,255,255,.12)"/>
-<text x="18" y="68" fill="#f5f5f7" font-family="-apple-system,sans-serif" font-size="15">Your Spark</text>
-<text x="18" y="88" fill="#a1a1a6" font-size="11">cluster, jobs, notebooks</text>
+<text x="18" y="68" fill="#EDEFF2" font-family="-apple-system,sans-serif" font-size="15">Your Spark</text>
+<text x="18" y="88" fill="#C3CAD3" font-size="11">cluster, jobs, notebooks</text>
 <rect x="0" y="122" width="240" height="46" rx="12" fill="#0a0a0b" stroke="rgba(255,255,255,.12)"/>
-<text x="18" y="150" fill="#a1a1a6" font-size="11">job logs</text>
-<line x1="240" y1="73" x2="330" y2="73" stroke="#FF6B00" stroke-width="1.6" stroke-dasharray="4 4"/>
+<text x="18" y="150" fill="#C3CAD3" font-size="11">job logs</text>
+<line x1="240" y1="73" x2="330" y2="73" stroke="#F3701E" stroke-width="1.6" stroke-dasharray="4 4"/>
 <rect x="330" y="38" width="310" height="130" rx="12" fill="none" stroke="rgba(255,255,255,.16)" stroke-dasharray="6 5"/>
 <text x="350" y="72" fill="#6e6e73" font-size="11">WORKSHEET</text>
 <text x="350" y="104" fill="#6e6e73" font-size="11">QUERY PROFILE</text>
@@ -65,7 +73,7 @@
   </div>
 </section>
 
-<section>
+<section class="slide-blue">
   <div class="wrap">
     <h2><span>02 / what changes</span>What your team gets on top of Spark</h2>
     <div class="ba">
@@ -75,21 +83,21 @@
   </div>
 </section>
 
-<section>
+<section class="slide-dark">
   <div class="wrap">
     <h2><span>03 / how it works</span>How a workload connects</h2>
     <div class="grid2"><div class="card"><h3>Create a warehouse</h3><p>Spin up a warehouse with one REST call or from the UI, where XS gives you a driver plus one executor.</p></div><div class="card"><h3>Attach your client</h3><p>Point any Spark Connect client such as PySpark or a notebook at the endpoint. Your existing DataFrame and Spark SQL code runs without rewrites.</p></div><div class="card"><h3>Read the profile</h3><p>Every query gets an operator tree showing duration and share of execution time at a URL you can paste straight into a ticket.</p></div></div>
   </div>
 </section>
 
-<section>
+<section class="slide-gallery">
   <div class="wrap">
     <h2><span>04 / questions</span>Straight answers</h2>
     <details class="faq"><summary>Do I have to move my data?</summary><p>No, the warehouse reads whatever your Spark deployment already reads, so there's nothing to migrate before you can use the control plane.</p></details><details class="faq"><summary>Do I have to change my jobs?</summary><p>Nothing changes in your jobs. Existing DataFrame and Spark SQL code is run over stock Spark Connect without edits.</p></details><details class="faq"><summary>Does it replace my cluster?</summary><p>No, it runs next to what you already operate and gives you warehouses on demand that you can adopt one workload at a time.</p></details><details class="faq"><summary>What do I actually run?</summary><p>You run a stateless gateway with an on-demand driver and spot executors in your own cloud account. When you suspend a warehouse, compute stops.</p></details>
   </div>
 </section>
 
-<section class="waitlist" id="waitlist">
+<section class="waitlist slide-paper" id="waitlist">
   <div class="wrap wl">
     <div>
       <h2><span></span>Join the waitlist</h2>

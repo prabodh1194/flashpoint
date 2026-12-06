@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#0A0C12">
 <title>Query Profile &amp; Driver Telemetry | Flashpoint DB</title>
 <meta name="description" content="Flashpoint polls Spark driver UI :4040 via transform_dag, maps WholeStageCodegen column treatments to DAG nodes, and captures 7-field TelemetrySnapshot metrics on the JVM driver.">
 <link rel="canonical" href="https://flashpointdb.com/query-profile.html">
@@ -57,17 +57,21 @@
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
-<nav>
-  <a class="logo" href="/">Flashpoint<span></span></a>
-  <a href="/">Home</a>
-  <a href="worksheet.html">Worksheet</a>
-  <a href="query-profile.html" aria-current="page">Query profile</a>
-  <a href="cost-center.html">Cost center</a>
-  <a href="case-study.html">Case study</a>
-  <span class="spacer"></span>
-  <a class="nav-link sec" href="deploy.html">Deploy</a>
-  <a href="https://github.com/prabodh1194/flashpoint">GitHub</a>
-</nav>
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="logo" href="/">Flashpoint</a>
+    <nav class="links" aria-label="Site">
+      <a href="/worksheet.html">Worksheet</a>
+      <a href="/query-profile.html">Query Profile</a>
+      <a href="/cost-center.html">Cost Center</a>
+      <a href="/case-study.html">Case Study</a>
+    </nav>
+    <div class="nav-right">
+      <a href="https://github.com/prabodh1194/flashpoint">GitHub</a>
+      <a class="btn primary" href="/#waitlist">Join the waitlist</a>
+    </div>
+  </div>
+</header>
 
 <main id="main">
   <div class="wrap"><p class="crumb"><a href="/">flashpoint</a> / query-profile</p></div>
@@ -95,7 +99,7 @@
   </header>
 
   <div class="wrap">
-    <section class="step" id="dag-fetch">
+    <section class="step slide-paper" id="dag-fetch">
       <span class="num">01 / spark ui :4040</span>
       <h2>Fetching the SQL execution graph</h2>
       <p>Every Spark driver runs a live UI on port <code>4040</code>. Once a job ends, we poll that REST port every 0.25 seconds (up to 30 seconds) until the run shows up.</p>
@@ -105,14 +109,14 @@ Timing keys: duration, scan time, shuffle write time, fetch wait time,
              sort time, time in aggregation build, time to broadcast</pre>
     </section>
 
-    <section class="step" id="codegen-treatments">
+    <section class="step slide-blue" id="codegen-treatments">
       <span class="num">02 / wholestagecodegen</span>
       <h2>Matching fused codegen blocks to nodes</h2>
       <p>Spark packs chained steps inside numbered <code>WholeStageCodegen</code> blocks in its text plan. Left alone, those fused blocks don't match the boxes drawn in the UI.</p>
       <p>Those text blocks are parsed in <span class="brand-note">dag_treatments.py</span> and mapped back to each box by name. Any step that can't match a child node stays on the parent box so no cost gets lost.</p>
     </section>
 
-    <section class="step" id="telemetry-hook">
+    <section class="step slide-dark" id="telemetry-hook">
       <span class="num">03 / driver telemetry</span>
       <h2>Driver telemetry and bottleneck hooks</h2>
       <p>Inside the JVM, <code>FlashpointTelemetryHook</code> puts one listener on each Spark session. After a job ends, it walks the adaptive plan stages to sum sort time and hash work plus shuffle bytes and disk spill.</p>

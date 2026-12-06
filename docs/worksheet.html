@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#0A0C12">
 <title>SQL Worksheet &amp; Plan Verifier | Flashpoint DB</title>
 <meta name="description" content="Run Spark SQL over REST or connect notebooks to Spark Connect gRPC on port 15002. Async queries spill Parquet to S3 for 7 days, and slow plans verify 16-char canonical_sha parity before pinning.">
 <link rel="canonical" href="https://flashpointdb.com/worksheet.html">
@@ -60,17 +60,21 @@
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
-<nav>
-  <a class="logo" href="/">Flashpoint<span></span></a>
-  <a href="/">Home</a>
-  <a href="worksheet.html" aria-current="page">Worksheet</a>
-  <a href="query-profile.html">Query profile</a>
-  <a href="cost-center.html">Cost center</a>
-  <a href="case-study.html">Case study</a>
-  <span class="spacer"></span>
-  <a class="nav-link sec" href="deploy.html">Deploy</a>
-  <a href="https://github.com/prabodh1194/flashpoint">GitHub</a>
-</nav>
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="logo" href="/">Flashpoint</a>
+    <nav class="links" aria-label="Site">
+      <a href="/worksheet.html">Worksheet</a>
+      <a href="/query-profile.html">Query Profile</a>
+      <a href="/cost-center.html">Cost Center</a>
+      <a href="/case-study.html">Case Study</a>
+    </nav>
+    <div class="nav-right">
+      <a href="https://github.com/prabodh1194/flashpoint">GitHub</a>
+      <a class="btn primary" href="/#waitlist">Join the waitlist</a>
+    </div>
+  </div>
+</header>
 
 <main id="main">
   <div class="wrap"><p class="crumb"><a href="/">flashpoint</a> / worksheet</p></div>
@@ -98,7 +102,7 @@
   </header>
 
   <div class="wrap">
-    <section class="step" id="rest-and-grpc">
+    <section class="step slide-paper" id="rest-and-grpc">
       <span class="num">01 / execution</span>
       <h2>REST in the browser, Spark Connect in notebooks</h2>
       <p>The browser editor formats SQL cleanly and tracks each run from start to result rows. You get data tables right next to the plan diff without reading raw Spark logs.</p>
@@ -112,14 +116,14 @@ curl -s -X POST $GATEWAY/warehouses/demo/query \
 spark = SparkSession.builder.remote("sc://&lt;driver-ip&gt;:15002").getOrCreate()</pre>
     </section>
 
-    <section class="step" id="async-s3">
+    <section class="step slide-blue" id="async-s3">
       <span class="num">02 / async results</span>
       <h2>Seven-day Parquet exports on S3</h2>
       <p>Long jobs shouldn't fail on an HTTP wait. Async runs hash the normalized SQL text plus the warehouse <code>created_at</code> timestamp into a 16-char ID and queue the task in DynamoDB. Each finished job writes one Parquet file to <code>flashpoint-dev-query-results</code>.</p>
       <p>Exports stay live in DynamoDB for seven days. Once polling hits <code>done</code>, a fetch links out to a 900-second signed S3 URL, and stopped runs get killed right away.</p>
     </section>
 
-    <section class="step" id="plan-synthesis">
+    <section class="step slide-dark" id="plan-synthesis">
       <span class="num">03 / optimization</span>
       <h2>Offline LLM synthesis and parity checks</h2>
       <p>We capture your run's <code>EXPLAIN FORMATTED</code> plan and the <code>:4040</code> DAG stats when you click Optimize, then ask <code>deepseek-chat</code> at low temp for faster SQL or <code>spark.flashpoint.*</code> rules. With no API key set, built-in rules still catch slow loop joins and big sort merges.</p>

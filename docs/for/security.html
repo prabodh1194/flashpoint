@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#0A0C12">
 <title>A SQL warehouse that never sees your data | Flashpoint DB</title>
 <meta name="description" content="A warehouse control plane that runs entirely on Spot compute and bucket storage in your AWS or GCP VPC: your IAM, your S3 or GCS bucket, MIT licensed. No data egress and no third-party data processor.">
 <link rel="canonical" href="https://flashpointdb.com/for/security.html">
@@ -25,13 +25,21 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<nav>
-  <a class="logo" href="/">Flashpoint</a>
-  <span class="sp"></span>
-  <a class="n" href="/serverless-spark-connect.html">technical</a>
-  <a href="platform-engineers.html">for Spark teams</a> &middot; <a href="cost.html">for cost</a>
-  <a class="n" href="https://github.com/prabodh1194/flashpoint">github</a>
-</nav>
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="logo" href="/">Flashpoint</a>
+    <nav class="links" aria-label="Site">
+      <a href="/worksheet.html">Worksheet</a>
+      <a href="/query-profile.html">Query Profile</a>
+      <a href="/cost-center.html">Cost Center</a>
+      <a href="/case-study.html">Case Study</a>
+    </nav>
+    <div class="nav-right">
+      <a href="https://github.com/prabodh1194/flashpoint">GitHub</a>
+      <a class="btn primary" href="/#waitlist">Join the waitlist</a>
+    </div>
+  </div>
+</header>
 
 <main id="main">
 <header class="wrap">
@@ -44,30 +52,30 @@
   </div>
 </header>
 
-<section>
+<section class="slide-paper">
   <div class="wrap">
     <h2><span>01 / the problem</span>A SaaS data platform adds third-party risk</h2>
     <p class="lede">Every hosted warehouse puts another data processor on your vendor register and opens an egress path you have to review for residency compliance. For many teams, that security review costs more in time and overhead than running the platform itself.</p>
     <figure class="info"><svg viewBox="0 0 640 260" role="img" aria-label="An analyst reaches into a dashed boundary labelled your cloud account VPC, holding Spot Spark workers and bucket results. No third party is involved.">
 <g font-family="ui-monospace, 'SF Mono', Menlo, monospace">
-<rect x="150" y="20" width="478" height="220" rx="16" fill="none" stroke="rgba(255,107,0,.40)" stroke-dasharray="6 5"/>
+<rect x="150" y="20" width="478" height="220" rx="16" fill="none" stroke="rgba(243,112,30,.40)" stroke-dasharray="6 5"/>
 <text x="168" y="46" fill="#787880" font-size="11" letter-spacing="1">YOUR CLOUD ACCOUNT · AWS OR GCP VPC</text>
-<rect x="180" y="72" width="220" height="64" rx="12" fill="#080809" stroke="rgba(255,255,255,.14)"/>
+<rect x="180" y="72" width="220" height="64" rx="12" fill="#14161D" stroke="rgba(255,255,255,.14)"/>
 <text x="200" y="100" fill="#ffffff" font-family="-apple-system,sans-serif" font-size="14">Spot Workers</text>
 <text x="200" y="120" fill="#b4b4bb" font-size="11">your IAM, AWS or GCP</text>
-<rect x="180" y="152" width="220" height="64" rx="12" fill="#080809" stroke="rgba(48,209,88,.45)"/>
+<rect x="180" y="152" width="220" height="64" rx="12" fill="#14161D" stroke="rgba(143,193,160,.45)"/>
 <text x="200" y="180" fill="#ffffff" font-family="-apple-system,sans-serif" font-size="14">Bucket Storage</text>
 <text x="200" y="200" fill="#b4b4bb" font-size="11">your S3 or GCS bucket</text>
-<rect x="18" y="106" width="110" height="52" rx="12" fill="#101012" stroke="rgba(255,255,255,.14)"/>
+<rect x="18" y="106" width="110" height="52" rx="12" fill="#14161D" stroke="rgba(255,255,255,.14)"/>
 <text x="40" y="136" fill="#ffffff" font-family="-apple-system,sans-serif" font-size="13">analyst</text>
-<line x1="128" y1="132" x2="148" y2="132" stroke="#FF6B00" stroke-width="1.6"/>
+<line x1="128" y1="132" x2="148" y2="132" stroke="#F3701E" stroke-width="1.6"/>
 <text x="18" y="196" fill="#6e6e73" font-size="11">no third party</text>
 <text x="18" y="214" fill="#6e6e73" font-size="11">no data export</text>
 </g></svg></figure>
   </div>
 </section>
 
-<section>
+<section class="slide-blue">
   <div class="wrap">
     <h2><span>02 / what changes</span>What stays inside your perimeter</h2>
     <div class="ba">
@@ -77,21 +85,21 @@
   </div>
 </section>
 
-<section>
+<section class="slide-dark">
   <div class="wrap">
     <h2><span>03 / how it works</span>How deployment and auditing work</h2>
     <div class="grid2"><div class="card"><h3>Deploy into your account</h3><p>OpenTofu provisions the gateway and compute inside your own cloud account, wired to your own bucket storage.</p></div><div class="card"><h3>Keep your perimeter</h3><p>Compute runs inside your VPC and query results are written to your S3 or GCS bucket. Your IAM policies decide who can reach what.</p></div><div class="card"><h3>Audit the source</h3><p>Your security reviewers read the MIT licensed control plane code directly instead of a vendor whitepaper.</p></div></div>
   </div>
 </section>
 
-<section>
+<section class="slide-gallery">
   <div class="wrap">
     <h2><span>04 / questions</span>Straight answers</h2>
     <details class="faq"><summary>Do you see our data?</summary><p>No hosted service sits in the path. The gateway and Spot compute run in your cloud account, writing results directly to your bucket.</p></details><details class="faq"><summary>Where does state live?</summary><p>State is kept in your own account's DynamoDB or local metadata store, while the gateway itself stays stateless and rebuilds from that state.</p></details><details class="faq"><summary>Can we run it without public access?</summary><p>Yes, the deployment can sit in private subnets on AWS or GCP, which makes endpoint exposure a networking choice on your end.</p></details><details class="faq"><summary>Is the source auditable?</summary><p>Yes. The control plane is MIT licensed, and the OpenTofu deployments for AWS and GCP are readable end to end.</p></details>
   </div>
 </section>
 
-<section class="waitlist" id="waitlist">
+<section class="waitlist slide-paper" id="waitlist">
   <div class="wrap wl">
     <div>
       <h2><span></span>Join the waitlist</h2>
