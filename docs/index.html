@@ -27,7 +27,7 @@
   .shot-flat { border: 1px solid var(--hairline-strong); border-radius: var(--r-lg); overflow: hidden; background: var(--surface); margin-top: 40px; }
   .shot-flat img { width: 100%; }
   .shot-flat figcaption { border-top: 1px solid var(--line-soft); padding: 12px 18px; font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
-  .strike { text-decoration: line-through; text-decoration-thickness: .06em; opacity: .45; }
+  .strike { text-decoration: line-through; text-decoration-thickness: .07em; opacity: .64; color: var(--slate); }
   .steps3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin-top: 36px; }
   .step-tile { border: 1px solid var(--hairline-strong); border-radius: var(--r-lg); padding: 24px; }
   .slide-paper .step-tile { border-color: var(--paper-line); }
@@ -104,7 +104,7 @@
             <span class="row">The warehouse</span>
             <span class="row">isn&rsquo;t. <em>Until now.</em></span>
           </h1>
-          <p class="lede" style="margin-top:26px">Apache Spark is free and open source — Flashpoint adds the warehouse around it: SQL worksheet, query profile, per-second billing. Snowflake&rsquo;s comfort, at Spot compute prices, running in <strong>your</strong> AWS or GCP account. Same SQL. No license fee.</p>
+          <p class="lede" style="margin-top:26px">Apache Spark is free and open source. Flashpoint adds the warehouse around it: SQL worksheet, query profile, and per-second billing. Snowflake comfort at Spot compute prices, running in <strong>your</strong> AWS or GCP account. Same SQL, no license fee.</p>
           <div class="cta">
             <a class="btn primary" href="#waitlist">Book a pilot</a>
             <a class="btn" href="#proof">See the proof ↓</a>
@@ -127,31 +127,31 @@
     <div class="wrap">
       <div class="poster-meta"><span>Proof</span><span class="slide-num">[02]</span><span>Cold runs · GCP us-central1</span></div>
       <h2 class="poster-title" style="font-size:clamp(40px,6vw,84px);line-height:1.08">Same SQL.<br><span class="strike">14.3&nbsp;min</span> <em>3.1&nbsp;sec.</em></h2>
-      <p class="lede" style="margin-top:20px">A 41M-row range join, before and after its tuning rule — SQL unchanged, results verified byte-for-byte identical. And against Snowflake Small, cold:</p>
+      <p class="lede" style="margin-top:20px">Same SQL on a complex analytical range join, before and after its tuning rule, with output verified byte-for-byte identical. And cold against Snowflake Small:</p>
 
       <div class="race reveal" aria-label="Cold query times on a shared 0 to 350 second scale, Flashpoint Spot versus Snowflake Small">
         <div class="race-group">
-          <div class="race-ghead"><span>14M Flights — range join</span><span class="mult">32× faster</span></div>
+          <div class="race-ghead"><span>Time-window range join (14M rows)</span><span class="mult">32× faster</span></div>
           <div class="race-row"><span class="race-lab">Snowflake Small</span><span class="race-track"><span class="race-fill them" style="--w:95%"></span></span><span class="race-val">333s</span></div>
           <div class="race-row"><span class="race-lab">Flashpoint Spot</span><span class="race-track"><span class="race-fill us" style="--w:3%"></span></span><span class="race-val">10.3s</span></div>
         </div>
         <div class="race-group">
-          <div class="race-ghead"><span>ClickBench — 100M scan</span><span class="mult">6.1× faster</span></div>
+          <div class="race-ghead"><span>Wide-column web scan (100M rows)</span><span class="mult">6.1× faster</span></div>
           <div class="race-row"><span class="race-lab">Snowflake Small</span><span class="race-track"><span class="race-fill them" style="--w:47%"></span></span><span class="race-val">164.6s</span></div>
           <div class="race-row"><span class="race-lab">Flashpoint Spot</span><span class="race-track"><span class="race-fill us" style="--w:8%"></span></span><span class="race-val">26.9s</span></div>
         </div>
         <div class="race-group">
-          <div class="race-ghead"><span>560M taxi — corridor join</span><span class="mult">3.2× faster</span></div>
+          <div class="race-ghead"><span>Multi-table Fact join (560M rows)</span><span class="mult">3.2× faster</span></div>
           <div class="race-row"><span class="race-lab">Snowflake Small</span><span class="race-track"><span class="race-fill them" style="--w:35%"></span></span><span class="race-val">122.1s</span></div>
           <div class="race-row"><span class="race-lab">Flashpoint Spot</span><span class="race-track"><span class="race-fill us" style="--w:11%"></span></span><span class="race-val">38.6s</span></div>
         </div>
-        <div class="race-axis" aria-hidden="true"><span>0s</span><span>175s</span><span>350s — bar length = seconds, same scale everywhere</span></div>
+        <div class="race-axis" aria-hidden="true"><span>0s</span><span>175s</span><span>350s (bar length = seconds on one scale)</span></div>
       </div>
       <div class="chart-notes" aria-label="How to read this chart">
-        <div class="chart-note"><span class="cn-k">Cold</span><span>First run, empty cache — warehouse just started.</span></div>
-        <div class="chart-note"><span class="cn-k">Runs</span><span>One run per engine. Repeated runs live in the case study.</span></div>
-        <div class="chart-note"><span class="cn-k">Prices</span><span>Snowflake Small $4.00/hr list vs Flashpoint Spot $0.33–0.49/hr.</span></div>
-        <div class="chart-note"><span class="cn-k">Warm</span><span>Repeat queries are much closer. <a href="case-study.html">See the honest warm tables →</a></span></div>
+        <div class="chart-note"><span class="cn-k">Cold</span><span>First run, empty cache. Warehouse freshly resumed.</span></div>
+        <div class="chart-note"><span class="cn-k">Runs</span><span>One run per engine here; repeat NVMe runs live in the case study.</span></div>
+        <div class="chart-note"><span class="cn-k">Prices</span><span>Snowflake Small $4.00/hr list vs Flashpoint Spot $0.33 to $0.49/hr.</span></div>
+        <div class="chart-note"><span class="cn-k">Warm</span><span>Repeat queries are closer; Flashpoint NVMe leads 1.77x on wide scans. <a href="case-study.html#snowflake-iceberg">Full tables →</a></span></div>
       </div>
     </div>
   </section>
@@ -160,15 +160,15 @@
   <section class="slide slide-ember" id="cost">
     <div class="wrap">
       <div class="poster-meta"><span>Cost</span><span class="slide-num">[03]</span><span>Per cold query · compute only</span></div>
-      <div class="giant-num">37&cent; &rarr; &frac12;&cent;</div>
-      <p class="giant-lab" style="font-weight:600;max-width:52ch">One cold flights query. Snowflake Small spends 37.0&cent; of compute on it; Flashpoint Spot spends 0.14&cent;. Same question, same answer — a 264&times; smaller bill for that run. Why? Spot machines, and a plan that moves a fraction of the data.</p>
+      <div class="giant-num">37&cent; &rarr; 0.14&cent;</div>
+      <p class="giant-lab" style="font-weight:600;max-width:52ch">One cold range query. Snowflake Small spends 37.0&cent; of compute on it; Flashpoint Spot spends 0.14&cent;. Same SQL, same answer, 264&times; lower compute cost from Spot instances and pruned plans.</p>
       <div class="tile-grid">
-        <div class="tile"><b>~$21/mo</b><span>what 100 active hours on XS looks like — vs ~$200/mo for Snowflake X-Small at list, before its 60-second minimums</span></div>
-        <div class="tile"><b>$0 idle</b><span>suspended warehouses bill $0 compute. Evenings, weekends, and gaps between queries cost nothing</span></div>
-        <div class="tile"><b>By the second</b><span>every query and every step shows its own cost — budgets per team, not one mystery invoice</span></div>
-        <div class="tile"><b>Your cloud bill</b><span>Spot compute + your S3/GCS storage, paid direct to AWS/GCP. No Flashpoint license fee in the price</span></div>
+        <div class="tile"><b>50&times; cheaper</b><span>cold 100M web-analytics scan: 0.37&cent; on Flashpoint Spot vs 18.29&cent; on Snowflake Small</span></div>
+        <div class="tile"><b>240&times; cheaper</b><span>41M temporal range join: 0.03&cent; on Flashpoint vs 6.96&cent; on Snowflake Small</span></div>
+        <div class="tile"><b>26&times; cheaper</b><span>560M multi-table join: 0.53&cent; vs 13.56&cent;, with 0 MB local disk spill</span></div>
+        <div class="tile"><b>Your cloud bill</b><span>Spot compute plus your S3 or GCS storage, billed directly by AWS or GCP with no license markup</span></div>
       </div>
-      <p class="foot-note">Per-query compute at list prices — Snowflake Small $4.00/hr (us-central1) vs the $0.49/hr Spot cluster behind this workload. One cold run each; warm runs are closer. <a href="case-study.html" style="color:#16181D;font-weight:700">Full method &amp; warm tables →</a> · <a href="#pricing" style="color:#16181D;font-weight:700">See warehouse pricing ↓</a></p>
+      <p class="foot-note" style="color:#16181D">Per-query compute at list prices: Snowflake Small $4.00/hr vs the $0.49/hr Spot cluster behind these cold scans. <a href="case-study.html#snowflake-iceberg" style="color:#16181D;font-weight:700;text-decoration:underline">Full method &amp; warm tables →</a> · <a href="#pricing" style="color:#16181D;font-weight:700;text-decoration:underline">See warehouse pricing ↓</a></p>
     </div>
   </section>
 
@@ -217,9 +217,9 @@
       <p style="color:var(--ink-2);max-width:62ch;margin:0">Start with XS. Move up only when a query shape needs more workers — warehouses are sized independently, so a big job never forces your everyday SQL onto a big bill.</p>
       <table class="mini-table" aria-label="Warehouse sizes, rates, and guidance">
         <tr><th>Warehouse</th><th>Best for</th><th>Shape</th><th>Running</th><th>Suspended</th></tr>
-        <tr><td><strong>XS</strong></td><td>Everyday SQL, notebooks, dashboards — most teams stop here</td><td>6 vCPU · driver + Spot executor</td><td class="num">$0.21/hr</td><td class="num">$0</td></tr>
-        <tr><td><strong>16-vCPU Spot</strong></td><td>Large joins over hundreds of millions of rows</td><td>4 × n2d-standard-4 (GCP)</td><td class="num">$0.33/hr</td><td class="num">$0</td></tr>
-        <tr><td><strong>28-vCPU Spot</strong></td><td>Biggest scans and benchmark-class workloads</td><td>Spot cluster + NVMe (GCP)</td><td class="num">$0.49/hr</td><td class="num">$0</td></tr>
+        <tr><td><strong>Starter XS</strong></td><td>Everyday SQL, notebooks, dashboards (most teams start here)</td><td>6 vCPU · driver + Spot executor</td><td class="num" data-fact="rates.aws_xs.spot_hr">$0.21/hr</td><td class="num">$0</td></tr>
+        <tr><td><strong>Standard 16-vCPU</strong></td><td>Large multi-table joins over hundreds of millions of rows</td><td>16-vCPU Spot cluster (GCP)</td><td class="num" data-fact="rates.gcp_16.hr">$0.33/hr</td><td class="num">$0</td></tr>
+        <tr><td><strong>Performance 28-vCPU</strong></td><td>Wide-column scans and heavy NVMe-cached analytics</td><td>28-vCPU Spot + NVMe (GCP)</td><td class="num" data-fact="rates.gcp_28.hr">$0.49/hr</td><td class="num">$0</td></tr>
       </table>
       <p class="foot-note">Rates are cloud list prices for the compute shapes above, billed per second while running. For comparison: Snowflake X-Small $2.00/hr · Small $4.00/hr (us-central1 Standard list), with a 60-second minimum on every resume. Need the receipts? <a href="case-study.html">Benchmark clusters &amp; per-query costs →</a></p>
       <div class="cta"><a class="btn primary" href="#waitlist">Start with XS</a><a class="btn" href="quickstart.html">Run it locally first</a></div>

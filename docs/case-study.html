@@ -70,9 +70,9 @@ header.nav .btn.primary { background: var(--terracotta); border-color: var(--ter
 .cs-main > .wrap { grid-column: 2; padding: 16px 24px 0; justify-self: stretch; width: 100%; box-sizing: border-box; }
 .cs-main > section.chapter { position: relative; }
 .cs-main > section.chapter::before {
-  content: attr(data-n); position: absolute; top: 6px; right: 28px; z-index: 0;
-  font-family: var(--display); font-size: clamp(120px, 16vw, 210px); line-height: 1;
-  color: transparent; -webkit-text-stroke: 2px rgba(195,72,17,.28); pointer-events: none;
+  content: attr(data-n); position: absolute; top: 72px; right: 24px; z-index: 0;
+  font-family: var(--display); font-size: clamp(88px, 11vw, 150px); line-height: 1;
+  color: transparent; -webkit-text-stroke: 2px rgba(195,72,17,.16); pointer-events: none;
 }
 .cs-main > section.chapter > .wrap { position: relative; z-index: 1; }
 .cs-main > section { grid-column: 2; min-width: 0; background: var(--paper); color: var(--paper-ink); padding: clamp(36px, 4.5vw, 56px) 0 20px; }
@@ -80,6 +80,8 @@ header.nav .btn.primary { background: var(--terracotta); border-color: var(--ter
 .cs-main .wrap { max-width: 920px; }
 .crumb { font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #8A8175; }
 .crumb a { color: var(--terracotta); font-weight: 700; }
+/* book has a TOC — the old breadcrumb strip is discarded here */
+.cs-main > .wrap:has(> .crumb) { display: none; }
 
 /* ---------- TOC: fixed paper, upgraded, adapts to focused chapter ---------- */
 .book-toc {
@@ -2858,7 +2860,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     { id: 'data', n: '07', t: 'Raw timings & EXPLAIN diffs', sub: 'Every number, including the losses',
       hero: { acc: 'dark', kick: 'Raw data', title: 'Every number.<br>Including the losses.',
         sub: 'Cold, warm, and cost tabs for six workloads against Snowflake — the appendix bears the burden of proof.',
-        stats: [['32.3×', 'best cold speedup vs Snowflake Small'], ['264×', 'cheapest cold cost gap per query'], ['n = 1', 'per cell — repeated-run caveats in the tables']],
+        stats: [['32.3×', 'best cold speedup vs Snowflake Small'], ['1.77×', 'ClickBench warm NVMe speedup vs Small'], ['264×', 'cheapest cold cost gap per query']],
         bullets: [['Cold —', 'cache off, warehouse just resumed: Flashpoint’s strongest axis.'], ['Warm —', 'repeat queries are close; Snowflake leads one workload, shown below.'], ['Cost —', 'fractions of a cent vs dimes at list prices.']] } },
     { id: 'platform', n: '08', t: 'Worksheet, DAG, payback', sub: 'The product around the engine',
       hero: { acc: 'gallery', kick: 'The product', title: 'Worksheet. Profile.<br>Payback.',
@@ -2897,7 +2899,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         benchmarks: [['Stock shuffle', '5.26 GB', 100, 'them'], ['Hooked · plain Spark', '349 MB', 7, 'us'], ['Hooked · Comet', '232 MB', 5, 'us']],
         range: [['Stock nested loop', '857.3s', 100, 'them'], ['RangeBucket rule', '3.1s', 4, 'us'], ['Snowflake Small cold', '62.6s', 8, 'them']],
         telemetry: [['Run #1 · stock', '124.8s', 100, 'them'], ['Run #2 · tuned', '40.5s', 32, 'us']],
-        data: [['280M join · Snowflake Small', '12.51¢', 100, 'them'], ['280M join · Flashpoint', '0.37¢', 4, 'us'], ['ClickBench · Snowflake Small', '18.29¢', 100, 'them'], ['ClickBench · Flashpoint', '0.37¢', 3, 'us']],
+        data: [['280M join · Snowflake Small', '12.51¢', 68, 'them'], ['280M join · Flashpoint', '0.37¢', 2, 'us'], ['ClickBench · Snowflake Small', '18.29¢', 100, 'them'], ['ClickBench · Flashpoint', '0.37¢', 2, 'us']],
         platform: [['Flashpoint XS', '$0.21/hr', 6, 'us'], ['Snowflake X-Small', '$2.00/hr', 50, 'them'], ['Snowflake Small', '$4.00/hr', 100, 'them']],
         cta: [['Flashpoint XS Spot', '$0.21/hr', 6, 'us'], ['Snowflake X-Small', '$2.00/hr', 50, 'them']]
       };
