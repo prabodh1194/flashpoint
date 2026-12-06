@@ -636,14 +636,17 @@
   .keynote-fill.sf { background: linear-gradient(90deg, #323238, #585862); color: rgba(255,255,255,.72); }
   .keynote-fill.fp { background: linear-gradient(90deg, #ff6b00, #ffa31a); color: #0b0806; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 0 20px rgba(255,107,0,.35); }
   .keynote-fill.win { background: linear-gradient(90deg, #18b44a, #30d158); color: #051409; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 0 20px rgba(48,209,88,.32); }
+  .keynote-fill.muted { background: linear-gradient(90deg, #464852, #636672); color: rgba(255,255,255,.86); box-shadow: inset 0 1px 0 rgba(255,255,255,.2); }
   .keynote-val { font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; color: var(--ink-2); }
   .keynote-val.hot { color: var(--brand-text); font-weight: 700; }
   .keynote-val.win { color: var(--green); font-weight: 700; }
+  .keynote-val.muted { color: var(--ink-2); font-weight: 600; }
   .keynote-mult {
     justify-self: end; text-align: right; font-family: var(--mono); font-size: 13px; font-weight: 700;
     color: var(--brand-text); font-variant-numeric: tabular-nums;
   }
   .keynote-mult.win { color: var(--green); }
+  .keynote-mult.muted { color: var(--ink-2); font-size: 12px; }
   @media (max-width: 760px) {
     .keynote-row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
     .keynote-mult { justify-self: start; }
@@ -1291,44 +1294,44 @@
           <tbody>
             <tr>
               <td><strong>280.64M NYC Taxi Corridor Join</strong><br><span style="color:var(--ink-3);font-size:12px">22 rows &middot; sf sha 7aebb76084af</span></td>
-              <td class="mono" style="color:var(--green)">40,465.8 ms cold<br>34,485.7 ms warm (16 vCPU)</td>
-              <td class="mono">189,704.5 ms cold<br>32,022.8 ms warm</td>
-              <td class="mono">112,606.3 ms cold<br><span style="color:var(--green)">25,038.8 ms warm</span></td>
+              <td class="mono" style="color:var(--green)">40.5s cold (40,465.8 ms)<br>34.5s warm (34,485.7 ms · 16 vCPU)</td>
+              <td class="mono">189.7s cold (189,704.5 ms)<br>32.0s warm (32,022.8 ms)</td>
+              <td class="mono">112.6s cold (112,606.3 ms)<br><span style="color:var(--green)">25.0s warm (25,038.8 ms)</span></td>
               <td style="font-size:12.5px">Scanned 22,631.97 MB with 0.0 MB spill. Cold reads started at 0.0% SSD cache (112.6s Small, 189.7s X-Small); warm NVMe cache hit 97.22% to 98.51% (25.0s and 32.0s).</td>
             </tr>
             <tr>
               <td><strong>560M NYC Taxi Corridor Join</strong><br><span style="color:var(--ink-3);font-size:12px">24 rows &middot; sf sha 2e85072e3388</span></td>
-              <td class="mono" style="color:var(--green)">38,636.2 ms cold<br>31,622.3 ms warm NVMe (28 vCPU)</td>
-              <td class="mono">198,841.3 ms cold<br>39,438.4 ms warm</td>
-              <td class="mono">122,067.2 ms cold<br>30,636.0 ms warm</td>
-              <td style="font-size:12.5px">Comet 1.2.0 + NVMe local pread (509.5 MB shuffle, 0.0 MB spill): 3.16&times; faster cold than Small (38.6s vs 122.1s), 1.25&times; faster warm than X-Small (31.6s vs 39.4s), and 1.0&times; parity with $4/hr Small warm at ~$0.49/hr.</td>
+              <td class="mono" style="color:var(--green)">38.6s cold (38,636.2 ms)<br>31.6s warm NVMe (31,622.3 ms · 28 vCPU)</td>
+              <td class="mono">198.8s cold (198,841.3 ms)<br>39.4s warm (39,438.4 ms)</td>
+              <td class="mono">122.1s cold (122,067.2 ms)<br>30.6s warm (30,636.0 ms)</td>
+              <td style="font-size:12.5px">Comet 1.2.0 + NVMe local pread (509.5 MB shuffle, 0.0 MB spill): 3.16&times; faster cold than Small (38.6s vs 122.1s), 1.25&times; faster warm than X-Small (31.6s vs 39.4s), and within 1.0s of $4/hr Small warm (0.97&times;) at 8.2&times; lower hourly rate ($0.49/hr vs $4.00/hr).</td>
             </tr>
             <tr>
               <td><strong>ClickBench (99.997M &times; 105 cols)</strong><br><span style="color:var(--ink-3);font-size:12px">25 rows &middot; sf sha 455a2f73027d</span></td>
-              <td class="mono" style="color:var(--green)">26,886.0 ms cold<br>17,873.5 ms warm NVMe (28 vCPU)</td>
-              <td class="mono">252,660.0 ms cold<br>22,602.4 ms warm</td>
-              <td class="mono">164,567.3 ms cold<br>31,694.6 ms warm</td>
+              <td class="mono" style="color:var(--green)">26.9s cold (26,886.0 ms)<br>17.9s warm NVMe (17,873.5 ms · 28 vCPU)</td>
+              <td class="mono">252.7s cold (252,660.0 ms)<br>22.6s warm (22,602.4 ms)</td>
+              <td class="mono">164.6s cold (164,567.3 ms)<br>31.7s warm (31,694.6 ms)</td>
               <td style="font-size:12.5px">Flashpoint NVMe + Comet 1.2.0 beat BOTH X-Small and Small cold &amp; warm: 6.12&times; faster cold (26.9s vs 164.6s Small) and 1.77&times; faster warm (17.9s vs 31.7s Small &middot; 22.6s X-Small) with 0.0 MB spill.</td>
             </tr>
             <tr>
               <td><strong>8-Client Concurrent BI Burst (2024)</strong><br><span style="color:var(--ink-3);font-size:12px">8 threads &middot; DAY window</span></td>
-              <td class="mono" style="color:var(--green)">53,321.2 ms (16 vCPU)<br>203.9 MB shuf &middot; $0.0049</td>
-              <td class="mono">89,436.7 ms warm<br>p50 84.3s &middot; 1,950 MB spill</td>
-              <td class="mono"><span style="color:var(--green)">52,284.6 ms warm</span><br>p50 51.0s &middot; 95.3% SSD</td>
+              <td class="mono" style="color:var(--green)">53.3s wall (53,321.2 ms · 16 vCPU)<br>203.9 MB shuf &middot; $0.0049</td>
+              <td class="mono">89.4s warm (89,436.7 ms)<br>p50 84.3s &middot; 1,950 MB spill</td>
+              <td class="mono"><span style="color:var(--green)">52.3s warm (52,284.6 ms)</span><br>p50 51.0s &middot; 95.3% SSD</td>
               <td style="font-size:12.5px">Snowflake Small on 95.25% warm SSD tied Flashpoint wall time at $4.00/hr vs $0.33/hr; X-Small spilled 1,949.97 MB locally and took 89.4s.</td>
             </tr>
             <tr>
               <td><strong>41.17M Taxi &times; 22.28M Weather (&plusmn;30m)</strong><br><span style="color:var(--ink-3);font-size:12px">48 rows &middot; sf sha 240c789a52ac</span></td>
-              <td class="mono" style="color:var(--green)">3,141.3 ms (16 vCPU JVM)<br>0.05 MB shuf &middot; $0.0003</td>
-              <td class="mono">145,590.5 ms cold<br>492,528.4 ms warm (100% SSD)</td>
-              <td class="mono">62,632.9 ms cold<br>42,300.2 ms warm (87.1% SSD)</td>
+              <td class="mono" style="color:var(--green)">3.1s (3,141.3 ms · 16 vCPU JVM)<br>0.05 MB shuf &middot; $0.0003</td>
+              <td class="mono">145.6s cold (145,590.5 ms)<br>492.5s warm (492,528.4 ms · 100% SSD)</td>
+              <td class="mono">62.6s cold (62,632.9 ms)<br>42.3s warm (42,300.2 ms · 87.1% SSD)</td>
               <td style="font-size:12.5px">Even with an explicit <code>PULocationID IN (132, 138)</code> filter pushdown, Snowflake Small spent 62.6s cold / 42.3s warm and X-Small spent 145.6s cold / 492.5s warm vs 3.1s on Flashpoint (46&times; to 157&times; faster).</td>
             </tr>
             <tr>
               <td><strong>14.06M Flights &times; 22.28M Weather (&plusmn;30m)</strong><br><span style="color:var(--ink-3);font-size:12px">50 rows &middot; sf sha a2b1ebd2db88</span></td>
-              <td class="mono" style="color:var(--green)">10,315.9 ms (28 vCPU JVM)<br>0.11 MB shuf &middot; ~$0.0014</td>
+              <td class="mono" style="color:var(--green)">10.3s (10,315.9 ms · 28 vCPU JVM)<br>0.11 MB shuf &middot; $0.0014</td>
               <td class="mono">&mdash;</td>
-              <td class="mono">333,031.4 ms cold<br>3,308.4 MB scan &middot; $0.3700</td>
+              <td class="mono">333.0s cold (333,031.4 ms)<br>3,308.4 MB scan &middot; $0.3700</td>
               <td style="font-size:12.5px">32.3&times; faster on Flashpoint (10.3s vs 333.0s cold on Small). Warm Small exceeded 800s during transient cluster metadata load and was cancelled.</td>
             </tr>
           </tbody>
@@ -1344,7 +1347,7 @@
           <div class="chart-controls" aria-label="Keynote bar study selector">
             <button class="chart-btn on" type="button" data-kn="cold">Cold Scans</button>
             <button class="chart-btn" type="button" data-kn="warm">Warm NVMe</button>
-            <button class="chart-btn" type="button" data-kn="cost">Cost (&cent;/query)</button>
+            <button class="chart-btn" type="button" data-kn="cost">Cost (USD &cent;/query)</button>
           </div>
         </div>
         <div class="keynote-grid" id="cs-keynote-bars"></div>
@@ -1373,32 +1376,7 @@
           <span><i style="background:#FF6B00"></i>Flashpoint Spot Cold / Comet</span>
           <span><i style="background:#30D158"></i>Range Rule Win / Cost Leader</span>
         </div>
-        <p class="chart-caption" style="margin-top:8px">Methodology: 1 cold run (USE_CACHED_RESULT=FALSE + warehouse suspend), 1 warm run, and 8-client burst per mode; 16-vCPU 4&times; n2d-standard-4 ($0.33/hr Spot est.) or 28-vCPU Spot (~$0.49/hr est.) vs Snowflake Standard list (60s minimum on &lt;60s starts).</p>
-      </div>
-
-      <div class="chart-box" style="margin-top:18px">
-        <div class="chart-head">
-          <div>
-            <h3>3D Frontier: Cold Speed &times; Warm SSD &times; Compute Cost (Three.js)</h3>
-            <p class="chart-caption">Lower and closer to the front-left origin means faster cold scans, faster warm runs, and lower cost per query.</p>
-          </div>
-          <div class="chart-controls" aria-label="3D frontier camera angle">
-            <button class="chart-btn on" type="button" data-sf3d="iso">Isometric Frontier</button>
-            <button class="chart-btn" type="button" data-sf3d="coldcost">Cold vs Cost</button>
-            <button class="chart-btn" type="button" data-sf3d="warmgap">Warm NVMe Gap</button>
-          </div>
-        </div>
-        <div class="stage3d-wrap" id="sf-3d-wrap">
-          <canvas id="sf-3d-canvas"></canvas>
-          <div class="stage3d-labels" id="sf-3d-labels"></div>
-          <div class="stage3d-hud" id="sf-3d-hud"></div>
-          <div class="stage3d-hint">Drag to orbit &middot; Scroll safe</div>
-        </div>
-        <div class="chart-legend">
-          <span><i style="background:#8E8E96"></i>Snowflake Small ($4.00/hr)</span>
-          <span><i style="background:#FF6B00"></i>Flashpoint Join (Cold &rarr; Warm RAM)</span>
-          <span><i style="background:#30D158"></i>Flashpoint Range Win</span>
-        </div>
+        <p class="chart-caption" style="margin-top:8px">Methodology: 1 cold run (USE_CACHED_RESULT=FALSE + warehouse suspend), 1 warm run, and 8-client burst per mode; 16-vCPU 4&times; n2d-standard-4 ($0.33/hr Spot est.) or 28-vCPU Spot ($0.49/hr est.) vs Snowflake Standard list (60s minimum on &lt;60s starts).</p>
       </div>
 
       <details class="cs-acc">
@@ -1427,7 +1405,7 @@
           </div>
           <div class="econ-tier is-brand">
             <p class="econ-k">Flashpoint &middot; GCP 16 &amp; 28 vCPU Spot</p>
-            <div class="econ-rate"><span data-fact="rates.gcp_16.hr">$0.33/hr</span> (16 vCPU) &middot; <span data-fact="rates.gcp_28.hr">~$0.49/hr</span> (28 vCPU)</div>
+            <div class="econ-rate"><span data-fact="rates.gcp_16.hr">$0.33/hr</span> (16 vCPU) &middot; <span data-fact="rates.gcp_28.hr">$0.49/hr</span> (28 vCPU)</div>
             <ul>
               <li>280.64M cold: <strong>$0.0037 / query</strong> (40.5s @ $0.33/hr)</li>
               <li>560M cold: <strong>~$0.0084 / query</strong> (61.9s @ ~$0.49/hr)</li>
@@ -2111,142 +2089,6 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
   }
 })();
 
-(function initSnowflake3D() {
-  var wrap = document.getElementById('sf-3d-wrap');
-  var canvas = document.getElementById('sf-3d-canvas');
-  var labelsEl = document.getElementById('sf-3d-labels');
-  var hudEl = document.getElementById('sf-3d-hud');
-  var wf = window.FP_FACTS && window.FP_FACTS.workloads;
-  if (!wrap || !canvas || !wf) return;
-
-  var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var renderer;
-  try {
-    renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
-  } catch (e) {
-    wrap.innerHTML = '<div style="padding:24px;font-family:var(--mono);font-size:12px;color:var(--ink-2)">3D frontier unavailable in this browser; see butterfly chart above.</div>';
-    return;
-  }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-
-  var scene = new THREE.Scene();
-  var camera = new THREE.PerspectiveCamera(40, wrap.clientWidth / Math.max(1, wrap.clientHeight), 0.1, 100);
-  var controls = new OrbitControls(camera, canvas);
-  controls.enableDamping = true;
-  controls.dampingFactor = 0.08;
-  controls.enableZoom = false;
-  controls.enablePan = false;
-  controls.target.set(0, 0.2, 0);
-
-  var grid = new THREE.GridHelper(8, 12, 0x2a2a32, 0x15151a);
-  grid.position.y = -1.2;
-  scene.add(grid);
-
-  function mapX(coldS) { return ((Math.log10(Math.max(1, coldS)) / Math.log10(400)) - 0.5) * 6.2; }
-  function mapY(warmS) { return ((Math.log10(Math.max(1, warmS)) / Math.log10(120)) * 2.8) - 1.1; }
-  function mapZ(cents) { return ((Math.log10(Math.max(0.02, cents) * 50) / Math.log10(2500)) - 0.5) * 5.2; }
-
-  var pts = [
-    { label: '280M Corridor', fp: [wf.taxi280m.fp_cold_s, wf.taxi280m.fp_warm_s, wf.taxi280m.fp_cold_cents], sf: [wf.taxi280m.sf_sm_cold_s, wf.taxi280m.sf_sm_warm_s, wf.taxi280m.sf_sm_cold_cents], col: 0xff6b00 },
-    { label: '560M Corridor', fp: [wf.taxi560m.fp_cold_s, wf.taxi560m.fp_warm_s, wf.taxi560m.fp_cold_cents], sf: [wf.taxi560m.sf_sm_cold_s, wf.taxi560m.sf_sm_warm_s, wf.taxi560m.sf_sm_cold_cents], col: 0xff6b00 },
-    { label: 'ClickBench 100M', fp: [wf.clickbench.fp_cold_s, wf.clickbench.fp_warm_s, wf.clickbench.fp_cold_cents], sf: [wf.clickbench.sf_sm_cold_s, wf.clickbench.sf_sm_warm_s, wf.clickbench.sf_sm_cold_cents], col: 0xff6b00 },
-    { label: '41M Range', fp: [wf.range41m.fp_cold_s, wf.range41m.fp_warm_s, wf.range41m.fp_cold_cents], sf: [wf.range41m.sf_sm_cold_s, wf.range41m.sf_sm_warm_s, wf.range41m.sf_sm_cold_cents], col: 0x30d158 },
-    { label: '14M Flights', fp: [wf.flights14m.fp_cold_s, 10.3, wf.flights14m.fp_cold_cents], sf: [wf.flights14m.sf_sm_cold_s, 333.0, wf.flights14m.sf_sm_cold_cents], col: 0x30d158 }
-  ];
-
-  var tags = [];
-  pts.forEach(function (d) {
-    var sfPos = new THREE.Vector3(mapX(d.sf[0]), Math.min(1.8, mapY(d.sf[1])), mapZ(d.sf[2]));
-    var fpPos = new THREE.Vector3(mapX(d.fp[0]), Math.min(1.8, mapY(d.fp[1])), mapZ(d.fp[2]));
-
-    var sfMesh = new THREE.Mesh(new THREE.SphereGeometry(0.14, 18, 18), new THREE.MeshBasicMaterial({ color: 0x8e8e96 }));
-    sfMesh.position.copy(sfPos);
-    scene.add(sfMesh);
-
-    var fpMesh = new THREE.Mesh(new THREE.SphereGeometry(0.17, 20, 20), new THREE.MeshBasicMaterial({ color: d.col }));
-    fpMesh.position.copy(fpPos);
-    scene.add(fpMesh);
-
-    var lineGeo = new THREE.BufferGeometry().setFromPoints([sfPos, fpPos]);
-    scene.add(new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: d.col, transparent: true, opacity: 0.72 })));
-
-    var tFp = document.createElement('div');
-    tFp.className = 'stage3d-tag';
-    tFp.style.borderColor = d.col === 0x30d158 ? 'rgba(48,209,88,.45)' : 'rgba(255,107,0,.45)';
-    tFp.textContent = d.label + ' (' + d.fp[0] + 's / ' + d.fp[2] + 'c)';
-    labelsEl.appendChild(tFp);
-    tags.push({ pos: fpPos.clone().add(new THREE.Vector3(0, 0.24, 0)), el: tFp });
-
-    var tSf = document.createElement('div');
-    tSf.className = 'stage3d-tag';
-    tSf.style.opacity = '0.72';
-    tSf.textContent = 'SF: ' + d.sf[0] + 's / ' + d.sf[2] + 'c';
-    labelsEl.appendChild(tSf);
-    tags.push({ pos: sfPos.clone().add(new THREE.Vector3(0, 0.22, 0)), el: tSf });
-  });
-
-  var presets = {
-    iso: { pos: [5.4, 3.6, 5.6], note: 'Isometric Frontier · Flashpoint drops cold scans toward zero X/Z; orange join warm stays slightly above SF NVMe SSD Y-floor.' },
-    coldcost: { pos: [0.0, 7.6, 0.2], note: 'Cold Speed (X) vs Cost/Query (Z) · Every workload shifts down-left into low cost and fast cold scan.' },
-    warmgap: { pos: [0.2, 0.4, 7.6], note: 'Cold (X) vs Warm NVMe Height (Y) · Notice SF NVMe drops Y lower on 280M/560M/ClickBench while 41M Range hits rock bottom.' }
-  };
-
-  function setCam(key) {
-    var p = presets[key] || presets.iso;
-    camera.position.set(p.pos[0], p.pos[1], p.pos[2]);
-    controls.update();
-    hudEl.innerHTML = p.note;
-  }
-  setCam('iso');
-
-  document.querySelectorAll('[data-sf3d]').forEach(function (b) {
-    b.addEventListener('click', function () {
-      document.querySelectorAll('[data-sf3d]').forEach(function (x) { x.classList.toggle('on', x === b); });
-      setCam(b.getAttribute('data-sf3d'));
-      renderOnce();
-    });
-  });
-
-  function resize() {
-    var w = wrap.clientWidth, h = wrap.clientHeight;
-    if (!w || !h) return;
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-    renderer.setSize(w, h, false);
-  }
-  resize();
-  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(wrap);
-
-  function renderOnce() {
-    controls.update();
-    var w = wrap.clientWidth, h = wrap.clientHeight;
-    var v = new THREE.Vector3();
-    tags.forEach(function (t) {
-      v.copy(t.pos).project(camera);
-      t.el.style.left = ((v.x * 0.5 + 0.5) * w) + 'px';
-      t.el.style.top = ((-v.y * 0.5 + 0.5) * h) + 'px';
-    });
-    renderer.render(scene, camera);
-  }
-
-  var vis = true, raf = null;
-  function tick() {
-    if (!vis) { raf = null; return; }
-    renderOnce();
-    raf = requestAnimationFrame(tick);
-  }
-  if (reducedMotion) {
-    renderOnce();
-  } else {
-    if (typeof IntersectionObserver !== 'undefined') {
-      new IntersectionObserver(function (entries) {
-        vis = entries[0].isIntersecting;
-        if (vis && !raf) raf = requestAnimationFrame(tick);
-      }, { threshold: 0.05 }).observe(wrap);
-    }
-    raf = requestAnimationFrame(tick);
-  }
-})();
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
@@ -2930,7 +2772,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       { k: '280.64M Cold', ratio: wf.taxi280m.sf_sm_cold_s / wf.taxi280m.fp_cold_s, win: true, c: '#FF6B00', txt: '2.78x faster (40.5s vs 112.6s)', tip: 'Flashpoint + Comet 40.5s ($0.0037) vs Snowflake Small 112.6s ($0.1251)' },
       { k: 'ClickBench Warm NVMe', ratio: wf.clickbench.sf_sm_warm_s / wf.clickbench.fp_warm_s, win: true, c: '#30D158', txt: '1.77x faster warm (' + wf.clickbench.fp_warm_s + 's vs 31.7s)', tip: wf.clickbench.detail_warm },
       { k: '8-Client BI Burst', ratio: wf.burst8.sf_sm_wall_s / wf.burst8.fp_wall_s, win: true, c: '#A1A1A6', txt: '1.0x wall tie \u00b7 12x cheaper', tip: 'Flashpoint 53.3s ($0.0049) vs Snowflake Small warm 52.3s ($0.067 min)' },
-      { k: '560M Warm NVMe', ratio: wf.taxi560m.sf_sm_warm_s / wf.taxi560m.fp_warm_s, win: false, c: '#A1A1A6', txt: '0.97x parity (31.6s vs 30.6s · 1.25x vs XS)', tip: wf.taxi560m.detail_warm },
+      { k: '560M Warm NVMe', ratio: wf.taxi560m.sf_sm_warm_s / wf.taxi560m.fp_warm_s, win: false, c: '#A1A1A6', txt: '0.97x speed (31.6s vs 30.6s · 8.2x cheaper/hr)', tip: wf.taxi560m.detail_warm },
       { k: '280M Warm (pre-NVMe)', ratio: wf.taxi280m.sf_sm_warm_s / wf.taxi280m.fp_warm_s, win: false, c: '#FFD426', txt: 'SF Small 1.38x (25.0s vs 34.5s RAM)', tip: 'Pre-NVMe RAM baseline: Snowflake Small warm (97.2% SSD) 25.0s vs Spark RAM 34.5s' }
     ];
 
@@ -3051,16 +2893,16 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         { k: 'ClickBench 100M Warm', m: 'Local NVMe vs SSD Cache', sf: wf.clickbench.sf_sm_warm_s, fp: wf.clickbench.fp_warm_s, u: 's', sfLbl: 'SF Small SSD', fpLbl: 'Flashpoint NVMe', cls: 'win', mult: '1.77× faster' },
         { k: 'ClickBench vs X-Small', m: 'Local NVMe vs 99.3% SSD', sf: wf.clickbench.sf_xs_warm_s, fp: wf.clickbench.fp_warm_s, u: 's', sfLbl: 'SF X-Small SSD', fpLbl: 'Flashpoint NVMe', cls: 'win', mult: '1.26× faster' },
         { k: '560M Taxi vs X-Small', m: 'Local NVMe vs 98.2% SSD', sf: wf.taxi560m.sf_xs_warm_s, fp: wf.taxi560m.fp_warm_s, u: 's', sfLbl: 'SF X-Small SSD', fpLbl: 'Flashpoint NVMe', cls: 'win', mult: '1.25× faster' },
-        { k: '560M Taxi vs Small', m: 'Local NVMe vs $4/hr Small', sf: wf.taxi560m.sf_sm_warm_s, fp: wf.taxi560m.fp_warm_s, u: 's', sfLbl: 'SF Small SSD', fpLbl: 'Flashpoint NVMe', cls: 'fp', mult: '1.0× parity · 8× cheaper' },
+        { k: '560M Taxi vs Small', m: 'Local NVMe vs $4/hr Small', sf: wf.taxi560m.sf_sm_warm_s, fp: wf.taxi560m.fp_warm_s, u: 's', sfLbl: 'SF Small SSD', fpLbl: 'Flashpoint NVMe', cls: 'muted', mult: '0.97× speed · 8.2× cheaper' },
         { k: '41M Range Warm', m: 'RangeBucket vs SSD', sf: wf.range41m.sf_sm_warm_s, fp: wf.range41m.fp_warm_s, u: 's', sfLbl: 'SF Small SSD', fpLbl: 'Range Rule', cls: 'win', mult: '13.6× faster' }
       ];
     } else {
       items = [
-        { k: wf.clickbench.name, m: 'Per cold query (cents)', sf: wf.clickbench.sf_sm_cold_cents, fp: wf.clickbench.fp_cold_cents, u: 'c', sfLbl: 'Snowflake Small', fpLbl: 'Flashpoint Spot', cls: 'win', mult: '50× cheaper' },
-        { k: wf.taxi560m.name, m: 'Per cold query (cents)', sf: wf.taxi560m.sf_sm_cold_cents, fp: wf.taxi560m.fp_cold_cents, u: 'c', sfLbl: 'Snowflake Small', fpLbl: 'Flashpoint Spot', cls: 'win', mult: '26× cheaper' },
-        { k: wf.taxi280m.name, m: 'Per cold query (cents)', sf: wf.taxi280m.sf_sm_cold_cents, fp: wf.taxi280m.fp_cold_cents, u: 'c', sfLbl: 'Snowflake Small', fpLbl: 'Flashpoint Spot', cls: 'win', mult: '34× cheaper' },
-        { k: wf.range41m.name, m: 'Per cold query (cents)', sf: wf.range41m.sf_sm_cold_cents, fp: wf.range41m.fp_cold_cents, u: 'c', sfLbl: 'Snowflake Small', fpLbl: 'Range Rule', cls: 'win', mult: '240× cheaper' },
-        { k: wf.flights14m.name, m: 'Per cold query (cents)', sf: wf.flights14m.sf_sm_cold_cents, fp: wf.flights14m.fp_cold_cents, u: 'c', sfLbl: 'Snowflake Small', fpLbl: 'Range Rule', cls: 'win', mult: '264× cheaper' }
+        { k: wf.clickbench.name, m: 'Per cold query (USD ¢)', sf: wf.clickbench.sf_sm_cold_cents, fp: wf.clickbench.fp_cold_cents, u: 'c', sfLbl: 'Snowflake Small', fpLbl: 'Flashpoint Spot', cls: 'win', mult: '50× cheaper' },
+        { k: wf.taxi560m.name, m: 'Per cold query (USD ¢)', sf: wf.taxi560m.sf_sm_cold_cents, fp: wf.taxi560m.fp_cold_cents, u: 'c', sfLbl: 'Snowflake Small', fpLbl: 'Flashpoint Spot', cls: 'win', mult: '26× cheaper' },
+        { k: wf.taxi280m.name, m: 'Per cold query (USD ¢)', sf: wf.taxi280m.sf_sm_cold_cents, fp: wf.taxi280m.fp_cold_cents, u: 'c', sfLbl: 'Snowflake Small', fpLbl: 'Flashpoint Spot', cls: 'win', mult: '34× cheaper' },
+        { k: wf.range41m.name, m: 'Per cold query (USD ¢)', sf: wf.range41m.sf_sm_cold_cents, fp: wf.range41m.fp_cold_cents, u: 'c', sfLbl: 'Snowflake Small', fpLbl: 'Range Rule', cls: 'win', mult: '240× cheaper' },
+        { k: wf.flights14m.name, m: 'Per cold query (USD ¢)', sf: wf.flights14m.sf_sm_cold_cents, fp: wf.flights14m.fp_cold_cents, u: 'c', sfLbl: 'Snowflake Small', fpLbl: 'Range Rule', cls: 'win', mult: '264× cheaper' }
       ];
     }
     host.innerHTML = items.map(function (it) {
@@ -3068,13 +2910,14 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       var sfw = Math.max(8, (it.sf / mx) * 100).toFixed(1);
       var fpw = Math.max(6, (it.fp / mx) * 100).toFixed(1);
       var f = function (v) { return it.u === 'c' ? (v < 1 ? v.toFixed(2) : v.toFixed(1)) + '¢' : v.toFixed(1) + 's'; };
+      var vcls = it.cls === 'win' ? 'win' : (it.cls === 'muted' ? 'muted' : 'hot');
       return '<div class="keynote-row">'
         + '<div class="keynote-name"><strong>' + it.k + '</strong><span>' + it.m + '</span></div>'
         + '<div class="keynote-tracks">'
         + '<div class="keynote-line"><div class="keynote-track"><i class="keynote-fill sf" data-w="' + sfw + '%">' + (parseFloat(sfw) > 18 ? it.sfLbl : '') + '</i></div><span class="keynote-val">' + f(it.sf) + '</span></div>'
-        + '<div class="keynote-line"><div class="keynote-track"><i class="keynote-fill ' + it.cls + '" data-w="' + fpw + '%">' + (parseFloat(fpw) > 18 ? it.fpLbl : '') + '</i></div><span class="keynote-val ' + (it.cls === 'win' ? 'win' : 'hot') + '">' + f(it.fp) + '</span></div>'
+        + '<div class="keynote-line"><div class="keynote-track"><i class="keynote-fill ' + it.cls + '" data-w="' + fpw + '%">' + (parseFloat(fpw) > 18 ? it.fpLbl : '') + '</i></div><span class="keynote-val ' + vcls + '">' + f(it.fp) + '</span></div>'
         + '</div>'
-        + '<span class="keynote-mult ' + (it.cls === 'win' ? 'win' : '') + '">' + it.mult + '</span>'
+        + '<span class="keynote-mult ' + (it.cls === 'win' ? 'win' : (it.cls === 'muted' ? 'muted' : '')) + '">' + it.mult + '</span>'
         + '</div>';
     }).join('');
     requestAnimationFrame(function () {

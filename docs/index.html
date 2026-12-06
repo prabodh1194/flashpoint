@@ -21,6 +21,14 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="tokens.css">
 <script src="facts.js" defer></script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -221,6 +229,54 @@
   }
   .bench-kpi-lbl{margin-top:5px;font-size:12px;font-weight:600;color:var(--ink-2)}
   .bench-kpi-sub{margin-top:2px;font-family:var(--mono);font-size:11px;color:var(--ink-3)}
+  .hero3d-stage{
+    position:relative;height:368px;margin:14px 0 8px;border-radius:16px;overflow:hidden;
+    border:1px solid rgba(255,255,255,.08);
+    background:radial-gradient(ellipse 80% 55% at 50% 95%,rgba(255,107,0,.09),transparent 65%),
+               radial-gradient(ellipse 65% 50% at 50% 25%,rgba(135,168,255,.08),transparent 72%),
+               linear-gradient(180deg,#090b10 0%,#050608 100%);
+    cursor:grab;user-select:none;
+  }
+  .hero3d-stage:active{cursor:grabbing}
+  .hero3d-stage canvas{display:block;width:100%;height:100%}
+  .hero3d-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+  .hero3d-pill{
+    position:absolute;transform:translate(-50%,-100%);
+    display:flex;flex-direction:column;align-items:center;
+    pointer-events:none;transition:opacity .15s ease;
+  }
+  .hero3d-card{
+    background:rgba(12,13,18,.90);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    border:1px solid rgba(255,255,255,.16);border-radius:11px;padding:7px 12px;
+    font-family:var(--mono);font-size:11px;line-height:1.35;color:var(--ink-1);white-space:nowrap;
+    text-align:center;box-shadow:0 14px 28px rgba(0,0,0,.65);
+  }
+  .hero3d-pill strong{display:block;font-size:15px;font-weight:700;letter-spacing:-.02em;color:var(--brand-text)}
+  .hero3d-pill.win strong{color:var(--pass)}
+  .hero3d-pill.base strong{color:#cfd3df;font-size:13px}
+  .hero3d-pill span{display:block;color:var(--ink-2);font-size:10.5px;margin-top:1px}
+  .hero3d-stem{width:1.5px;height:22px;background:linear-gradient(180deg,rgba(255,107,0,.7),rgba(255,107,0,.1));margin-top:2px}
+  .hero3d-pill.win .hero3d-stem{background:linear-gradient(180deg,rgba(48,209,88,.75),rgba(48,209,88,.12))}
+  .hero3d-pill.base .hero3d-stem{height:16px;background:linear-gradient(180deg,rgba(190,198,218,.55),rgba(190,198,218,.08))}
+  .hero3d-hud{
+    position:absolute;left:14px;top:12px;pointer-events:none;
+    font-family:var(--mono);font-size:11px;color:var(--ink-2);
+    background:rgba(8,8,12,.82);border:1px solid rgba(255,255,255,.1);border-radius:999px;padding:5px 12px;
+  }
+  .hero3d-hud b{color:var(--brand-text)}
+  .hero3d-rail{
+    position:absolute;left:14px;right:14px;bottom:10px;z-index:2;
+    display:flex;justify-content:center;flex-wrap:wrap;gap:6px;
+  }
+  .hero3d-chip{
+    appearance:none;border:1px solid rgba(255,255,255,.12);background:rgba(10,11,16,.84);
+    color:var(--ink-2);border-radius:999px;padding:4px 10px;
+    font-family:var(--mono);font-size:10.5px;cursor:pointer;transition:all .16s ease;
+  }
+  .hero3d-chip:hover{color:var(--ink-1);border-color:rgba(255,255,255,.28)}
+  .hero3d-chip.on{background:var(--brand);color:#0b0704;border-color:var(--brand);font-weight:700}
+  .hero3d-chip.on.win{background:var(--pass);color:#041208;border-color:var(--pass)}
+  @media(max-width:760px){.hero3d-stage{height:300px}.hero3d-pill strong{font-size:13px}.hero3d-chip{font-size:9.5px;padding:3px 8px}}
   .bench-rows{display:grid;gap:8px;margin-top:10px}
   .bench-row{
     display:grid;grid-template-columns:202px minmax(0,1fr) 128px;gap:18px;align-items:center;
@@ -486,13 +542,19 @@
           <div class="seg-group" role="tablist" aria-label="Benchmark metric mode">
             <button class="seg-btn on" type="button" data-bm="cold">Cold Speed (s)</button>
             <button class="seg-btn" type="button" data-bm="warm">Warm NVMe &amp; Burst</button>
-            <button class="seg-btn" type="button" data-bm="cost">Cost / Query (&cent;)</button>
+            <button class="seg-btn" type="button" data-bm="cost">Cost (USD &cent;)</button>
           </div>
         </div>
         <div class="bench-kpis" id="bench-kpis"></div>
+        <div class="hero3d-stage" id="fp-hero-3d" aria-label="Interactive 3D speedup comparison in Three.js">
+          <canvas id="fp-hero-3d-canvas"></canvas>
+          <div class="hero3d-labels" id="fp-hero-3d-labels"></div>
+          <div class="hero3d-hud" id="fp-hero-3d-hud"><b>Speedup Monolith</b> &middot; Height = multiplier vs Snowflake Small &middot; Drag to orbit</div>
+          <div class="hero3d-rail" id="fp-hero-3d-rail" aria-label="Select workload to preview in 3D"></div>
+        </div>
         <div class="bench-legend">
           <span><i style="background:linear-gradient(90deg,#303036,#55555e)"></i><span>Snowflake Small (<span data-fact="rates.sf_small.hr">$4.00/hr</span> list)</span></span>
-          <span><i style="background:linear-gradient(90deg,#ff6b00,#ffa31a)"></i>Flashpoint Spot + Comet 1.2.0 + NVMe</span>
+          <span><i style="background:linear-gradient(90deg,#ff6b00,#ffa31a)"></i>Flashpoint Spot (<span data-fact="rates.gcp_16.hr">$0.33/hr</span> 16-vCPU &middot; <span data-fact="rates.gcp_28.hr">$0.49/hr</span> 28-vCPU)</span>
           <span><i style="background:linear-gradient(90deg,#18b44a,#30d158)"></i>Warm / Range / Lowest Cost Leader</span>
         </div>
         <div class="bench-rows" id="bench-rows"></div>
@@ -680,7 +742,7 @@
             <tr>
               <td><strong>GCP <code>28-vCPU</code> Spot</strong></td>
               <td>Validation cluster on Spot GCE + 3&times;375 GB NVMe</td>
-              <td class="num" data-fact="rates.gcp_28.hr">~$0.49/hr</td>
+              <td class="num" data-fact="rates.gcp_28.hr">$0.49/hr</td>
               <td>560M Taxi 38.6s cold (31.6s NVMe) &middot; ClickBench 26.9s (17.9s NVMe)</td>
             </tr>
           </tbody>
@@ -851,11 +913,11 @@
           rows: orderCold.map(function (k) {
             var d = w[k];
             var isRange = k === 'range41m' || k === 'flights14m';
-            return { name: d.name, meta: d.cluster_meta, sf: d.sf_sm_cold_s, fp: d.fp_cold_s, fpCls: isRange ? 'win' : 'fp', sfLbl: 'SF Small', fpLbl: isRange ? 'Range Rule' : 'Flashpoint Spot', badge: d.speedup_vs_sm_cold, bCls: isRange ? 'win' : '', detail: d.detail_cold };
+            return { id: k, name: d.name, meta: d.cluster_meta, sf: d.sf_sm_cold_s, fp: d.fp_cold_s, fpCls: isRange ? 'win' : 'fp', sfLbl: 'SF Small', fpLbl: isRange ? 'Range Rule' : 'Flashpoint Spot', badge: d.speedup_vs_sm_cold, bCls: isRange ? 'win' : '', detail: d.detail_cold };
           })
         },
         cost: {
-          sub: 'Compute cents/query (all cold SF runs >60s; warm starts incur 60s Snowflake min)',
+          sub: 'Compute USD cents/query (all cold SF runs >60s; warm starts incur 60s Snowflake min)',
           unit: 'c',
           kpis: [
             { n: '50× cheaper', cls: 'win', l: 'ClickBench 100M Cost', s: w.clickbench.fp_cold_cents + '¢ vs ' + w.clickbench.sf_sm_cold_cents + '¢ Snowflake Small' },
@@ -864,7 +926,7 @@
           ],
           rows: orderCold.map(function (k) {
             var d = w[k];
-            return { name: d.name, meta: d.cost_meta, sf: d.sf_sm_cold_cents, fp: d.fp_cold_cents, fpCls: 'win', sfLbl: 'SF Small', fpLbl: 'Flashpoint Spot', badge: d.cost_vs_sm_cold, bCls: 'win', detail: d.detail_cost };
+            return { id: k, name: d.name, meta: d.cost_meta, sf: d.sf_sm_cold_cents, fp: d.fp_cold_cents, fpCls: 'win', sfLbl: 'SF Small', fpLbl: 'Flashpoint Spot', badge: d.cost_vs_sm_cold, bCls: 'win', detail: d.detail_cost };
           })
         },
         warm: {
@@ -873,16 +935,16 @@
           kpis: [
             { n: (w.clickbench.sf_sm_warm_s / w.clickbench.fp_warm_s).toFixed(2) + '× faster', cls: 'win', l: 'ClickBench Warm NVMe', s: w.clickbench.fp_warm_s + 's vs ' + w.clickbench.sf_sm_warm_s + 's Small · ' + w.clickbench.sf_xs_warm_s + 's XS' },
             { n: '1.25× vs XS', cls: '', l: '560M Taxi Warm NVMe', s: w.taxi560m.fp_warm_s + 's vs ' + w.taxi560m.sf_xs_warm_s + 's XS · ' + w.taxi560m.sf_sm_warm_s + 's Small' },
-            { n: 'Attempt #0', cls: 'win', l: 'Spot Kill Survived', s: '30 GCS manifests · SIGKILL worker-2 zero retry' }
+            { n: '8.2× cheaper/hr', cls: 'win', l: 'Spot NVMe Rate', s: '$0.49/hr vs $4.00/hr Snowflake Small · Zero Spot retries' }
           ],
           rows: orderWarm.map(function (k) {
             var d = w[k];
-            if (k === 'clickbench') return { name: d.name + ' Warm', meta: d.warm_meta, sf: d.sf_sm_warm_s, fp: d.fp_warm_s, fpCls: 'win', sfLbl: 'SF Small SSD', fpLbl: 'Flashpoint NVMe', badge: (d.sf_sm_warm_s / d.fp_warm_s).toFixed(2) + 'x faster', bCls: 'win', detail: d.detail_warm };
-            if (k === 'taxi560m') return { name: d.name + ' Warm', meta: d.warm_meta, sf: d.sf_sm_warm_s, fp: d.fp_warm_s, fpCls: 'fp', sfLbl: 'SF Small SSD', fpLbl: 'Flashpoint NVMe', badge: 'Parity · 8x cheaper', bCls: '', detail: d.detail_warm };
-            if (k === 'burst8') return { name: d.name, meta: d.warm_meta, sf: d.sf_sm_wall_s, fp: d.fp_wall_s, fpCls: 'fp', sfLbl: 'SF Small SSD', fpLbl: 'Flashpoint Spot', badge: '1.0x · 12x cheaper', bCls: '', detail: d.detail_warm };
-            if (k === 'range41m') return { name: d.name + ' Warm', meta: d.warm_meta, sf: d.sf_sm_warm_s, fp: d.fp_warm_s, fpCls: 'win', sfLbl: 'SF Small SSD', fpLbl: 'Range Rule', badge: '13.6x faster', bCls: 'win', detail: d.detail_warm };
+            if (k === 'clickbench') return { id: k, name: d.name + ' Warm', meta: d.warm_meta, sf: d.sf_sm_warm_s, fp: d.fp_warm_s, fpCls: 'win', sfLbl: 'SF Small SSD', fpLbl: 'Flashpoint NVMe', badge: (d.sf_sm_warm_s / d.fp_warm_s).toFixed(2) + 'x faster', bCls: 'win', detail: d.detail_warm };
+            if (k === 'taxi560m') return { id: k, name: d.name + ' Warm', meta: d.warm_meta, sf: d.sf_sm_warm_s, fp: d.fp_warm_s, fpCls: 'muted', sfLbl: 'SF Small SSD', fpLbl: 'Flashpoint NVMe', badge: '0.97× speed · 8.2× cheaper', bCls: 'muted', detail: d.detail_warm };
+            if (k === 'burst8') return { id: k, name: d.name, meta: d.warm_meta, sf: d.sf_sm_wall_s, fp: d.fp_wall_s, fpCls: 'muted', sfLbl: 'SF Small SSD', fpLbl: 'Flashpoint Spot', badge: '0.98× wall · 12× cheaper', bCls: 'muted', detail: d.detail_warm };
+            if (k === 'range41m') return { id: k, name: d.name + ' Warm', meta: d.warm_meta, sf: d.sf_sm_warm_s, fp: d.fp_warm_s, fpCls: 'win', sfLbl: 'SF Small SSD', fpLbl: 'Range Rule', badge: '13.6x faster', bCls: 'win', detail: d.detail_warm };
             var ratio = (d.fp_warm_s / d.sf_sm_warm_s).toFixed(1);
-            return { name: d.name + ' Warm', meta: d.warm_meta, sf: d.sf_sm_warm_s, fp: d.fp_warm_s, fpCls: 'muted', sfLbl: 'SF Small SSD', fpLbl: 'Pre-NVMe RAM', badge: 'SF ' + ratio + 'x RAM baseline', bCls: 'muted', detail: d.detail_warm };
+            return { id: k, name: d.name + ' Warm', meta: d.warm_meta, sf: d.sf_sm_warm_s, fp: d.fp_warm_s, fpCls: 'muted', sfLbl: 'SF Small SSD', fpLbl: 'Pre-NVMe RAM', badge: 'SF ' + ratio + 'x RAM baseline', bCls: 'muted', detail: d.detail_warm };
           })
         }
       };
@@ -939,6 +1001,7 @@
           row.addEventListener('mouseenter', function () {
             rowsEl.querySelectorAll('.bench-row').forEach(function (x) { x.classList.toggle('active', x === row); });
             setDetail(m.rows[idx]);
+            window.dispatchEvent(new CustomEvent('fpBenchFocus', { detail: m.rows[idx].id }));
           });
         });
       }
@@ -947,13 +1010,253 @@
       document.querySelectorAll('[data-bm]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           document.querySelectorAll('[data-bm]').forEach(function (b) { b.classList.toggle('on', b === btn); });
-          render(btn.getAttribute('data-bm'));
+          var mode = btn.getAttribute('data-bm');
+          render(mode);
+          window.dispatchEvent(new CustomEvent('fpBenchMode', { detail: mode }));
         });
       });
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
     else boot();
   })();
+</script>
+<script type="module">
+  import * as THREE from 'three';
+  import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+  function initHero3D() {
+    var wrap = document.getElementById('fp-hero-3d');
+    var canvas = document.getElementById('fp-hero-3d-canvas');
+    var labelsEl = document.getElementById('fp-hero-3d-labels');
+    var hudEl = document.getElementById('fp-hero-3d-hud');
+    var railEl = document.getElementById('fp-hero-3d-rail');
+    if (!wrap || !canvas || !window.FP_FACTS) return;
+
+    var renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+    } catch (e) {
+      wrap.style.display = 'none';
+      return;
+    }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+
+    var scene = new THREE.Scene();
+    var camera = new THREE.PerspectiveCamera(34, wrap.clientWidth / Math.max(1, wrap.clientHeight), 0.1, 100);
+    camera.position.set(0.35, 2.55, 8.6);
+
+    var controls = new OrbitControls(camera, canvas);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.enableZoom = false;
+    controls.enablePan = false;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.35;
+    controls.minPolarAngle = 0.35;
+    controls.maxPolarAngle = Math.PI * 0.46;
+    controls.target.set(0, 1.48, 0);
+
+    // Architectural studio lighting (diffuse matte floor -> zero bright front glare orb)
+    scene.add(new THREE.HemisphereLight(0xdce6ff, 0x101218, 0.95));
+    var keyLight = new THREE.DirectionalLight(0xffb470, 2.2);
+    keyLight.position.set(4.5, 7.5, 5.5);
+    scene.add(keyLight);
+    var rimLight = new THREE.DirectionalLight(0x88b0ff, 1.6);
+    rimLight.position.set(-5.5, 5.0, -4.5);
+    scene.add(rimLight);
+
+    // Soft concrete-slate turntable plinth + hairline architectural scale grid
+    var floor = new THREE.Mesh(
+      new THREE.CircleGeometry(4.4, 64),
+      new THREE.MeshStandardMaterial({ color: 0x11131b, roughness: 0.85, metalness: 0.18 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    scene.add(floor);
+    var ringGeo = new THREE.RingGeometry(2.6, 2.64, 64);
+    var ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0x2c3040, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.004;
+    scene.add(ring);
+    var grid = new THREE.GridHelper(10, 20, 0x222634, 0x12141c);
+    grid.position.y = 0.002;
+    scene.add(grid);
+
+    // Vertical log2 scale reference lines behind the hero pair (1x, 4x, 16x, 32x)
+    [0.44, 0.44 + 0.72, 0.44 + 1.44, 0.44 + 1.80].forEach(function (yTick, ti) {
+      var lineGeo = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(-3.0, yTick, -1.1),
+        new THREE.Vector3(3.0, yTick, -1.1)
+      ]);
+      scene.add(new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: ti === 0 ? 0x3b4054 : 0x1f2330 })));
+    });
+
+    // Two monumental columns: Left = Snowflake 1.0x Reference, Right = Flashpoint Multiplier Tower
+    var colGeo = new THREE.BoxGeometry(1.05, 1, 1.05);
+    colGeo.translate(0, 0.5, 0);
+    var colEdgesGeo = new THREE.EdgesGeometry(colGeo);
+
+    var sfMat = new THREE.MeshStandardMaterial({
+      color: 0x5d6272, emissive: 0x141720, roughness: 0.42, metalness: 0.55
+    });
+    var sfMesh = new THREE.Mesh(colGeo, sfMat);
+    sfMesh.position.set(-1.35, 0, 0);
+    scene.add(sfMesh);
+    var sfEdges = new THREE.LineSegments(colEdgesGeo, new THREE.LineBasicMaterial({ color: 0xaeb4c8 }));
+    sfMesh.add(sfEdges);
+
+    var fpMat = new THREE.MeshPhysicalMaterial({
+      color: 0xff6b00, emissive: 0xff5500, emissiveIntensity: 0.28,
+      roughness: 0.22, metalness: 0.28, clearcoat: 0.85, clearcoatRoughness: 0.14
+    });
+    var fpMesh = new THREE.Mesh(colGeo, fpMat);
+    fpMesh.position.set(1.35, 0, 0);
+    scene.add(fpMesh);
+    var fpEdgeMat = new THREE.LineBasicMaterial({ color: 0xffba73 });
+    fpMesh.add(new THREE.LineSegments(colEdgesGeo, fpEdgeMat));
+
+    var fpHalo = new THREE.Mesh(
+      new THREE.RingGeometry(0.68, 0.78, 48),
+      new THREE.MeshBasicMaterial({ color: 0xff6b00, side: THREE.DoubleSide, transparent: true, opacity: 0.55 })
+    );
+    fpHalo.rotation.x = -Math.PI / 2;
+    fpHalo.position.set(1.35, 0.01, 0);
+    scene.add(fpHalo);
+
+    var sfPill = document.createElement('div');
+    sfPill.className = 'hero3d-pill base';
+    labelsEl.appendChild(sfPill);
+    var fpPill = document.createElement('div');
+    fpPill.className = 'hero3d-pill win';
+    labelsEl.appendChild(fpPill);
+
+    var wf = window.FP_FACTS.workloads;
+    var modeList = {
+      cold: [
+        { id: 'flights14m', chip: '14M Flights · 32.3×', mult: wf.flights14m.sf_sm_cold_s / wf.flights14m.fp_cold_s, big: '32.3× faster', sub: '14M Flights · 10.3s vs 333.0s · $0.49/hr', sfSub: 'SF Small · 333.0s ($4/hr)', win: true },
+        { id: 'range41m', chip: '41M Range · 19.9×', mult: wf.range41m.sf_sm_cold_s / wf.range41m.fp_cold_s, big: '19.9× faster', sub: '41M Range · 3.1s vs 62.6s · $0.33/hr', sfSub: 'SF Small · 62.6s ($4/hr)', win: true },
+        { id: 'clickbench', chip: 'ClickBench · 6.12×', mult: wf.clickbench.sf_sm_cold_s / wf.clickbench.fp_cold_s, big: '6.12× faster', sub: 'ClickBench 100M · 26.9s vs 164.6s · $0.49/hr', sfSub: 'SF Small · 164.6s ($4/hr)', win: false },
+        { id: 'taxi560m', chip: '560M Taxi · 3.16×', mult: wf.taxi560m.sf_sm_cold_s / wf.taxi560m.fp_cold_s, big: '3.16× faster', sub: '560M Taxi · 38.6s vs 122.1s · $0.49/hr', sfSub: 'SF Small · 122.1s ($4/hr)', win: false },
+        { id: 'taxi280m', chip: '280M Taxi · 2.78×', mult: wf.taxi280m.sf_sm_cold_s / wf.taxi280m.fp_cold_s, big: '2.78× faster', sub: '280M Taxi · 40.5s vs 112.6s · $0.33/hr', sfSub: 'SF Small · 112.6s ($4/hr)', win: false }
+      ],
+      warm: [
+        { id: 'range41m', chip: '41M Range · 13.6×', mult: wf.range41m.sf_sm_warm_s / wf.range41m.fp_warm_s, big: '13.6× faster', sub: '41M Range Warm · 3.1s vs 42.3s', sfSub: 'SF Small SSD · 42.3s', win: true },
+        { id: 'clickbench', chip: 'ClickBench · 1.77×', mult: wf.clickbench.sf_sm_warm_s / wf.clickbench.fp_warm_s, big: '1.77× faster', sub: 'ClickBench NVMe · 17.9s vs 31.7s', sfSub: 'SF Small SSD · 31.7s', win: true },
+        { id: 'taxi560m', chip: '560M Warm · 0.97×', mult: wf.taxi560m.sf_sm_warm_s / wf.taxi560m.fp_warm_s, big: '0.97× speed · 8.2× cheaper/hr', sub: '31.6s vs 30.6s · $0.49 vs $4.00/hr', sfSub: 'SF Small SSD · 30.6s', muted: true },
+        { id: 'burst8', chip: '8-Client Burst · 12× cost', mult: wf.burst8.sf_sm_wall_s / wf.burst8.fp_wall_s, big: '0.98× wall · 12× cheaper', sub: '53.3s vs 52.3s · $0.33 vs $4.00/hr', sfSub: 'SF Small SSD · 52.3s', muted: true }
+      ],
+      cost: [
+        { id: 'flights14m', chip: '14M Flights · 264×', mult: wf.flights14m.sf_sm_cold_cents / wf.flights14m.fp_cold_cents, big: '264× cheaper', sub: '14M Flights · 0.14¢ vs 37.00¢ USD', sfSub: 'SF Small · 37.00¢ USD', win: true },
+        { id: 'range41m', chip: '41M Range · 240×', mult: wf.range41m.sf_sm_cold_cents / wf.range41m.fp_cold_cents, big: '240× cheaper', sub: '41M Range · 0.03¢ vs 6.96¢ USD', sfSub: 'SF Small · 6.96¢ USD', win: true },
+        { id: 'clickbench', chip: 'ClickBench · 50×', mult: wf.clickbench.sf_sm_cold_cents / wf.clickbench.fp_cold_cents, big: '50× cheaper', sub: 'ClickBench · 0.37¢ vs 18.29¢ USD', sfSub: 'SF Small · 18.29¢ USD', win: true },
+        { id: 'taxi280m', chip: '280M Taxi · 34×', mult: wf.taxi280m.sf_sm_cold_cents / wf.taxi280m.fp_cold_cents, big: '34× cheaper', sub: '280M Taxi · 0.37¢ vs 12.51¢ USD', sfSub: 'SF Small · 12.51¢ USD', win: true },
+        { id: 'taxi560m', chip: '560M Taxi · 26×', mult: wf.taxi560m.sf_sm_cold_cents / wf.taxi560m.fp_cold_cents, big: '26× cheaper', sub: '560M Taxi · 0.53¢ vs 13.56¢ USD', sfSub: 'SF Small · 13.56¢ USD', win: true }
+      ]
+    };
+
+    var curMode = 'cold';
+    var curFocusId = 'flights14m';
+    var curSfH = 0.44, tgtSfH = 0.44;
+    var curFpH = 2.24, tgtFpH = 2.24;
+
+    function setHeroItem(item) {
+      if (!item) return;
+      curFocusId = item.id;
+      tgtSfH = 0.44;
+      var logH = item.mult >= 1 ? 0.44 + Math.log2(item.mult) * 0.36 : Math.max(0.24, 0.44 * item.mult);
+      tgtFpH = Math.min(2.42, Math.max(0.24, logH));
+
+      var colHex = item.win ? 0x30d158 : (item.muted ? 0x767a8a : 0xff6b00);
+      var edgeHex = item.win ? 0x9bffb4 : (item.muted ? 0xb4b8c8 : 0xffbe7a);
+      fpMat.color.setHex(colHex);
+      fpMat.emissive.setHex(colHex);
+      fpMat.emissiveIntensity = item.muted ? 0.12 : 0.28;
+      fpEdgeMat.color.setHex(edgeHex);
+      fpHalo.material.color.setHex(colHex);
+      fpHalo.material.opacity = item.muted ? 0.25 : 0.55;
+
+      sfPill.innerHTML = '<div class="hero3d-card"><strong>1.0× Baseline</strong><span>' + item.sfSub + '</span></div><div class="hero3d-stem"></div>';
+      fpPill.className = 'hero3d-pill' + (item.win ? ' win' : (item.muted ? ' base' : ''));
+      fpPill.innerHTML = '<div class="hero3d-card"><strong>' + item.big + '</strong><span>' + item.sub + '</span></div><div class="hero3d-stem"></div>';
+
+      if (railEl) {
+        railEl.querySelectorAll('.hero3d-chip').forEach(function (ch) {
+          var on = ch.getAttribute('data-fid') === item.id;
+          ch.className = 'hero3d-chip' + (on ? (' on' + (item.win ? ' win' : '')) : '');
+        });
+      }
+    }
+
+    function applyMode(mode, optId) {
+      curMode = modeList[mode] ? mode : 'cold';
+      var list = modeList[curMode];
+      if (hudEl) {
+        var note = curMode === 'warm'
+          ? '<b>Warm NVMe Log₂ Speedup</b> &middot; Up = faster vs Snowflake Small &middot; Drag to orbit'
+          : (curMode === 'cost'
+            ? '<b>Cost Savings Log₂ Scale</b> &middot; Up = times cheaper vs $4/hr Snowflake &middot; Drag to orbit'
+            : '<b>Cold Speedup Log₂ Scale</b> &middot; Height = speedup over Snowflake 1.0&times; &middot; Drag to orbit');
+        hudEl.innerHTML = note;
+      }
+      if (railEl) {
+        railEl.innerHTML = list.map(function (it) {
+          return '<button type="button" class="hero3d-chip" data-fid="' + it.id + '">' + it.chip + '</button>';
+        }).join('');
+        railEl.querySelectorAll('.hero3d-chip').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var chosen = list.find(function (x) { return x.id === btn.getAttribute('data-fid'); });
+            setHeroItem(chosen || list[0]);
+          });
+        });
+      }
+      var match = (optId && list.find(function (x) { return x.id === optId; })) || (curMode === 'warm' ? list[1] : list[0]);
+      setHeroItem(match);
+    }
+
+    applyMode('cold');
+    window.addEventListener('fpBenchMode', function (ev) { applyMode(ev.detail || 'cold'); });
+    window.addEventListener('fpBenchFocus', function (ev) {
+      var list = modeList[curMode] || [];
+      var hit = list.find(function (x) { return x.id === ev.detail; });
+      if (hit) setHeroItem(hit);
+    });
+
+    function resize() {
+      var w = wrap.clientWidth, h = wrap.clientHeight;
+      if (!w || !h) return;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h, false);
+    }
+    resize();
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(wrap);
+
+    var tmpSf = new THREE.Vector3();
+    var tmpFp = new THREE.Vector3();
+    function tick() {
+      var cw = wrap.clientWidth, ch = wrap.clientHeight;
+      curSfH += (tgtSfH - curSfH) * 0.12;
+      curFpH += (tgtFpH - curFpH) * 0.12;
+      sfMesh.scale.y = curSfH;
+      fpMesh.scale.y = curFpH;
+
+      tmpSf.set(-1.35, curSfH + 0.04, 0).project(camera);
+      tmpFp.set(1.35, curFpH + 0.04, 0).project(camera);
+      sfPill.style.left = ((tmpSf.x * 0.5 + 0.5) * cw) + 'px';
+      sfPill.style.top = ((-tmpSf.y * 0.5 + 0.5) * ch) + 'px';
+      fpPill.style.left = ((tmpFp.x * 0.5 + 0.5) * cw) + 'px';
+      fpPill.style.top = ((-tmpFp.y * 0.5 + 0.5) * ch) + 'px';
+
+      controls.update();
+      renderer.render(scene, camera);
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initHero3D);
+  else initHero3D();
 </script>
 <!-- Cloudflare Web Analytics: cookieless, no banner, first-party provider. -->
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "bd7e87646c024b2aae6d5b8db9255ec0"}'></script>

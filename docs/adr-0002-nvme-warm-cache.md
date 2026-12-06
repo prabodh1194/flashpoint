@@ -1,7 +1,7 @@
 # ADR-0002: Unified NVMe Cache, Watermark Arbiter & Peer-Resilient Shuffle
 
 - Status: Implemented & Live-Verified on 28-vCPU GCP Spot + 375 GB Local NVMe (`#74`, `#46`, `#5`)
-- Related: [Benchmark Case Study](case-study.html#snowflake-iceberg), [3D Frontier](case-study.html#sf-3d-wrap)
+- Related: [Benchmark Case Study](case-study.html#snowflake-iceberg), [Keynote Comparison](case-study.html#cs-keynote-bars)
 
 ## Context
 

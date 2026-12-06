@@ -19,7 +19,7 @@
       "label": "GCP 28-vCPU Spot",
       "layout": "1x n2d-standard-4 driver + 3x n2d-standard-8 Spot workers",
       "hr_num": 0.49,
-      "hr": "~$0.49/hr"
+      "hr": "$0.49/hr"
     },
     "sf_xsmall": {
       "label": "Snowflake Standard X-Small",
@@ -62,8 +62,8 @@
     },
     "taxi560m": {
       "name": "560M Taxi Corridor",
-      "cluster_meta": "28 vCPU GCE Spot · ~$0.49/hr",
-      "cost_meta": "28 vCPU ~$0.49 vs SF $4/hr",
+      "cluster_meta": "28 vCPU GCE Spot · $0.49/hr",
+      "cost_meta": "28 vCPU $0.49 vs SF $4/hr",
       "warm_meta": "98.7% SSD vs NVMe+Comet",
       "fp_cold_s": 38.6,
       "fp_warm_s": 31.6,
@@ -76,14 +76,14 @@
       "sf_sm_cold_cents": 13.56,
       "speedup_vs_sm_cold": "3.16x faster",
       "cost_vs_sm_cold": "26x cheaper",
-      "detail_cold": "Flashpoint Comet 1.2.0 38.6s (510 MB shuf, ~$0.0053) vs Snowflake Small 122.1s (0.0% cache, $0.1356)",
-      "detail_cost": "Flashpoint ~$0.0053 (0.53c) vs Snowflake Small $0.1356 (13.56c) · X-Small $0.1105",
-      "detail_warm": "Flashpoint NVMe warm 31.6s beats SF X-Small 39.4s (1.25x) and ties SF Small 30.6s ($4.00/hr list)"
+      "detail_cold": "Flashpoint Comet 1.2.0 38.6s (510 MB shuf, $0.0053) vs Snowflake Small 122.1s (0.0% cache, $0.1356)",
+      "detail_cost": "Flashpoint $0.0053 (0.53c) vs Snowflake Small $0.1356 (13.56c) · X-Small $0.1105",
+      "detail_warm": "Flashpoint NVMe warm 31.6s beats SF X-Small 39.4s (1.25x) and sits within 1s of SF Small 30.6s at 8.2x lower rate ($0.49 vs $4.00/hr)"
     },
     "clickbench": {
       "name": "ClickBench 100M x 105",
-      "cluster_meta": "28 vCPU GCE Spot · ~$0.49/hr",
-      "cost_meta": "28 vCPU ~$0.49 vs SF $4/hr",
+      "cluster_meta": "28 vCPU GCE Spot · $0.49/hr",
+      "cost_meta": "28 vCPU $0.49 vs SF $4/hr",
       "warm_meta": "96.5% SSD vs NVMe+Comet",
       "fp_cold_s": 26.9,
       "fp_warm_s": 17.9,
@@ -96,8 +96,8 @@
       "sf_sm_cold_cents": 18.29,
       "speedup_vs_sm_cold": "6.12x faster",
       "cost_vs_sm_cold": "50x cheaper",
-      "detail_cold": "Flashpoint Comet 1.2.0 26.9s (~$0.0037) vs Snowflake Small 164.6s (33.7 GB scan, $0.1829)",
-      "detail_cost": "Flashpoint ~$0.0037 (0.37c) vs Snowflake Small $0.1829 (18.29c) · X-Small $0.1404",
+      "detail_cold": "Flashpoint Comet 1.2.0 26.9s ($0.0037) vs Snowflake Small 164.6s (33.7 GB scan, $0.1829)",
+      "detail_cost": "Flashpoint $0.0037 (0.37c) vs Snowflake Small $0.1829 (18.29c) · X-Small $0.1404",
       "detail_warm": "Flashpoint NVMe warm 17.9s beats BOTH Snowflake Small 31.7s (1.77x) and X-Small 22.6s (1.26x)"
     },
     "range41m": {
@@ -122,16 +122,16 @@
     },
     "flights14m": {
       "name": "14.06M Flights x Weather",
-      "cluster_meta": "28 vCPU GCE Spot · ~$0.49/hr",
-      "cost_meta": "28 vCPU ~$0.49 vs SF $4/hr",
+      "cluster_meta": "28 vCPU GCE Spot · $0.49/hr",
+      "cost_meta": "28 vCPU $0.49 vs SF $4/hr",
       "fp_cold_s": 10.3,
       "fp_cold_cents": 0.14,
       "sf_sm_cold_s": 333.0,
       "sf_sm_cold_cents": 37.0,
       "speedup_vs_sm_cold": "32.3x faster",
       "cost_vs_sm_cold": "264x cheaper",
-      "detail_cold": "RangeBucket + InSet pushdown 10.3s (0.11 MB shuf, ~$0.0014) vs Snowflake Small 333.0s ($0.3700)",
-      "detail_cost": "Flashpoint ~$0.0014 (0.14c) vs Snowflake Small $0.3700 (37.00c)"
+      "detail_cold": "RangeBucket + InSet pushdown 10.3s (0.11 MB shuf, $0.0014) vs Snowflake Small 333.0s ($0.3700)",
+      "detail_cost": "Flashpoint $0.0014 (0.14c) vs Snowflake Small $0.3700 (37.00c)"
     },
     "burst8": {
       "name": "8-Client BI Burst",
