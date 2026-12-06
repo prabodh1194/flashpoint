@@ -1,7 +1,6 @@
-# Warehouse Sizing
+# Warehouse sizing
 
-Driver does no data processing — query planning, scheduling, gRPC serving only.
-Scales for concurrent user load, not query size. Heavy lift is on executors.
+The driver handles query planning, scheduling, and gRPC serving, and does no data processing. Size it for concurrent user load while executors do the heavy work.
 
 | Size | Driver (On-Demand) | Executor (Spot) | Execs | ~$/hr | ~$/mo (24/7) |
 |------|-------------------|-----------------|-------|-------|---------------|
@@ -15,4 +14,3 @@ Scales for concurrent user load, not query size. Heavy lift is on executors.
 
 Pricing: us-east-1 Fargate ARM (Graviton). On-demand: $0.04048/vCPU-hr + $0.004445/GB-hr.
 Spot executors: ~70% discount on compute. EBS + S3 data transfer excluded.
-Driver stays flat because it doesn't touch user data. Executors carry the load.

@@ -1,24 +1,13 @@
-# AWS ECS Fargate — Technical Deep Dive for Flashpoint
+# AWS ECS Fargate: technical deep dive for Flashpoint
 
 > Status: working notes, not committed. Last updated: 2026-06-01.
 > Sources: AWS docs, Kimi research, ADR-001.
 
----
-
 ## Why Fargate for Spark Connect
 
-Spark Connect is a **persistent gRPC server** that holds a SparkSession in memory.
-It requires:
-- Long-lived HTTP/2 connections (hours per interactive warehouse)
-- Stable private IP for executor-to-driver communication
-- No invocation timeout
-- Direct port exposure to VPC clients
+Spark Connect is a **persistent gRPC server** that keeps a `SparkSession` in memory. Because interactive warehouses hold HTTP/2 connections open for hours, need a stable private IP for executors, cannot hit an invocation timeout, and expose ports directly to VPC clients, Lambda is a poor fit. Fargate gives us long-lived containers without managing EC2 hosts.
 
-None of these are natural fits for Lambda. Fargate is the correct substrate.
-
----
-
-## ECS Fundamentals
+## ECS fundamentals
 
 ```
 ECS Cluster          → logical grouping of compute capacity
@@ -27,20 +16,9 @@ ECS Cluster          → logical grouping of compute capacity
               └── Container → the actual Docker container
 ```
 
-**Task vs Service:**
-- **Service** — for long-lived servers (Spark Connect driver). ECS maintains desired count,
-  replaces failed tasks, registers/deregisters with NLB target group.
-- **RunTask** — for ephemeral jobs (Spark executors). Launch N tasks, they run and exit.
-  No service overhead. Pay only for task runtime.
+ECS offers two ways to run tasks. A **Service** keeps a desired count running, replaces failed tasks, and registers with an NLB target group, which fits long-lived Spark Connect drivers. **`RunTask`** starts N ephemeral tasks that run and exit with no service overhead, so executors only pay for job runtime. Under the Fargate launch type, AWS picks and runs the underlying EC2 fleet from your vCPU and memory spec, and `awsvpc` network mode gives each task its own ENI and private IP.
 
-**Fargate launch type:** AWS manages the underlying EC2 fleet. You specify vCPU + memory;
-AWS picks the instance. No fleet to manage.
-
-**Network mode:** `awsvpc` — each task gets its own ENI + private IP. Required for Fargate.
-
----
-
-## Networking for Persistent gRPC
+## Networking for persistent gRPC
 
 ### NLB vs ALB
 
@@ -53,39 +31,26 @@ For Spark Connect port 15002:
 | Complexity | Low | Medium |
 | Health check | TCP | gRPC health proto |
 
-**Use NLB.** Spark clients hold connections for hours during interactive warehouses.
-ALB's idle connection timeout will kill them.
+Use NLB because Spark clients stay connected for hours on interactive warehouses, where ALB's idle timeout will drop them.
 
-### Warehouse affinity (sticky warehouses)
+### Warehouse affinity and task discovery
 
-Each Spark Connect server holds **one SparkSession** — the warehouse is stateful.
-NLB does NOT do sticky warehouses natively for TCP. Options:
-1. **Client-side routing** — gateway assigns client to a specific task IP; client always
-   connects to that IP directly (bypasses NLB after initial assignment).
-2. **One driver per warehouse** — each warehouse gets its own Fargate task. Gateway manages
-   the mapping. Cleanest for Flashpoint (matches Snowflake warehouse-per-warehouse model).
+Because each Spark Connect server holds **one SparkSession**, the warehouse is stateful and NLB TCP load balancing does not pin sessions on its own. You can either use client-side routing so the gateway assigns a client to a specific task IP directly, or give each warehouse its own Fargate task. **Flashpoint uses one driver task per warehouse**: the gateway launches a driver task when a warehouse starts and hands the private IP back to the client, so an NLB is optional or only sits in front of the control plane.
 
-**Flashpoint choice: one driver task per warehouse warehouse.** Gateway launches a driver task
-on warehouse start, returns the task's private IP to the client, client connects directly.
-NLB is optional at that point (or used as the management plane endpoint only).
+Every Fargate task in `awsvpc` mode gets a private IP in your subnet, which you read with `describe-tasks`:
 
-### Task discovery
-
-Each Fargate task in `awsvpc` mode has a private IP in your subnet. To find it:
 ```bash
 aws ecs describe-tasks --cluster flashpoint --tasks TASK_ARN \
   --query 'tasks[0].attachments[0].details[?name==`privateIPv4Address`].value'
 ```
 
-Or use **AWS Cloud Map** — ECS Service Connect registers tasks automatically with
-a DNS name. But for per-warehouse tasks (RunTask, not Service), register manually:
+If you want DNS names instead of raw IPs, ECS Service Connect registers Service tasks in AWS Cloud Map automatically. For per-warehouse `RunTask` drivers, register instances yourself:
+
 ```bash
 aws servicediscovery register-instance ...
 ```
 
----
-
-## Task Definition for Spark Connect Driver
+## Task definition for Spark Connect driver
 
 ```hcl
 resource "aws_ecs_task_definition" "driver" {
@@ -126,12 +91,9 @@ resource "aws_ecs_task_definition" "driver" {
 }
 ```
 
-**Key difference from LMI:** No runtime API loop. Entrypoint is just `exec spark-submit`.
-Clean, no hacks.
+Unlike LMI, there is no runtime API loop here, and the entrypoint is a plain `exec spark-submit`.
 
----
-
-## Driver Launch Pattern (per warehouse)
+## Driver launch and executor fleet pattern
 
 ```bash
 # Gateway launches a driver task per warehouse warehouse
@@ -157,46 +119,13 @@ DRIVER_IP=$(aws ecs describe-tasks --cluster flashpoint --tasks $TASK \
 # Return sc://DRIVER_IP:15002 to client
 ```
 
----
+By default, Spark launches executors in `local[*]` inside the driver task, which stays single-node. For multi-node execution, the driver has to reach executor JVMs over the network. You could run Spark on YARN or Kubernetes on EKS, where Fargate on EKS works but adds cluster complexity, or run Spark Standalone mode with workers registered to `spark://master:7077`.
 
-## Executor Fleet Pattern (per job)
+Flashpoint uses **Spark Standalone on Fargate** so we get multi-node workers without Kubernetes overhead. The driver starts first, then the gateway calls `RunTask` to spawn N executor tasks that run `spark-class org.apache.spark.executor.CoarseGrainedExecutorBackend` and register with the driver at `spark://DRIVER_IP:7077`.
 
-Spark executors are launched by the Spark driver automatically when using
-`local[*]` — but that's single-node (all in the driver task).
+## Fargate Spot for executors
 
-For **multi-node Spark**, the driver needs to reach executor JVMs over the network.
-Two approaches:
-
-### Option A: Spark Standalone mode
-- Run a standalone Spark master + workers
-- Workers are Fargate tasks registered with the master
-- Driver submits to `spark://master:7077`
-- Workers handle task execution, report back to driver
-
-### Option B: Spark on YARN / Kubernetes
-- Kubernetes on EKS is the standard for Spark multi-node
-- Fargate on EKS is possible but adds complexity
-
-### Option C (Flashpoint approach): Spark Standalone on Fargate
-1. Driver task starts in `local[*]` mode initially
-2. Gateway's `RunTask` call spawns N executor tasks pointing at driver's IP
-3. Executor tasks run `spark-class org.apache.spark.executor.CoarseGrainedExecutorBackend`
-4. Executors register with driver via `spark://DRIVER_IP:7077`
-
-This is the cleanest Fargate-native approach without Kubernetes overhead.
-
----
-
-## Fargate Spot for Executors
-
-Fargate Spot: up to **70% cheaper** than On-Demand. AWS can interrupt with 2-minute warning.
-
-**Safe for Spark executors** because:
-- Spark's DAG scheduler retries failed tasks on other executors
-- With Option C hybrid shuffle (Ember #5), shuffle data on S3 Files survives executor loss
-- SIGTERM → 2-minute window → executor can flush in-flight shuffle to S3
-
-**Not safe for the driver** — warehouse loss if interrupted. Driver = On-Demand.
+Fargate Spot runs up to **70% cheaper** than On-Demand, though AWS can interrupt a task with a 2-minute warning. Executors are safe on Spot because Spark's DAG scheduler retries failed tasks on other executors, and Option C hybrid shuffle from Ember #5 writes shuffle data to S3 Files so it survives executor loss. On `SIGTERM`, an executor has that 2-minute window to flush in-flight shuffle to S3. The driver itself stays On-Demand because losing the driver drops the warehouse.
 
 ```hcl
 resource "aws_ecs_task_definition" "executor" {
@@ -210,12 +139,10 @@ capacity_provider_strategy {
 }
 ```
 
----
+## Scaling and cold start
 
-## Scaling
+For a shared warm driver pool, you can back an `aws_ecs_service` with `FARGATE` and scale it on a custom `ActiveWarehouses` metric with Application Auto Scaling:
 
-### Driver pool (Service-based)
-For a shared pool of warm drivers:
 ```hcl
 resource "aws_ecs_service" "driver_pool" {
   cluster         = aws_ecs_cluster.flashpoint.id
@@ -231,7 +158,6 @@ resource "aws_ecs_service" "driver_pool" {
 }
 ```
 
-Scale with Application Auto Scaling on custom metric (ActiveWarehouses):
 ```bash
 aws application-autoscaling register-scalable-target \
   --service-namespace ecs \
@@ -241,13 +167,7 @@ aws application-autoscaling register-scalable-target \
   --max-capacity 50
 ```
 
-### Scale to zero
-Set `desired_count = 0` on the service → all tasks stop → $0 compute.
-Cold start on next request: ~30-60s for Fargate (image pull + JVM init).
-
----
-
-## Cold Start
+Setting `desired_count = 0` scales the service to zero compute cost, though the next request hits a ~30-60s Fargate cold start for image pull and JVM boot.
 
 | Phase | Time |
 |-------|------|
@@ -257,41 +177,13 @@ Cold start on next request: ~30-60s for Fargate (image pull + JVM init).
 | **Total (warm image cache)** | **20-50s** |
 | **Total (cold image cache)** | **30-90s** |
 
-Our 613 MB image: ECR in same region, layers cached after first pull per node → ~20-30s total.
+Because our 613 MB image sits in same-region ECR with layers cached after the first pull per node, total start time is around ~20-30s. That means the ~10-15s Tier C target from the early plan does not hold on Fargate; 30-60s is realistic, while Tier A keeps `desired_count >= 1` for zero cold start.
 
-**Tier C baseline** from the plan (~10-15s) isn't achievable on Fargate — realistic is 30-60s.
-Tier A (warm, zero cold start) = keep tasks running at desired_count ≥ 1.
+## Storage, IAM, and OpenTofu resources
 
----
+Each task gets 20 GB of ephemeral storage by default and can scale up to 200 GB via `ephemeral_storage.size_in_gib` for temporary local shuffle files, which are lost when the task stops. Tasks can also mount EFS and S3 Files (NFS over S3) through `volumes` and `mountPoints` using an EFS access point; Ember #5 writes shuffle locally and flushes asynchronously to that S3 Files mount.
 
-## Storage
-
-- **Ephemeral storage**: 20 GB default, up to 200 GB per task (`ephemeral_storage.size_in_gib`).
-  Lost when task stops — use for local shuffle temp files.
-- **EFS mounts**: Fargate tasks can mount EFS (and by extension S3 Files, which is NFS over S3).
-  Mount in task definition via `volumes` + `mountPoints`.
-- **S3 Files for shuffle** (Ember #5): mount via EFS access point in task definition;
-  shuffle plugin writes locally, async flushes to S3 Files mount.
-
----
-
-## IAM
-
-Two roles needed:
-
-**Execution role** (ECS agent, not your code):
-- `ecr:GetAuthorizationToken`, `ecr:BatchGetImage` — pull from ECR
-- `logs:CreateLogStream`, `logs:PutLogEvents` — CloudWatch Logs
-- Managed policy: `AmazonECSTaskExecutionRolePolicy`
-
-**Task role** (your code's permissions):
-- `s3:GetObject`, `s3:PutObject` — S3 shuffle + data lake
-- `glue:GetTable`, `glue:GetDatabase` — Glue catalog (Forge)
-- `cloudwatch:PutMetricData` — metering (Kindle)
-
----
-
-## OpenTofu Resources Needed
+Tasks use two IAM roles. The **execution role** is used by the ECS agent to pull images (`ecr:GetAuthorizationToken`, `ecr:BatchGetImage`) and write CloudWatch Logs (`logs:CreateLogStream`, `logs:PutLogEvents`), typically via `AmazonECSTaskExecutionRolePolicy`. The **task role** belongs to Spark code and grants `s3:GetObject` and `s3:PutObject` for shuffle and data lake storage, `glue:GetTable` and `glue:GetDatabase` for the Glue catalog in Forge, and `cloudwatch:PutMetricData` for metering in Kindle.
 
 ```
 aws_ecs_cluster
@@ -303,38 +195,18 @@ aws_cloudwatch_log_group       (driver + executor log groups)
 aws_security_group             (task SG: inbound 15002 + shuffle ports)
 ```
 
-NLB only needed if using a shared driver pool with client-side routing.
-For per-warehouse RunTask pattern, no NLB needed.
+You only need an NLB if you run a shared driver pool with client-side routing.
 
----
+## Key gotchas
 
-## Key Gotchas
+1. Because the driver holds the `SparkSession`, losing that task drops the warehouse, so the gateway must track the task ARN to warehouse mapping and watch for task failures.
+2. In `awsvpc` mode, every task consumes one ENI slot. Accounts default to ~5 ENIs per subnet per AZ, so request a limit increase before scaling past ~50 tasks and size subnets to `/20` or `/18`.
+3. Fargate has no GPU support, the same as LMI. GPU jobs need ECS on EC2.
+4. Keep ECR in the same region as the ECS cluster so image pulls stay fast and avoid cross-region transfer charges.
+5. Enable Container Insights on the cluster if you want task-level CPU and memory metrics, because it is off by default.
+6. Executors connect to the driver on random high shuffle ports unless you pin `spark.driver.port` and `spark.blockManager.port` and open them in the security group.
 
-1. **Driver is stateful** — SparkSession lives in the task. Task death = warehouse loss.
-   Gateway must track task ARN → warehouse mapping and detect task failure.
-
-2. **awsvpc = 1 ENI per task** — each task consumes one ENI slot. Account default:
-   ~5 ENIs per subnet per AZ. Request limit increase before scaling beyond ~50 tasks.
-   Use larger subnets (/20 or /18) to avoid ENI exhaustion.
-
-3. **No Fargate GPU** — same as LMI. GPU workloads need ECS on EC2.
-
-4. **Fargate Spot 2-minute warning** — executors must flush shuffle data within this window.
-   Option C hybrid shuffle (S3 Files) makes this safe.
-
-5. **Same-region ECR** — always use ECR in the same region as ECS cluster. Cross-region
-   pulls add latency and cost.
-
-6. **Container Insights** — enable on cluster for Fargate-level CPU/memory metrics.
-   Not enabled by default.
-
-7. **Spark executor discovery** — executors need to reach driver on shuffle port (random
-   high port range by default). Pin with `spark.driver.port` and `spark.blockManager.port`
-   and open those in the security group.
-
----
-
-## Flashpoint Architecture (Ember → Kindle)
+## Flashpoint architecture and cost estimate
 
 ```
 Client (pyspark-connect, worksheet)
@@ -350,9 +222,7 @@ Gateway (Kindle #8) ─── RunTask(driver) ──▶ ECS Task: Spark Connect 
                                     shuffle → S3 Files (Ember #5)
 ```
 
----
-
-## Cost Estimate (us-east-1, arm64 Graviton)
+In `us-east-1` on arm64 Graviton:
 
 | Resource | Spec | On-Demand/hr | Spot/hr |
 |----------|------|-------------|---------|
@@ -360,5 +230,4 @@ Gateway (Kindle #8) ─── RunTask(driver) ──▶ ECS Task: Spark Connect 
 | Executor task | 2 vCPU, 8 GB | ~$0.11 | ~$0.033 |
 | NLB (if used) | — | ~$0.008/hr + LCU | — |
 
-3 warm drivers 24/7: ~$475/month. Scale to zero outside business hours: ~$140/month.
-Executor cost: pay-per-job-duration (seconds billing).
+3 warm drivers running 24/7 cost ~$475/month, or ~$140/month if scaled to zero outside business hours, while executors bill by the second for job duration.

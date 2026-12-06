@@ -1,23 +1,13 @@
-# AWS Lambda Managed Instances — Technical Deep Dive
+# AWS Lambda Managed Instances: technical deep dive
 
 > Status: working notes, not committed. Last updated: 2026-06-01.
 > Sources: AWS docs (API 2025-11-30), Kimi research, hands-on Ember #2/#3.
 
----
+## What it is
 
-## What It Is
+Lambda Managed Instances (LMI) runs Lambda on EC2 Nitro instances in your own VPC instead of shared fleets. AWS installs, patches, and rotates the hosts while you pay EC2 On-Demand plus a 15% management fee. You get to pick EC2 hardware, handle multiple concurrent calls per worker container, and apply EC2 RIs or Savings Plans.
 
-Lambda Managed Instances (LMI) runs Lambda functions on **EC2 Nitro instances in your own VPC**,
-not on shared Lambda fleets. AWS manages provisioning, patching, and rotation. You pay EC2
-On-Demand + 15% management fee, but gain EC2 hardware selection, multi-concurrency per execution
-environment, and EC2 commitment discounts (RIs, Savings Plans).
-
-**Core trade-off:** predictable steady-state throughput at EC2 cost vs bursty elasticity at
-per-invocation Lambda cost. Break-even ≈ 2.5M requests/month.
-
----
-
-## Three-Layer Architecture
+## Three-layer architecture
 
 ```
 Capacity Provider     → defines VPC, instance types, scaling policy (your full control)
@@ -25,15 +15,10 @@ Capacity Provider     → defines VPC, instance types, scaling policy (your full
         └── Execution Environments → containers running your function code
 ```
 
-**Container isolation, NOT Firecracker microVMs.** Functions on the same capacity provider share
-EC2 instances. Compromised function can affect others → separate prod/dev/tenant into distinct
-capacity providers.
+Workloads on the same capacity provider share EC2 hosts using container isolation instead of Firecracker microVMs. A compromised container could reach neighbors on the same host, so keep prod, dev, and tenants on separate capacity providers.
 
----
+## Capacity provider
 
-## Capacity Provider
-
-### Create (CLI)
 ```bash
 aws lambda create-capacity-provider \
   --capacity-provider-name my-cp \
@@ -43,35 +28,17 @@ aws lambda create-capacity-provider \
   --capacity-provider-scaling-config ScalingMode=Auto,MaxVCpuCount=400
 ```
 
-### Immutable fields (set once, never change)
-- `VpcConfig` (SubnetIds, SecurityGroupIds)
-- `PermissionsConfig` (operator role ARN)
-- `InstanceRequirements` (architecture, allowed/excluded types)
-- `KmsKeyArn`
+Once created, `VpcConfig`, `PermissionsConfig`, `InstanceRequirements`, and `KmsKeyArn` cannot change, so subnets, security groups, the operator role ARN, and allowed or excluded instance types stay fixed. Only `CapacityProviderScalingConfig` can change later for scaling mode, max vCPU, or target CPU. For IAM, the operator role is separate from the Lambda role: attach `AWSLambdaManagedEC2ResourceOperator` and set the trust principal to `scaler.lambda.amazonaws.com`.
 
-### Updatable fields
-- `CapacityProviderScalingConfig` only (scaling mode, max vCPU, target CPU)
-
-### IAM — Operator Role
-- Attach managed policy: `AWSLambdaManagedEC2ResourceOperator`
-- Trust principal: `scaler.lambda.amazonaws.com`
-- Separate from the Lambda execution role
-
-### Limits
 | Limit | Value |
 |-------|-------|
 | Capacity providers per account/region | 1,000 |
 | **Function versions per capacity provider** | **100 (hard, cannot be raised)** |
 | Write API rate | 1 req/s (Create/Update/Delete) |
 
-### States
-`Pending` → `Active` → `Deleting` (or `Failed`)
+Capacity providers move from `Pending` to `Active` to `Deleting` or `Failed`. Before deleting one, remove every attached version first. Shutting down the EC2 hosts takes a few minutes.
 
-Delete: must remove all attached function versions first; EC2 decommissioning takes minutes.
-
----
-
-## Function Creation
+## Function creation
 
 ```bash
 aws lambda create-function \
@@ -89,58 +56,35 @@ aws lambda create-function \
     }'
 ```
 
-### Key rules
-- `CapacityProviderConfig` is set **at CreateFunction only** — immutable post-creation.
-- **Published versions required.** `$LATEST` never activates on LMI. Always `publish-version`.
-- Memory: **2 GB – 32 GB** (requires `hashicorp/aws ≥ 6.29.0` for >10 GB in Terraform/OpenTofu).
-- No VPC config on the function — networking is inherited from the capacity provider.
+Set `CapacityProviderConfig` when you run `CreateFunction` because it stays locked afterward, and omit VPC settings on the function since networking comes from the capacity provider. Always call `publish-version`, because `$LATEST` never activates on LMI. Memory runs from **2 GB to 32 GB**, and anything over 10 GB needs `hashicorp/aws ≥ 6.29.0` in Terraform or OpenTofu.
 
-### `PerExecutionEnvironmentMaxConcurrency`
-Max concurrent invocations per execution environment. Defaults: Java=32/vCPU, Node=64/vCPU.
-Max 64 per vCPU.
+`PerExecutionEnvironmentMaxConcurrency` caps parallel calls per container at up to 64 per vCPU. Java defaults to 32/vCPU and Node defaults to 64/vCPU. `ExecutionEnvironmentMemoryGiBPerVCpu` sets the memory ratio:
 
-### `ExecutionEnvironmentMemoryGiBPerVCpu`
 | Ratio | Use case |
 |-------|----------|
 | 2:1 | Compute-heavy (batch, data crunching) |
 | 4:1 | Balanced (API handlers) |
 | 8:1 | Memory-heavy (large datasets, ML models) |
 
-### Function States
-- `Pending` — provisioning
-- `Active` — ready
-- `ActiveNonInvocable` — exists but cannot receive invocations (CP issue, min=0)
-- `Failed` — init timeout or error
-- `Deactivated` / `Deactivating` — min=max=0 set
-
----
+Function states are `Pending` (provisioning), `Active` (ready), `ActiveNonInvocable` (CP issue or min=0), `Failed` (init timeout or error), and `Deactivated` or `Deactivating` (min and max both 0).
 
 ## Scaling
 
-- **Scaling signal: CPU utilization + concurrency saturation** — NOT traffic volume.
-- I/O-bound workloads (Spark shuffle waiting on S3) won't trigger scale-out. Monitor
-  `ExecutionEnvironmentConcurrency` not CPU if your workload is I/O-bound.
-- Traffic spikes >2× within 5 minutes → 429 throttles while new instances spin up.
-- Default minimum: **3 execution environments** (one per AZ for HA).
-- Scale-to-zero: NOT supported. Min floor keeps instances running 24/7.
-- To stop billing: `PutFunctionScalingConfig` with `MinExecutionEnvironments=0,
-  MaxExecutionEnvironments=0` → state becomes `Deactivated`.
+LMI scales on CPU load and concurrency limits, never on request volume. Spark shuffle waits on S3 with low CPU, so I/O-bound jobs will not scale out; watch `ExecutionEnvironmentConcurrency` instead of CPU there. Any traffic spike over 2× inside 5 minutes triggers 429 throttles while new instances boot.
 
-### Scaling controls
+By default, LMI keeps at least **3 execution environments** running (one per AZ for HA) and cannot scale to zero automatically. To stop billing, run `PutFunctionScalingConfig` with `MinExecutionEnvironments=0` and `MaxExecutionEnvironments=0`, which marks it `Deactivated`:
+
 ```bash
 aws lambda put-function-scaling-config \
   --function-name my-fn:PUBLISHED \
   --scaling-config MinExecutionEnvironments=3,MaxExecutionEnvironments=50
 ```
 
-Use EventBridge Scheduler targeting `PutFunctionScalingConfig` for scheduled scale-up/down
-(cost saving outside business hours).
+You can wire EventBridge Scheduler to `PutFunctionScalingConfig` to scale down outside business hours.
 
----
+## Runtime API and container environment
 
-## Runtime API
-
-`AWS_LAMBDA_RUNTIME_API=127.0.0.1:9001`
+LMI serves the runtime API at `AWS_LAMBDA_RUNTIME_API=127.0.0.1:9001`:
 
 | Endpoint | Method | Purpose |
 |----------|--------|---------|
@@ -149,23 +93,12 @@ Use EventBridge Scheduler targeting `PutFunctionScalingConfig` for scheduled sca
 | `/2018-06-01/runtime/invocation/{id}/error` | POST | Report invocation error |
 | `/2018-06-01/runtime/init/error` | POST | Report init failure before any invocation |
 
-**There is NO `/init/ready` endpoint.** It returns 404. The init phase is considered complete
-when the first worker calls `GET /invocation/next`.
+There is **no `/init/ready` endpoint**. Calling it returns 404. Init finishes only when the first worker calls `GET /invocation/next`, and multiple workers can poll `/next` at once up to `AWS_LAMBDA_MAX_CONCURRENCY`.
 
-Multiple workers can call `/next` concurrently up to `AWS_LAMBDA_MAX_CONCURRENCY`.
-
----
-
-## Container Environment
-
-- Runs as `sbx_user1051` (not root).
-- `/etc/hosts` is read-only at runtime — cannot write hostname entries.
-- Hostname is a UUID string with no DNS resolution.
-- `/tmp` is writable, shared across concurrent invocations — use unique filenames or file locks.
-- `AWS_*` credential env vars are injected — unset them before spark-submit to prevent
-  `SparkHadoopUtil.appendS3CredentialsFromEnvironment` UUID hostname crash.
+Inside the container, code runs as `sbx_user1051` instead of root, `/etc/hosts` is read-only, and the hostname is a UUID with no DNS entry. `/tmp` is writable and shared across concurrent calls, so use unique filenames or file locks. AWS also injects `AWS_*` credential variables; unset them before `spark-submit` so `SparkHadoopUtil.appendS3CredentialsFromEnvironment` does not crash trying to look up the UUID hostname.
 
 ### Working entrypoint pattern (Flashpoint Ember #3)
+
 ```bash
 #!/usr/bin/env bash
 set -euo pipefail
@@ -197,30 +130,13 @@ fi
 wait $SPARK_PID
 ```
 
----
-
 ## Networking
 
-- **VPC is mandatory.** Without outbound connectivity (NAT or VPC endpoints), functions execute
-  but **logs and traces are silently lost**.
-- Capacity provider owns VPC config; function inherits it.
-- **Public subnet + public IP**: works for dev. Outbound to ECR, CloudWatch, S3 via internet.
-- **Private subnet + NAT gateway**: standard. Moderate cost (~$32/month per NAT).
-- **Private subnet + VPC endpoints**: production. ECR DKR/API + S3 (free Gateway) + CloudWatch
-  Logs. ~$7.20/month per interface endpoint per AZ.
+A VPC is mandatory. Without outbound paths via NAT or VPC endpoints, code still runs while logs and traces drop silently. Since the capacity provider owns VPC settings, you can use a public subnet with a public IP for dev, a private subnet with a NAT gateway (~$32/month per NAT), or a private subnet with VPC endpoints for ECR DKR/API, S3 (free Gateway), and CloudWatch Logs (~$7.20/month per interface endpoint per AZ).
 
-### Finding managed instances
-Instances are visible in EC2 console with tag `aws_ec2_managed-launch:lambda-managed-instances`.
-Not returned by default `describe-instances` — filter by that tag.
+Managed instances show up in EC2 under the tag `aws_ec2_managed-launch:lambda-managed-instances`. Default `describe-instances` skips them unless you filter by that tag. Instances get raw VPC IPs that change when scaling, so use security groups on the capacity provider plus an NLB or AWS Cloud Map for stable ports.
 
-### Port exposure
-Raw VPC networking. Other VPC resources connect to instance private IP + port directly.
-Security groups on the capacity provider control inbound. Use NLB or AWS Cloud Map for stable
-addressing (instance IPs change on scale events).
-
----
-
-## Cost Model
+## Cost model and limits
 
 | Component | Standard Lambda | LMI |
 |-----------|----------------|-----|
@@ -237,11 +153,7 @@ addressing (instance IPs change on scale events).
 | 1-yr EC2 RI | N/A | 40% |
 | 3-yr EC2 RI | N/A | **60%** |
 
-Break-even vs standard Lambda: ~2.5M requests/month. Above that, LMI grows cheaper fast.
-
----
-
-## Limits
+Break-even against standard Lambda is ~2.5M requests/month, and LMI gets cheaper quickly above that mark.
 
 | Limit | Value |
 |-------|-------|
@@ -252,29 +164,8 @@ Break-even vs standard Lambda: ~2.5M requests/month. Above that, LMI grows cheap
 | Supported runtimes | Python 3.13+, Node 22+, Java 21+, .NET 8+, Rust |
 | GPU instances | NOT supported |
 
----
+## Flashpoint design
 
-## Flashpoint Design Implications
+Do not publish a new Lambda version per Spark executor or per job because you will burn through the 100-version cap right away. Keep a fixed executor Lambda and pass per-job settings in the payload instead. Put the driver, the shared executor pool, and any future per-tenant workloads on separate capacity providers so they stay isolated. Since executors are CPU-bound during compute yet I/O-bound during shuffle, size the executor pool up front for peak job parallelism instead of waiting on dynamic scaling.
 
-### 100-version limit
-Do NOT create a new Lambda version per executor per Spark job — you'll burn through 100 fast.
-Instead: fixed executor function invoked with per-job config in the payload.
-
-### Separate capacity providers
-- Driver CP: driver function only
-- Executor pool CP: all executor functions
-- Future: per-tenant CPs for isolation
-
-### Scaling for Spark
-Spark executors are CPU-bound during computation → CPU-based scaling will trigger correctly.
-During shuffle (I/O-bound) → won't scale. Size executor pool to peak job parallelism at creation,
-not dynamically.
-
-### IaC
-- Upgrade `hashicorp/aws` to `~> 6.29` (current: `~> 5.0`) for full LMI support.
-- Flip `enable_vpc_endpoints = true` for any environment where logs must not be lost.
-
-### CloudFormation resource type
-`AWS::Lambda::CapacityProvider` — available in CloudFormation/CDK if using those tools.
-OpenTofu `aws_lambda_capacity_provider` resource not yet in provider as of 2026-06.
-Use `terraform_data` + `local-exec` AWS CLI workaround (see `infra/capacity_provider.tf`).
+In IaC, upgrade `hashicorp/aws` from `~> 5.0` to `~> 6.29` for full LMI support, and set `enable_vpc_endpoints = true` anywhere logs must not be lost. While `AWS::Lambda::CapacityProvider` exists in CloudFormation and CDK, OpenTofu lacks `aws_lambda_capacity_provider` as of 2026-06, so `infra/capacity_provider.tf` uses `terraform_data` and `local-exec` AWS CLI scripts.

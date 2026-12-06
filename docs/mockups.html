@@ -210,9 +210,9 @@
 <header class="wrap">
   <div class="kicker">static mockups · no backend required</div>
   <h1>Product UI mockups</h1>
-  <p>Every view from the app, rendered statically with dummy data — the same scenario as the
-     blog post (1M customers × 10M orders, the region join). These are fixed mockups: nothing here
-     is clickable, but everything you see is what the real UI shows against a live warehouse.</p>
+  <p>Every view from the app is rendered here with dummy data using the same scenario as the
+     blog post (1M customers × 10M orders, grouped by region). Nothing on this page is clickable,
+     and what you see matches what the live UI displays against a running warehouse.</p>
 </header>
 
 <div class="wrap">
@@ -220,7 +220,7 @@
   <!-- 1. Worksheet -->
   <section class="panel">
     <h2>01 · Worksheet</h2>
-    <div class="sub">run SQL → grid results, with the query lifecycle visible (submitted → running → done)</div>
+    <div class="sub">run SQL and see grid results with the query lifecycle visible (submitted → running → done)</div>
     <div class="frame">
       <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="url">localhost:5173/#/worksheets</span></div>
       <div class="app">
@@ -274,7 +274,7 @@
   <!-- 2. Query profile -->
   <section class="panel">
     <h2>02 · Query profile</h2>
-    <div class="sub">result-at-top DAG — the join fans out side-by-side, codegen clusters are slim chips</div>
+    <div class="sub">result-at-top DAG with codegen clusters collapsed into slim chips</div>
     <div class="frame">
       <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="url">localhost:5173/#/history/59ccd824ad04e34f</span></div>
       <div class="app">
@@ -330,7 +330,7 @@
                   </div>
                 </div>
               </div>
-              <div class="fancap">join fans its two inputs out side-by-side — data flows up</div>
+              <div class="fancap">join inputs fan out side by side, and data flows up</div>
             </div>
             <div class="sidebar">
               <div class="sel"><b>HashAggregate</b><span class="rank">#2 / 21</span></div>
@@ -348,7 +348,7 @@
   <!-- 3. Warehouses -->
   <section class="panel">
     <h2>03 · Warehouse manager</h2>
-    <div class="sub">t-shirt sizing → ECS Fargate; lifecycle: created → starting → running → idle → suspended → resuming</div>
+    <div class="sub">t-shirt sizing mapped to ECS Fargate with the warehouse lifecycle (created → starting → running → idle → suspended → resuming)</div>
     <div class="frame">
       <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="url">localhost:5173/#/warehouses</span></div>
       <div class="app">
@@ -405,7 +405,7 @@
   <!-- 4. Data explorer -->
   <section class="panel">
     <h2>04 · Data explorer</h2>
-    <div class="sub">catalog browser — schemas, tables, columns, sample rows</div>
+    <div class="sub">catalog browser showing schemas, tables, columns, plus sample rows</div>
     <div class="frame">
       <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="url">localhost:5173/#/explorer</span></div>
       <div class="app">
@@ -460,7 +460,7 @@
   <!-- 5. History -->
   <section class="panel">
     <h2>05 · Query history</h2>
-    <div class="sub">every run has a reload-safe URL — click a row to open its profile</div>
+    <div class="sub">every run gets a reload-safe URL so you can click any row to open its profile</div>
     <div class="frame">
       <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="url">localhost:5173/#/history</span></div>
       <div class="app">
@@ -492,7 +492,7 @@
   <!-- 6. Cost Center -->
   <section class="panel">
     <h2>06 · Cost Center</h2>
-    <div class="sub">every resource with state + monthly estimate, daily spend from Cost Explorer with budget projection, console deep-links</div>
+    <div class="sub">every resource's state and monthly estimate, daily spend from Cost Explorer with budget projection, and console links</div>
     <div class="frame costs">
       <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="url">localhost:5173/#/costs</span></div>
       <div class="app">

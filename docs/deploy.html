@@ -56,14 +56,14 @@
   <div class="wrap"><p class="crumb"><a href="/">flashpoint</a> / deploy</p></div>
 
   <header class="wrap">
-    <p class="kicker">AWS &amp; GCP deploy · ~15 minutes · OpenTofu</p>
-    <h1>Boot the real stack <em>on Spot compute + buckets.</em></h1>
-    <p class="sub">Pick AWS (<code>infra/</code>) or GCP (<code>infra-gcp/</code>). Both wire lowest-common-denominator primitives: Spot Spark workers, an S3 or GCS bucket, and a stateless FastAPI gateway.</p>
+    <p class="kicker">AWS &amp; GCP deploy &middot; ~15 minutes &middot; OpenTofu</p>
+    <h1>Boot the real stack <em>on Spot compute and buckets.</em></h1>
+    <p class="sub">Pick AWS (<code>infra/</code>) or GCP (<code>infra-gcp/</code>). Both use basic cloud resources: Spot Spark workers, an S3 or GCS bucket, and a stateless FastAPI gateway.</p>
     <div class="outcome">
       <div class="card"><b>AWS · infra/</b><span>ECS Fargate Spot + S3 + DynamoDB</span></div>
       <div class="card"><b>GCP · infra-gcp/</b><span>GCE Spot VMs + GCS + Spark Standalone</span></div>
       <div class="card"><b>$0 idle compute</b><span>suspend tears down Spot workers</span></div>
-      <div class="card"><b>zero lock-in</b><span>teardown scripts return bill to $0</span></div>
+      <div class="card"><b>Zero lock-in</b><span>teardown scripts return the bill to $0</span></div>
     </div>
   </header>
 
@@ -71,11 +71,7 @@
     <section class="step" id="step-0">
       <span class="num">step 0</span>
       <h2>Prerequisites</h2>
-      <ul class="tight">
-        <li><code>tofu</code> (OpenTofu 1.x) — <a href="https://opentofu.org/docs/cli/install/">install</a></li>
-        <li>Cloud CLI: <code>aws</code> credentials (for <code>infra/</code>) or <code>gcloud</code> project auth (for <code>infra-gcp/</code>)</li>
-        <li>Node 18+ if running the Vite UI locally against the live gateway</li>
-      </ul>
+      <p>You need <code>tofu</code> (OpenTofu 1.x) (<a href="https://opentofu.org/docs/cli/install/">install</a>) and cloud credentials for either <code>aws</code> (<code>infra/</code>) or <code>gcloud</code> (<code>infra-gcp/</code>). Install Node 18+ as well if you want to run the Vite UI locally against the live gateway.</p>
       <pre><span class="c"># check OpenTofu + cloud auth</span>
 tofu --version
 aws sts get-caller-identity   <span class="c"># if deploying AWS (infra/)</span>
@@ -84,8 +80,8 @@ gcloud auth list              <span class="c"># if deploying GCP (infra-gcp/)</s
 
     <section class="step" id="step-1">
       <span class="num">step 1</span>
-      <h2>One apply (AWS or GCP)</h2>
-      <p>State is local (gitignored). Apply either cloud stack with one command:</p>
+      <h2>One apply on AWS or GCP</h2>
+      <p>State stays local and gitignored. Run <code>tofu init</code> and <code>tofu apply -var-file=dev.tfvars -auto-approve</code> in your chosen directory, so you don't need remote state first.</p>
       <pre><span class="c"># Option A: AWS (ECS Fargate Spot + S3 + DynamoDB)</span>
 cd infra
 tofu init
@@ -96,13 +92,13 @@ cd infra-gcp
 cp dev.tfvars.example dev.tfvars   <span class="c"># set project_id, worker_count</span>
 tofu init
 tofu apply -var-file=dev.tfvars -auto-approve</pre>
-      <div class="note"><b>Spot quota note on GCP:</b> default projects often cap a single machine family at 16 vCPUs in a zone (`worker_count = 3` on `n2d-standard-4` gives 1 driver + 3 Spot workers = 16 vCPUs).</div>
+      <div class="note"><b>Spot quota note on GCP:</b> default projects often cap a single machine family at 16 vCPUs per zone, so <code>worker_count = 3</code> on <code>n2d-standard-4</code> gives 1 driver and 3 Spot workers for 16 vCPUs total.</div>
     </section>
 
     <section class="step" id="step-2">
       <span class="num">step 2</span>
       <h2>Wait for first boot</h2>
-      <p>On first launch the instance installs Python 3.12 + uv, clones the repo, syncs deps, and starts <code>flashpoint-gateway</code> on <code>:8080</code> (3–6 minutes):</p>
+      <p>On first boot the gateway installs Python 3.12 with uv, clones the repo, syncs packages, and starts <code>flashpoint-gateway</code> on <code>:8080</code>. That takes about 3 to 6 minutes, and <code>/healthz</code> returns <code>{"status":"ok"}</code> once it's up.</p>
       <pre>tofu output gateway_api     <span class="c"># http://&lt;public-ip&gt;:8080</span>
 curl -s http://$(tofu output -raw gateway_public_ip):8080/healthz</pre>
       <p>Healthy response:</p>
@@ -112,17 +108,17 @@ curl -s http://$(tofu output -raw gateway_public_ip):8080/healthz</pre>
     <section class="step" id="step-3">
       <span class="num">step 3</span>
       <h2>Open the UI</h2>
-      <p>The web app runs on your laptop; point it at the live gateway with one env var:</p>
+      <p>The web app runs on your laptop and points at the live gateway via <code>VITE_GATEWAY_URL</code>. It's one command.</p>
       <pre>cd web
 npm install
 VITE_GATEWAY_URL=http://$(cd ../infra && tofu output -raw gateway_public_ip):8080 npm run dev</pre>
-      <p>Open <code>http://localhost:5173</code>. The Cost Center will show the gateway EC2 row and live Fargate tasks once a warehouse runs.</p>
+      <p>Open <code>http://localhost:5173</code>. Once a warehouse is running, the Cost Center shows the gateway EC2 row and live Fargate tasks.</p>
     </section>
 
     <section class="step" id="step-4">
       <span class="num">step 4</span>
-      <h2>First warehouse + query</h2>
-      <p>Create an XS warehouse (on-demand Fargate driver + one spot executor). Pulling the image + cold Spark JVM boot takes 2–3 minutes; warm resumes take ~30s:</p>
+      <h2>First warehouse and query</h2>
+      <p>Create an XS warehouse with an on-demand Fargate driver and one spot executor. A cold Spark JVM start takes about 2 to 3 minutes because the container image has to pull first, while warm resumes get back up in ~30s.</p>
       <pre>GATEWAY=http://$(cd ../infra && tofu output -raw gateway_public_ip):8080
 
 curl -s -X POST $GATEWAY/warehouses -H 'Content-Type: application/json' \
@@ -136,15 +132,16 @@ curl -s -X POST $GATEWAY/warehouses/demo/query -H 'Content-Type: application/jso
       <span class="num">step 5</span>
       <h2>Cost Center on real data</h2>
       <ul class="tight">
-        <li><b>Resources</b> — always-on gateway EC2 plus drivers and executors joined to the warehouse they serve.</li>
-        <li><b>Daily spend</b> — Cost Explorer filtered by <code>Project=flashpoint</code>, fused with live per-warehouse meters for today.</li>
-        <li><b>Budget projection</b> — trailing 7-day average × days in month vs. <code>FLASHPOINT_MONTHLY_BUDGET</code> (default $20).</li>
+        <li><b>Resources:</b> Always-on gateway EC2 plus drivers and executors joined to the warehouse they serve.</li>
+        <li><b>Daily spend:</b> Cost Explorer filtered by <code>Project=flashpoint</code> and merged with live per-warehouse meters for today.</li>
+        <li><b>Budget projection:</b> Trailing 7-day average times days in the month against <code>FLASHPOINT_MONTHLY_BUDGET</code> (default $20).</li>
       </ul>
     </section>
 
     <section class="step" id="step-6">
       <span class="num">step 6</span>
-      <h2>What it costs &amp; full teardown</h2>
+      <h2>What it costs and full teardown</h2>
+      <p>On AWS, the always-on <code>t4g.micro</code> gateway EC2 costs ~$6.13/mo, and its 8 GB gp3 root volume adds ~$0.64/mo. Storage and logs (ECR, S3, DynamoDB, log groups) add ~$0.10/mo, and an active XS warehouse runs ~$0.21/h.</p>
       <table>
         <thead><tr><th>resource</th><th>detail</th><th>cost</th></tr></thead>
         <tbody>
@@ -154,7 +151,7 @@ curl -s -X POST $GATEWAY/warehouses/demo/query -H 'Content-Type: application/jso
           <tr><td class="mono">infra pennies</td><td>ECR, S3, DynamoDB, log groups</td><td class="mono">~$0.10/mo</td></tr>
         </tbody>
       </table>
-      <p>Both clouds include a full zero-spend teardown script:</p>
+      <p>Zero-spend teardown scripts ship for both clouds. Run <code>bash scripts/teardown.sh</code> on AWS or <code>bash scripts/teardown-gcp.sh</code> on GCP so no compute or storage is left behind; the GCP script verifies 0 VMs, 0 disks, 0 buckets remain.</p>
       <pre><span class="c"># AWS zero-spend teardown</span>
 bash scripts/teardown.sh
 
@@ -164,11 +161,8 @@ bash scripts/teardown-gcp.sh</pre>
 
     <section class="step" id="next">
       <span class="num">next</span>
-      <h2>What now?</h2>
-      <ul class="tight">
-        <li>Read the <a href="case-study.html">distributed cloud case studies</a> on multi-node GCP Spot + GCS.</li>
-        <li>Read the <a href="serverless-spark-connect.html">Serverless Spark Connect deep dive</a>.</li>
-      </ul>
+      <h2>What now</h2>
+      <p>Read the <a href="case-study.html">distributed cloud case studies</a> on multi-node GCP Spot and GCS, or check the <a href="serverless-spark-connect.html">Serverless Spark Connect deep dive</a>.</p>
     </section>
   </div>
 </main>

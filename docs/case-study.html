@@ -501,9 +501,9 @@
 
   <section class="hero">
     <div class="wrap">
-      <p class="eyebrow">Bespoke LLM-Synthesized Query Plans &middot; 1 Driver + 3 Spot VMs ($0.33/hr)</p>
-      <h1 style="max-width:19ch"><em>303M dataset rows</em>. Four VMs. Under half a cent per query.</h1>
-      <p class="sub" style="max-width:60ch">Flashpoint uses LLMs on raw <code>EXPLAIN</code> plans to synthesize bespoke, SHA-256-verified Spark hooks per pipeline&mdash;cutting 280M joins to ~$0.004 and range joins to 3.1s.</p>
+      <p class="eyebrow">LLM-synthesized Spark query plans &middot; 1 driver + 3 Spot VMs at $0.33/hr</p>
+      <h1 style="max-width:19ch"><em>303M dataset rows</em> on four VMs for under half a cent per query.</h1>
+      <p class="sub" style="max-width:60ch">Flashpoint feeds raw <code>EXPLAIN</code> plans to an LLM offline to write per-pipeline Spark hooks, and every hook must pass SHA-256 parity before it runs. A cold 280M-row join drops to ~$0.004; a 14.3-minute range join drops to 3.1s.</p>
       <div class="cta">
         <a class="btn primary" href="deploy.html">Deploy on AWS / GCP</a>
         <a class="alt" href="#data">Jump to benchmarks &rsaquo;</a>
@@ -511,31 +511,31 @@
       </div>
 
       <div class="cs-kpis">
-        <div class="cs-kpi"><b><em>$0.0037</em> / query</b><span>280M cold join &middot; 40.5s (Flashpoint + Comet; compute only)</span></div>
-        <div class="cs-kpi"><b><em>272&times;</em> faster</b><span>41M range join &middot; 14.3 min &rarr; 3.1s (Flashpoint &middot; Plain Spark)</span></div>
-        <div class="cs-kpi"><b><em>15&times;&ndash;23&times;</em> less shuffle</b><span>349 MB (Plain Spark) or 232 MB (Comet) vs 5.26 GB stock</span></div>
+        <div class="cs-kpi"><b><em>$0.0037</em> / query</b><span>280M cold join in 40.5s with Flashpoint + Comet, compute only</span></div>
+        <div class="cs-kpi"><b><em>272&times;</em> faster</b><span>41M range join, down from 14.3 min to 3.1s on plain Spark</span></div>
+        <div class="cs-kpi"><b><em>15&times; to 23&times;</em> less shuffle</b><span>349 MB on plain Spark or 232 MB with Comet vs 5.26 GB stock</span></div>
       </div>
 
       <div class="loop-strip" aria-label="How bespoke plans work">
         <div class="loop-step">
           <div class="loop-k">01 &middot; Inspect</div>
-          <strong>Capture Raw EXPLAIN + Telemetry</strong>
-          <span>Zero SQL edits</span>
+          <strong>Pull raw EXPLAIN and stage counters</strong>
+          <span>No SQL edits</span>
         </div>
         <div class="loop-step">
-          <div class="loop-k">02 &middot; Synthesize</div>
-          <strong>LLM Writes Bespoke Hook</strong>
-          <span>Offline &middot; never in hot path</span>
+          <div class="loop-k">02 &middot; Write hook</div>
+          <strong>LLM drafts a query-specific Scala rule</strong>
+          <span>Offline, out of the query path</span>
         </div>
         <div class="loop-step">
           <div class="loop-k">03 &middot; Verify</div>
-          <strong>Check SHA-256 Parity &amp; Speed</strong>
-          <span>Byte-for-byte baseline match</span>
+          <strong>Check SHA-256 parity and runtime</strong>
+          <span>Byte for byte against stock</span>
         </div>
         <div class="loop-step">
-          <div class="loop-k">04 &middot; Protect</div>
-          <strong>Pin Plan or Auto-Rollback</strong>
-          <span>Reverts automatically on drift</span>
+          <div class="loop-k">04 &middot; Guard</div>
+          <strong>Pin plan or roll back on drift</strong>
+          <span>Reverts to stock defaults on error</span>
         </div>
       </div>
     </div>
@@ -544,19 +544,19 @@
   <section id="setup" style="padding:26px 0">
     <div class="wrap">
       <div class="rig-strip">
-        <div class="rig-pill"><strong>1 Driver + 3 Spot VMs</strong>n2d-standard-4 &middot; $0.33/hr compute</div>
+        <div class="rig-pill"><strong>1 Driver + 3 Spot VMs</strong>n2d-standard-4, $0.33/hr compute</div>
         <div class="rig-pill"><strong>302.92M Source Rows</strong><a href="https://huggingface.co/datasets/DinoPonjevic/NYC_TaxiData_RAW/tree/main/2024" target="_blank" rel="noopener">280.64M Taxi</a> &middot; <a href="https://huggingface.co/datasets/Arimancy/bts-flights-weather" target="_blank" rel="noopener">22.28M Weather</a></div>
         <div class="rig-pill"><strong>Apache Spark 4.0.2</strong>Java 17 &middot; DataFusion Comet 0.16</div>
-        <div class="rig-pill"><strong>Unmodified Spark SQL</strong>No SQL edits &middot; Cold GCS reads</div>
+        <div class="rig-pill"><strong>Unmodified Spark SQL</strong>No SQL hints &middot; Cold GCS reads</div>
       </div>
 
       <details class="cs-acc">
-        <summary><span>Full cluster specs &amp; public Hugging Face corpora</span></summary>
+        <summary><span>Cluster specs and Hugging Face datasets</span></summary>
         <div class="cs-acc-body">
           <ul>
-            <li><strong>Cluster:</strong> 1 on-demand driver (12 GiB heap) + 3 Spot workers (10 GiB heap / 4 GiB off-heap each) in GCP <code>us-central1</code> ($0.33/hr compute total; storage/egress excluded).</li>
-            <li><strong>NYC Taxi 2024 (280.64M rows):</strong> 239,470,448 FHVHV trips, 41,169,720 Yellow trips, and zones CSV via <a href="https://huggingface.co/datasets/DinoPonjevic/NYC_TaxiData_RAW/tree/main/2024" target="_blank" rel="noopener">DinoPonjevic/NYC_TaxiData_RAW</a>.</li>
-            <li><strong>NOAA Weather (22.28M rows):</strong> 22,285,324 hourly station records and airport table via <a href="https://huggingface.co/datasets/Arimancy/bts-flights-weather" target="_blank" rel="noopener">Arimancy/bts-flights-weather</a>.</li>
+            <li><strong>Cluster:</strong> One on-demand driver with a 12 GiB heap and 3 Spot workers with 10 GiB heap and 4 GiB off-heap each in GCP <code>us-central1</code>. Compute is billed at $0.33/hr before storage and egress.</li>
+            <li><strong>NYC Taxi 2024 (280.64M rows):</strong> 239,470,448 FHVHV trips, 41,169,720 Yellow trips, and a zones CSV from <a href="https://huggingface.co/datasets/DinoPonjevic/NYC_TaxiData_RAW/tree/main/2024" target="_blank" rel="noopener">DinoPonjevic/NYC_TaxiData_RAW</a>.</li>
+            <li><strong>NOAA Weather (22.28M rows):</strong> 22,285,324 hourly station rows and an airport table from <a href="https://huggingface.co/datasets/Arimancy/bts-flights-weather" target="_blank" rel="noopener">Arimancy/bts-flights-weather</a>.</li>
           </ul>
         </div>
       </details>
@@ -564,25 +564,25 @@
       <div class="thesis-box">
         <div class="thesis-head">
           <p class="eyebrow">Core Hypothesis</p>
-          <h3>Generic query optimizers&mdash;and even native Rust engines&mdash;hit a ceiling.</h3>
+          <h3>Generic optimizers and native Rust engines both stall on bad join plans.</h3>
         </div>
         <div class="thesis-grid">
           <div class="thesis-card">
             <div class="thesis-k">1. Conventional Bet</div>
             <strong>Turn on Native Rust (Comet)</strong>
-            <span>Faster task CPU, same 3.95 GB shuffle across workers</span>
+            <span>Task math speeds up, yet workers still shuffle 3.95 GB across workers</span>
             <div class="thesis-num">75.6s (1.65&times; vs stock)</div>
           </div>
           <div class="thesis-card hot">
-            <div class="thesis-k">2. Our Hypothesis</div>
+            <div class="thesis-k">2. Our Bet</div>
             <strong>Fix Join Plan on Plain Spark</strong>
-            <span>Drop-in Scala hooks, zero Rust, zero cross-node shuffle</span>
+            <span>Drop-in Scala hooks strip cross-node shuffle with no Rust</span>
             <div class="thesis-num">48.2s (2.59&times; &middot; beats Comet alone)</div>
           </div>
           <div class="thesis-card win">
-            <div class="thesis-k">3. Combined Payoff</div>
+            <div class="thesis-k">3. Combined</div>
             <strong>Flashpoint + Comet SIMD</strong>
-            <span>Bespoke broadcast plan + vectorized native math</span>
+            <span>The broadcast plan removes the shuffle while Comet handles vectorized math</span>
             <div class="thesis-num">40.5s cold / 34.5s warm (3.62&times;)</div>
           </div>
         </div>
@@ -619,9 +619,9 @@
             </tr>
             <tr class="hook-row-dashed">
               <td>Your Recurring Pipelines</td>
-              <td>Skewed joins, exploding CTEs, range predicates, spill loops</td>
-              <td>Custom hook synthesized per query <br><a class="exp-jump" href="#sql-diffs" data-jump-tab="hooks">Inspect Scala hooks &darr;</a></td>
-              <td>Promoted only after SHA-256 parity</td>
+              <td>Skewed joins, exploding CTEs, range predicates, and spill loops</td>
+              <td>Custom hook built per query <br><a class="exp-jump" href="#sql-diffs" data-jump-tab="hooks">Inspect Scala hooks &darr;</a></td>
+              <td>Pinned only after SHA-256 parity</td>
             </tr>
           </tbody>
         </table>
@@ -629,8 +629,8 @@
 
       <div class="ctrl-bar" aria-label="Experimental controls">
         <strong>Controls</strong>
-        <span>Identical unmodified SQL (zero hints)</span>
-        <span>Cold GCS Parquet (no warm disk cache)</span>
+        <span>Identical unmodified SQL, zero hints</span>
+        <span>Cold GCS Parquet, no warm disk cache</span>
         <span>Same 4 VMs ($0.33/hr compute)</span>
         <span>Exact SHA-256 output parity</span>
       </div>
@@ -649,26 +649,26 @@
             <tr>
               <td>1. Baseline (Stock Spark)</td>
               <td>Apache Spark 4.0.2 (JVM)</td>
-              <td>Nothing. Default AQE on, default 10 MB broadcast cap, 200 shuffle partitions, cold GCS reads, zero SQL hints.</td>
+              <td>Default AQE on with a 10 MB broadcast cap, 200 shuffle partitions, and cold GCS reads, zero SQL hints.</td>
               <td>Control group</td>
             </tr>
             <tr>
               <td>2. Comet Alone (Rust SIMD)</td>
               <td>Spark + Comet 0.16</td>
-              <td>Turns on off-the-shelf native SIMD execution; Spark's default query planner stays unchanged.</td>
-              <td>Tests if faster CPU math alone fixes the slowdown</td>
+              <td>Turns on off-the-shelf native SIMD execution without touching Spark's planner.</td>
+              <td>Tests how far faster CPU math gets on its own</td>
             </tr>
             <tr>
               <td>3. Flashpoint (Plain Spark)</td>
               <td>Spark + Plugin JAR</td>
-              <td>Runs deterministic Scala hooks (<code>SparkSessionExtensions</code>) written and selected after LLM inspection of raw <code>EXPLAIN</code> plans&mdash;zero Spark fork, zero Rust, zero SQL edits.</td>
-              <td>Proves query-specific plan rewrites beat native Rust alone</td>
+              <td>Loads deterministic Scala hooks (<code>SparkSessionExtensions</code>) after an LLM reads raw <code>EXPLAIN</code> plans. None of the SQL changed, with no Spark fork and no Rust dependency.</td>
+              <td>Tests whether plan fixes beat native Rust alone</td>
             </tr>
             <tr>
               <td>4. Flashpoint + Comet</td>
               <td>Spark + Plugin + Comet</td>
-              <td>Stacks Flashpoint's join plan rewrites together with Comet's native vectorization.</td>
-              <td>Proves both speedups stack cleanly</td>
+              <td>Runs Flashpoint's join rewrites under Comet's vectorized engine.</td>
+              <td>Combines join rewrites with SIMD</td>
             </tr>
           </tbody>
         </table>
@@ -681,7 +681,7 @@
       <div class="cs-prose">
         <p class="eyebrow">02 / The Bottleneck</p>
         <h2>Native execution didn't stop a 4 GB shuffle storm.</h2>
-        <p>Spark's query planner fell back to a 200-partition shuffle-and-sort join across workers, and turning on Comet alone inherited that exact same cross-node exchange.</p>
+        <p>Spark's planner fell back to a 200-partition sort-merge join over the workers. Turning on Comet kept that exact cross-node exchange intact, so faster CPU math never cleared the network bottleneck.</p>
       </div>
 
       <div class="cs-strip-3">
@@ -694,7 +694,7 @@
         <div class="chart-head">
           <div>
             <h3>Interactive Spot Cluster Shuffle Visualizer</h3>
-            <p class="chart-caption">Toggle between Baseline, Comet Alone, Flashpoint (Plain Spark), and Flashpoint + Comet to inspect worker-to-worker shuffle vs local reads.</p>
+            <p class="chart-caption">Switch between Baseline, Comet Alone, Flashpoint on plain Spark, and Flashpoint + Comet to inspect worker-to-worker shuffle vs local reads.</p>
           </div>
           <div class="chart-controls" aria-label="Cluster plan visualizer selector">
             <button class="chart-btn on" type="button" data-cluster="stock">Baseline &middot; Stock (5.26 GB &middot; 124.8s)</button>
@@ -715,7 +715,7 @@
         <div class="chart-head">
           <div>
             <h3>280.64M corridor join: Spark UI stage breakdown</h3>
-            <p class="chart-caption">Measured from Spark UI (:4041) on the stock Spark baseline (1,411.3s total cluster exec time).</p>
+            <p class="chart-caption">Captured from the Spark UI (:4041) on the stock baseline, where cluster execution totaled 1,411.3s.</p>
           </div>
           <div class="chart-controls" aria-label="Stage metric selector">
             <button class="chart-btn on" type="button" data-autopsy="exec">Exec Time (s)</button>
@@ -736,20 +736,20 @@
     <div class="wrap">
       <div class="cs-prose">
         <p class="eyebrow">03 / 280M Join &amp; BI Burst</p>
-        <h2>First run removes the shuffle; repeat queries reuse broadcasts.</h2>
-        <p>The first uncached run fixes the physical join graph, while repeat queries and concurrent BI slices reuse the shared in-memory table.</p>
+        <h2>First run drops the shuffle; repeat queries share the broadcast.</h2>
+        <p>Stage 15 outputs 252.7 MB of compressed shuffle across 14.94M corridor keys. That fits inside 10 GiB Spot workers instead of shuffling 4.15 GB of FHVHV rows across the cluster.</p>
       </div>
 
       <div class="cs-grid-2">
         <div class="cs-card">
           <p class="cs-card-k">Cold 1st Run &middot; Plan Rewrite</p>
-          <h3>Removes left-side shuffle</h3>
-          <p>Eliminates the cross-node sort and 4.15 GB exchange on grouped joins with zero warm cache.</p>
+          <h3>Drops the left-side shuffle</h3>
+          <p>Rewriting the physical join tree removes the cross-node sort and 4.15 GB exchange on grouped joins with no warm cache.</p>
         </div>
         <div class="cs-card">
           <p class="cs-card-k">Repeat &amp; BI Burst &middot; Shared Memory</p>
-          <h3>Shares broadcast across threads</h3>
-          <p>Serves 8 concurrent dashboard queries from one shared in-memory table, halving Spark stage count.</p>
+          <h3>Shares one broadcast across threads</h3>
+          <p>Concurrent dashboard threads pull one shared in-memory broadcast table and cut Spark's stage count in half.</p>
         </div>
       </div>
 
@@ -757,7 +757,7 @@
         <div class="chart-head">
           <div>
             <h3>280.64M Corridor Join (Cold vs Warm) &amp; 8-Client BI Burst</h3>
-            <p class="chart-caption">Hover bars for exact ms, cluster CPU, Spot cost ($), shuffle MB, stage count, and SHA-256 verification status.</p>
+            <p class="chart-caption">Hover over any bar for wall ms, cluster CPU, Spot cost, shuffle MB, plus stage count and SHA-256 status.</p>
           </div>
           <div class="chart-controls" aria-label="280M metric selector">
             <button class="chart-btn on" type="button" data-mega="wall">Wall Time (s)</button>
@@ -780,7 +780,7 @@
         <div class="chart-head">
           <div>
             <h3>Interactive Physical Operator Plan Diff (280.64M Corridor Join)</h3>
-            <p class="chart-caption">Inspect Spark's query plan transformation; hover or click any operator node for exact Spark UI metrics.</p>
+            <p class="chart-caption">Step through Spark's physical plan before and after the rewrite; hover or click any node for Spark UI metrics.</p>
           </div>
           <div class="chart-controls" aria-label="Operator plan diff toggle">
             <button class="chart-btn" type="button" data-dag="stock">Baseline Plan (21 stages)</button>
@@ -792,9 +792,9 @@
       </div>
 
       <details class="cs-acc">
-        <summary><span>Why 14.94M rows broadcast despite <code>runtimeBroadcastMb=128</code> (and OOM rollback safety)</span></summary>
+        <summary><span>Why 14.94M rows broadcast even with <code>runtimeBroadcastMb=128</code>, plus OOM rollback</span></summary>
         <div class="cs-acc-body">
-          <code>DirectBroadcastRule</code> triggers structurally when a <code>HashAggregateExec</code> sits under a <code>SortMergeJoinExec</code>, leaving <code>runtimeBroadcastMb=128</code> to gate the size-based AQE fallback (<code>RuntimeAqeBroadcastSwitchRule</code>) and telemetry auto-cache. Stage 15 emits 252.7 MB of compressed shuffle (684 MiB AQE estimate), fitting cleanly in 10 GiB Spot executors as one shared handle across 8 burst clients. To guard arbitrary multi-GB aggregates from executor OOM in production, the gateway in <code>gateway/api/plans.py</code> pins <code>directBroadcastJoin</code> only after SHA-256 verification and automatically sets status <code>rolled_back</code> in DynamoDB while restoring baseline Catalyst settings on any execution drift or error.
+          <code>DirectBroadcastRule</code> matches structurally whenever a <code>HashAggregateExec</code> sits under a <code>SortMergeJoinExec</code>. That leaves <code>runtimeBroadcastMb=128</code> to gate the size-based AQE fallback (<code>RuntimeAqeBroadcastSwitchRule</code>) and telemetry auto-cache. Stage 15 writes 252.7 MB of compressed shuffle, estimated at 684 MiB by AQE, so it fits comfortably inside 10 GiB Spot executors as one shared handle across all 8 burst clients. To keep larger multi-GB aggregates from triggering executor OOM in production, <code>gateway/api/plans.py</code> pins <code>directBroadcastJoin</code> only after SHA-256 verification. If a run drifts or fails, the gateway marks the plan <code>rolled_back</code> in DynamoDB and restores baseline Catalyst defaults.
         </div>
       </details>
     </div>
@@ -805,7 +805,7 @@
       <div class="cs-prose">
         <p class="eyebrow">04 / Temporal Range Joins</p>
         <h2>Cutting a 14.3-minute range join down to 3.1 seconds.</h2>
-        <p>Matching 41M airport cab pickups to weather within &plusmn;30 minutes has no exact equality key, forcing Spark into a quadratic brute-force cross-check (<code>BroadcastNestedLoopJoin</code>).</p>
+        <p>Matching 41M airport cab pickups to weather within &plusmn;30 minutes has no equality key. Spark falls back to a quadratic <code>BroadcastNestedLoopJoin</code> that checks every pair.</p>
       </div>
 
       <div class="pipe-strip">
@@ -818,7 +818,7 @@
         <div class="chart-head">
           <div>
             <h3>Brute-Force Cross-Check vs. Hourly Bucket Hash Matrix</h3>
-            <p class="chart-caption">24 NOAA weather hour columns vs airport pickup windows: see why bucketing prunes over 90% of comparisons.</p>
+            <p class="chart-caption">Across 24 NOAA weather hour columns and airport pickup windows, bucketing skips over 90% of comparisons.</p>
           </div>
           <div class="chart-controls" aria-label="Range matrix mode">
             <button class="chart-btn on" type="button" data-rmat="stock">Baseline Cross-Check (N &times; M &middot; 857.3s)</button>
@@ -832,7 +832,7 @@
         <div class="chart-head">
           <div>
             <h3>41.17M &times; 22.28M Temporal Range Join (&plusmn;30 min)</h3>
-            <p class="chart-caption">Toggle linear and scaled views across Baseline, Flashpoint (Plain Spark), and Flashpoint + Comet.</p>
+            <p class="chart-caption">Switch between linear wall time, CPU time, or log10 scale to compare Baseline, plain Spark, and Flashpoint + Comet.</p>
           </div>
           <div class="chart-controls" aria-label="Range scale selector">
             <button class="chart-btn on" type="button" data-rscale="linear">Linear Wall Time (ms)</button>
@@ -844,9 +844,9 @@
       </div>
 
       <details class="cs-acc">
-        <summary><span>Why Flashpoint Plain Spark (3.14s) beat Flashpoint + Comet (4.57s) on the range join &mdash; and what Comet&apos;s fallback trace exposed</span></summary>
+        <summary><span>Why plain Spark (3.14s) beat Flashpoint + Comet (4.57s) on the range join</span></summary>
         <div class="cs-acc-body">
-          Under <code>spark.comet.explainFallback.enabled=true</code>, Comet flagged <code>UnixSeconds</code> inside the initial <code>RangeBucketOptimizerRule</code> as unsupported, dropping native coverage to 30&ndash;41% and adding columnar-to-row overhead (4.57s vs 3.14s on the 16-vCPU run). Replacing <code>UnixSeconds</code> with <code>Cast(expr, LongType)</code> and integer <code>IntegralDivide(..., 3600L)</code> raised Comet native execution to 68% with zero transitions &mdash; which then exposed an upstream Comet limit on the 28-vCPU validation cluster: native <code>HashJoinInput[0](can spill: false)</code> exhausted 6 GiB off-heap memory (OOM at ~855 MB/task across 8 tasks) on exploded/wide builds, and required 12 GiB off-heap to finish in 7,633.8 ms vs 4,657.3 ms when broadcast hash join stayed on JVM.
+          When <code>spark.comet.explainFallback.enabled=true</code> was turned on, Comet flagged <code>UnixSeconds</code> in the initial <code>RangeBucketOptimizerRule</code> as not supported. Native coverage fell to 30-41%, and columnar-to-row hops slowed the 16-vCPU run to 4.57s vs 3.14s on plain Spark. Swapping <code>UnixSeconds</code> for <code>Cast(expr, LongType)</code> and integer <code>IntegralDivide(..., 3600L)</code> raised Comet native coverage to 68% with zero transitions. That fix hit an upstream Comet limit on the 28-vCPU validation cluster: native <code>HashJoinInput[0](can spill: false)</code> exhausted 6 GiB off-heap memory on wide exploded builds and died with OOM at roughly 855 MB per task across 8 tasks. Bumping off-heap to 12 GiB let Comet finish in 7,633.8 ms, still behind the 4,657.3 ms JVM broadcast hash join.
         </div>
       </details>
     </div>
@@ -856,30 +856,30 @@
     <div class="wrap">
       <div class="cs-prose">
         <p class="eyebrow">05 / Adaptive Tuning</p>
-        <h2>Run #1 learns; Run #2 tunes itself with a single flag.</h2>
-        <p>Set one driver flag (<code>autoTelemetry=true</code>) with no SQL edits or manual tuning. A lightweight driver observer reads Run #1 stage counters, caches small lookups under a 128 MB cap, and arms plan rules before Run #2 starts.</p>
+        <h2>Run #1 learns; Run #2 tunes itself from one flag.</h2>
+        <p>Pass <code>autoTelemetry=true</code> on the driver with no SQL edits or manual config work. An observer watches Run #1 stage counters, caches small lookups under a 128 MB cap, and turns on matching plan rules before Run #2 starts.</p>
       </div>
 
       <div class="chart-box">
         <div class="chart-head">
           <div>
             <h3>Run #1 Cold vs Run #2 Self-Armed Runtime Observer</h3>
-            <p class="chart-caption">Share of Run #1 metric remaining on Run #2 via Spark's built-in <code>QueryExecutionListener</code> in <code>gcp_telemetry_proof.json</code>.</p>
+            <p class="chart-caption">Share of each Run #1 metric left on Run #2 using Spark's <code>QueryExecutionListener</code>, logged in <code>gcp_telemetry_proof.json</code>.</p>
           </div>
         </div>
         <div class="chart-svg" id="chart-telemetry-slope"></div>
       </div>
 
       <details class="cs-acc">
-        <summary><span>Spark/Comet edge cases fixed after audit: low-cardinality range BHJ (16.9&times;) and Comet Hour fallback (44.3s &rarr; 35.8s)</span></summary>
+        <summary><span>Two Spark and Comet bugs found in the 28-vCPU audit (commit <code>7196414</code>)</span></summary>
         <div class="cs-acc-body">
-          Two concrete engine fixes landed in commit <code>7196414</code> after inspecting raw plans on a 28-vCPU Spot validation cluster: (1) On the 2-month range probe, Spark compiled <code>PULocationID IN (132, 138)</code> as a low-cardinality <code>BroadcastHashJoinExec</code> carrying <code>TimeAdd</code> inside <code>BHJ.condition</code> instead of a <code>BroadcastNestedLoopJoinExec</code>, leaving <code>rangeEquiJoin</code> unset (65,636.4 ms &rarr; 69,785.8 ms). Extending <code>FlashpointTelemetryHook</code> to inspect equi-join conditions cut Run #2 from 64,717.3 ms to 3,830.7 ms (16.9&times; faster, exact SHA <code>37a1222afe37</code>). (2) Enabling <code>spark.comet.expression.Hour.allowIncompatible=true</code> and matching Comet&apos;s native <code>CometHashAggregateExec</code> in <code>DirectBroadcastRule</code> lifted 280.64M native operator coverage from 30&ndash;41% to 62% with zero transitions, cutting cold execution from 44,257.2 ms to 35,752.5 ms (<code>fda85eadf412</code>).
+          Reading raw plans on the 28-vCPU Spot validation cluster exposed two engine edge cases, both fixed in commit <code>7196414</code>. On the 2-month range probe, Spark compiled <code>PULocationID IN (132, 138)</code> into a low-cardinality <code>BroadcastHashJoinExec</code> carrying <code>TimeAdd</code> inside <code>BHJ.condition</code> instead of a <code>BroadcastNestedLoopJoinExec</code>. Because <code>rangeEquiJoin</code> stayed unset, runtime drifted from 65,636.4 ms to 69,785.8 ms. Teaching <code>FlashpointTelemetryHook</code> to scan equi-join conditions cut Run #2 from 64,717.3 ms to 3,830.7 ms, a 16.9&times; speedup with exact SHA <code>37a1222afe37</code>. The other fix set <code>spark.comet.expression.Hour.allowIncompatible=true</code> and matched Comet&apos;s <code>CometHashAggregateExec</code> inside <code>DirectBroadcastRule</code>. That pushed 280.64M native operator coverage from 30-41% to 62% with zero transitions, dropping cold runtime from 44,257.2 ms to 35,752.5 ms at <code>fda85eadf412</code>.
         </div>
       </details>
 
       <figure class="diagram">
         <img src="case-study-hooks.svg" width="960" height="320" loading="lazy" alt="SparkSessionExtensions pipeline and FlashpointTelemetryHook feedback loop.">
-        <figcaption>Rule lifecycle across Catalyst logical rules, AQE stage rules, and post-execution telemetry feedback.</figcaption>
+        <figcaption>Rules move from Catalyst logical planning into AQE stages and post-run telemetry feedback.</figcaption>
       </figure>
     </div>
   </section>
@@ -889,7 +889,7 @@
       <div class="cs-prose">
         <p class="eyebrow">06 / Full Results &amp; EXPLAIN Plans</p>
         <h2>Raw timings, Spot cost, and live EXPLAIN diffs.</h2>
-        <p>Measured on 4 GCP <code>n2d-standard-4</code> nodes ($0.33/hr = $0.0000917/s) reading Parquet directly from GCS.</p>
+        <p>All timings below were measured on 4 GCP <code>n2d-standard-4</code> nodes at $0.33/hr ($0.0000917/s), reading Parquet straight from GCS.</p>
       </div>
 
       <div class="cs-table-wrap">
@@ -954,18 +954,18 @@
           </tbody>
         </table>
       </div>
-      <p style="font-size:12.5px;color:var(--ink-3);margin:10px 0 0;max-width:68ch">Compute-only cost at $0.33/hr excluding GCS storage/egress; Spot prices vary. *Stock 200-partition SortMergeJoin runs alternate between <code>fda85eadf412</code> and <code>10a99ebdf4ad</code> due to IEEE-754 AVG order across both JVM and Comet.</p>
+      <p style="font-size:12.5px;color:var(--ink-3);margin:10px 0 0;max-width:68ch">Compute-only cost at $0.33/hr excludes GCS storage and egress, and Spot prices vary. *Stock 200-partition SortMergeJoin runs flip between <code>fda85eadf412</code> and <code>10a99ebdf4ad</code> because of IEEE-754 AVG summation order on both JVM and Comet.</p>
 
       <details class="cs-acc">
-        <summary><span>Verification &amp; reproducibility: SHA-256 parity and IEEE-754 summation (*)</span></summary>
+        <summary><span>Verification and reproducibility: SHA-256 parity and IEEE-754 summation (*)</span></summary>
         <div class="cs-acc-body">
-          Every configuration ran identical unmodified SQL and returned exact row counts (22 corridor rows, 48 range rows). On the unmodified 280.64M corridor query, an unrounded inner <code>AVG(total_amount)</code> feeds an outer <code>ROUND(AVG(...), 2)</code> across 200 shuffle partitions; IEEE-754 floating-point summation order flips the digest between <code>fda85eadf412</code> and <code>10a99ebdf4ad</code> on both pure stock JVM (<code>win280m_tel_run1_cold</code>) and off-the-shelf Comet (<code>comet_win280m_stock</code>). Once converted to broadcast joins, every JVM and Comet run reproduces <code>fda85eadf412</code> identically, and every 41.17M range join reproduces <code>b7e9caa1de73</code>.
+          Every mode ran the exact same SQL and returned 22 corridor rows and 48 range rows. On the 280.64M corridor query, an unrounded inner <code>AVG(total_amount)</code> feeds an outer <code>ROUND(AVG(...), 2)</code> over 200 shuffle partitions, so floating-point summation order flips the digest between <code>fda85eadf412</code> and <code>10a99ebdf4ad</code> on pure stock JVM (<code>win280m_tel_run1_cold</code>) and off-the-shelf Comet (<code>comet_win280m_stock</code>). Once rewritten as broadcast joins, all JVM and Comet runs produce <code>fda85eadf412</code> identically, and all 41.17M range runs produce <code>b7e9caa1de73</code>.
         </div>
       </details>
 
       <div class="cs-prose" style="margin-top:30px">
-        <h3>28-vCPU scale &amp; multi-domain validation</h3>
-        <p class="cs-sub" style="margin-top:6px">Measured separately from the $0.33/hr 16-vCPU study above on a larger Spot validation cluster (1&times; <code>n2-standard-4</code> driver + 3&times; <code>n2-standard-8</code> Spot workers, 28 vCPUs, ~93 GiB worker RAM) to test 560M-row scaling, wide schemas, opaque web text, and where generic heuristics fail.</p>
+        <h3>28-vCPU scale and multi-domain validation</h3>
+        <p class="cs-sub" style="margin-top:6px">A separate check ran on a larger Spot cluster (1&times; <code>n2-standard-4</code> driver plus 3&times; <code>n2-standard-8</code> Spot workers, 28 vCPUs and ~93 GiB worker RAM) to test 560M-row scaling, wide schemas, raw web text, and cases where generic rules fall short.</p>
       </div>
       <div class="cs-table-wrap">
         <table class="cs-table">
@@ -986,7 +986,7 @@
               <td class="mono">160,831.2 ms cold<br>153,970.8 ms warm</td>
               <td class="mono" style="color:var(--green)">76,497.0 ms cold<br>64,660.7 ms warm (v2: 45.3s*)</td>
               <td class="mono" style="color:var(--green)">61,943.5 ms cold<br>54,012.3 ms warm @ 12g</td>
-              <td style="font-size:12.5px"><code>512 MB</code> <code>BroadcastStageCache</code> + <code>ShuffleQueryStageExec</code> unwrap restored <code>[FP-SWAP-HIT]</code> across both engines: Comet cut shuffle <code>8,330.0 &rarr; 528.9 MB</code> (0 MB spill; vs 9,737.8 MB JVM SMJ), while JVM hit <code>689.9 MB</code> shuffle (<code>v2</code> prior slice hit 45.3s* warm @ 181.9 MB shuf).</td>
+              <td style="font-size:12.5px"><code>512 MB</code> <code>BroadcastStageCache</code> and <code>ShuffleQueryStageExec</code> unwrap restored <code>[FP-SWAP-HIT]</code> on both engines: Comet cut shuffle <code>8,330.0 &rarr; 528.9 MB</code> (0 MB spill vs 9,737.8 MB JVM SMJ), while plain JVM hit <code>689.9 MB</code> shuffle (an earlier <code>v2</code> slice ran 45.3s* warm at 181.9 MB shuf).</td>
             </tr>
             <tr>
               <td><strong>ClickBench (99.997M &times; 105 cols)</strong><br><span style="color:var(--ink-3);font-size:12px">14.8 GB hits.parquet &middot; sha dfd27c2250eb</span></td>
@@ -994,7 +994,7 @@
               <td class="mono">48,796.8 ms cold<br>36,935.0 ms warm</td>
               <td class="mono">51,439.0 ms cold<br><span style="color:var(--green)">40,321.1 ms warm</span></td>
               <td class="mono" style="color:var(--green)">49,600.7 ms cold<br>35,591.4 ms warm</td>
-              <td style="font-size:12.5px">Non-blocking async <code>/dev/shm</code> <code>FlashpointCachedGcsFS</code> + <code>readVectored</code> cut JVM ClickBench to 51.4s / 40.3s (beats Stock), while Comet + Hooks hit 49.6s / 35.6s warm (beats Comet alone 36.9s warm; prior bespoke JVM <code>BroadcastStageCache</code> hit 31.2s* warm).</td>
+              <td style="font-size:12.5px">Async <code>/dev/shm</code> caching in <code>FlashpointCachedGcsFS</code> plus <code>readVectored</code> cut JVM ClickBench to 51.4s / 40.3s, ahead of stock. Comet + Hooks ran 49.6s / 35.6s warm to beat Comet alone at 36.9s warm; an earlier bespoke JVM <code>BroadcastStageCache</code> hit 31.2s* warm.</td>
             </tr>
             <tr>
               <td><strong>FineWeb 10BT (28.5 GB, ~15.7M pages)</strong><br><span style="color:var(--ink-3);font-size:12px">15 Parquet shards &middot; sha 74c45458ec89</span></td>
@@ -1002,7 +1002,7 @@
               <td class="mono">106,643.8 ms cold<br>102,508.9 ms warm</td>
               <td class="mono">76,569.3 ms cold<br>69,457.0 ms warm</td>
               <td class="mono" style="color:var(--green)">54,736.7 ms cold<br>47,472.7 ms warm (2.58&times;)</td>
-              <td style="font-size:12.5px">Automatic Catalyst <code>SelfJoinAggregateCollapseRule</code> + <code>FastRegexExtractRule</code> collapsed unmodified FineWeb SQL into 1 Parquet scan + native <code>StartsWith</code>/<code>SubstringIndex</code> (<code>569.3 MB</code> shuffle, 0 MB spill), outperforming even the manual v3 SQL rewrite (<code>74.3s / 66.5s</code>).</td>
+              <td style="font-size:12.5px"><code>SelfJoinAggregateCollapseRule</code> and <code>FastRegexExtractRule</code> collapsed unmodified FineWeb SQL into 1 Parquet scan with native <code>StartsWith</code> and <code>SubstringIndex</code> (<code>569.3 MB</code> shuffle, 0 MB spill), beating even the manual v3 SQL rewrite (<code>74.3s / 66.5s</code>).</td>
             </tr>
             <tr>
               <td><strong>Aviation Flights &times; NOAA Weather</strong><br><span style="color:var(--ink-3);font-size:12px">14.06M &times; 211 cols &times; 22.28M &middot; sha a5883408490e</span></td>
@@ -1010,11 +1010,46 @@
               <td class="mono">&mdash;</td>
               <td class="mono" style="color:var(--green)">10,315.9 ms<br>(0.11 MB shuffle)</td>
               <td class="mono">&mdash;</td>
-              <td style="font-size:12.5px"><code>RangeBucketOptimizerRule</code> + string <code>InSet</code> runtime filter pushdown onto <code>isd_station_id</code> turned an aborted nested-loop scan into a 10.3s broadcast join.</td>
+              <td style="font-size:12.5px"><code>RangeBucketOptimizerRule</code> plus string <code>InSet</code> runtime filter pushdown onto <code>isd_station_id</code> turned an aborted nested-loop scan into a 10.3s broadcast join.</td>
             </tr>
           </tbody>
         </table>
       </div>
+
+      <div class="cs-prose" id="snowflake-iceberg" style="margin-top:34px">
+        <h3>Snowflake Apache Iceberg on the same GCS datasets</h3>
+        <p class="cs-sub" style="margin-top:6px">Both the 560M Taxi and ClickBench workloads also ran in Snowflake (<code>FLASHPOINT_BENCH_WH</code>, GCP <code>us-central1</code>) over <code>CATALOG='SNOWFLAKE'</code> Apache Iceberg tables backed by GCS (<code>ZONES_ICE</code> 265, <code>YELLOW_ICE</code> 79,479,946, <code>FHVHV_ICE</code> 471,960,468, and <code>HITS_ICE</code> 99,997,497 rows). Every run sent <code>ALTER SESSION SET USE_CACHED_RESULT = FALSE</code> inside a multi-statement API call, suspending the warehouse before each cold run so the result cache stayed off and cold GCS scans stayed unbuffered.</p>
+      </div>
+      <div class="cs-table-wrap">
+        <table class="cs-table">
+          <thead>
+            <tr>
+              <th>Workload (Identical SQL)</th>
+              <th>Flashpoint + Comet (28 vCPU Spot)</th>
+              <th>Snowflake Iceberg X-Small</th>
+              <th>Snowflake Iceberg Small</th>
+              <th>Snowflake Scan &amp; SSD Cache Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>560M NYC Taxi Corridor Join</strong><br><span style="color:var(--ink-3);font-size:12px">24 rows &middot; sf sha 2e85072e3388</span></td>
+              <td class="mono" style="color:var(--green)">61,943.5 ms cold<br>54,012.3 ms warm</td>
+              <td class="mono">198,841.3 ms cold<br>39,438.4 ms warm</td>
+              <td class="mono">122,067.2 ms cold<br><span style="color:var(--green)">30,636.0 ms warm</span></td>
+              <td style="font-size:12.5px">Scanned 22,631.97 MB with 0.0 MB spill. Cold Iceberg started at 0.0% SSD cache (122.1s Small, 198.8s X-Small); warm local SSD cache hit 98.18% to 98.74% (39.4s and 30.6s).</td>
+            </tr>
+            <tr>
+              <td><strong>ClickBench (99.997M &times; 105 cols)</strong><br><span style="color:var(--ink-3);font-size:12px">25 rows &middot; sf sha 455a2f73027d</span></td>
+              <td class="mono" style="color:var(--green)">49,600.7 ms cold<br>35,591.4 ms warm</td>
+              <td class="mono">252,660.0 ms cold<br><span style="color:var(--green)">22,602.4 ms warm</span></td>
+              <td class="mono">164,567.3 ms cold<br>31,694.6 ms warm</td>
+              <td style="font-size:12.5px">Scanned 33,652.71 MB with 0.0 MB spill. Even with 27.08% to 38.35% local cache on cold starts, cold reads took 164.6s Small and 252.7s X-Small before warm SSD cache hit 96.47% to 99.29%.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="font-size:13.5px;color:var(--ink-2);margin:12px 0 0;max-width:74ch">Cold GCS scans favor Flashpoint + Comet on 28 Spot vCPUs (61.9s vs 122.1s on 560M Taxi and 49.6s vs 164.6s on ClickBench against Snowflake Small). Once data lands in Snowflake's local warehouse SSD cache above 96%, repeat warm queries finish faster in Snowflake (22.6s to 39.4s).</p>
 
       <div class="cs-prose" id="sql-diffs">
         <h3>Live GCP EXPLAIN FORMATTED plans &amp; SQL</h3>
@@ -1192,7 +1227,7 @@ GROUP BY 1, 2 ORDER BY 1, 2;</code></pre>
 
       <div class="cs-panel" id="panel-hooks">
         <div class="ctrl-bar" style="margin:0 0 12px;justify-content:space-between">
-          <span>Synthesized from raw <code>EXPLAIN FORMATTED</code> + Spark UI diagnostics; compiled into the drop-in driver JAR.</span>
+          <span>Built straight from raw <code>EXPLAIN FORMATTED</code> plans and Spark UI diagnostics, compiled into the drop-in driver JAR.</span>
           <a class="exp-jump" href="https://github.com/prabodh1194/flashpoint/tree/main/driver/ext/src/main/scala/io/flashpoint" target="_blank" rel="noopener">View full Scala hooks on GitHub &nearr;</a>
         </div>
         <div class="cs-diff">
@@ -1301,7 +1336,7 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
       <div class="cs-prose">
         <p class="eyebrow">07 / Workspace UI, Metering &amp; Verifier Gate</p>
         <h2>SQL worksheet, operator DAG, Spot cost center, and payback.</h2>
-        <p>The gateway control plane (<code>gateway/api/plan_llm.py</code> + <code>plans.py</code>) automates plan synthesis and SHA-256 pinning behind a familiar Snowflake-shaped workspace.</p>
+        <p>The gateway in <code>gateway/api/plan_llm.py</code> and <code>plans.py</code> runs plan synthesis and SHA-256 pinning behind a Snowflake-shaped web workspace.</p>
       </div>
 
       <div class="ui-tabs" role="tablist" aria-label="Flashpoint DB UI views" style="margin-top:24px">
@@ -1313,30 +1348,30 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
       <div class="ui-frame">
         <div class="ui-panel on" id="ui-worksheet">
           <img src="mock-worksheet.png" width="1600" height="632" loading="lazy" alt="Flashpoint SQL Worksheet showing query editor, result grid, and execution timeline.">
-          <p class="ui-cap">Worksheet UI: submit Apache Spark SQL or attach notebooks over Spark Connect gRPC, inspect row output, and jump straight into the physical DAG.</p>
+          <p class="ui-cap">Worksheet: submit Spark SQL or attach notebooks over Spark Connect gRPC, check row output, and open the physical DAG.</p>
         </div>
         <div class="ui-panel" id="ui-dag">
           <div class="ui-scroll">
             <img src="profile-tree.png" width="948" height="1842" loading="lazy" alt="Flashpoint Query Profile rendering a Spark Physical Plan operator tree top to bottom with stage timings and WholeStageCodegen grouping.">
           </div>
-          <p class="ui-cap">Operator Profile DAG (scroll to inspect tree): renders Spark's physical plan top-to-bottom with per-operator duration bars and shuffle boundaries.</p>
+          <p class="ui-cap">Operator Profile DAG (scrollable): draws Spark's physical plan top to bottom with operator durations and shuffle boundaries.</p>
         </div>
         <div class="ui-panel" id="ui-cost">
           <img src="cost-center.png" width="1600" height="900" loading="lazy" alt="Flashpoint Cost Center showing daily spend, projected monthly budget, and active driver/worker containers.">
-          <p class="ui-cap">Cost Center: tracks active driver and Spot worker containers alongside projected spend and one-click warehouse suspension.</p>
+          <p class="ui-cap">Cost Center: tracks running driver and Spot worker containers, projected monthly spend, plus one-click warehouse pause.</p>
         </div>
       </div>
 
       <figure class="diagram">
         <img src="case-study-verifier-loop.svg" width="960" height="300" loading="lazy" alt="Closed-loop plan synthesis, SHA-256 verification gate, DynamoDB pinning, and rollback.">
-        <figcaption>Gateway verification state machine (<code>gateway/api/plan_llm.py</code> + <code>plans.py</code>): DynamoDB pinning backed by automatic config restoration on drift.</figcaption>
+        <figcaption>DynamoDB pins verified plans in <code>gateway/api/plan_llm.py</code> and <code>plans.py</code> and restores baseline settings if a run drifts.</figcaption>
       </figure>
 
       <div class="chart-box">
         <div class="chart-head">
           <div>
             <h3>Interactive Monthly Spot Payback ($0.33/hr Compute)</h3>
-            <p class="chart-caption">Slide or pick a monthly volume (1,000 to 50,000 runs) to see cluster-hours freed and dollar savings.</p>
+            <p class="chart-caption">Use the slider or pick a monthly volume from 1,000 to 50,000 runs to see cluster-hours freed and compute dollars saved.</p>
           </div>
           <div class="chart-controls" aria-label="Monthly run presets">
             <button class="chart-btn" type="button" data-pb="1000">1k / mo</button>
@@ -1365,32 +1400,32 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
         <div class="cs-card">
           <p class="cs-card-k">SQL Dialect &amp; Client Protocol</p>
           <h3>Apache Spark SQL &amp; Connect gRPC</h3>
-          <p>Uses standard Spark SQL and DataFrames via Spark Connect gRPC (not Snowflake SQL syntax).</p>
+          <p>The workspace runs standard Spark SQL and DataFrames over Spark Connect gRPC. Snowflake SQL syntax is not supported.</p>
         </div>
         <div class="cs-card">
           <p class="cs-card-k">Spot Interruptions</p>
           <h3>On-demand driver + Spot workers</h3>
-          <p>The driver runs on-demand to preserve active sessions and broadcast caches while stateless executors run on Spot.</p>
+          <p>The driver stays on-demand so active sessions and broadcast caches stay up while stateless workers run on Spot.</p>
         </div>
         <div class="cs-card">
           <p class="cs-card-k">Setup Time &amp; Fit</p>
           <h3>Minutes via OpenTofu on AWS / GCP</h3>
-          <p>Built for multi-table analytics, Parquet/Iceberg scans, and recurring BI jobs; not sub-millisecond OLTP lookups.</p>
+          <p>Deployment takes minutes via OpenTofu on AWS or GCP. Flashpoint targets multi-table scans, Parquet or Iceberg analytics, and recurring BI jobs; sub-millisecond OLTP is out of scope.</p>
         </div>
         <div class="cs-card">
           <p class="cs-card-k">Cost Boundaries</p>
           <h3>Cloud VMs at pass-through cost</h3>
-          <p>$0.33/hr covers 4 GCP compute VMs (1 driver + 3 Spot workers); storage, egress, and idle time vary by bucket setup.</p>
+          <p>$0.33/hr covers 4 GCP compute VMs: 1 driver plus 3 Spot workers. Storage and egress vary by bucket setup, along with idle time.</p>
         </div>
         <div class="cs-card">
           <p class="cs-card-k">LLM Synthesis Overhead</p>
           <h3>One-time tokens, $0 per query run</h3>
-          <p>Measured Vertex AI runs used 15,263 tokens (821 in / 1,794 out / 12,648 thinking) for reasoning analysis and 6,397 tokens (1,397 in / 5,000 out) for fast rewrite proposals &mdash; paid once per SQL template, while runtime Scala rules and <code>autoTelemetry=true</code> add $0 per execution.</p>
+          <p>Vertex AI runs spent 15,263 tokens (821 in / 1,794 out / 12,648 thinking) on reasoning and 6,397 tokens (1,397 in / 5,000 out) on rewrite proposals, paid once per template. Compiled Scala rules and <code>autoTelemetry=true</code> add $0 per run.</p>
         </div>
         <div class="cs-card">
           <p class="cs-card-k">Model Verification Gate</p>
           <h3>Why SHA-256 + AQE stay mandatory</h3>
-          <p>Eager pre-aggregation guesses crashed Comet (<code>exit 134</code> on ClickBench; <code>HashJoinInput[0]</code> OOM on 560M) and regressed 560M JVM runtime past 197s, whereas verified self-join collapse + regex removal implemented directly in Catalyst (<code>SelfJoinAggregateCollapseRule</code> + <code>FastRegexExtractRule</code>) cut unmodified FineWeb SQL from 141.0s to 54.7s cold / 47.5s warm at exact parity (<code>74c45458ec89</code>).</p>
+          <p>Unchecked pre-aggregation guesses crashed Comet with <code>exit 134</code> on ClickBench, triggered <code>HashJoinInput[0]</code> OOM on 560M, and slowed 560M JVM runs past 197s. <code>SelfJoinAggregateCollapseRule</code> and <code>FastRegexExtractRule</code>, on the other hand, cut unmodified FineWeb SQL from 141.0s to 54.7s cold and 47.5s warm at exact parity, hash <code>74c45458ec89</code>.</p>
         </div>
       </div>
     </div>
@@ -1399,13 +1434,13 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
   <section class="waitlist" id="cta">
     <div class="wrap">
       <p class="eyebrow">Open Source &amp; Hosted Access</p>
-      <h2 style="max-width:24ch">Deploy on your AWS/GCP VMs, or join the hosted waitlist.</h2>
+      <h2 style="max-width:24ch">Run on your AWS or GCP VMs, or join the waitlist.</h2>
 
       <div class="cta-paths">
         <div class="cs-card">
           <p class="cs-card-k">Self-Host &middot; MIT License</p>
-          <h3>Deploy on AWS or GCP tonight</h3>
-          <p>Clone the repository and provision the Spark cluster, FastAPI gateway, and UI in your own cloud VPC using OpenTofu (<code>infra/</code> or <code>infra-gcp/</code>).</p>
+          <h3>Deploy on AWS or GCP</h3>
+          <p>Clone the repo to stand up the Spark cluster, FastAPI gateway, and web UI in your own cloud VPC with OpenTofu via <code>infra/</code> or <code>infra-gcp/</code>.</p>
           <div class="cta" style="margin-top:18px">
             <a class="btn primary" href="deploy.html">Deploy on AWS / GCP</a>
             <a class="alt" href="https://github.com/prabodh1194/flashpoint">View on GitHub &rsaquo;</a>
@@ -1413,8 +1448,8 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
         </div>
         <div class="cs-card">
           <p class="cs-card-k">Managed Onboarding &middot; Waitlist</p>
-          <h3>Get hosted onboarding</h3>
-          <p>Prefer managed setup and team onboarding instead of running OpenTofu yourself? Request a slot in the next hosted batch.</p>
+          <h3>Request hosted access</h3>
+          <p>Want managed setup and team onboarding instead of running OpenTofu yourself? Request a slot in the next hosted batch.</p>
           <form class="wlform" action="https://waitlist.flashpointdb.com" method="post" aria-label="Join hosted waitlist">
             <label class="hp" for="hp">Leave this field empty</label>
             <input class="hp" id="hp" type="text" name="company_url" tabindex="-1" autocomplete="off">

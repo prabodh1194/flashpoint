@@ -58,11 +58,11 @@
   <header class="wrap">
     <p class="kicker">Local e2e · ~10 minutes · laptop only</p>
     <h1>Quickstart: run the whole demo <em>on your laptop.</em></h1>
-    <p class="sub">Boot a local Spark Connect server, seed demo data (1M customers × 10M orders), start the gateway, and inspect a 21-node query profile. All cloud calls are mocked locally.</p>
+    <p class="sub">This local run boots a Spark Connect server, seeds demo data (1M customers and 10M orders), starts the gateway, and prints a 21-node query profile. All cloud calls are mocked locally, so nothing touches AWS or GCP.</p>
     <div class="outcome">
       <div class="card"><b>21</b><span>nodes in the query profile</span></div>
-      <div class="card"><b>10M</b><span>orders + 1M customers seeded</span></div>
-      <div class="card"><b>2–3s</b><span>join query on the demo cluster</span></div>
+      <div class="card"><b>10M</b><span>orders plus 1M customers seeded</span></div>
+      <div class="card"><b>2 to 3s</b><span>join query on the demo cluster</span></div>
       <div class="card"><b>0 cloud</b><span>everything mocked locally</span></div>
     </div>
   </header>
@@ -71,12 +71,7 @@
     <section class="step" id="step-0">
       <span class="num">step 0</span>
       <h2>Prerequisites</h2>
-      <ul class="tight">
-        <li><code>git</code></li>
-        <li>Python 3.12+ and <code>uv</code> — <a href="https://docs.astral.sh/uv/#installation">install uv</a></li>
-        <li>JDK 17 or 21 — Spark 4.0.2 does <b>not</b> run on newer JDKs (Java 24+ fails)</li>
-        <li>~8 GB free disk for the demo data, ~4 GB RAM free for the JVM</li>
-      </ul>
+      <p>You need <code>git</code>, Python 3.12+ with <code>uv</code> (<a href="https://docs.astral.sh/uv/#installation">install uv</a>), and JDK 17 or 21 (Spark 4.0.2 fails on Java 24+). Plan on about 8 GB of free disk for the demo parquet files and about 4 GB of free RAM for the JVM.</p>
       <pre><span class="c"># check what you have</span>
 git --version
 python3 --version
@@ -84,7 +79,7 @@ uv --version
 java -version</pre>
       <div class="stuck">
         <div class="head"><b>Stuck?</b></div>
-        <p>JDK problems are the #1 failure here — Homebrew installs newer JDKs by default, and Spark 4.0.2 requires JDK 17 or 21.</p>
+        <p>Homebrew installs newer JDKs by default, so point <code>JAVA_HOME</code> at <code>openjdk@17</code> or <code>openjdk@21</code> if Spark refuses to start.</p>
         <a class="ds" href="https://chat.deepseek.com/" target="_blank" rel="noopener">Open DeepSeek chat</a>
         <pre>macOS: I installed JDK via `brew install openjdk` and need JDK 17 or 21 for Apache Spark 4.0.2. What's the exact Homebrew command to install openjdk@17, and how do I point Spark at it (JAVA_HOME + PATH)?</pre>
       </div>
@@ -93,11 +88,12 @@ java -version</pre>
     <section class="step" id="step-1">
       <span class="num">step 1</span>
       <h2>Clone the repo</h2>
+      <p>Clone the repository and change into <code>flashpoint</code>.</p>
       <pre>git clone https://github.com/prabodh1194/flashpoint.git
 cd flashpoint</pre>
       <div class="stuck">
         <div class="head"><b>Stuck?</b></div>
-        <p>If you can't clone, check SSH keys or use GitHub's <code>Download ZIP</code> instead.</p>
+        <p>If <code>git clone</code> fails, check your SSH keys or use <code>Download ZIP</code> on GitHub.</p>
         <a class="ds" href="https://chat.deepseek.com/" target="_blank" rel="noopener">Open DeepSeek chat</a>
         <pre>`git clone https://github.com/prabodh1194/flashpoint.git` fails with a permission/network error on macOS. The repo is public. What should I check (SSH keys, proxy, git config)?</pre>
       </div>
@@ -105,10 +101,10 @@ cd flashpoint</pre>
 
     <section class="step" id="step-2">
       <span class="num">step 2</span>
-      <h2>Recommended: one-shot script</h2>
-      <p>A single script boots Spark Connect, seeds data, starts the gateway, creates a warehouse, and runs the query:</p>
+      <h2>Run the one-shot script</h2>
+      <p>Run <code>python3 scripts/e2e_demo.py</code> to boot Spark Connect, seed the data, start the gateway, and run the join query.</p>
       <pre>python3 scripts/e2e_demo.py</pre>
-      <p>Expected end of output (durations will vary):</p>
+      <p>Expected end of output (durations vary by machine):</p>
       <pre>── step 5/5 ── running the join/group-by query
 query id:   faae3bb101fa8e1e
 columns:    ['region', 'cnt']
@@ -118,10 +114,10 @@ profile:    21 nodes, 17 with column treatments
 plan tree root: AdaptiveSparkPlan
 
 done.</pre>
-      <p>Flags: <code>--keep</code> leaves the servers running, <code>--reseed</code> regenerates the demo data, <code>--skip-seed</code> assumes data exists. Press <code>Ctrl-C</code> to tear everything down.</p>
+      <p>Pass <code>--keep</code> to leave the servers running, <code>--reseed</code> to regenerate demo data, or <code>--skip-seed</code> if the files already exist, and press <code>Ctrl-C</code> to tear everything down.</p>
       <div class="stuck">
         <div class="head"><b>Stuck?</b></div>
-        <p>Logs go to <code>/tmp/flashpoint-demo/*.log</code>. Common failures: a stale server already on port 15002/8080, or an incompatible JDK version.</p>
+        <p>Logs go to <code>/tmp/flashpoint-demo/*.log</code>, and most failures come from a stale server holding port 15002 or 8080 or from a mismatched JDK.</p>
         <a class="ds" href="https://chat.deepseek.com/" target="_blank" rel="noopener">Open DeepSeek chat</a>
         <pre>I ran `python3 scripts/e2e_demo.py` from the flashpoint repo root. It fails at booting the Spark Connect server: [paste the last 15 lines of /tmp/flashpoint-demo/spark-connect.log here]. I'm on macOS with Homebrew JDK [your java -version]. What's wrong?</pre>
       </div>
@@ -129,10 +125,10 @@ done.</pre>
 
     <section class="step" id="step-3">
       <span class="num">step 3</span>
-      <h2>Manual path (same steps, by hand)</h2>
-      <p>First, install gateway deps:</p>
+      <h2>Manual path</h2>
+      <p>If you want to start each process by hand, sync gateway dependencies with <code>uv</code> and open terminals A to D:</p>
       <pre>uv sync --directory gateway</pre>
-      <p>Terminal A — boot the Spark Connect server (JDK 17/21 required):</p>
+      <p><b>Terminal A:</b> Boot the Spark Connect server using JDK 17 or 21.</p>
       <pre>export JAVA_HOME=$(/usr/libexec/java_home -v 21)   <span class="c"># or 17</span>
 cd gateway/.venv/lib/python3.*/site-packages/pyspark
 bin/spark-class org.apache.spark.deploy.SparkSubmit \
@@ -140,7 +136,7 @@ bin/spark-class org.apache.spark.deploy.SparkSubmit \
   --conf spark.ui.port=4040 \
   --class org.apache.spark.sql.connect.service.SparkConnectServer \
   spark-internal</pre>
-      <p>Terminal B — seed the demo data (this uses the server, then exits):</p>
+      <p><b>Terminal B:</b> Seed the demo parquet data (this connects to the server and then exits).</p>
       <pre>cd flashpoint
 gateway/.venv/bin/python -c "
 from pyspark.sql import SparkSession
@@ -156,11 +152,11 @@ s.range(10000000).selectExpr(
     \"CAST(date_add(CAST('2024-01-01' AS DATE), CAST(id % 365 AS INT)) AS STRING) AS order_date\",
 ).write.mode('overwrite').parquet('/tmp/spark-data/orders')
 print('seeded')"</pre>
-      <p>Terminal C — boot the gateway (cloud mocked, in-memory store):</p>
+      <p><b>Terminal C:</b> Start <code>gateway/local_dev.py</code> with cloud calls mocked and an in-memory store.</p>
       <pre>cd gateway
 .venv/bin/python local_dev.py</pre>
-      <div class="note"><b>Why register views through the gateway?</b> Spark Connect sessions are isolated: a view registered from your seeding client is invisible to the gateway's session.</div>
-      <p>Terminal D — create a warehouse, register the parquet data as views <i>through the gateway</i>, and run the query:</p>
+      <div class="note"><b>Register views via the gateway:</b> Spark Connect sessions are isolated, so a temporary view created by your seeding client isn't visible to the gateway's session.</div>
+      <p><b>Terminal D:</b> Create the <code>demo</code> warehouse, register the parquet paths as temporary views via the gateway, and run the join query.</p>
       <pre>curl -s -X POST localhost:8080/warehouses -H 'Content-Type: application/json' \
   -d '{"name":"demo","size":"S"}'
 
@@ -177,16 +173,17 @@ curl -s -X POST localhost:8080/warehouses/demo/query -H 'Content-Type: applicati
     <section class="step" id="step-4">
       <span class="num">step 4</span>
       <h2>Open the UI and view the profile</h2>
-      <p>With the gateway running (from <code>--keep</code> or terminal C), start the web UI:</p>
+      <p>With the gateway running (from <code>--keep</code> or terminal C), install and start the web app:</p>
       <pre>cd web
 npm install
 npm run dev</pre>
-      <p>Open <code>http://localhost:5173</code>. Run a query in the worksheet (or re-run from History), then click the query id to open its profile at <code>#/history/&lt;query_id&gt;</code>.</p>
+      <p>Go to <code>http://localhost:5173</code>. Run a query in the worksheet or re-run one from History so you can click the query id and open its profile at <code>#/history/&lt;query_id&gt;</code>.</p>
     </section>
 
     <section class="step" id="step-5">
       <span class="num">step 5</span>
       <h2>Teardown</h2>
+      <p>If you ran the script, pressing <code>Ctrl-C</code> in its terminal stops everything. If you started processes by hand, kill the listeners on ports 15002 and 8080.</p>
       <pre><span class="c"># if you used the script: Ctrl-C in its terminal is enough</span>
 # by hand: stop each process, then free the ports
 lsof -nP -iTCP:15002 -sTCP:LISTEN | awk 'NR==2{print $2}' | xargs kill
@@ -195,13 +192,8 @@ lsof -nP -iTCP:8080  -sTCP:LISTEN | awk 'NR==2{print $2}' | xargs kill</pre>
 
     <section class="step" id="next">
       <span class="num">next</span>
-      <h2>What now?</h2>
-      <ul class="tight">
-        <li>Open the gateway's interactive docs: <code>http://localhost:8080/docs</code> — warehouse CRUD, sync + async queries.</li>
-        <li>Watch the Spark UI live at <code>http://localhost:4040</code> while a query runs.</li>
-        <li>Read the query profile pipeline: <code>gateway/infrastructure/dag_client.py</code> and <code>gateway/domain/dag_transform.py</code>.</li>
-        <li>Deploy on real AWS or GCP Spot infrastructure: <a href="deploy.html">AWS &amp; GCP deploy guide</a>.</li>
-      </ul>
+      <h2>Next steps</h2>
+      <p>Explore the gateway docs at <code>http://localhost:8080/docs</code> for warehouse CRUD and sync or async queries, or watch the live Spark UI at <code>http://localhost:4040</code> while a query runs. The profile pipeline lives in <code>gateway/infrastructure/dag_client.py</code> and <code>gateway/domain/dag_transform.py</code>, and when you're ready for real Spot compute you can follow the <a href="deploy.html">AWS &amp; GCP deploy guide</a>.</p>
     </section>
   </div>
 </main>

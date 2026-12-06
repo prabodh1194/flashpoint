@@ -36,8 +36,8 @@
 <main id="main">
 <header class="wrap">
   <p class="kicker">For platform and data infra engineers</p>
-  <h1>You already run Spark. <em>Here is the warehouse.</em></h1>
-  <p class="sub">Keep the engine and the cluster you have. Add the worksheet, the per-query profile and the cost view your team keeps asking for.</p>
+  <h1>You already run Spark. <em>Here's the warehouse.</em></h1>
+  <p class="sub">Keep the engine and clusters you already run. Add the SQL worksheet with per-query profiles and the cost view your team keeps asking for.</p>
   <div class="cta">
     <a class="btn" href="#waitlist">Join the waitlist</a>
     <a class="alt" href="/quickstart.html">or run it locally</a>
@@ -46,8 +46,8 @@
 
 <section>
   <div class="wrap">
-    <h2><span>01 / the problem</span>The engine is not the problem. The surface is.</h2>
-    <p class="lede">You have clusters, jobs and notebooks. What you do not have is a worksheet, a profile for each query, or a way to see what a query cost. So engineers read job logs, and the bill is a single line item nobody can attribute.</p>
+    <h2><span>01 / the problem</span>The engine works; the analyst tools are missing</h2>
+    <p class="lede">You already run Spark clusters and notebooks for your jobs. What you don't have is a worksheet for analysts, a profile for each query, or a way to see what a single query cost. Engineers end up reading job logs while the bill sits as one unattributed line item.</p>
     <figure class="info"><svg viewBox="0 0 640 240" role="img" aria-label="A Spark cluster and job logs on the left, an empty dashed panel labelled worksheet, query profile and cost per query on the right.">
 <g font-family="ui-monospace, 'SF Mono', Menlo, monospace">
 <text x="0" y="16" fill="#6e6e73" font-size="11" letter-spacing="1.5">TODAY</text>
@@ -67,25 +67,25 @@
 
 <section>
   <div class="wrap">
-    <h2><span>02 / what changes</span>Same facts, better surface</h2>
+    <h2><span>02 / what changes</span>What your team gets on top of Spark</h2>
     <div class="ba">
-      <div class="ba-col"><h3>Today</h3><ul><li>Notebooks stapled to a long-lived cluster</li><li>Job logs instead of a query profile</li><li>A cluster bill you cannot attribute per query</li></ul></div>
-      <div class="ba-col after"><h3>With Flashpoint</h3><ul><li>A worksheet your analysts can open</li><li>An operator-tree profile per query</li><li>Per-second metering and a cost center</li></ul></div>
+      <div class="ba-col"><h3>Today</h3><ul><li>Notebooks pinned to a long-lived cluster</li><li>Job logs in place of a query profile</li><li>A cluster bill you can't break down per query</li></ul></div>
+      <div class="ba-col after"><h3>With Flashpoint</h3><ul><li>A SQL worksheet your analysts can open</li><li>An operator-tree profile per query</li><li>Per-second metering inside a cost center</li></ul></div>
     </div>
   </div>
 </section>
 
 <section>
   <div class="wrap">
-    <h2><span>03 / how it works</span>Three steps</h2>
-    <div class="grid2"><div class="card"><h3>Create a warehouse</h3><p>One REST call, or the UI. XS is driver plus one executor.</p></div><div class="card"><h3>Attach your client</h3><p>Any Spark Connect client, including PySpark and notebooks. Existing DataFrame and Spark SQL code runs unchanged.</p></div><div class="card"><h3>Read the profile</h3><p>Every query gets an operator tree with duration and share of time, at a URL you can paste into a ticket.</p></div></div>
+    <h2><span>03 / how it works</span>How a workload connects</h2>
+    <div class="grid2"><div class="card"><h3>Create a warehouse</h3><p>Spin up a warehouse with one REST call or from the UI, where XS gives you a driver plus one executor.</p></div><div class="card"><h3>Attach your client</h3><p>Point any Spark Connect client such as PySpark or a notebook at the endpoint. Your existing DataFrame and Spark SQL code runs without rewrites.</p></div><div class="card"><h3>Read the profile</h3><p>Every query gets an operator tree showing duration and share of execution time at a URL you can paste straight into a ticket.</p></div></div>
   </div>
 </section>
 
 <section>
   <div class="wrap">
     <h2><span>04 / questions</span>Straight answers</h2>
-    <details class="faq"><summary>Do I have to move my data?</summary><p>No. The warehouse reads what your Spark deployment already reads. There is nothing to migrate to use the control plane.</p></details><details class="faq"><summary>Do I have to change my jobs?</summary><p>No. The client protocol is stock Spark Connect. Your DataFrame and Spark SQL code is not rewritten.</p></details><details class="faq"><summary>Does it replace my cluster?</summary><p>No. It gives you warehouses on demand next to what you run. You can adopt it one workload at a time.</p></details><details class="faq"><summary>What do I actually run?</summary><p>A stateless gateway, an on-demand driver and spot executors, in your own account. Suspend a warehouse and compute stops.</p></details>
+    <details class="faq"><summary>Do I have to move my data?</summary><p>No, the warehouse reads whatever your Spark deployment already reads, so there's nothing to migrate before you can use the control plane.</p></details><details class="faq"><summary>Do I have to change my jobs?</summary><p>Nothing changes in your jobs. Existing DataFrame and Spark SQL code is run over stock Spark Connect without edits.</p></details><details class="faq"><summary>Does it replace my cluster?</summary><p>No, it runs next to what you already operate and gives you warehouses on demand that you can adopt one workload at a time.</p></details><details class="faq"><summary>What do I actually run?</summary><p>You run a stateless gateway with an on-demand driver and spot executors in your own cloud account. When you suspend a warehouse, compute stops.</p></details>
   </div>
 </section>
 
@@ -93,7 +93,7 @@
   <div class="wrap wl">
     <div>
       <h2><span></span>Join the waitlist</h2>
-      <p class="lede">Early access opens in batches. One email when a batch opens, nothing else. Or run the whole stack locally tonight.</p>
+      <p class="lede">Early access opens in batches. You get one email when a batch opens and nothing else, or you can run the whole stack locally tonight.</p>
     </div>
     <div>
       <form class="wlform" action="https://waitlist.flashpointdb.com" method="post" aria-label="Join the waitlist">

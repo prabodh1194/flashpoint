@@ -2,95 +2,36 @@
 
 **Status:** Accepted  
 **Date:** 2026-06-01  
-**Context:** Ember milestone — choosing the compute substrate for Spark driver and executors.
-
----
+**Context:** Ember milestone, choosing the compute substrate for the Spark driver and executors.
 
 ## Decision
 
-Use **ECS Fargate** for the Spark Connect driver and executor containers.  
-Abandon **Lambda Managed Instances (LMI)** as the compute layer.
-
----
+Flashpoint will use **ECS Fargate** for both the Spark Connect driver and executor containers. We are dropping **Lambda Managed Instances (LMI)** as the compute layer.
 
 ## Why we tried LMI
 
-Lambda Managed Instances (launched Nov 2025) looked like the perfect primitive:
+When AWS launched Lambda Managed Instances in Nov 2025, it looked like a good fit because it runs EC2 containers in your VPC under the Lambda programming model with event triggers, supports arm64 Graviton hardware, and lets you get EC2 Reserved Instance discounts up to 60% with no cold start on the warm minimum. Our prototype in Ember #2 and #3 worked: the Spark Connect server starts in ~3s on an arm64 EC2 instance and binds the gRPC port cleanly.
 
-- EC2-backed containers in your VPC, managed by AWS
-- Lambda programming model + event triggers
-- Arm64 / Graviton support
-- EC2 Reserved Instance pricing (up to 60% discount)
-- No cold start on the warm minimum
+## Why LMI fails for Flashpoint
 
-Initial prototype (Ember #2 / #3) proved the concept: Spark Connect server starts in ~3s on
-a real arm64 EC2 instance and the gRPC port binds correctly.
+1. **Persistent gRPC server vs. Lambda's request loop.** Spark Connect stays up long term, while Lambda expects a handler that returns. LMI has no `/init/ready` endpoint, so readiness only signals on `GET /runtime/invocation/next`. Every execution environment must run a fake Lambda runtime loop beside Spark forever, which is a hack and not the product.
 
----
+2. **100 function versions per capacity provider.** Each `publish-version` call uses one slot. In a multi-tenant warehouse setup, one version per driver plus an executor pool and code deploys uses up 100 slots fast. That limit is built in, so AWS cannot raise it as a service quota.
 
-## Why LMI doesn't work for Flashpoint
+3. **Scaling reacts to CPU instead of job arrival.** LMI scales out when existing instances hit CPU or concurrency saturation. Spark shuffle waits on S3 reads and writes, so CPU stays low right when a job wants more workers. With ECS `RunTask`, the gateway starts N tasks directly on demand without heuristics.
 
-### 1. Persistent server ≠ Lambda invocation model
+4. **Capacity provider VPC settings are immutable.** Subnet IDs and security groups cannot change once created. Changing subnets, AZs, or VPC endpoints means deleting every attached function version and rebuilding the provider.
 
-Spark Connect is a **long-lived gRPC server**. Lambda's execution model assumes
-a handler that returns. LMI has no `/init/ready` endpoint — the only way to signal
-readiness is `GET /runtime/invocation/next`, which means every execution environment
-must run a fake Lambda runtime loop alongside the Spark process forever.
+5. **No direct port exposure primitive.** Clients connect on gRPC port 15002, yet LMI has no built-in NLB or Cloud Map support. Finding an instance IP takes an EC2 describe call by tag, and IPs shift on scale events.
 
-This is a hack. The runtime loop is not the product; Spark Connect is.
+6. **OpenTofu lacks native LMI resources.** As of 2026-06, `aws_lambda_capacity_provider` and `aws_lambda_function` with `capacity_provider_config` are missing from the AWS provider. Everything relies on `terraform_data` and `local-exec` CLI scripts. That leaves no plan-time checks, drift detection, or destroy handling.
 
-### 2. 100 function versions per capacity provider (hard limit, cannot be raised)
-
-Each `publish-version` call burns one slot. For a multi-tenant platform:
-- Driver per warehouse = 1 version per warehouse
-- Executor pool = additional versions
-- Code deploys = more versions
-
-100 slots is exhausted quickly. There is no workaround — the limit is architectural,
-not a service quota. ECS tasks have no such limit.
-
-### 3. Scaling reacts to CPU, not to job arrival
-
-LMI scales out when CPU or concurrency saturation is detected on existing instances.
-Spark shuffle is **I/O-bound** (waiting on S3 reads/writes) — CPU stays low during
-the most critical scaling moments. New executor tasks would not be provisioned when
-the job needs them most.
-
-ECS RunTask launches exactly N tasks on demand with no heuristic involved.
-
-### 4. VPC config on the capacity provider is immutable
-
-Subnet IDs and security groups cannot be changed after capacity provider creation.
-Any VPC topology change (subnets, AZs, VPCE migration) requires full delete + recreate,
-which also requires deleting all attached function versions first.
-
-### 5. No direct port exposure primitive
-
-Clients connect to the driver's gRPC port 15002. With LMI, the instance IP is
-not surfaced via any stable API — it requires EC2 describe with a tag filter, and IPs
-change on scale events. There is no NLB or Cloud Map integration built in.
-
-ECS has native NLB target group integration and ECS Service Connect for service discovery.
-
-### 6. OpenTofu provider gap
-
-`aws_lambda_capacity_provider` and `aws_lambda_function` (with `capacity_provider_config`)
-are not in the AWS provider as of 2026-06. Everything requires `terraform_data` + `local-exec`
-CLI workarounds, which means no plan-time validation, no drift detection, and no destroy
-orchestration. The entire LMI IaC is held together with shell scripts.
-
-### 7. Container isolation, not Firecracker
-
-Functions on the same capacity provider share EC2 instances at the container level
-(not microVM level). In a multi-tenant Flashpoint, this is a security concern. ECS
-Fargate uses Firecracker-backed microVM isolation per task — stronger boundary.
-
----
+7. **Container isolation instead of Firecracker.** Functions on the same capacity provider share EC2 hosts at the container boundary, which is weak for multi-tenant Flashpoint. ECS Fargate runs each task inside a Firecracker-backed microVM.
 
 ## Why Fargate
 
 | Requirement | Fargate | LMI |
-|-------------|---------|-----|
+|---|---|---|
 | Persistent gRPC server | Natural — just a container | Awkward — needs fake runtime loop |
 | Dynamic executor launch/terminate | `RunTask` API | Burn a version slot |
 | Scale to zero | Yes (service minCount=0) | No (minimum floor always running) |
@@ -102,54 +43,20 @@ Fargate uses Firecracker-backed microVM isolation per task — stronger boundary
 | Task isolation | Firecracker microVM per task | Container on shared EC2 |
 | Version/slot limit | None | 100 hard cap per capacity provider |
 
----
+## What changes and what stays
 
-## What changes
+We remove `infra/capacity_provider.tf` and `infra/driver.tf` and add an ECS cluster, driver and executor task definitions, a Fargate service for the driver, and an NLB target group for port 15002. In `driver/entrypoint.sh`, we strip the `GET /invocation/next` runtime loop and go back to `exec spark-submit`. On each job, the gateway calls `ecs:RunTask` with N replicas and stops the tasks when the job ends, so no persistent executor service is needed.
 
-### Compute layer
-- **Remove:** `infra/capacity_provider.tf`, `infra/driver.tf` (LMI resources)
-- **Add:** ECS cluster, task definition (driver + executor), Fargate service for driver,
-  NLB + target group for gRPC port 15002
+Tasks run in `awsvpc` mode, so each gets its own ENI and private IP. Task security groups allow inbound 15002 plus the shuffle port range from the driver security group, while an NLB gives clients a stable DNS name and ECS Service Connect or Cloud Map handles executor lookup for the driver. On arm64 Graviton, Fargate On-Demand costs ~$0.04048/vCPU-hour and ~$0.004445/GB-hour, with up to 50% off via Fargate Savings Plans for the always-on driver. Executors use Fargate Spot at up to 70% off because Option C shuffle recovery on S3 Files lets Spark survive Spot interruptions.
 
-### Driver entrypoint
-- **Remove:** Lambda runtime API loop (`GET /invocation/next`)
-- **Restore:** Clean `exec spark-submit` — no wrapper needed
-
-### Executor launch
-- **Pattern:** Gateway calls `ecs:RunTask` per job with N replicas; terminates tasks
-  on job completion. No persistent executor service needed.
-
-### Networking
-- awsvpc mode: each task gets its own ENI + private IP
-- Security group on tasks: allow inbound 15002 (gRPC) + shuffle port range from driver SG
-- NLB for driver: stable DNS endpoint for Spark Connect clients
-- ECS Service Connect or Cloud Map for executor discovery by driver
-
-### Cost model shift
-- Fargate On-Demand: ~$0.04048/vCPU-hour + ~$0.004445/GB-hour (arm64 Graviton)
-- Fargate Spot: up to 70% cheaper — use for executor tasks (interruptible mid-job with
-  Option C shuffle recovery from S3 Files)
-- Fargate Savings Plans: up to 50% discount on On-Demand for driver (always-on)
-
----
-
-## What stays the same
-
-- ECR repo (`flashpoint-dev-driver`) — image reused as-is
-- VPC, subnets, security groups — same topology
-- `driver/Dockerfile` — no changes needed
-- `driver/entrypoint.sh` — simplified (remove Lambda runtime loop)
-- CloudWatch log group — same
-- S3 Files for shuffle (Ember #5) — unaffected
-
----
+The rest stays as-is: the `flashpoint-dev-driver` ECR repo is reused, `driver/Dockerfile` and the CloudWatch log group stay put, the VPC and subnets keep the same topology, and S3 Files for shuffle from Ember #5 works the same way.
 
 ## Ember milestone replan
 
 | Issue | Previous plan | New plan |
-|-------|--------------|----------|
+|---|---|---|
 | #3 Driver on Managed Instances | ~~LMI capacity provider~~ | Fargate service + NLB (reopen) |
 | #4 Multi-node executors | ~~LMI executor functions~~ | `RunTask` API, Fargate Spot |
 | #5 Option C shuffle | S3 Files — unchanged | S3 Files — unchanged |
 
-Issue #3 will be re-scoped to "Driver on Fargate" and reopened.
+We will reopen Issue #3 and re-scope it to "Driver on Fargate".

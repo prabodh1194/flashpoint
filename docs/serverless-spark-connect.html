@@ -79,8 +79,8 @@
   <section class="hero center" style="border-top:0">
     <div class="wrap">
       <p class="eyebrow">Spark Connect · Spot Compute + Bucket Storage · AWS &amp; GCP</p>
-      <h1>Spark Connect on Spot compute.<br><em>Zero cluster management.</em></h1>
-      <p class="sub">A Snowflake-style SQL workspace in your AWS or GCP account on lowest-common-denominator infrastructure.</p>
+      <h1>Run Spark Connect on Spot compute<br><em>without managing a cluster.</em></h1>
+      <p class="sub">A Snowflake-style SQL workspace in your AWS or GCP account built on lowest-common-denominator infrastructure.</p>
       <div class="hero-cta">
         <a class="btn primary" href="#cta">Join the waitlist</a>
         <a class="alt" href="deploy.html">deploy on AWS or GCP</a>
@@ -88,7 +88,7 @@
       <figure class="shot" style="margin-top:48px">
         <img src="profile-tree.png" width="2000" height="1333"
              alt="Flashpoint DB query profile: result-at-top operator tree with per-node duration and share of execution time.">
-        <figcaption>every query renders as an operator tree, not a stage list</figcaption>
+        <figcaption>Every query renders as an operator tree with per-node duration and share of execution time.</figcaption>
       </figure>
     </div>
   </section>
@@ -96,8 +96,8 @@
   <section id="architecture">
     <div class="wrap">
       <p class="eyebrow">01 / Architecture</p>
-      <h2>The client is decoupled from the cluster.</h2>
-      <p class="lede">Spark Connect splits the client from the server. Clients submit SQL over REST to the stateless gateway, or connect directly over gRPC :15002 to the on-demand driver and Spot workers over S3 or GCS bucket storage.</p>
+      <h2>The client is decoupled from the cluster</h2>
+      <p class="lede">Spark Connect separates the client process from the Spark server. Clients can send SQL over REST to the stateless gateway, or attach directly over gRPC (:15002) to an on-demand driver and Spot workers backed by S3 or GCS bucket storage.</p>
       <figure class="diagram">
         <svg viewBox="0 0 900 310" role="img" aria-label="Client connects over REST :8080 to the stateless gateway, which dispatches Spark Connect gRPC :15002 to the driver and Spot workers, backed by S3 or GCS bucket storage.">
           <defs>
@@ -155,8 +155,8 @@
   <section id="code">
     <div class="wrap">
       <p class="eyebrow">02 / Connect</p>
-      <h2>Two lines to a remote Spark session.</h2>
-      <p class="lede">Create a warehouse, copy the endpoint, point a stock Spark Connect client at it. No cluster to size, no Spark install to reconcile.</p>
+      <h2>Two lines to a remote Spark session</h2>
+      <p class="lede">Create a warehouse and copy the endpoint, then point a stock Spark Connect client at it. You don't have to size a cluster or reconcile a local Spark installation.</p>
       <pre class="code"><code><span class="c"># launch a warehouse with the REST gateway, then attach a stock client</span>
 <span class="k">from</span> pyspark.sql <span class="k">import</span> SparkSession
 
@@ -165,46 +165,46 @@ spark = (SparkSession.builder
          .getOrCreate())
 
 spark.sql(<span class="s">"SELECT region, sum(amount) FROM orders GROUP BY region"</span>).show()</code></pre>
-      <p class="note"><b>Control plane vs. engine:</b> the REST gateway owns lifecycle and SQL; the gRPC endpoint on the driver is the engine. Both address the same warehouse.</p>
+      <p class="note"><b>Control plane vs. engine:</b> the REST gateway handles warehouse lifecycle and SQL queries, while the gRPC endpoint on the driver runs the engine itself. Both talk to the same warehouse.</p>
     </div>
   </section>
 
   <section id="why">
     <div class="wrap">
       <p class="eyebrow">03 / Why</p>
-      <h2>Three things you stop doing.</h2>
+      <h2>What runs in your account</h2>
       <div class="grid3">
         <div class="card">
           <div class="ic">01</div>
-          <h3>Spot workers + bucket storage</h3>
-          <p>The gateway provisions an on-demand driver plus Fargate Spot or GCE Spot workers over S3 or GCS, then suspends on an idle TTL.</p>
+          <h3>Ephemeral compute on Spot</h3>
+          <p>The gateway provisions Fargate Spot or GCE Spot executors with a single driver node. When a warehouse sits idle past its TTL, it suspends automatically.</p>
         </div>
         <div class="card">
           <div class="ic">02</div>
-          <h3>Snowflake-like SQL workspace</h3>
-          <p>Worksheet, query profiles, history and a cost center in the box, on your own AWS or GCP bill, metered per compute-second.</p>
+          <h3>A SQL workspace on your own bill</h3>
+          <p>You get a SQL worksheet with reloadable history plus query profiles and a cost center. Compute is metered per second straight on your AWS or GCP bill.</p>
         </div>
         <div class="card">
           <div class="ic">03</div>
-          <h3>No Spark version lock-in</h3>
-          <p>Stock Spark Connect over gRPC. The driver image pins its Spark, the protocol stays standard, and any compatible client can attach.</p>
+          <h3>Standard Spark Connect</h3>
+          <p>Because the client speaks stock Spark Connect over gRPC, any compatible client can attach without custom drivers or vendor libraries.</p>
         </div>
       </div>
 
       <div class="split">
         <div>
-          <h3 style="margin-top:0">Ships today</h3>
+          <h3 style="margin-top:0">What ships today</h3>
           <ul class="ticks">
-            <li><strong>Warehouse lifecycle:</strong> create, suspend, resume and resize on demand.</li>
-            <li><strong>SQL worksheet</strong> with results in the grid, and history you can reload.</li>
-            <li><strong>Query profiles</strong> as an operator tree, straight from the Spark UI.</li>
+            <li><strong>Warehouse lifecycle:</strong> create, suspend, resume, or resize on demand.</li>
+            <li><strong>SQL worksheet</strong> with results in the grid and query history you can reload.</li>
+            <li><strong>Query profiles</strong> rendered as an operator tree straight from the Spark UI.</li>
             <li><strong>Per-second metering</strong> and a cost center beside your cloud billing export.</li>
             <li><strong>Spark Connect</strong> endpoints for notebooks and DataFrame code.</li>
           </ul>
         </div>
         <figure class="shot">
           <img src="hld-dark.svg" loading="lazy" alt="Flashpoint DB high-level architecture diagram.">
-          <figcaption>one control plane, Spot workers, S3 or GCS buckets across AWS and GCP</figcaption>
+          <figcaption>One control plane with Spot workers and S3 or GCS buckets on AWS and GCP</figcaption>
         </figure>
       </div>
     </div>
@@ -213,16 +213,16 @@ spark.sql(<span class="s">"SELECT region, sum(amount) FROM orders GROUP BY regio
   <section id="faq">
     <div class="wrap">
       <p class="eyebrow">04 / FAQ</p>
-      <h2>Questions, answered flatly.</h2>
+      <h2>FAQ</h2>
       <div style="margin-top:20px">
-        <details class="faq"><summary>How does Spark Connect run across AWS and GCP?</summary>
-          <p>Spark Connect is Apache Spark's client-server protocol. Flashpoint pairs an on-demand driver with Spot workers (Fargate Spot on AWS, Spot GCE on GCP) reading S3 or GCS bucket storage over standard OpenTofu modules.</p></details>
+        <details class="faq"><summary>How does Spark Connect run on AWS and GCP?</summary>
+          <p>Spark Connect is Apache Spark's client-server protocol. Flashpoint deploys standard OpenTofu modules that pair an on-demand driver with Fargate Spot on AWS or Spot GCE on GCP, reading from S3 or GCS buckets.</p></details>
         <details class="faq"><summary>Do I manage the cluster?</summary>
-          <p>No. The gateway launches the driver and Spot workers, waits for gRPC to answer, returns the endpoint, and suspends the warehouse on an idle TTL. Suspended warehouses bill nothing.</p></details>
+          <p>No. The gateway starts the compute, waits for gRPC to answer, and hands back the endpoint. After its idle TTL expires, the warehouse shuts down so billing stops.</p></details>
         <details class="faq"><summary>Am I locked to a Spark version?</summary>
-          <p>No. The driver image pins its own Spark version and the gateway's client pin tracks it, and the protocol is stock Spark Connect, so any compatible client can attach.</p></details>
+          <p>No. The driver container pins its Spark release and the gateway's client pin tracks it, while any compatible client can still attach over gRPC.</p></details>
         <details class="faq"><summary>What does it cost?</summary>
-          <p>Per compute-second while a warehouse runs, on your own AWS or GCP bill. Suspended warehouses bill nothing, and the Cost Center shows live meters beside your billing export.</p></details>
+          <p>You pay per compute-second while a warehouse is running on your own AWS or GCP account. Suspended warehouses bill nothing, and the Cost Center shows live meters beside your billing export.</p></details>
       </div>
     </div>
   </section>
@@ -231,8 +231,8 @@ spark.sql(<span class="s">"SELECT region, sum(amount) FROM orders GROUP BY regio
     <div class="wrap wl">
       <div>
         <p class="eyebrow">Waitlist</p>
-        <h2>Deploy your first Spark Connect cluster.</h2>
-        <p class="lede">Early access opens in batches. Leave an address and you get one email when a batch opens, nothing else. Or run the whole stack locally tonight.</p>
+        <h2>Deploy your first Spark Connect cluster</h2>
+        <p class="lede">Early access opens in batches. Leave an email address if you want one notification when a batch opens, or run the whole stack locally tonight.</p>
       </div>
       <div>
         <form class="cta" action="https://waitlist.flashpointdb.com" method="post" aria-label="Join the waitlist">

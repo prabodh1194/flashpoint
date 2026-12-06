@@ -39,27 +39,27 @@
     {
       "@type": "Question",
       "name": "How close is it to Snowflake?",
-      "acceptedAnswer": { "@type": "Answer", "text": "It copies the shape of the product: the warehouse, the worksheet, the query profile, the per-second billing. Your data stays in open formats, so there is nothing to migrate back out of." }
+      "acceptedAnswer": { "@type": "Answer", "text": "It works like Snowflake where you care about the UI: warehouses, a SQL worksheet, a query profile, and per-second billing. Your tables stay in Parquet and Iceberg inside your own bucket, so any engine can read them with no lock-in." }
     },
     {
       "@type": "Question",
       "name": "What does it cost?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Per compute-second on a running warehouse. Suspended warehouses bill nothing. Sizes run on a published rate card from $0.21/h for an XS warehouse (driver plus one spot executor). There are no credits and no per-seat fees." }
+      "acceptedAnswer": { "@type": "Answer", "text": "You pay per compute-second on a running warehouse, and suspended warehouses bill nothing. Published rates start at $0.21/h for an XS warehouse (one driver plus one spot executor), with no credits or per-seat fees." }
     },
     {
       "@type": "Question",
       "name": "Where does my data live?",
-      "acceptedAnswer": { "@type": "Answer", "text": "In your own cloud account (AWS or GCP): Iceberg and Parquet data on S3 or GCS bucket storage, catalog metadata in Glue or Iceberg, and state in your account. Nothing leaves your VPC." }
+      "acceptedAnswer": { "@type": "Answer", "text": "Everything stays in your own AWS or GCP account: Iceberg and Parquet tables sit in S3 or GCS bucket storage, catalog metadata lives in Glue or Iceberg, and state stays inside your account. Nothing leaves your VPC." }
     },
     {
       "@type": "Question",
       "name": "Can I use it from a notebook or pandas?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Yes, anything that speaks Spark Connect can attach to a warehouse's gRPC endpoint. The REST gateway is there for SQL and lifecycle calls." }
+      "acceptedAnswer": { "@type": "Answer", "text": "Yes. Anything that speaks Spark Connect can attach to a warehouse's gRPC endpoint, and the REST gateway handles SQL and lifecycle calls." }
     },
     {
       "@type": "Question",
       "name": "How does Flashpoint optimize different slow queries?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Different SQL queries fail at different physical operators. Flashpoint sends a query's raw EXPLAIN FORMATTED plan and stage metrics to an LLM (with deterministic rule fallback) to choose or generate tailored Spark driver hooks per bottleneck, and only pins plans after SHA-256 output verification." }
+      "acceptedAnswer": { "@type": "Answer", "text": "Different queries stall on different physical operators, like a SortMergeJoin shuffle or a BroadcastNestedLoopJoin. Flashpoint inspects plan trees and stage metrics with an LLM (plus a rule fallback) to pick or write tailored hooks for that slow stage, and exact SHA-256 output parity is required before pinning." }
     }
   ]
 }
@@ -216,6 +216,63 @@
   .ba-col.after li::before{content:"›";color:var(--accent);font-weight:600}
   @media(max-width:760px){.ba{grid-template-columns:minmax(0,1fr);margin-top:40px}}
 
+  /* ---------- AMOLED intro story ---------- */
+  #story{position:relative;overflow:hidden;border-top:1px solid var(--hairline);
+    background:radial-gradient(56% 38% at 50% 4%,rgba(255,107,0,.075),transparent 68%),#000}
+  .story-rail{margin-top:52px;display:flex;flex-direction:column;gap:20px;position:relative}
+  .story-step{display:grid;grid-template-columns:56px minmax(0,1fr);gap:24px;align-items:start;
+    padding:28px 30px;border-radius:var(--r-lg);background:var(--surface);border:1px solid var(--hairline);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.07);--sc:var(--accent);--sc2:#ffb340}
+  .story-step.s-blue{--sc:#409cff;--sc2:#64d2ff}
+  .story-step.s-cyan{--sc:#64d2ff;--sc2:#30d158}
+  .story-step.s-green{--sc:#30d158;--sc2:#64d2ff}
+  .step-n{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;flex:none;
+    font-family:var(--mono);font-size:15px;font-weight:700;letter-spacing:-.02em;color:var(--sc);
+    background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.14);
+    box-shadow:0 0 24px rgba(255,107,0,.12)}
+  .story-step.s-blue .step-n{border-color:rgba(64,156,255,.35);background:rgba(64,156,255,.11);box-shadow:0 0 24px rgba(64,156,255,.16)}
+  .story-step.s-cyan .step-n{border-color:rgba(100,210,255,.35);background:rgba(100,210,255,.11);box-shadow:0 0 24px rgba(100,210,255,.16)}
+  .story-step.s-green .step-n{border-color:rgba(48,209,88,.38);background:rgba(48,209,88,.12);box-shadow:0 0 24px rgba(48,209,88,.18)}
+  .story-body h3{font-size:clamp(19px,1.9vw,23px);margin:0;color:var(--text)}
+  .story-body p{margin:10px 0 0;font-size:15.5px;line-height:1.58;color:var(--text-2);max-width:68ch}
+  .story-body code{font-family:var(--mono);font-size:.88em;color:var(--text);background:rgba(255,255,255,.06);
+    padding:2px 6px;border-radius:6px;border:1px solid rgba(255,255,255,.08)}
+  .loop-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .loop-chip{font-family:var(--mono);font-size:12px;color:var(--text-2);background:rgba(255,255,255,.04);
+    border:1px solid var(--hairline);border-radius:999px;padding:6px 12px}
+  .loop-chip b{color:var(--text);font-weight:600}
+  .meters{margin-top:18px;display:grid;gap:14px}
+  .mbox{padding:16px 18px;border-radius:14px;background:rgba(255,255,255,.025);border:1px solid var(--hairline)}
+  .mbox-top{display:flex;justify-content:space-between;gap:12px;align-items:baseline;font-size:13.5px;margin-bottom:10px}
+  .mbox-top strong{color:var(--text);font-weight:600}
+  .mbox-top span{color:var(--text-3);font-family:var(--mono);font-size:12px}
+  .mrow{display:grid;grid-template-columns:148px minmax(0,1fr) 92px;gap:12px;align-items:center;margin-top:8px}
+  .mrow .mlbl{font-size:12.5px;color:var(--text-3)}
+  .mtrack{height:10px;border-radius:5px;background:rgba(255,255,255,.05);overflow:hidden}
+  .mtrack i{display:block;height:100%;border-radius:5px;width:var(--w)}
+  .mtrack i.old{background:linear-gradient(180deg,#55555a,#2e2e31)}
+  .mtrack i.new{background:linear-gradient(90deg,var(--accent),#ffb340);box-shadow:0 0 14px rgba(255,107,0,.4)}
+  .mtrack i.ok{background:linear-gradient(90deg,#30d158,#64d2ff);box-shadow:0 0 14px rgba(48,209,88,.38)}
+  .mval{text-align:right;font-family:var(--mono);font-size:12.5px;color:var(--text-2);font-variant-numeric:tabular-nums}
+  .mval.hot{color:var(--text);font-weight:600}
+  .limit-notes{margin-top:14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .lnote-card{padding:14px 16px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--hairline);font-size:13.5px;line-height:1.45;color:var(--text-2)}
+  .lnote-card b{display:block;color:var(--text);font-size:13px;margin-bottom:4px}
+  .codeblk{margin:16px 0 0;padding:16px 18px;border-radius:14px;background:#050506;border:1px solid var(--hairline);
+    font-family:var(--mono);font-size:12.8px;line-height:1.65;color:var(--text-2);overflow-x:auto;white-space:pre}
+  .codeblk .dimc{color:var(--text-3)}
+  .codeblk .bad{color:#ff9f94}
+  .codeblk .good{color:#7ce69a}
+  .codeblk .hi{color:#ffb340}
+  .hook-proof{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .status-pill{display:inline-flex;align-items:center;gap:8px;padding:6px 13px;border-radius:999px;font-family:var(--mono);
+    font-size:12px;color:#7ce69a;background:rgba(48,209,88,.11);border:1px solid rgba(48,209,88,.34)}
+  @media(max-width:720px){
+    .story-step{grid-template-columns:minmax(0,1fr);gap:14px;padding:22px 20px}
+    .mrow{grid-template-columns:112px minmax(0,1fr) 78px}
+    .limit-notes{grid-template-columns:minmax(0,1fr)}
+  }
+
   /* ---------- personas ---------- */
   .carousel{margin:52px auto 0;max-width:720px;overflow:hidden}
   .track{display:flex;transition:transform .6s var(--ease)}
@@ -327,6 +384,7 @@
   <div class="wrap nav-in">
     <a class="logo" href="#top"><span class="spark" aria-hidden="true"></span>Flashpoint</a>
     <nav class="links" aria-label="Sections">
+      <a href="#story">How it works</a>
       <a href="#who">Who it's for</a>
       <a href="#what">What changes</a>
       <a href="#pricing">Pricing</a>
@@ -346,40 +404,180 @@
     <div class="wrap">
       <p class="eyebrow center"><span class="pip" aria-hidden="true"></span>Spot Compute + Bucket Storage &middot; AWS &amp; GCP</p>
       <h1 class="center" style="margin-top:22px">
-        <span class="line">Snowflake ergonomics.</span>
-        <span class="line line-2">Lowest-common-infra Spark.</span>
+        <span class="line">Snowflake ergonomics</span>
+        <span class="line line-2">on commodity Spark.</span>
       </h1>
       <p class="lede center" style="margin-top:26px">
-        Spot workers and object storage (S3 or GCS) inside your own VPC.
-        Zero vendor lock-in, metered per compute-second across AWS and GCP.
+        Flashpoint puts Spot workers and S3 or GCS bucket storage inside your own VPC.
+        Compute is metered per second on AWS or GCP while tables stay in open Parquet and Iceberg formats.
       </p>
       <div class="cta center" style="justify-content:center">
         <a class="btn btn-primary" href="#waitlist">Join the waitlist</a>
-        <a class="more" href="quickstart.html">Run it locally in two minutes</a>
+        <a class="more" href="quickstart.html">Run the local demo</a>
       </div>
 
       <figure class="hero-figure frame">
         <img src="mock-worksheet.png" width="3360" height="1864"
              alt="The Flashpoint DB worksheet: SQL editor beside a results grid, with a running warehouse shown in the header.">
-        <figcaption><span class="dot" aria-hidden="true"></span>Worksheet — SQL on the left, results on the right, compute metered underneath</figcaption>
+        <figcaption><span class="dot" aria-hidden="true"></span>Worksheet with SQL on the left and query results on the right, metered per compute-second</figcaption>
       </figure>
     </div>
   </section>
 
   <div class="stats">
     <div class="wrap stats-in">
-      <div class="stat"><div class="n">Spot + S3/GCS</div><div class="l">Lowest-common-denominator infra across AWS &amp; GCP</div></div>
-      <div class="stat"><div class="n">In-VPC</div><div class="l">Compute, state and buckets stay in your cloud</div></div>
-      <div class="stat"><div class="n">$0.21<span>/h</span></div><div class="l">XS on Spot, per-second, $0 while suspended</div></div>
-      <div class="stat"><div class="n">MIT</div><div class="l">OpenTofu for AWS &amp; GCP</div></div>
+      <div class="stat"><div class="n">Spot + S3/GCS</div><div class="l">Commodity Spot VMs and bucket storage on AWS or GCP</div></div>
+      <div class="stat"><div class="n">In-VPC</div><div class="l">Compute and storage stay in your cloud account</div></div>
+      <div class="stat"><div class="n">$0.21<span>/h</span></div><div class="l">XS on Spot, billed per second, $0 while suspended</div></div>
+      <div class="stat"><div class="n">MIT</div><div class="l">OpenTofu for AWS and GCP</div></div>
     </div>
   </div>
 
   <section class="statement reveal">
     <div class="wrap center">
       <p class="eyebrow">The idea</p>
-      <p class="statement-text">The engine you already trust.<br><span class="dim">The warehouse your team asked for.</span></p>
-      <p class="lede center" style="margin-top:24px">No migration, no new dialect, no lock-in — Spark underneath, a warehouse on top.</p>
+      <p class="statement-text">Same Spark engine.<br><span class="dim">Warehouse layer on top.</span></p>
+      <p class="lede center" style="margin-top:24px">Your Spark SQL and DataFrame code runs as-is because the engine under it is still Apache Spark. Teams get a SQL worksheet, query profiles, and cost controls without moving data into a third-party SaaS.</p>
+    </div>
+  </section>
+
+  <!-- story -->
+  <section class="band reveal" id="story">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="eyebrow">Inside the loop</p>
+        <h2>When SQL stops making the query faster.</h2>
+        <p class="lede">Most Spark tuning begins in the query editor. Once hand rewrites and LLM search run straight into Catalyst's physical limits, only a Spark planner hook moves the clock.</p>
+      </div>
+
+      <div class="story-rail">
+        <article class="story-step">
+          <div class="step-n">01</div>
+          <div class="story-body">
+            <h3>Ten manual edits soon run out of steam</h3>
+            <p>Look at our NYC Taxi benchmark on 280.64M rows joined with 22.28M NOAA weather readings. Matching 41.17M Yellow trips to weather within 30 minutes takes 857,341.8 ms, or 14.3 min, on stock Spark. Joining 239.5M FHVHV ride-hailing trips to Yellow trips shuffles 5.26 GB.</p>
+            <p>You spend an afternoon trying 10 hand edits: pushing filters into CTEs, pre-aggregating keys, tuning repartition counts, or dropping a <code>BROADCAST</code> hint onto one side. Each test still costs a full cluster run. Move an <code>AVG</code> above a grouped join and you risk skewing weights or <code>NULL</code> handling. Even shifting partition boundaries flips IEEE-754 summation order in <code>ROUND(AVG(...), 2)</code> over 200 shuffle partitions.</p>
+          </div>
+        </article>
+
+        <article class="story-step s-blue">
+          <div class="step-n">02</div>
+          <div class="story-body">
+            <h3>Let an LLM compress the trial loop</h3>
+            <p>To avoid testing 10 variations slowly by hand, <code>gateway/api/plan_llm.py</code> sends Spark's <code>EXPLAIN FORMATTED</code> plan, capped at 6,000 characters, plus a 12-node DAG summary to a model. Each candidate SQL rewrite and <code>spark.sql.*</code> config runs under a 16-character SHA-256 parity check using <code>canonical_sha</code> so bad answers fail right away.</p>
+            <p>In benchmark runs, synthesis spent 15,263 total tokens on reasoning, including 12,648 thinking tokens, plus 6,397 tokens on rewrite proposals once per query template. Repeat queries cost $0 in model tokens because the winning Scala rule stays compiled. Even fast iteration still stops short when it hits hard engine walls.</p>
+            <div class="loop-chips">
+              <span class="loop-chip"><b>Input:</b> SQL + EXPLAIN, 6k chars</span>
+              <span class="loop-chip"><b>Cost:</b> 15,263 + 6,397 tokens once</span>
+              <span class="loop-chip"><b>Gate:</b> 16-char SHA-256 parity</span>
+              <span class="loop-chip"><b>Repeat runs:</b> $0 LLM tokens</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="story-step">
+          <div class="step-n">03</div>
+          <div class="story-body">
+            <h3>You hit physical and math walls SQL can't cross</h3>
+            <p>Once obvious SQL cleanups land, Catalyst's physical rules decide whether a cluster finishes in seconds or burns minutes shuffling bytes.</p>
+            <div class="meters">
+              <div class="mbox">
+                <div class="mbox-top"><strong>Non-equi time window (&plusmn;30 min) &rarr; O(N &times; M) BroadcastNestedLoopJoin</strong><span>41.17M Yellow &times; 22.28M Weather</span></div>
+                <div class="mrow">
+                  <span class="mlbl">Stock Spark</span>
+                  <div class="mtrack"><i class="old" style="--w:100%"></i></div>
+                  <span class="mval">857.3s</span>
+                </div>
+                <div class="mrow">
+                  <span class="mlbl">RangeBucket hook</span>
+                  <div class="mtrack"><i class="ok" style="--w:2.2%"></i></div>
+                  <span class="mval hot">3.1s (272.9&times;)</span>
+                </div>
+              </div>
+              <div class="mbox">
+                <div class="mbox-top"><strong>10 MB broadcast cutoff on 14.94M corridor keys (Stage 15 = 252.7 MB)</strong><span>560M Taxi &middot; Comet</span></div>
+                <div class="mrow">
+                  <span class="mlbl">Stock Comet SMJ</span>
+                  <div class="mtrack"><i class="old" style="--w:100%"></i></div>
+                  <span class="mval">8,330 MB &middot; 160.8s</span>
+                </div>
+                <div class="mrow">
+                  <span class="mlbl">Hooked Comet BHJ</span>
+                  <div class="mtrack"><i class="new" style="--w:8.5%"></i></div>
+                  <span class="mval hot">529 MB &middot; 61.9s</span>
+                </div>
+              </div>
+            </div>
+            <div class="limit-notes">
+              <div class="lnote-card"><b>Off-heap OOM at 6 GiB</b>Pushing large builds into Comet hits <code>HashJoinInput[0](can spill: false)</code>, failing around 855 MB per task. On 560M plain JVM, SortMergeJoin spilled 9,737.8 MB.</div>
+              <div class="lnote-card"><b>Backtracking string scans</b>SQL alone can't replace <code>REGEXP_EXTRACT</code> on 28.5 GB of FineWeb web text with native <code>StartsWith</code> or <code>SubstringIndex</code> nodes.</div>
+            </div>
+          </div>
+        </article>
+
+        <article class="story-step s-cyan">
+          <div class="step-n">04</div>
+          <div class="story-body">
+            <h3>Inspect Spark telemetry to decode the slow plan</h3>
+            <p>When SQL edits stall out, open Spark UI at <code>:4040</code> or inspect the <code>TelemetrySnapshot</code> JSON from <code>FlashpointTelemetryHook</code>. Below is a captured snapshot from our 560M-row Comet baseline run:</p>
+<div class="codeblk">{
+  "wall_ms": <span class="bad">160189.3</span>,   <span class="dimc">// SQL execution ms (160.8s client wall before hooks)</span>
+  "sort_ms": 32,
+  "agg_ms": <span class="bad">2679058</span>,
+  "shuffle_written_mb": <span class="bad">8330.0</span>,
+  "spill_mb": 0.0,
+  "bottleneck": <span class="hi">"HashAggregate"</span>,
+  "armed": []             <span class="dimc">// -&gt; hooks cut shuffle to 528.9 MB and cold wall to 61.9s</span>
+}</div>
+          </div>
+        </article>
+
+        <article class="story-step s-blue">
+          <div class="step-n">05</div>
+          <div class="story-body">
+            <h3>The bottleneck isn't in your SQL anymore</h3>
+            <p>Changing <code>SELECT</code> clauses can't instruct Catalyst mid-flight to read Stage 15 bytes and broadcast a 252.7 MB build table. SQL also can't turn an inequality range into discrete integer buckets with partition pruning, or reuse one live JVM <code>Broadcast[Any]</code> handle between separate queries. That work belongs inside Spark's extension API: <code>Rule[LogicalPlan]</code> and <code>Rule[SparkPlan]</code>.</p>
+          </div>
+        </article>
+
+        <article class="story-step s-green">
+          <div class="step-n">06</div>
+          <div class="story-body">
+            <h3>Add a Spark planner hook in Scala</h3>
+            <p>Spark 4.0.2 on Scala 2.13.16 lets any JAR plug straight into Catalyst via <code>SparkSessionExtensions</code>. Below is <code>ToyBroadcastExtension.scala</code>, a 21-line file with <code>ForceSmallRightBroadcast extends Rule[LogicalPlan]</code> raising the right-side broadcast cap to 256 MB when no hint is set:</p>
+<div class="codeblk"><span class="dimc">package io.flashpoint.examples
+
+import org.apache.spark.sql.{SparkSession, SparkSessionExtensions}
+import org.apache.spark.sql.catalyst.plans.logical.{BROADCAST, HintInfo, Join, LogicalPlan}
+import org.apache.spark.sql.catalyst.rules.Rule</span>
+
+case class ForceSmallRightBroadcast(spark: SparkSession) extends Rule[LogicalPlan] {
+  private val limitBytes = <span class="good">256L * 1024 * 1024</span>
+
+  override def apply(plan: LogicalPlan): LogicalPlan = plan.transformDown {
+    case j @ Join(_, right, _, _, hint)
+        if !hint.rightHint.exists(_.strategy.isDefined) &amp;&amp;
+           right.stats.sizeInBytes &lt;= limitBytes =&gt;
+      j.copy(hint = hint.copy(rightHint = Some(HintInfo(strategy = Some(BROADCAST)))))
+  }
+}
+
+class ToyBroadcastExtension extends (SparkSessionExtensions =&gt; Unit) {
+  override def apply(ext: SparkSessionExtensions): Unit =
+    ext.injectOptimizerRule(ForceSmallRightBroadcast)
+}</div>
+            <p>Package the JAR with Maven (<code>mvn -q package</code>), then load it at launch without changing your SQL or PySpark file:</p>
+<div class="codeblk">spark-submit \
+  --jars <span class="good">target/toy-broadcast-hook-0.1.0.jar</span> \
+  --conf <span class="hi">spark.sql.extensions=io.flashpoint.examples.ToyBroadcastExtension</span> \
+  query.py</div>
+            <div class="hook-proof">
+              <span class="status-pill">Tested on Spark 4.0.2 &middot; SortMergeJoin &rarr; BroadcastHashJoin at 1,024 B threshold</span>
+              <a class="more" href="case-study.html#hooks">See production Scala hooks in the case study</a>
+            </div>
+          </div>
+        </article>
+      </div>
     </div>
   </section>
 
@@ -388,9 +586,8 @@
     <div class="wrap">
       <div class="sec-head">
         <p class="eyebrow">Who it's for</p>
-        <h2 style="margin-top:18px">Three teams. One product.</h2>
-        <p class="lede">For people who already run Spark, or already pay for the shape Snowflake taught
-           everyone to expect.</p>
+        <h2 style="margin-top:18px">Who uses Flashpoint.</h2>
+        <p class="lede">Flashpoint fits teams already running Spark jobs, or teams paying Snowflake rates mostly for worksheets and query profiles.</p>
       </div>
 
       <div class="carousel" tabindex="0" role="region" aria-label="Buyer personas">
@@ -418,9 +615,8 @@
               </figure>
               <div class="persona">
                 <h3>You already run Spark</h3>
-                <p>You have a cluster, jobs and notebooks. What you do not have is a worksheet, a query
-                   profile per query, or a way to see what each query cost.</p>
-                <p class="out">A warehouse face on the Spark you already run.</p>
+                <p>You manage clusters and notebooks, yet analysts still read raw job logs because there isn't a SQL worksheet or a per-query cost view.</p>
+                <p class="out">Flashpoint puts a warehouse face on top of those jobs.</p>
                 <a class="more" href="/for/platform-engineers.html">Read the full breakdown</a>
               </div>
             </div>
@@ -443,9 +639,8 @@
               </figure>
               <div class="persona">
                 <h3>The bill is the problem</h3>
-                <p>You pay a managed platform mostly to get the SQL surface and the profiles. All Flashpoint needs
-                   is Spot workers and an S3 or GCS bucket in your own account.</p>
-                <p class="out">Same shape, metered on your AWS or GCP bill.</p>
+                <p>Paying a managed platform mostly for its SQL editor and query profiles costs far more than the compute itself.</p>
+                <p class="out">Flashpoint runs on Spot workers and an S3 or GCS bucket in your account, billed straight to your AWS or GCP bill.</p>
                 <a class="more" href="/for/cost.html">Read the full breakdown</a>
               </div>
             </div>
@@ -474,9 +669,8 @@
               </figure>
               <div class="persona">
                 <h3>Data cannot leave the account</h3>
-                <p>Your security team treats a SaaS data platform as a third-party risk. A control plane in your
-                   own VPC removes the conversation entirely.</p>
-                <p class="out">Runs on your IAM, your Spot workers, and your S3 or GCS bucket.</p>
+                <p>When security teams treat a SaaS data platform as third-party risk, running the control plane inside your own VPC removes the third party.</p>
+                <p class="out">Compute and buckets stay under your IAM roles on your own workers.</p>
                 <a class="more" href="/for/security.html">Read the full breakdown</a>
               </div>
             </div>
@@ -501,23 +695,23 @@
     <div class="wrap">
       <div class="sec-head">
         <p class="eyebrow">What changes</p>
-        <h2 style="margin-top:18px">You already run Spark.<br><span class="dim">This gives it a warehouse face.</span></h2>
-        <p class="lede">The engine stays Apache Spark. What changes is the layer your team works in.</p>
+        <h2 style="margin-top:18px">What changes for your team.</h2>
+        <p class="lede">The engine stays Apache Spark, while the control plane and web app around it behave like a warehouse.</p>
       </div>
       <div class="ba">
         <div class="ba-col">
           <h4>Spark today</h4>
           <ul>
-            <li>Notebooks stapled to a long-lived cluster</li>
-            <li>Job logs instead of a query profile</li>
-            <li>A cluster bill you cannot attribute per query</li>
+            <li>Notebooks pinned to a long-lived cluster</li>
+            <li>Raw job logs instead of a query profile</li>
+            <li>A shared cluster bill you can't split by query</li>
           </ul>
         </div>
         <div class="ba-col after">
           <h4>Spark with Flashpoint</h4>
           <ul>
-            <li>A worksheet, and warehouses you create, suspend and resize</li>
-            <li>Per-pipeline bespoke plans: an LLM reads raw <code>EXPLAIN</code> trees to write or select tailored Spark hooks, SHA-256 verified before pinning</li>
+            <li>A SQL worksheet backed by warehouses you start on demand and suspend when idle</li>
+            <li>Per-pipeline optimization hooks generated for slow queries and verified before pinning</li>
             <li>An operator-tree query profile and per-second cost center beside your cloud bill</li>
           </ul>
         </div>
@@ -530,25 +724,24 @@
     <div class="wrap">
       <div class="sec-head">
         <p class="eyebrow">Your stack</p>
-        <h2 style="margin-top:18px">It plugs into what you already run.</h2>
-        <p class="lede">No new engine to learn and no rewrite. A warehouse exposes one Spark Connect endpoint and
-           one REST control plane, and everything else in your stack already speaks those.</p>
+        <h2 style="margin-top:18px">Plugs into what you already run.</h2>
+        <p class="lede">Every warehouse exposes a Spark Connect gRPC endpoint and a REST control plane. Existing notebooks and orchestrators connect without a rewrite.</p>
       </div>
       <div class="ba">
         <div class="ba-col after">
           <h4>Clients</h4>
           <ul>
             <li>Any Spark Connect client, including PySpark and notebooks</li>
-            <li>SQL through the REST gateway, or straight to the endpoint</li>
+            <li>SQL sent over the REST gateway or straight to the gRPC endpoint</li>
             <li>Existing DataFrame and Spark SQL code, unchanged</li>
           </ul>
         </div>
         <div class="ba-col">
           <h4>Automation</h4>
           <ul>
-            <li>Airflow, CI or a script drives lifecycle and queries over the REST API</li>
-            <li>Every query profile is a stable URL you can paste into a PR or a ticket</li>
-            <li>Metering per warehouse, readable next to your cloud bill</li>
+            <li>CI jobs and Airflow pipelines create warehouses and run SQL over the REST API</li>
+            <li>Every query profile has a stable URL you can paste into a pull request or ticket</li>
+            <li>Per-warehouse metering sits next to your cloud bill</li>
           </ul>
         </div>
       </div>
@@ -560,8 +753,8 @@
     <div class="wrap">
       <div class="sec-head">
         <p class="eyebrow">Pricing</p>
-        <h2 style="margin-top:18px">An hour of the smallest size.</h2>
-        <p class="lede">Per compute-second, and only while a warehouse runs. A suspended warehouse bills nothing.</p>
+        <h2 style="margin-top:18px">What an hour of compute costs.</h2>
+        <p class="lede">Warehouses bill per compute-second while active, and a suspended warehouse bills nothing.</p>
       </div>
       <div class="compare">
         <div class="cmp">
@@ -571,10 +764,10 @@
           <p class="note">1 credit per hour at list, with a 60-second minimum on every start.</p>
         </div>
         <div class="cmp ours">
-          <div class="who">Flashpoint DB, one executor</div>
+          <div class="who">Flashpoint, one executor</div>
           <div class="price">$0.21<small>/ hour</small></div>
           <div class="bar"><i style="--w:11%"></i></div>
-          <p class="note">XS: driver plus one spot executor, no minimum. If Spot capacity is unavailable it runs $0.28/h.</p>
+          <p class="note">XS runs a driver plus one spot executor with no minimum; if Spot capacity is out, it runs at $0.28/h.</p>
         </div>
       </div>
     </div>
@@ -586,7 +779,7 @@
       <div class="sec-head">
         <p class="eyebrow">Your VPC</p>
         <h2 style="margin-top:18px">Data never leaves your account.</h2>
-        <p class="lede">Flashpoint targets the lowest common infrastructure across clouds: Spot workers plus S3 or GCS bucket storage inside your own VPC, with zero proprietary lock-in.</p>
+        <p class="lede">Flashpoint uses basic cloud primitives: Spot workers paired with S3 or GCS buckets inside your own VPC, with tables kept in open Parquet and Iceberg formats.</p>
       </div>
       <figure class="diagram reveal" style="margin-top:52px">
         <svg viewBox="0 0 560 300" role="img" aria-label="A notebook connects over gRPC into your own AWS or GCP VPC, which holds the gateway, the Spark driver and Spot workers, and S3 or GCS bucket storage.">
@@ -634,8 +827,8 @@
     <div class="wrap">
       <div class="sec-head">
         <p class="eyebrow">The proof</p>
-        <h2 style="margin-top:18px">Generic planners work.<br><span class="dim">Bespoke pipeline plans win.</span></h2>
-        <p class="lede">Built-in optimizers rely on one-size-fits-all rules. Now that LLMs can read raw <code>EXPLAIN FORMATTED</code> plans and write Spark code, Flashpoint tailors bespoke hooks per data pipeline&mdash;executed deterministically and SHA-256 verified.</p>
+        <h2 style="margin-top:18px">Custom plans per pipeline.</h2>
+        <p class="lede">Standard query optimizers apply the same rules to every job. Flashpoint sends raw <code>EXPLAIN FORMATTED</code> plans and stage metrics to an LLM to build Spark driver hooks per pipeline, and a plan is pinned only after exact SHA-256 output parity is verified.</p>
         <p style="margin-top:16px"><a class="more" href="case-study.html">Read the 303M-row GCP Spot case study (280M joins &amp; 272&times; range speedup)</a></p>
       </div>
       <div class="profile">
@@ -673,12 +866,12 @@
       <figure class="frame" style="margin-top:32px">
         <img src="profile-tree.png" width="2000" height="1333" loading="lazy"
              alt="Flashpoint DB query profile operator tree showing per-node duration and time share.">
-        <figcaption><span class="dot" aria-hidden="true"></span>Operator tree — bottleneck stages ranked first, shareable by URL</figcaption>
+        <figcaption><span class="dot" aria-hidden="true"></span>Operator tree with bottleneck stages ranked first, shareable by URL</figcaption>
       </figure>
       <ul class="picks">
-        <li>LLM reads raw EXPLAIN plans per query</li>
-        <li>Tailored Spark hooks, SHA-256 verified</li>
-        <li>Share any profile &amp; query cost as a URL</li>
+        <li>Raw EXPLAIN plans inspected per query</li>
+        <li>Spark hooks verified with SHA-256</li>
+        <li>Shareable URL for any profile &amp; cost</li>
       </ul>
     </div>
   </section>
@@ -688,13 +881,13 @@
     <div class="wrap">
       <div class="sec-head">
         <p class="eyebrow">The bill</p>
-        <h2 style="margin-top:18px">You pay for the seconds it runs.</h2>
-        <p class="lede">Metered per compute-second while a warehouse is up. Suspended warehouses bill nothing.</p>
+        <h2 style="margin-top:18px">Live Cost Center.</h2>
+        <p class="lede">The Cost Center tracks active warehouse meters alongside your daily cloud billing export and monthly budget projection.</p>
       </div>
       <figure class="frame" style="margin-top:52px">
         <img src="cost-center.png" loading="lazy"
              alt="Flashpoint DB Cost Center showing budget projection, daily spend chart, resource inventory, and per-warehouse spend.">
-        <figcaption><span class="dot" aria-hidden="true"></span>Cost Center — live warehouse meters beside your cloud billing export</figcaption>
+        <figcaption><span class="dot" aria-hidden="true"></span>Cost Center showing live warehouse meters alongside your cloud billing export</figcaption>
       </figure>
       <figure class="diagram" style="margin-top:32px">
         <svg viewBox="0 0 1080 300" role="img" aria-label="Chart: metered spend sits at the running rate while a warehouse runs, drops to zero while it is suspended, and resumes when it starts again.">
@@ -726,8 +919,8 @@
     <div class="wrap">
       <div class="sec-head">
         <p class="eyebrow">Lifecycle</p>
-        <h2 style="margin-top:18px">Create it, run it, suspend it.</h2>
-        <p class="lede">A warehouse starts on demand and stops when idle. You never manage a node.</p>
+        <h2 style="margin-top:18px">Warehouses start on demand and suspend when idle.</h2>
+        <p class="lede">Each warehouse boots its Spark driver and Spot executors when work arrives, then tears them down after an idle timeout so you don't manage nodes by hand.</p>
       </div>
       <figure class="diagram" style="margin-top:52px">
         <svg viewBox="0 0 1080 260" role="img" aria-label="A warehouse is created in about 30 seconds, runs metered per second, suspends to zero cost when idle, and resumes on activity.">
@@ -767,22 +960,19 @@
     <div class="wrap">
       <div class="sec-head">
         <p class="eyebrow">Questions</p>
-        <h2 style="margin-top:18px">Straight answers.</h2>
+        <h2 style="margin-top:18px">Common questions.</h2>
       </div>
       <div class="faq-list">
         <details class="faq"><summary>How close is it to Snowflake?</summary>
-          <p>It copies the shape of the product: the warehouse, the worksheet, the query profile, the
-             per-second billing. Your data stays in open formats, so there is nothing to migrate back out of.</p></details>
+          <p>It works like Snowflake where you care about the UI: warehouses, a SQL worksheet, a query profile, and per-second billing. Your tables stay in Parquet and Iceberg inside your own bucket, so any engine can read them with no lock-in.</p></details>
         <details class="faq"><summary>What does it cost?</summary>
-          <p>Per compute-second on a running warehouse. Suspended warehouses bill nothing. Sizes run on a
-             published rate card from $0.21/h for an XS warehouse (driver plus one spot executor). There are no credits and no per-seat fees.</p></details>
+          <p>You pay per compute-second on a running warehouse, and suspended warehouses bill nothing. Published rates start at $0.21/h for an XS warehouse (one driver plus one spot executor), with no credits or per-seat fees.</p></details>
         <details class="faq"><summary>Where does my data live?</summary>
-          <p>In your own cloud account (AWS or GCP): Iceberg and Parquet data on S3 or GCS bucket storage, catalog metadata in Glue or Iceberg, and state in your account. Nothing leaves your VPC.</p></details>
+          <p>Everything stays in your own AWS or GCP account: Iceberg and Parquet tables sit in S3 or GCS bucket storage, catalog metadata lives in Glue or Iceberg, and state stays inside your account. Nothing leaves your VPC.</p></details>
         <details class="faq"><summary>Can I use it from a notebook or pandas?</summary>
-          <p>Yes, anything that speaks Spark Connect can attach to a warehouse's gRPC endpoint. The REST
-             gateway is there for SQL and lifecycle calls.</p></details>
+          <p>Yes. Anything that speaks Spark Connect can attach to a warehouse's gRPC endpoint, and the REST gateway handles SQL and lifecycle calls.</p></details>
         <details class="faq"><summary>How does Flashpoint optimize different slow queries?</summary>
-          <p>Different workloads fail at different physical operators—one query stalls on a <code>SortMergeJoin</code> shuffle while another crawls in a <code>BroadcastNestedLoopJoin</code>. Flashpoint inspects raw <code>EXPLAIN FORMATTED</code> plans and stage metrics with an LLM (plus deterministic fallback) to apply tailored Spark hooks per query, requiring exact SHA-256 output parity before pinning.</p></details>
+          <p>Different queries stall on different physical operators, like a <code>SortMergeJoin</code> shuffle or a <code>BroadcastNestedLoopJoin</code>. Flashpoint inspects plan trees and stage metrics with an LLM (plus a rule fallback) to pick or write tailored hooks for that slow stage, and exact SHA-256 output parity is required before pinning.</p></details>
       </div>
     </div>
   </section>
@@ -791,9 +981,8 @@
   <section class="waitlist band" id="waitlist">
     <div class="wrap wl-in">
       <p class="eyebrow">Waitlist</p>
-      <h2 style="margin-top:16px">Be there when signup opens.</h2>
-      <p class="lede center" style="margin-top:18px">Early access opens in batches. Leave an address and you will
-         get one email when a batch opens — nothing else, no newsletter.</p>
+      <h2 style="margin-top:16px">Sign up for early access.</h2>
+      <p class="lede center" style="margin-top:18px">Early access opens in batches. Leave an address to get one email when a batch opens, with no newsletter or follow-up mail.</p>
       <form class="wl" action="https://waitlist.flashpointdb.com" method="post" aria-label="Join the waitlist">
         <label class="hp" for="hp">Leave this field empty</label>
         <input class="hp" id="hp" type="text" name="company_url" tabindex="-1" autocomplete="off">
@@ -802,7 +991,7 @@
         <button class="btn btn-primary" type="submit">Join the waitlist</button>
       </form>
       <p class="form-note">One email when signup opens. Addresses are stored with the mailing-list provider
-         and never sold or shared.</p>
+         and aren't sold or shared.</p>
     </div>
   </section>
 </main>

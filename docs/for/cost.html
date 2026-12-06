@@ -36,8 +36,8 @@
 <main id="main">
 <header class="wrap">
   <p class="kicker">For teams with a warehouse bill</p>
-  <h1>Stop renting the shape. <em>Own the compute.</em></h1>
-  <p class="sub">The SQL surface is worth paying for. The compute is not. Run it in your own account, on your own terms, and see it per query.</p>
+  <h1>Keep the SQL workspace. <em>Own the compute.</em></h1>
+  <p class="sub">The SQL surface is worth paying for. Run the compute in your own account on your own terms, and track what each query costs.</p>
   <div class="cta">
     <a class="btn" href="#waitlist">Join the waitlist</a>
     <a class="alt" href="/quickstart.html">or run it locally</a>
@@ -46,8 +46,8 @@
 
 <section>
   <div class="wrap">
-    <h2><span>01 / the problem</span>You are paying for the shape, not the engine.</h2>
-    <p class="lede">A large part of a platform bill buys the SQL surface and the operational visibility, not the bytes scanned. The compute is the part you could run yourself, in your account, on spot capacity, metered by the second.</p>
+    <h2><span>01 / the problem</span>Most of a warehouse bill pays for the SQL surface</h2>
+    <p class="lede">A large part of a managed platform bill buys the SQL workspace and operational visibility. The actual bytes scanned could run in your own cloud account on spot capacity, billed by the second instead of bundled into credits.</p>
     <figure class="info"><svg viewBox="0 0 640 240" role="img" aria-label="A long grey bar for managed platform credits above a short orange bar for Spot compute and bucket storage you actually use in your own AWS or GCP account.">
 <g font-family="ui-monospace, 'SF Mono', Menlo, monospace">
 <text x="0" y="16" fill="#6e6e73" font-size="11" letter-spacing="1.5">TODAY</text>
@@ -62,25 +62,25 @@
 
 <section>
   <div class="wrap">
-    <h2><span>02 / what changes</span>Same facts, better surface</h2>
+    <h2><span>02 / what changes</span>What changes when you own the compute</h2>
     <div class="ba">
-      <div class="ba-col"><h3>Today</h3><ul><li>Credits you have to forecast and explain</li><li>A bill that lags and cannot be attributed</li><li>Idle capacity you keep paying for</li></ul></div>
-      <div class="ba-col after"><h3>With Flashpoint</h3><ul><li>Spot workers + S3/GCS, at per-second granularity</li><li>Live meters beside your cloud bill</li><li>Suspend and compute stops</li></ul></div>
+      <div class="ba-col"><h3>Today</h3><ul><li>Credits you have to forecast and explain to finance</li><li>A bill that lags and is hard to trace back to queries</li><li>Idle capacity you keep paying for</li></ul></div>
+      <div class="ba-col after"><h3>With Flashpoint</h3><ul><li>Spot workers with S3 or GCS billed by the second</li><li>Live meters right beside your cloud bill</li><li>Compute stops when a warehouse suspends</li></ul></div>
     </div>
   </div>
 </section>
 
 <section>
   <div class="wrap">
-    <h2><span>03 / how it works</span>Three steps</h2>
-    <div class="grid2"><div class="card"><h3>Size it</h3><p>XS is one Spot executor. Grow when a query needs it, shrink when it does not.</p></div><div class="card"><h3>Run it</h3><p>Metering starts at creation and is written per running warehouse, not per credit.</p></div><div class="card"><h3>See it</h3><p>The cost center fuses live meters with cloud billing exports and projects the month against a budget.</p></div></div>
+    <h2><span>03 / how it works</span>How sizing, metering, and budgets work</h2>
+    <div class="grid2"><div class="card"><h3>Resize live</h3><p>XS starts with one Spot executor, and you can scale out when a query needs more workers or shrink back down when it doesn't.</p></div><div class="card"><h3>Bill per second</h3><p>Metering starts at warehouse creation and is recorded per running warehouse in compute-seconds.</p></div><div class="card"><h3>Match against your cloud bill</h3><p>The cost center combines live meters with your cloud billing exports so you can project the month against a budget.</p></div></div>
   </div>
 </section>
 
 <section>
   <div class="wrap">
     <h2><span>04 / questions</span>Straight answers</h2>
-    <details class="faq"><summary>How is it priced?</summary><p>Per compute-second, on your own AWS or GCP bill, only while a warehouse is running. There are no credits and no per-seat fees.</p></details><details class="faq"><summary>What am I actually paying for?</summary><p>A lightweight gateway, Spot workers plus an on-demand Spark driver while running, and S3 or GCS bucket storage. All standard cloud line items.</p></details><details class="faq"><summary>Does suspending really stop the cost?</summary><p>Compute stops. Bucket storage and the always-on pieces continue, and the cost center shows both.</p></details><details class="faq"><summary>Can I see it before I commit?</summary><p>Yes. Run it locally with the quickstart, or on your own AWS or GCP account with the deploy guide.</p></details>
+    <details class="faq"><summary>How is it priced?</summary><p>It's billed per compute-second on your own AWS or GCP bill, and only while a warehouse is running. There are no credits and no per-seat fees.</p></details><details class="faq"><summary>What am I actually paying for?</summary><p>You pay for a lightweight gateway, Spot workers plus an on-demand Spark driver while running, and S3 or GCS bucket storage. All of those show up as standard cloud line items.</p></details><details class="faq"><summary>Does suspending really stop the cost?</summary><p>Yes, compute charges stop once the warehouse is suspended. Bucket storage and always-on components keep billing normally, and the cost center shows both.</p></details><details class="faq"><summary>Can I see it before I commit?</summary><p>Yes. You can run it locally with the quickstart, or deploy it into your own AWS or GCP account using the deploy guide.</p></details>
   </div>
 </section>
 
@@ -88,7 +88,7 @@
   <div class="wrap wl">
     <div>
       <h2><span></span>Join the waitlist</h2>
-      <p class="lede">Early access opens in batches. One email when a batch opens, nothing else. Or run the whole stack locally tonight.</p>
+      <p class="lede">Early access opens in batches. You get one email when a batch opens and nothing else, or you can run the whole stack locally tonight.</p>
     </div>
     <div>
       <form class="wlform" action="https://waitlist.flashpointdb.com" method="post" aria-label="Join the waitlist">

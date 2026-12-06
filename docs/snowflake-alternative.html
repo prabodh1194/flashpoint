@@ -74,8 +74,8 @@
 
   <header class="wrap center" style="padding-top:clamp(64px,9vw,112px)">
     <p class="kicker">Snowflake alternative · Spot + bucket storage · AWS &amp; GCP</p>
-    <h1>Snowflake ergonomics.<br><em>Your Apache Spark.</em></h1>
-    <p class="sub">Create a warehouse, run SQL, inspect the plan, pay per compute-second on Spot compute and bucket storage in your AWS or GCP account.</p>
+    <h1>Snowflake ergonomics<br><em>on your Apache Spark.</em></h1>
+    <p class="sub">Run SQL on Spot compute and bucket storage in your own AWS or GCP account, billed per compute-second with a query plan on every run.</p>
     <div class="cta">
       <a class="btn primary" href="#waitlist">Join the waitlist</a>
       <a class="btn" href="deploy.html">Deploy guide</a>
@@ -86,15 +86,15 @@
   <section id="why">
     <div class="wrap">
       <h2><span class="mono">01</span>Why not cluster-managed Spark</h2>
-      <p>If you already run Apache Spark on AWS or GCP, you have chosen between a long-lived EMR/Dataproc cluster and a managed workspace. Both are cluster-shaped and couple your team to one cloud's control plane.</p>
-      <p>Flashpoint targets the lowest common denominator across every cloud: Spot workers plus S3 or GCS bucket storage. Pick a T-shirt size, run SQL, read the profile. When idle, the warehouse suspends and compute stops.</p>
+      <p>If you already run Apache Spark on AWS or GCP, you've usually had to pick between a long-lived EMR or Dataproc cluster and a managed workspace. Both are cluster-shaped and tie your team to one cloud's control plane.</p>
+      <p>Flashpoint targets the lowest common denominator on either cloud: Spot workers reading S3 or GCS bucket storage. You pick a T-shirt size and run SQL to read the profile; when the warehouse goes idle, it suspends and compute billing stops.</p>
       <h3>Three ways to run Spark in the cloud</h3>
       <table>
         <thead><tr><th>Approach</th><th>What you manage</th><th>Substrate</th></tr></thead>
         <tbody>
           <tr><td>EMR / Dataproc cluster</td><td>Cluster lifecycle, nodes, scaling, idle cost</td><td>Single-cloud managed clusters</td></tr>
           <tr><td>Cloud Serverless jobs</td><td>Per-job submissions and Spark tuning</td><td>Single-cloud proprietary jobs API</td></tr>
-          <tr><td class="mono">Flashpoint DB</td><td>Nothing — create a warehouse and run SQL</td><td>Spot workers + S3 / GCS buckets (AWS &amp; GCP)</td></tr>
+          <tr><td class="mono">Flashpoint DB</td><td>Nothing: create a warehouse and run SQL</td><td>Spot workers + S3 / GCS buckets (AWS &amp; GCP)</td></tr>
         </tbody>
       </table>
     </div>
@@ -102,20 +102,20 @@
 
   <section id="databricks">
     <div class="wrap">
-      <h2><span class="mono">02</span>A Databricks alternative, without the platform</h2>
-      <p>Databricks is a broad managed platform. Flashpoint DB is a focused, open control plane for one loop: create a warehouse, run SQL, inspect the profile, and pay AWS or GCP directly for compute.</p>
+      <h2><span class="mono">02</span>A Databricks alternative, without the full platform</h2>
+      <p>Databricks is a broad managed platform. Flashpoint DB is a focused open control plane for running SQL warehouses directly on your AWS or GCP account.</p>
       <div class="grid">
         <div class="card">
-          <h3><span>01</span>One loop</h3>
-          <p>Create a warehouse, run SQL, read the profile, pay for compute. No workspace to administer and no lock-in.</p>
+          <h3><span>01</span>Focused scope</h3>
+          <p>You get warehouses with SQL worksheets and query profiles, with no shared workspace to manage or vendor lock-in.</p>
         </div>
         <div class="card">
           <h3><span>02</span>MIT licensed</h3>
-          <p>The entire control plane lives in a public repository and deploys to your AWS or GCP account with OpenTofu.</p>
+          <p>The entire control plane lives in a public repository and is deployed to your AWS or GCP account with OpenTofu.</p>
         </div>
         <div class="card">
-          <h3><span>03</span>Lowest common infra</h3>
-          <p>Fargate Spot or GCE Spot workers, S3 or GCS buckets for Parquet &amp; Iceberg, and state in your own cloud VPC.</p>
+          <h3><span>03</span>Common cloud primitives</h3>
+          <p>Compute runs on Fargate Spot or GCE Spot workers while Parquet and Iceberg tables stay in S3 or GCS buckets. Warehouse state sits inside your own cloud VPC.</p>
         </div>
       </div>
     </div>
@@ -123,11 +123,11 @@
 
   <section id="serverless-sql">
     <div class="wrap">
-      <h2><span class="mono">03</span>A serverless SQL warehouse on Spot + Buckets</h2>
+      <h2><span class="mono">03</span>A serverless SQL warehouse on Spot and buckets</h2>
       <ul class="ticks">
-        <li><strong>No cluster to size.</strong> T-shirt sizes map to executor counts; resizing adds or removes executors live.</li>
-        <li><strong>No idle bill.</strong> Suspended warehouses bill $0 compute, and an idle reaper enforces TTLs automatically.</li>
-        <li><strong>No credits to decode.</strong> Metering runs per compute-second from $0.21/h (XS on Spot) in the Cost Center.</li>
+        <li><strong>T-shirt sizes</strong> map directly to executor counts, so resizing adds or removes executors live without cluster tuning.</li>
+        <li><strong>Idle warehouses suspend</strong> after a TTL timeout, dropping compute charges to $0.</li>
+        <li><strong>Per-second metering</strong> starts at $0.21/h (XS on Spot) in the Cost Center so you don't have to decode credits.</li>
       </ul>
     </div>
   </section>
@@ -135,7 +135,7 @@
   <section id="waitlist-mid">
     <div class="wrap">
       <h2><span class="mono">04</span>Try the hosted pilot</h2>
-      <p>The hosted try-it is invite-only and hard-capped: one short session, one size, one monthly budget.</p>
+      <p>The hosted try-it is invite-only and hard-capped to one short session at a fixed warehouse size under a monthly budget.</p>
       <form class="waitlist-form" action="https://waitlist.flashpointdb.com" method="post" aria-label="Join the waitlist">
         <label class="hp" for="hp-mid">Leave this field empty</label>
         <input class="hp" id="hp-mid" type="text" name="company_url" tabindex="-1" autocomplete="off">
@@ -163,34 +163,34 @@
       </table>
       <figure class="shot">
         <img src="cost-center.png" loading="lazy" alt="Flashpoint DB Cost Center: budget projection, daily spend chart, resource inventory and per-warehouse spend.">
-        <figcaption>Cost Center — daily spend, resource inventory with monthly estimates, per-warehouse totals</figcaption>
+        <figcaption>Cost Center showing daily spend with monthly resource estimates and per-warehouse totals</figcaption>
       </figure>
     </div>
   </section>
 
   <section id="faq">
     <div class="wrap">
-      <h2><span class="mono">06</span>FAQ</h2>
+      <h2><span class="mono">06</span>Frequently asked questions</h2>
       <div class="faq">
         <details>
           <summary>How close is it to Snowflake?</summary>
-          <p>Flashpoint copies the shape of the product (warehouses, worksheets, query profiles, per-second billing) and keeps your data in open formats on your own S3 or GCS bucket across AWS or GCP, so there is nothing to migrate back out of.</p>
+          <p>Flashpoint copies Snowflake's core workflow: warehouses and worksheets with query profiles and per-second billing. Because your data stays in open formats on your own S3 or GCS bucket on AWS or GCP, there's nothing to migrate back out of.</p>
         </details>
         <details>
           <summary>How is Flashpoint different from Databricks?</summary>
-          <p>Databricks is a full managed platform with notebooks, governance and a large surface. Flashpoint is a small, open control plane running on lowest-common-denominator Spot workers and bucket storage in your AWS or GCP account, MIT licensed.</p>
+          <p>Databricks is a full managed platform that bundles notebooks and governance over a wide surface. Flashpoint is a small MIT licensed control plane running on Spot workers and bucket storage in your AWS or GCP account.</p>
         </details>
         <details>
           <summary>Can I run it myself?</summary>
-          <p>Yes. OpenTofu modules exist for both AWS (<code>infra/</code>) and GCP (<code>infra-gcp/</code>), alongside the local quickstart.</p>
+          <p>Yes. OpenTofu modules exist for both AWS (<code>infra/</code>) and GCP (<code>infra-gcp/</code>), so you can run it in your own cloud or use the local quickstart.</p>
         </details>
         <details>
           <summary>How is it priced?</summary>
-          <p>Per compute-second, and only while a warehouse is running. Suspending a warehouse drops it to zero. There are no credits, no contracts and no per-seat fees.</p>
+          <p>Warehouses are billed per compute-second while running. Once a warehouse suspends, compute drops to zero; you don't buy credits or sign contracts, and there are no per-seat fees.</p>
         </details>
         <details>
           <summary>Is my data portable?</summary>
-          <p>Tables and query results are open Iceberg/Parquet on S3 or GCS bucket storage, readable with any compatible engine.</p>
+          <p>Yes. Tables and query results are stored as open Iceberg or Parquet files on S3 or GCS bucket storage, so any compatible engine can read them.</p>
         </details>
       </div>
     </div>
@@ -210,7 +210,7 @@
           <input id="email-end" type="email" name="email" required placeholder="you@company.com" autocomplete="email">
           <button type="submit" class="btn primary">Join the waitlist</button>
         </form>
-        <p class="form-note">One email when a slot opens. No spam. Ask to be removed at any time.</p>
+        <p class="form-note">One email when a slot opens. No spam, and you can ask to be removed at any time.</p>
       </div>
     </div>
   </section>

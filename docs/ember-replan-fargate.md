@@ -1,117 +1,48 @@
-# Ember Milestone — Revised Plan (Fargate)
+# Ember milestone: revised Fargate plan
 
 > Supersedes LMI-based plan. Date: 2026-06-01.
 
----
-
-## What changed
-
-Compute substrate: **Lambda Managed Instances → ECS Fargate**
-See ADR-001 for the full reasoning.
-
-The thesis is unchanged: multi-node Spark Connect on AWS, benchmarked against Snowflake.
-Only the execution layer changes.
-
----
+Compute moves from **Lambda Managed Instances to ECS Fargate** (see ADR-001). The thesis does not change: multi-node Spark Connect on AWS, benchmarked against Snowflake.
 
 ## Revised issue scope
 
-### #3 Driver on Fargate (was: Driver on Managed Instances)
+### #3 Driver on Fargate
 
-**New scope:**
-- Replace LMI IaC (capacity_provider.tf, driver.tf) with ECS cluster + task definition
-- Strip Lambda runtime loop from entrypoint.sh — restore clean `exec spark-submit`
-- ECS task: 4 vCPU / 16 GB, arm64, On-Demand Fargate
-- Gateway launches driver task per warehouse via `RunTask`, returns private task IP
-- Security group: inbound 15002 from VPC CIDR
+This replaces the LMI config in `capacity_provider.tf` and `driver.tf` with an ECS cluster and task definition. Strip the Lambda runtime loop from `entrypoint.sh` back to `exec spark-submit`. Each warehouse driver gets an arm64 On-Demand Fargate task with 4 vCPU and 16 GB of memory. The gateway launches it via `RunTask` and returns the private task IP, with inbound port 15002 open from the VPC CIDR.
 
-**AC:** `RunTask` → wait RUNNING → `spark.sql("select 1")` via `sc://TASK_IP:15002` succeeds.
-Record cold start time (task scheduling → gRPC ready).
+Acceptance check: `RunTask` reaches `RUNNING`, `spark.sql("select 1")` succeeds via `sc://TASK_IP:15002`, and cold start time is recorded from task scheduling to gRPC ready.
 
----
+### #24 EC2 gateway skeleton
 
-### #24 EC2 gateway skeleton (NEW — Ember)
+Before Kindle #8 and #10 add DynamoDB, HA, reconnects, and reaping, a minimal `t4g.small` arm64 gateway on EC2 drives #3 and #4 end to end. It keeps an in-memory map from warehouses to task IPs. It also runs `RunTask` for the driver and N executors, gets private IPs from `describe-tasks`, and checks driver health. One API call must start a driver task and return `sc://TASK_IP:15002` for a working query, which unblocks #4.
 
-Minimal always-on EC2 control plane that launches Fargate tasks and returns their IPs.
-Truly minimal: single process, in-memory warehouse→IP map, no persistence. Just enough to
-drive #3/#4 end-to-end. Full hardening (DynamoDB, HA, reconnect, reaping) → Kindle #8/#10.
+### #4 Multi-node executors and #5 Option C hybrid shuffle
 
-**Scope:**
-- t4g.small (arm64) always-on
-- `RunTask(driver)`, `RunTask(executor×N)`, `describe-tasks` to resolve private IPs
-- In-memory warehouse→task-IP map
-- Basic driver-task health check
+The driver task also runs as the Spark Standalone master on port 7077, with `spark.driver.port=7077` and `spark.blockManager.port=7337` pinned. The gateway (#24) spawns N Fargate Spot executor tasks running `CoarseGrainedExecutorBackend` pointed at the driver's private IP. Security groups allow traffic on 7077 and the shuffle port range. A 2-stage shuffle query must run on ≥2 executor tasks and show up distributed in the Spark UI.
 
-**AC:** one API call launches a driver task and returns `sc://TASK_IP:15002`; a client query
-succeeds through it.
-
-Depends on #3. Blocks #4.
-
----
-
-### #4 Multi-node executors (new mechanism)
-
-**New scope:**
-- Spark Standalone mode: driver task is also the standalone master (port 7077)
-- Executor task definition: `CoarseGrainedExecutorBackend` connecting to driver
-- Gateway (#24) spawns N executor tasks (Fargate Spot) pointing at driver's private IP
-- Security group: executors ↔ driver on ports 7077 + shuffle port range
-- Pin ports: `spark.driver.port=7077`, `spark.blockManager.port=7337`
-
-**AC:** 2-stage shuffle query runs across ≥2 executor tasks. Spark UI confirms distribution.
-
----
-
-### #5 Option C hybrid shuffle (unchanged)
-
-Local ephemeral storage write → async flush to S3 Files mount → recover on executor loss.
-EFS/S3 Files mount in task definition via `volumes` + `mountPoints`.
-
----
+Issue #5 does not change. Tasks write to local ephemeral storage, flush asynchronously to an S3 Files mount via `volumes` and `mountPoints`, and recover if an executor is lost.
 
 ### #6 Cold start tier ladder
 
-Fast-start is still core — only the Lambda mechanism (SnapStart) is dropped, replaced by
-Fargate-native techniques. Keep the concept, drop the Lambda primitive.
+Fast startup keeps the tier ladder, swapping Lambda SnapStart for Fargate:
 
 | Tier | Mechanism | Expected cold start |
-|------|-----------|-------------------|
+|---|---|---|
 | C (build first) | Fargate On-Demand, no pre-warm | 30-60s |
 | B | SOCI (lazy image pull) + AppCDS (JVM class warmup) + small pre-warmed pool | ~5s assignment |
 | A | Dedicated always-warm task per warehouse | ~0s |
 
-SOCI attacks the image-pull phase (20s→~2s for our 613 MB image); AppCDS attacks the
-JVM-boot phase. These are the Fargate analogs to what SnapStart did on Lambda.
+SOCI cuts image pull time on our 613 MB image from 20s down to ~2s because it lazy-pulls layers, while AppCDS handles JVM warmup.
 
----
+## IaC and entrypoint changes
 
-## IaC changes
+Live LMI resources in tofu state should be removed via `tofu destroy -target` or stripped from config:
 
-**Tear down (live in tofu state — must `tofu destroy -target` or remove from config):**
-- `terraform_data.capacity_provider` — LMI capacity provider (CLI-managed)
-- `terraform_data.driver_function` — LMI Lambda function (CLI-managed)
-- `aws_iam_role.capacity_provider_operator` + `..._ec2` attachment — operator role
-- `aws_iam_role.capacity_provider` + `..._basic` attachment — replaced by ECS task/exec roles
-- delete files: `infra/capacity_provider.tf`, `infra/driver.tf`
+- `terraform_data.capacity_provider` and `terraform_data.driver_function`
+- `aws_iam_role.capacity_provider_operator` and `aws_iam_role.capacity_provider` with their attachments
+- `infra/capacity_provider.tf` and `infra/driver.tf`
 
-**Add:**
-- `infra/ecs.tf` — ECS cluster, driver + executor task definitions
-- `infra/iam.tf` — ECS execution role + Spark task role
-- `infra/gateway.tf` — EC2 gateway instance + its IAM (RunTask/describe-tasks perms)
-- extend SG (rename `aws_security_group.capacity_provider` → `..._task`): inbound 15002,
-  7077, 7337 from VPC CIDR
-
-**Keep as-is:**
-- `infra/ecr.tf` — ECR repo reused (image unchanged)
-- `infra/vpc.tf` — VPC + public subnets + IGW + route tables
-- `infra/cloudwatch.tf` — log group (rename to /flashpoint/driver)
-- `infra/vpc_endpoints.tf` — `enable_vpc_endpoints` flag unchanged
-- `driver/Dockerfile` — unchanged
-- `driver/entrypoint.sh` — simplified (remove Lambda runtime loop + all the hacks)
-
----
-
-## Driver entrypoint (simplified)
+In their place, add `infra/ecs.tf` for the ECS cluster plus driver and executor task definitions. Add `infra/iam.tf` for the ECS execution and Spark task roles. Also add `infra/gateway.tf` for the EC2 gateway instance and its `RunTask` and `describe-tasks` permissions. Rename `aws_security_group.capacity_provider` to `..._task` and allow inbound 15002, 7077, and 7337 from the VPC CIDR. Keep `infra/ecr.tf`, `infra/vpc.tf`, `infra/vpc_endpoints.tf` (`enable_vpc_endpoints`), and `driver/Dockerfile` as-is. Only rename the log group in `infra/cloudwatch.tf` to `/flashpoint/driver`.
 
 ```bash
 #!/usr/bin/env bash
@@ -132,12 +63,4 @@ exec "${SPARK_HOME}/bin/spark-submit" \
   "${SPARK_HOME}/jars/spark-connect_*.jar"
 ```
 
-No Lambda runtime API. No hostname hacks. No tee/grep. Just Spark.
-
----
-
-## GitHub issues to update
-
-- Reopen #3 with new scope (Driver on Fargate)
-- Update #4 description (multi-node via Spark Standalone on Fargate)
-- #5, #6, #7 unchanged
+That drops the Lambda runtime API, hostname hacks, and `tee`/`grep` pipeline. For GitHub issues, reopen #3 as Driver on Fargate, update #4 for Spark Standalone on Fargate, and leave #5, #6, and #7 as they are.

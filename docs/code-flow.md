@@ -22,7 +22,7 @@ flowchart TD
     EXEC -->|read/write| STORAGE
 ```
 
-## Reading Order
+## Reading order
 
 Start here and follow the request path:
 
@@ -59,7 +59,7 @@ Then explore the rest at your own pace:
 | `driver/Dockerfile` | Spark 4.0.2 container build |
 | `driver/smoke_test.py` | Verification: `spark.sql("select 1")` over gRPC |
 
-## File Map
+## File map
 
 ```
 flashpoint/
@@ -96,7 +96,7 @@ flashpoint/
 └── docs/              ADRs, deep dives, static product pages & case studies
 ```
 
-## Request Lifecycle
+## Request lifecycle
 
 ```
 1. CREATE WAREHOUSE

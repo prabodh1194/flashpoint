@@ -1,6 +1,6 @@
 # Flashpoint
 
-Serverless multi-node Apache Spark on lowest-common-denominator cloud infrastructure (**Spot compute workers + S3/GCS bucket storage across AWS and GCP**), with a Snowflake-equivalent UI. Clients connect over SQL REST or Spark Connect (gRPC).
+Flashpoint is a serverless multi-node Apache Spark engine with a Snowflake-equivalent UI. It runs on Spot compute and bucket storage on AWS or GCP, with client connections over SQL REST or Spark Connect gRPC.
 
 ## Architecture
 
@@ -18,11 +18,9 @@ Storage            S3 (AWS) / GCS (GCP) buckets   (Parquet & Iceberg tables)
 State              DynamoDB / durable metadata    (warehouses, meters, queries)
 ```
 
-Multi-cloud lowest-common-infra: Flashpoint avoids cloud-locked managed Spark engines and runs anywhere Spot instances and object storage exist (`infra/` for AWS, `infra-gcp/` for GCP).
+Because Flashpoint avoids cloud-locked managed Spark engines, it runs wherever Spot instances and object storage exist. It uses Apache Spark 4.0.2 with Spark Connect on `:15002` and custom Scala physical-plan extensions in `driver/ext/`, set up with OpenTofu in `infra/` for AWS and `infra-gcp/` for GCP. Workers run on ECS Fargate Spot on AWS or Compute Engine Spot on GCP, while Parquet, Iceberg, and query results go into Amazon S3 or Google Cloud Storage.
 
-## Status
-
-Actively developing. Tracking: https://github.com/users/prabodh1194/projects/3
+Development is tracked on https://github.com/users/prabodh1194/projects/3.
 
 | Milestone | Scope |
 |-----------|-------|
@@ -31,23 +29,10 @@ Actively developing. Tracking: https://github.com/users/prabodh1194/projects/3
 | Forge | Iceberg / bucket catalogs, multi-tenant RBAC & isolation |
 | Beacon | UI: worksheet, query-profile DAG, warehouse manager, data explorer |
 
-## Key dependencies
+## Try locally or deploy
 
-- Spot compute (`ECS Fargate Spot` on AWS, `Compute Engine Spot` on GCP) for workers.
-- Bucket storage (`Amazon S3` or `Google Cloud Storage`) for Parquet, Iceberg, and query results.
-- Apache Spark 4.0.2 + Spark Connect (`:15002`) + custom Scala physical-plan extensions (`driver/ext/`).
-- OpenTofu: infrastructure-as-code for AWS (`infra/`) and GCP (`infra-gcp/`).
+Run `python3 scripts/e2e_demo.py` if you want to check the REST control plane, Spark Connect execution, catalog browser, and RBAC locally. When you deploy to AWS or GCP, see [docs/deploy.html](docs/deploy.html) with `infra/` for AWS or `infra-gcp/` for GCP, and tear resources down with `scripts/teardown.sh` or `scripts/teardown-gcp.sh`. More about benchmarks and the landing page is at <https://flashpointdb.com/>.
 
-## Try locally or deploy to cloud
+DataFlint is a Spark UI plugin that is partly commercial and has no serverless layer. Delight from Data Mechanics is a Spark monitoring UI that has been inactive since 2022. EMR Serverless and GCP Serverless Spark give you managed Spark, though neither has a standalone UI and both are cloud-specific.
 
-`scripts/e2e_demo.py` verifies the REST control plane, Spark Connect execution, catalog browser, and RBAC locally (`python3 scripts/e2e_demo.py`). For cloud deployment, see [docs/deploy.html](docs/deploy.html) (`infra/` for AWS or `infra-gcp/` for GCP, plus `scripts/teardown.sh` / `scripts/teardown-gcp.sh`). Landing page & benchmarks: <https://flashpointdb.com/>.
-
-## Related work
-
-- DataFlint — Spark UI plugin; partly commercial; no serverless layer.
-- Delight (Data Mechanics) — Spark monitoring UI; inactive since 2022.
-- EMR Serverless / GCP Serverless Spark — managed Spark; no standalone UI; cloud-specific.
-
-## License
-
-MIT
+Licensed under MIT.
