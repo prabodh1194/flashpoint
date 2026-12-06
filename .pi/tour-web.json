@@ -1,0 +1,170 @@
+{
+  "title": "Flashpoint Web UI — Routing, Gateway API, and DAG Profile",
+  "paths": [
+    {
+      "id": "ui-mount-and-routing",
+      "title": "UI Mount & Hash Routing",
+      "summary": "How index/main.jsx mounts App, router.js binds location.hash to React state, and App.jsx switches views safely on reload.",
+      "steps": [
+        {
+          "tier": 1,
+          "file": "/Users/pbd/projects/flashpoint/web/src/main.jsx",
+          "start_line": 1,
+          "end_line": 10,
+          "title": "Mount root React application",
+          "why": "Every UI entry passes through a single root mount with no external framework router wrapper.",
+          "body": "Imports global styles and mounts App inside StrictMode on #root.\nNo URL configuration lives here; routing starts inside App.",
+          "state_in": "Browser loads index.html and evaluates web/src/main.jsx",
+          "gate": "PASS -> #root exists and renders <App /> | HALT -> missing #root DOM node aborts mount",
+          "state_out": "router.js useHashRoute() + App.jsx App()"
+        },
+        {
+          "tier": 2,
+          "file": "/Users/pbd/projects/flashpoint/web/src/router.js",
+          "start_line": 9,
+          "end_line": 23,
+          "title": "Hash route hook keeps every view URL-addressable",
+          "why": "Flashpoint uses hash URLs so static S3 hosting and page reloads work without server rewrite rules.",
+          "body": "currentPath() reads window.location.hash, strips '#', and falls back to '/worksheets'.\nuseHashRoute() stores that path in React state and updates on browser hashchange events.",
+          "state_in": "window.location.hash (empty or '#/...')",
+          "gate": "PASS -> returns current path starting with '/' | HALT -> empty hash defaults to '/worksheets'",
+          "state_out": "App.jsx parseRoute()"
+        },
+        {
+          "tier": 3,
+          "file": "/Users/pbd/projects/flashpoint/web/src/App.jsx",
+          "start_line": 13,
+          "end_line": 23,
+          "title": "Validate route segments and extract history profile ID",
+          "why": "Guarding against unknown hash paths prevents broken blank screens when links or bookmarks drift.",
+          "body": "parseRoute splits the path segments and special-cases /history/<queryId> for deep-linked profiles.\nAnything outside VALID_VIEWS drops cleanly back to { view: 'worksheet' }.",
+          "state_in": "Raw path string returned by useHashRoute()",
+          "gate": "PASS -> valid view name or { view: 'profile', queryId } | HALT -> unknown hash segment falls back to { view: 'worksheet' }",
+          "state_out": "App.jsx view switch"
+        },
+        {
+          "tier": 2,
+          "file": "/Users/pbd/projects/flashpoint/web/src/App.jsx",
+          "start_line": 77,
+          "end_line": 89,
+          "title": "Render the active view from parsed route state",
+          "why": "Top-level view dispatch maps each URL directly to one workspace panel without nested router state.",
+          "body": "When route.view is 'profile', mounts QueryProfile with queryId.\nOtherwise switches directly between Worksheet, Warehouses, History, DataExplorer, and Costs.",
+          "state_in": "Parsed route object { view, queryId }",
+          "gate": "PASS -> mounts matching view component | HALT -> missing queryId on profile falls through to default worksheet branch",
+          "state_out": "App.jsx checkGateway() -> api.js"
+        }
+      ]
+    },
+    {
+      "id": "gateway-api-transport",
+      "title": "Gateway API Transport",
+      "summary": "How App health polling and api.js _request wrap gateway REST calls, JSON decoding, and offline detection.",
+      "steps": [
+        {
+          "tier": 1,
+          "file": "/Users/pbd/projects/flashpoint/web/src/App.jsx",
+          "start_line": 39,
+          "end_line": 50,
+          "title": "Poll gateway health endpoint on shell startup",
+          "why": "Keeps the UI header synchronized with whether the stateless FastAPI gateway is reachable.",
+          "body": "Runs checkGateway immediately on mount and repeats every 15_000 ms via setInterval.\nUpdates gatewayOnline boolean and unmounts cleanly via clearInterval.",
+          "state_in": "App mounted in browser",
+          "gate": "PASS -> healthz() succeeds, gatewayOnline = true | HALT -> healthz() rejects, gatewayOnline toggles false",
+          "state_out": "api.js _request()"
+        },
+        {
+          "tier": 3,
+          "file": "/Users/pbd/projects/flashpoint/web/src/api.js",
+          "start_line": 13,
+          "end_line": 26,
+          "title": "Wrap fetch with offline translation and status checks",
+          "why": "Centralizes JSON headers, network failure detection, and FastAPI error extraction in one boundary.",
+          "body": "Catches fetch TypeError to throw GatewayOfflineError instead of exposing raw browser errors.\nOn non-2xx responses, parses error.detail or status code and throws; returns null for 204 No Content.",
+          "state_in": "HTTP method, relative API path, optional JSON payload",
+          "gate": "PASS -> 2xx decodes JSON (or null on 204) | HALT -> TypeError throws GatewayOfflineError; !r.ok throws extracted server detail",
+          "state_out": "api.js exported endpoint functions"
+        },
+        {
+          "tier": 2,
+          "file": "/Users/pbd/projects/flashpoint/web/src/api.js",
+          "start_line": 28,
+          "end_line": 39,
+          "title": "Expose REST endpoint functions over _request",
+          "why": "UI views call domain-named helpers without duplicating URL paths or request options.",
+          "body": "Binds warehouse creation, SQL execution (/queries/run), optimizer dry-runs, warehouse listing, and catalog previews.\nEvery helper delegates directly through _request.",
+          "state_in": "UI view action (run query, list warehouses, preview table)",
+          "gate": "PASS -> forwards typed request to gateway endpoint | HALT -> upstream _request failure propagates to view error handler",
+          "state_out": "Worksheet.jsx ensureWarehouse() / run()"
+        }
+      ]
+    },
+    {
+      "id": "worksheet-to-dag",
+      "title": "SQL Run to Profile DAG",
+      "summary": "How Worksheet creates/picks a warehouse, executes SQL, stores rows and profile JSON, and feeds QueryDag and QueryProfile.",
+      "steps": [
+        {
+          "tier": 2,
+          "file": "/Users/pbd/projects/flashpoint/web/src/views/Worksheet.jsx",
+          "start_line": 149,
+          "end_line": 159,
+          "title": "Ensure a running warehouse exists before SQL dispatch",
+          "why": "A user landing in Worksheet can press Run without visiting Warehouses first.",
+          "body": "Returns selectedWarehouse immediately if set.\nOtherwise creates an ephemeral ws-<timestamp> warehouse on the smallest size and refreshes the warehouse list.",
+          "state_in": "selectedWarehouse state (name or empty)",
+          "gate": "PASS -> returns existing or newly created warehouse name | HALT -> createWarehouse error rejects back to run() caller",
+          "state_out": "Worksheet.jsx run()"
+        },
+        {
+          "tier": 2,
+          "file": "/Users/pbd/projects/flashpoint/web/src/views/Worksheet.jsx",
+          "start_line": 161,
+          "end_line": 176,
+          "title": "Dispatch SQL execution and record live run stats",
+          "why": "Pairs user SQL with optional session pinning, tracks elapsed ms, and surfaces latency/row stats.",
+          "body": "Clears prior error, profile, and planDiff, starts a 100ms elapsed timer, and calls runQuery(wh, targetSql, sessionId).\nPopulates stats with duration_ms, row_count, query_id, and endpoint.",
+          "state_in": "Resolved warehouse name and target SQL text",
+          "gate": "PASS -> runQuery resolves with result payload and stats | HALT -> thrown API error jumps to catch handler",
+          "state_out": "Worksheet.jsx run() response & error handling"
+        },
+        {
+          "tier": 3,
+          "file": "/Users/pbd/projects/flashpoint/web/src/views/Worksheet.jsx",
+          "start_line": 179,
+          "end_line": 192,
+          "title": "Populate results and profile or drop dead session state",
+          "why": "Prevents a terminated session handle from poisoning every subsequent query run in the tab.",
+          "body": "Stores results and result.profile (or null), refreshes catalog, and switches resultTab to 'results'.\nIf the error says 'session not running', clears session state alongside displaying the message.",
+          "state_in": "QueryResponse { rows, columns, profile } or thrown error",
+          "gate": "PASS -> sets results, profile, and selects 'results' tab | HALT -> error shows banner and 'session not running' resets session handle",
+          "state_out": "Worksheet.jsx resultsPane tabs & QueryProfile.jsx"
+        },
+        {
+          "tier": 2,
+          "file": "/Users/pbd/projects/flashpoint/web/src/views/Worksheet.jsx",
+          "start_line": 322,
+          "end_line": 336,
+          "title": "Switch between Results table, Query Profile DAG, and Plan Diff",
+          "why": "Keeps row inspection and physical plan analysis one click apart on the same query result.",
+          "body": "Renders the 'Query Profile' tab whenever profile is non-null.\nWhen active, passes profile directly into <QueryDag profile={profile} /> inside resultBody.",
+          "state_in": "Worksheet resultTab state plus results / profile / planDiff",
+          "gate": "PASS -> active tab mounts ResultTable, QueryDag, or PlanDiff | HALT -> missing profile omits the Query Profile tab cleanly",
+          "state_out": "QueryDag.jsx QueryDag()"
+        },
+        {
+          "tier": 2,
+          "file": "/Users/pbd/projects/flashpoint/web/src/components/QueryDag.jsx",
+          "start_line": 11,
+          "end_line": 26,
+          "title": "Build normalized DAG model and render operator tree",
+          "why": "Separates raw gateway profile JSON from recursive branch layout and ranked operator summaries.",
+          "body": "Memoizes buildModel(profile) and passes rootId into recursive <Branch /> layout.\nRenders ranked physical operators in the right-hand summary list and clears selection if profile changes.",
+          "state_in": "profile object { nodes, edges } from Worksheet or QueryProfile",
+          "gate": "PASS -> renders interactive operator DAG tree and ranked sidebar | HALT -> empty/malformed profile without nodes guards upstream in QueryProfile",
+          "state_out": "QueryDag.jsx buildModel()"
+        }
+      ]
+    }
+  ]
+}

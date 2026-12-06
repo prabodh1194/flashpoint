@@ -1,0 +1,115 @@
+{
+  "title": "Flashpoint Driver — Role Split, Master URL, and Spark Connect Discovery",
+  "paths": [
+    {
+      "id": "container-role-boot",
+      "title": "One Image -> Driver or Executor",
+      "summary": "How driver/main.py sits aside as a uv stub while one container image reads ECS metadata and SPARK_ROLE to boot either a Worker or Master+Connect server.",
+      "steps": [
+        {
+          "tier": 1,
+          "file": "/Users/pbd/projects/flashpoint/driver/main.py",
+          "start_line": 1,
+          "end_line": 6,
+          "title": "Python package stub vs actual Spark container entrypoint",
+          "why": "Clarifies that driver/main.py is only the uv project scaffold, not what ECS runs at container boot.",
+          "body": "Defines main() printing a single hello line for packaging.\nActual Spark driver and executor processes launch from the container shell script configured in Dockerfile.",
+          "state_in": "Developer opens driver/ directory looking for entrypoint",
+          "gate": "PASS -> uv scaffold recognized; runtime delegates to Dockerfile ENTRYPOINT | HALT -> editing main.py alone has zero effect on deployed ECS tasks",
+          "state_out": "driver/Dockerfile"
+        },
+        {
+          "tier": 2,
+          "file": "/Users/pbd/projects/flashpoint/driver/Dockerfile",
+          "start_line": 23,
+          "end_line": 36,
+          "title": "Assemble unified Spark 4.0.2 runtime image",
+          "why": "Keeping driver and executor on one image prevents jar, Python, or Spark version skew.",
+          "body": "Copies built flashpoint-plan-ext-0.1.0.jar and entrypoint.sh into Spark's image, exposing gRPC (15002), Master (7077/8080), Worker, and UI (4040).\nSets ENTRYPOINT ['/opt/entrypoint.sh'] for every task launched from this image.",
+          "state_in": "Built extension jar plus Spark 4.0.2 / Python 3 base layer",
+          "gate": "PASS -> image boots /opt/entrypoint.sh cleanly on container start | HALT -> missing extension jar breaks plan extension class loading at startup",
+          "state_out": "driver/entrypoint.sh IP & role setup"
+        },
+        {
+          "tier": 2,
+          "file": "/Users/pbd/projects/flashpoint/driver/entrypoint.sh",
+          "start_line": 4,
+          "end_line": 12,
+          "title": "Read SPARK_ROLE and resolve task IP from ECS metadata",
+          "why": "Fargate tasks do not share a static hostname, so Spark needs the real ENI IPv4 address to bind and advertise.",
+          "body": "Defaults SPARK_ROLE to 'driver'.\nWhen ECS_CONTAINER_METADATA_URI_V4 is set, queries /task via curl + jq for the first PrivateIPv4Addresses[0], falling back to 127.0.0.1 locally.",
+          "state_in": "Container environment (SPARK_ROLE, ECS_CONTAINER_METADATA_URI_V4)",
+          "gate": "PASS -> IP resolved from ECS metadata or 127.0.0.1 locally | HALT -> malformed metadata response falls back silently or leaves IP empty",
+          "state_out": "driver/entrypoint.sh role branch"
+        },
+        {
+          "tier": 3,
+          "file": "/Users/pbd/projects/flashpoint/driver/entrypoint.sh",
+          "start_line": 14,
+          "end_line": 22,
+          "title": "Executor role joins driver via required SPARK_MASTER_URL",
+          "why": "Executors share the exact container image and fork only on SPARK_ROLE=executor plus an injected master URL.",
+          "body": "Uses bash :? expansion so an executor cannot boot with a missing SPARK_MASTER_URL.\nReplaces PID 1 directly with Spark Worker pointing at SPARK_MASTER_URL.",
+          "state_in": "SPARK_ROLE=executor with containerOverrides env",
+          "gate": "PASS -> execs org.apache.spark.deploy.worker.Worker against SPARK_MASTER_URL | HALT -> unset SPARK_MASTER_URL fails immediately before starting Spark",
+          "state_out": "driver/entrypoint.sh driver branch"
+        }
+      ]
+    },
+    {
+      "id": "connect-endpoint-and-discovery",
+      "title": "Connect Server & Endpoint Discovery",
+      "summary": "How the driver starts Master, waits on :8080, serves Spark Connect :15002, and how the gateway obtains and exposes sc://<ip>:15002.",
+      "steps": [
+        {
+          "tier": 3,
+          "file": "/Users/pbd/projects/flashpoint/driver/entrypoint.sh",
+          "start_line": 26,
+          "end_line": 38,
+          "title": "Driver builds MASTER_URL and polls Master readiness",
+          "why": "SparkConnectServer fails or hangs if it submits to Master before port 7077/8080 starts accepting connections.",
+          "body": "Constructs MASTER_URL=\"spark://${IP}:7077\" and backgrounds Spark Standalone Master on port 7077 / UI 8080.\nPolls http://${IP}:8080/json/ up to 30 times before continuing.",
+          "state_in": "SPARK_ROLE=driver and resolved task IP",
+          "gate": "PASS -> Master /json/ responds 200 and boot proceeds | HALT -> Master fails to respond within 30s and driver starts Connect against unready master",
+          "state_out": "driver/entrypoint.sh SparkConnectServer exec"
+        },
+        {
+          "tier": 2,
+          "file": "/Users/pbd/projects/flashpoint/driver/entrypoint.sh",
+          "start_line": 50,
+          "end_line": 65,
+          "title": "Launch Spark Connect gRPC server on port 15002",
+          "why": "Spark Connect is the sole client query protocol, exposing gRPC alongside Spark UI and Flashpoint's plan extensions.",
+          "body": "Execs spark-submit --class org.apache.spark.sql.connect.service.SparkConnectServer against MASTER_URL.\nBinds spark.driver.host=${IP}, gRPC port 15002, Spark UI port 4040, and io.flashpoint.FlashpointPlanExtensions.",
+          "state_in": "Running Spark Standalone Master on spark://${IP}:7077",
+          "gate": "PASS -> Spark Connect gRPC listening on ${IP}:15002 | HALT -> port collision or bad extension conf terminates container (exec PID 1)",
+          "state_out": "gateway/infrastructure/ecs_tasks.py launch_driver_with_executors()"
+        },
+        {
+          "tier": 2,
+          "file": "/Users/pbd/projects/flashpoint/gateway/infrastructure/ecs_tasks.py",
+          "start_line": 114,
+          "end_line": 129,
+          "title": "Gateway reads driver IP from ECS and exposes sc:// endpoint",
+          "why": "The driver container never calls back to report its IP; the stateless gateway reads it from ECS attachment metadata.",
+          "body": "Waits for driver RUNNING state, fetches private_ip(task_arn) via ecs.describe_tasks, builds master_url and sc://<ip>:15002, and passes SPARK_MASTER_URL into Spot executors.\nReturns LaunchResult(task_arn, task_ip, endpoint, executor_arns) for DynamoDB persistence.",
+          "state_in": "Warehouse provisioning request in gateway",
+          "gate": "PASS -> LaunchResult exposes sc://<ip>:15002 and executor tasks receive SPARK_MASTER_URL | HALT -> ECS RunTask failure or unattached ENI aborts provisioning",
+          "state_out": "driver/smoke_test.py"
+        },
+        {
+          "tier": 1,
+          "file": "/Users/pbd/projects/flashpoint/driver/smoke_test.py",
+          "start_line": 10,
+          "end_line": 18,
+          "title": "Verify live Spark Connect endpoint over gRPC",
+          "why": "Confirms end-to-end connectivity from SparkSession.builder.remote() straight to port 15002.",
+          "body": "Formats sc://${host}:${port}, attaches SparkSession.builder.remote(...), and runs SELECT 1.\nValidates the same sc:// contract consumed by the gateway and external DataFrame clients.",
+          "state_in": "Driver host IP and gRPC port 15002",
+          "gate": "PASS -> SELECT 1 collects 1 over gRPC | HALT -> gRPC timeout or closed port rejects connection",
+          "state_out": "End of driver tour"
+        }
+      ]
+    }
+  ]
+}
