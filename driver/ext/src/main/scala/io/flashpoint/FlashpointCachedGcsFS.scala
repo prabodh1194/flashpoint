@@ -9,7 +9,7 @@ import java.nio.file.{Files, StandardCopyOption, StandardOpenOption}
 import java.security.MessageDigest
 import java.util
 import java.util.concurrent.{ArrayBlockingQueue, CompletableFuture, ConcurrentHashMap, ThreadFactory, ThreadPoolExecutor, TimeUnit}
-import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.{AtomicInteger, AtomicLong}
 import java.util.function.IntFunction
 import org.apache.hadoop.conf.Configuration
 import org.apache.hadoop.fs.{BlockLocation, ByteBufferReadable, FSDataInputStream, FSInputStream, FileRange, FileStatus, FileSystem, FilterFileSystem, LocatedFileStatus, Path, RemoteIterator}
@@ -18,7 +18,14 @@ import scala.util.Try
 
 object LocalBlockCache {
   private val inFlightKeys = ConcurrentHashMap.newKeySet[String]()
+  private val openChannels = new ConcurrentHashMap[String, FileChannel]()
+  private val openChannelCount = new AtomicInteger(0)
+  private val hotFooterSlices = new ConcurrentHashMap[String, Array[Byte]]()
+  private val hotSliceBytes = new AtomicLong(0L)
 
+  private val MaxOpenChannels = 128
+  private val MaxHotSliceEntryBytes = 256 * 1024
+  private val MaxHotSlicePoolBytes = 64L * 1024L * 1024L
   private val MinCacheableLen = 512
   private val MaxCacheableLen = 32 * 1024 * 1024
 
@@ -74,32 +81,79 @@ object LocalBlockCache {
     }
   }
 
-  /** Uses FileChannel.read (pread) rather than mmap to avoid VirtualMemory/SIGBUS traps. */
-  def tryReadHit(blkFile: File, expectedLen: Int): Array[Byte] = {
-    if (expectedLen <= 0 || !blkFile.isFile || blkFile.length() != expectedLen) return null
-    Try {
-      val ch = FileChannel.open(blkFile.toPath, StandardOpenOption.READ)
-      try {
-        val out = new Array[Byte](expectedLen)
-        val buf = ByteBuffer.wrap(out)
-        var pos = 0L
-        while (buf.hasRemaining) {
-          val r = ch.read(buf, pos)
-          if (r < 0) return null
-          pos += r
+  private def cacheHotSlice(key: String, bytes: Array[Byte]): Unit = {
+    if (bytes.length > MaxHotSliceEntryBytes) return
+    if (hotSliceBytes.get() + bytes.length > MaxHotSlicePoolBytes) {
+      hotFooterSlices.clear()
+      hotSliceBytes.set(0L)
+    }
+    if (hotFooterSlices.putIfAbsent(key, bytes) == null) {
+      hotSliceBytes.addAndGet(bytes.length.toLong)
+    }
+  }
+
+  private def pooledChannel(blkFile: File): FileChannel = {
+    val pathKey = blkFile.getAbsolutePath
+    val existing = openChannels.get(pathKey)
+    if (existing != null && existing.isOpen) return existing
+    if (openChannelCount.get() >= MaxOpenChannels) {
+      val it = openChannels.entrySet().iterator()
+      if (it.hasNext) {
+        val e = it.next()
+        if (openChannels.remove(e.getKey, e.getValue)) {
+          openChannelCount.decrementAndGet()
+          Try(e.getValue.close())
         }
-        NvmeSpaceArbiter.touchScanFile(blkFile)
-        out
-      } finally {
-        ch.close()
       }
-    }.getOrElse(null)
+    }
+    val ch = FileChannel.open(blkFile.toPath, StandardOpenOption.READ)
+    val prev = openChannels.putIfAbsent(pathKey, ch)
+    if (prev == null) {
+      openChannelCount.incrementAndGet()
+      ch
+    } else {
+      Try(ch.close())
+      prev
+    }
+  }
+
+  /** Uses hot in-memory footer/dictionary cache + pooled FileChannel pread (never mmap). */
+  def tryReadHit(blkFile: File, expectedLen: Int): Array[Byte] = {
+    if (expectedLen <= 0) return null
+    val pathKey = blkFile.getAbsolutePath
+    val inRam = hotFooterSlices.get(pathKey)
+    if (inRam != null && inRam.length == expectedLen) {
+      return inRam
+    }
+    if (!blkFile.isFile || blkFile.length() != expectedLen) return null
+    Try {
+      val ch = pooledChannel(blkFile)
+      val out = new Array[Byte](expectedLen)
+      val buf = ByteBuffer.wrap(out)
+      var pos = 0L
+      while (buf.hasRemaining) {
+        val r = ch.read(buf, pos)
+        if (r < 0) return null
+        pos += r
+      }
+      NvmeSpaceArbiter.touchScanFile(blkFile)
+      cacheHotSlice(pathKey, out)
+      out
+    }.getOrElse {
+      val stale = openChannels.remove(pathKey)
+      if (stale != null) {
+        openChannelCount.decrementAndGet()
+        Try(stale.close())
+      }
+      null
+    }
   }
 
   def enqueueAsyncWrite(cacheRoot: File, blkFile: File, bytes: Array[Byte], maxBytes: Long): Unit = {
     if (bytes == null || bytes.length < MinCacheableLen || bytes.length > MaxCacheableLen) return
     val key = blkFile.getName
     if (blkFile.exists() || !inFlightKeys.add(key)) return
+    cacheHotSlice(blkFile.getAbsolutePath, bytes)
     writerPool.execute(() => {
       try {
         val cap = effectiveMaxBytes(cacheRoot, maxBytes)

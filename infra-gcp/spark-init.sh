@@ -89,8 +89,12 @@ spark.comet.maxTempDirectorySize                  150g
 spark.comet.shuffle.native.writeBufferSize        8388608
 spark.flashpoint.nvmeDir                          $${NVME_CACHE_DIR}
 spark.flashpoint.shuffle.durableUri               gs://$${BUCKET}/shuffle-durable
-spark.flashpoint.shuffle.asyncFlushMinBytes       1048576
+spark.flashpoint.shuffle.asyncFlushMinBytes       16777216
 spark.flashpoint.shuffle.reliable.enabled         true
+spark.hadoop.fs.s3a.endpoint                      http://127.0.0.1:18080
+spark.hadoop.fs.s3a.path.style.access             true
+spark.hadoop.fs.s3a.connection.ssl.enabled        false
+spark.hadoop.fs.s3a.aws.credentials.provider      org.apache.hadoop.fs.s3a.AnonymousAWSCredentialsProvider
 spark.sql.warehouse.dir                           gs://$${BUCKET}/warehouse
 spark.driver.memory                               ${driver_mem}
 spark.executor.memory                             ${executor_mem}
@@ -164,7 +168,7 @@ Requires=flashpoint-spark-master.service
 Type=simple
 Environment=HOME=/root
 Environment=SPARK_HOME=$SPARK_DIR
-ExecStart=$CONNECT_CMD --conf spark.connect.grpc.binding.port=15002 --conf spark.ui.port=4040 --conf spark.executor.memory=${executor_mem} --conf spark.plugins=$PLUGINS --conf spark.shuffle.manager=org.apache.spark.sql.comet.execution.shuffle.CometShuffleManager --conf spark.comet.enabled=true --conf spark.comet.exec.enabled=true --conf spark.comet.scan.enabled=true --conf spark.comet.scan.impl=native_datafusion --conf spark.comet.exec.shuffle.enabled=true --conf spark.comet.exec.shuffle.mode=auto --conf spark.comet.cast.allowIncompatible=true --conf spark.comet.expression.Hour.allowIncompatible=true --conf spark.comet.explainFallback.enabled=true $EXT_CONF $CONNECT_PKG
+ExecStart=$CONNECT_CMD --conf spark.connect.grpc.binding.port=15002 --conf spark.ui.port=4040 --conf spark.executor.memory=${executor_mem} --conf spark.plugins=$PLUGINS --conf spark.shuffle.manager=org.apache.spark.sql.comet.execution.shuffle.CometShuffleManager --conf spark.comet.enabled=true --conf spark.comet.exec.enabled=true --conf spark.comet.scan.enabled=true --conf spark.comet.scan.impl=native_iceberg_compat --conf spark.comet.exec.shuffle.enabled=true --conf spark.comet.exec.shuffle.mode=auto --conf spark.comet.cast.allowIncompatible=true --conf spark.comet.expression.Hour.allowIncompatible=true --conf spark.comet.explainFallback.enabled=true $EXT_CONF $CONNECT_PKG
 Restart=on-failure
 RestartSec=5
 

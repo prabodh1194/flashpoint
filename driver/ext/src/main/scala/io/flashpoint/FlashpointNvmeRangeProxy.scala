@@ -33,6 +33,35 @@ final class FlashpointNvmeRangeProxy(
   private val inFlightChunks = new ConcurrentHashMap[String, CompletableFuture[File]]()
   @volatile private var server: HttpServer = _
   @volatile private var boundPort: Int = port
+  @volatile private var cachedGceToken: String = ""
+  @volatile private var cachedGceTokenExpiryMs: Long = 0L
+
+  private def resolveAuthHeader(incoming: Option[String]): Option[String] = {
+    if (incoming.isDefined) return incoming
+    if (!defaultUpstreamBase.contains("storage.googleapis.com")) return None
+    val now = System.currentTimeMillis()
+    if (cachedGceToken.nonEmpty && now < cachedGceTokenExpiryMs) return Some(cachedGceToken)
+    Try {
+      val req = HttpRequest.newBuilder(
+        URI.create("http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token")
+      ).header("Metadata-Flavor", "Google")
+        .timeout(Duration.ofSeconds(2))
+        .GET()
+        .build()
+      val resp = client.send(req, HttpResponse.BodyHandlers.ofString())
+      if (resp.statusCode() == 200) {
+        val body = resp.body()
+        val tokOpt = "\"access_token\"\\s*:\\s*\"([^\"]+)\"".r.findFirstMatchIn(body).map(_.group(1))
+        val expSec = "\"expires_in\"\\s*:\\s*(\\d+)".r.findFirstMatchIn(body).flatMap(m => Try(m.group(1).toLong).toOption).getOrElse(300L)
+        tokOpt.map { tok =>
+          val bearer = s"Bearer $tok"
+          cachedGceToken = bearer
+          cachedGceTokenExpiryMs = now + math.max(30L, expSec - 60L) * 1000L
+          bearer
+        }
+      } else None
+    }.toOption.flatten
+  }
 
   def start(): Int = {
     cacheRoot.mkdirs()
@@ -90,7 +119,7 @@ final class FlashpointNvmeRangeProxy(
   private def handleRequest(ex: HttpExchange): Unit = {
     try {
       val upstreamUrl = resolveUpstreamUrl(ex)
-      val authHdr = Option(ex.getRequestHeaders.getFirst("Authorization"))
+      val authHdr = resolveAuthHeader(Option(ex.getRequestHeaders.getFirst("Authorization")))
       val rangeOpt = Option(ex.getRequestHeaders.getFirst("Range")).flatMap(parseRange)
 
       if ("HEAD".equalsIgnoreCase(ex.getRequestMethod) || rangeOpt.isEmpty) {

@@ -52,12 +52,29 @@ object BroadcastStageCache {
   }
 
   def cacheKey(mode: Any, child: SparkPlan): String = {
+    if (!child.collect { case p => p.expressions }.flatten.forall(_.deterministic)) {
+      return s"nondet-${System.nanoTime()}"
+    }
     val normChild = Try(normalizePlan(child)).getOrElse(child)
-    val scans = normChild.collect { case l: LeafExecNode => l.simpleStringWithNodeId().replaceAll("#\\d+L?", "#") }
+    val leafStamps = normChild.collect {
+      case fs: FileSourceScanExec =>
+        val filesStamp = Try {
+          fs.relation.location.inputFiles.sorted.take(200).mkString(",")
+        }.getOrElse(fs.nodeName)
+        val filterStamp = fs.partitionFilters.map(_.canonicalized.toString).mkString("&")
+        s"scan[${fs.relation.location.getClass.getSimpleName}:${filesStamp.hashCode}:${filterStamp.hashCode}]"
+      case l: LeafExecNode =>
+        l.simpleStringWithNodeId().replaceAll("#\\d+L?", "#")
+    }
+    val schemaStamp = child.output.map(a => s"${a.dataType.simpleString}:${a.nullable}").mkString(",")
     val norm = Try(normChild.canonicalized.toString.replaceAll("\\[plan_id=\\d+\\]", ""))
       .getOrElse(normChild.collect { case n => n.nodeName }.mkString("->"))
     val modeKey = Try(mode.asInstanceOf[{ def canonicalized: Any }].canonicalized.toString).getOrElse(mode.toString)
-    s"$modeKey::${scans.mkString("|")}::${norm.take(240)}"
+    val confStamp = Try {
+      val conf = org.apache.spark.sql.internal.SQLConf.get
+      s"tz=${conf.sessionLocalTimeZone}|ansi=${conf.ansiEnabled}|cs=${conf.caseSensitiveAnalysis}"
+    }.getOrElse("")
+    s"$modeKey::${leafStamps.mkString("|")}::$schemaStamp::$confStamp::${norm.take(240)}"
   }
 }
 
