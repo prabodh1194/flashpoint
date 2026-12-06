@@ -232,9 +232,10 @@
   .hero3d-stage{
     position:relative;height:368px;margin:14px 0 8px;border-radius:16px;overflow:hidden;
     border:1px solid rgba(255,255,255,.08);
-    background:radial-gradient(ellipse 80% 55% at 50% 95%,rgba(255,107,0,.09),transparent 65%),
-               radial-gradient(ellipse 65% 50% at 50% 25%,rgba(135,168,255,.08),transparent 72%),
-               linear-gradient(180deg,#090b10 0%,#050608 100%);
+    background:radial-gradient(ellipse 52% 62% at 24% 48%,rgba(38,132,255,.18),transparent 70%),
+               radial-gradient(ellipse 55% 68% at 72% 48%,rgba(255,107,0,.18),transparent 70%),
+               radial-gradient(ellipse 85% 45% at 50% 96%,rgba(30,60,110,.16),transparent 65%),
+               linear-gradient(180deg,#06080f 0%,#030408 100%);
     cursor:grab;user-select:none;
   }
   .hero3d-stage:active{cursor:grabbing}
@@ -300,14 +301,20 @@
     transition:width .68s cubic-bezier(.16,1,.3,1);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.22);
   }
-  .bar-fill.sf{background:linear-gradient(90deg,#303036,#55555e);color:rgba(255,255,255,.72)}
+  .bar-fill.sf{background:linear-gradient(90deg,rgba(128,132,148,.10),rgba(160,166,184,.34));border-right:1.5px solid rgba(196,202,220,.42);color:rgba(240,242,248,.86)}
   .bar-fill.fp{
-    background:linear-gradient(90deg,#ff6b00,#ffa31a);color:#0b0806;
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 22px rgba(255,107,0,.38);
+    background:linear-gradient(90deg,rgba(255,107,0,.14),rgba(255,156,56,.62));
+    border-right:1.5px solid rgba(255,190,110,.82);color:#fff6ee;
+    box-shadow:inset 0 1px 0 rgba(255,220,180,.28),0 0 22px rgba(255,107,0,.22);
   }
   .bar-fill.win{
-    background:linear-gradient(90deg,#18b44a,#30d158);color:#051409;
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 22px rgba(48,209,88,.35);
+    background:linear-gradient(90deg,rgba(48,209,88,.14),rgba(48,209,88,.58));
+    border-right:1.5px solid rgba(135,255,168,.80);color:#ebfff0;
+    box-shadow:inset 0 1px 0 rgba(195,255,212,.28),0 0 22px rgba(48,209,88,.20);
+  }
+  .bar-fill.muted{
+    background:linear-gradient(90deg,rgba(136,140,158,.10),rgba(164,170,190,.32));
+    border-right:1.5px solid rgba(205,210,226,.40);color:rgba(236,238,245,.86);
   }
   .bar-val{font-family:var(--mono);font-size:12.5px;font-variant-numeric:tabular-nums;color:var(--ink-2);text-align:right;white-space:nowrap}
   .bar-val.hot{color:var(--brand-text);font-weight:700}
@@ -982,7 +989,7 @@
           var sfW = Math.max(8, (r.sf / rowMax) * 100).toFixed(1);
           var fpW = Math.max(6, (r.fp / rowMax) * 100).toFixed(1);
           var fpValCls = r.fpCls === 'win' ? 'win' : (r.fpCls === 'fp' ? 'hot' : '');
-          var fpBarCls = r.fpCls === 'muted' ? 'sf' : r.fpCls;
+          var fpBarCls = r.fpCls;
           return '<div class="bench-row' + (idx === 0 ? ' active' : '') + '" data-idx="' + idx + '">'
             + '<div class="bench-lbl"><strong>' + r.name + '</strong><span>' + r.meta + '</span></div>'
             + '<div class="bench-bars">'
@@ -1067,61 +1074,153 @@
     rimLight.position.set(-5.5, 5.0, -4.5);
     scene.add(rimLight);
 
-    // Soft concrete-slate turntable plinth + hairline architectural scale grid
+    // Satin obsidian floor + radial colored floor glow puddles + planar reflections
+    function makeGlowTex(rgb) {
+      var c = document.createElement('canvas');
+      c.width = 128; c.height = 128;
+      var ctx = c.getContext('2d');
+      var g = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
+      g.addColorStop(0, 'rgba(' + rgb + ',0.62)');
+      g.addColorStop(0.45, 'rgba(' + rgb + ',0.22)');
+      g.addColorStop(1, 'rgba(' + rgb + ',0.0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 128, 128);
+      return new THREE.CanvasTexture(c);
+    }
+
     var floor = new THREE.Mesh(
-      new THREE.CircleGeometry(4.4, 64),
-      new THREE.MeshStandardMaterial({ color: 0x11131b, roughness: 0.85, metalness: 0.18 })
+      new THREE.CircleGeometry(7.2, 72),
+      new THREE.MeshPhysicalMaterial({ color: 0x06080e, roughness: 0.24, metalness: 0.68, clearcoat: 0.6, transparent: true, opacity: 0.78 })
     );
     floor.rotation.x = -Math.PI / 2;
     scene.add(floor);
-    var ringGeo = new THREE.RingGeometry(2.6, 2.64, 64);
-    var ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0x2c3040, side: THREE.DoubleSide }));
+
+    var sfGlowTex = makeGlowTex('96,170,255');
+    var fpGlowTex = makeGlowTex('255,120,30');
+    var fpGlowWinTex = makeGlowTex('48,225,110');
+    var sfFloorGlow = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.4, 3.4),
+      new THREE.MeshBasicMaterial({ map: sfGlowTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.55 })
+    );
+    sfFloorGlow.rotation.x = -Math.PI / 2;
+    sfFloorGlow.position.set(-1.35, 0.005, 0);
+    scene.add(sfFloorGlow);
+
+    var fpFloorGlow = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.4, 4.4),
+      new THREE.MeshBasicMaterial({ map: fpGlowWinTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.78 })
+    );
+    fpFloorGlow.rotation.x = -Math.PI / 2;
+    fpFloorGlow.position.set(1.35, 0.005, 0);
+    scene.add(fpFloorGlow);
+
+    var ringGeo = new THREE.RingGeometry(2.65, 2.68, 72);
+    var ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0x263147, side: THREE.DoubleSide, transparent: true, opacity: 0.45 }));
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = 0.004;
     scene.add(ring);
-    var grid = new THREE.GridHelper(10, 20, 0x222634, 0x12141c);
-    grid.position.y = 0.002;
-    scene.add(grid);
 
-    // Vertical log2 scale reference lines behind the hero pair (1x, 4x, 16x, 32x)
+    // Subtle hairline horizon scale ticks behind prisms (1x, 4x, 16x, 32x)
     [0.44, 0.44 + 0.72, 0.44 + 1.44, 0.44 + 1.80].forEach(function (yTick, ti) {
       var lineGeo = new THREE.BufferGeometry().setFromPoints([
-        new THREE.Vector3(-3.0, yTick, -1.1),
-        new THREE.Vector3(3.0, yTick, -1.1)
+        new THREE.Vector3(-3.1, yTick, -1.2),
+        new THREE.Vector3(3.1, yTick, -1.2)
       ]);
-      scene.add(new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: ti === 0 ? 0x3b4054 : 0x1f2330 })));
+      scene.add(new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: ti === 0 ? 0x38435a : 0x1c2230, transparent: true, opacity: 0.55 })));
     });
 
-    // Two monumental columns: Left = Snowflake 1.0x Reference, Right = Flashpoint Multiplier Tower
+    // Iridescent translucent acrylic glass prism shader + mirrored reflection variant
+    function makePrismMat(botHex, topHex, rimHex, bAlpha, tAlpha, isRefl) {
+      return new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        uniforms: {
+          uBot: { value: new THREE.Color(botHex) },
+          uTop: { value: new THREE.Color(topHex) },
+          uRim: { value: new THREE.Color(rimHex) },
+          uBAlpha: { value: bAlpha },
+          uTAlpha: { value: tAlpha },
+          uRefl: { value: isRefl ? 1.0 : 0.0 }
+        },
+        vertexShader: [
+          'varying float vY;',
+          'varying float vX;',
+          'varying vec3 vN;',
+          'varying vec3 vW;',
+          'varying vec3 vV;',
+          'void main() {',
+          '  vY = position.y;',
+          '  vX = position.x;',
+          '  vN = normalize(normal);',
+          '  vec4 mv = modelViewMatrix * vec4(position, 1.0);',
+          '  vW = normalize(normalMatrix * normal);',
+          '  vV = normalize(-mv.xyz);',
+          '  gl_Position = projectionMatrix * mv;',
+          '}'
+        ].join('\n'),
+        fragmentShader: [
+          'uniform vec3 uBot;',
+          'uniform vec3 uTop;',
+          'uniform vec3 uRim;',
+          'uniform float uBAlpha;',
+          'uniform float uTAlpha;',
+          'uniform float uRefl;',
+          'varying float vY;',
+          'varying float vX;',
+          'varying vec3 vN;',
+          'varying vec3 vW;',
+          'varying vec3 vV;',
+          'void main() {',
+          '  float g = clamp(vY, 0.0, 1.0);',
+          '  float diag = clamp(vX + 0.525, 0.0, 1.0);',
+          '  float fres = pow(1.0 - abs(dot(normalize(vW), normalize(vV))), 1.75);',
+          '  float cap = smoothstep(0.75, 1.0, abs(vN.y));',
+          '  vec3 body = mix(uBot, uTop, smoothstep(0.05, 0.98, g * 0.72 + diag * 0.28));',
+          '  vec3 col = mix(body, uRim, clamp(fres * 0.65 + cap * 0.45, 0.0, 1.0));',
+          '  float baseA = mix(uBAlpha, uTAlpha, pow(g, 0.75)) + fres * 0.28 + cap * 0.16;',
+          '  if (uRefl > 0.5) {',
+          '    baseA = (1.0 - g) * 0.34 + (1.0 - g) * fres * 0.14;',
+          '  }',
+          '  gl_FragColor = vec4(col, clamp(baseA, 0.01, 0.90));',
+          '}'
+        ].join('\n')
+      });
+    }
+
     var colGeo = new THREE.BoxGeometry(1.05, 1, 1.05);
     colGeo.translate(0, 0.5, 0);
     var colEdgesGeo = new THREE.EdgesGeometry(colGeo);
 
-    var sfMat = new THREE.MeshStandardMaterial({
-      color: 0x5d6272, emissive: 0x141720, roughness: 0.42, metalness: 0.55
-    });
+    var sfMat = makePrismMat(0x22385c, 0x5c89c8, 0xcbe2ff, 0.24, 0.62, false);
     var sfMesh = new THREE.Mesh(colGeo, sfMat);
     sfMesh.position.set(-1.35, 0, 0);
     scene.add(sfMesh);
-    var sfEdges = new THREE.LineSegments(colEdgesGeo, new THREE.LineBasicMaterial({ color: 0xaeb4c8 }));
-    sfMesh.add(sfEdges);
+    sfMesh.add(new THREE.LineSegments(colEdgesGeo, new THREE.LineBasicMaterial({ color: 0xbce0ff, transparent: true, opacity: 0.78 })));
 
-    var fpMat = new THREE.MeshPhysicalMaterial({
-      color: 0xff6b00, emissive: 0xff5500, emissiveIntensity: 0.28,
-      roughness: 0.22, metalness: 0.28, clearcoat: 0.85, clearcoatRoughness: 0.14
-    });
+    var sfReflMat = makePrismMat(0x22385c, 0x5c89c8, 0xcbe2ff, 0.2, 0.2, true);
+    var sfRefl = new THREE.Mesh(colGeo, sfReflMat);
+    sfRefl.position.set(-1.35, -0.005, 0);
+    scene.add(sfRefl);
+
+    var fpMat = makePrismMat(0xff5200, 0xffb347, 0xfff0d4, 0.28, 0.78, false);
     var fpMesh = new THREE.Mesh(colGeo, fpMat);
     fpMesh.position.set(1.35, 0, 0);
     scene.add(fpMesh);
-    var fpEdgeMat = new THREE.LineBasicMaterial({ color: 0xffba73 });
+    var fpEdgeMat = new THREE.LineBasicMaterial({ color: 0xffe4bd, transparent: true, opacity: 0.95 });
     fpMesh.add(new THREE.LineSegments(colEdgesGeo, fpEdgeMat));
 
+    var fpReflMat = makePrismMat(0xff5200, 0xffb347, 0xfff0d4, 0.2, 0.2, true);
+    var fpRefl = new THREE.Mesh(colGeo, fpReflMat);
+    fpRefl.position.set(1.35, -0.005, 0);
+    scene.add(fpRefl);
+
     var fpHalo = new THREE.Mesh(
-      new THREE.RingGeometry(0.68, 0.78, 48),
-      new THREE.MeshBasicMaterial({ color: 0xff6b00, side: THREE.DoubleSide, transparent: true, opacity: 0.55 })
+      new THREE.RingGeometry(0.72, 0.77, 48),
+      new THREE.MeshBasicMaterial({ color: 0xff9d42, side: THREE.DoubleSide, transparent: true, opacity: 0.55 })
     );
     fpHalo.rotation.x = -Math.PI / 2;
-    fpHalo.position.set(1.35, 0.01, 0);
+    fpHalo.position.set(1.35, 0.008, 0);
     scene.add(fpHalo);
 
     var sfPill = document.createElement('div');
@@ -1167,14 +1266,21 @@
       var logH = item.mult >= 1 ? 0.44 + Math.log2(item.mult) * 0.36 : Math.max(0.24, 0.44 * item.mult);
       tgtFpH = Math.min(2.42, Math.max(0.24, logH));
 
-      var colHex = item.win ? 0x30d158 : (item.muted ? 0x767a8a : 0xff6b00);
-      var edgeHex = item.win ? 0x9bffb4 : (item.muted ? 0xb4b8c8 : 0xffbe7a);
-      fpMat.color.setHex(colHex);
-      fpMat.emissive.setHex(colHex);
-      fpMat.emissiveIntensity = item.muted ? 0.12 : 0.28;
+      var botHex = item.win ? 0x059e68 : (item.muted ? 0x454c5e : 0xff4500);
+      var topHex = item.win ? 0x26f7b2 : (item.muted ? 0x7c869e : 0xffb338);
+      var edgeHex = item.win ? 0xbfffea : (item.muted ? 0xc2cadb : 0xffe4b8);
+      fpMat.uniforms.uBot.value.setHex(botHex);
+      fpMat.uniforms.uTop.value.setHex(topHex);
+      fpMat.uniforms.uRim.value.setHex(edgeHex);
+      fpMat.uniforms.uTAlpha.value = item.muted ? 0.50 : 0.78;
+      fpReflMat.uniforms.uBot.value.setHex(botHex);
+      fpReflMat.uniforms.uTop.value.setHex(topHex);
+      fpReflMat.uniforms.uRim.value.setHex(edgeHex);
       fpEdgeMat.color.setHex(edgeHex);
-      fpHalo.material.color.setHex(colHex);
-      fpHalo.material.opacity = item.muted ? 0.25 : 0.55;
+      fpHalo.material.color.setHex(topHex);
+      fpHalo.material.opacity = item.muted ? 0.25 : 0.58;
+      fpFloorGlow.material.map = item.win ? fpGlowWinTex : fpGlowTex;
+      fpFloorGlow.material.opacity = item.muted ? 0.25 : 0.80;
 
       sfPill.innerHTML = '<div class="hero3d-card"><strong>1.0× Baseline</strong><span>' + item.sfSub + '</span></div><div class="hero3d-stem"></div>';
       fpPill.className = 'hero3d-pill' + (item.win ? ' win' : (item.muted ? ' base' : ''));
@@ -1240,6 +1346,8 @@
       curFpH += (tgtFpH - curFpH) * 0.12;
       sfMesh.scale.y = curSfH;
       fpMesh.scale.y = curFpH;
+      sfRefl.scale.y = -curSfH * 0.65;
+      fpRefl.scale.y = -curFpH * 0.65;
 
       tmpSf.set(-1.35, curSfH + 0.04, 0).project(camera);
       tmpFp.set(1.35, curFpH + 0.04, 0).project(camera);
