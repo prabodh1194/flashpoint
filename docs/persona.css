@@ -1,28 +1,23 @@
-/* Flashpoint — persona pages. Same palette and type ramp as site.css, tuned for
-   the three "for <role>" drill-downs. */
+/* Flashpoint — persona pages. Built on shared tokens.css. */
+@import url("./tokens.css");
 
 :root {
-  --bg: #000000;
-  --surf: #080809;
-  --raised: #101012;
+  --surf: var(--surface);
   --line: rgba(255, 255, 255, .10);
   --line2: rgba(255, 255, 255, .07);
-  --ink: #ffffff;
-  --ink2: #b4b4bb;
-  --dim: #787880;
-  --accent: #FF6B00;
-  --accent-strong: #FF6B00;
-  --accent-wash: rgba(255, 107, 0, .10);
-  --amber: #FF6B00;
-  --glow: #FF8533;
+  --ink: var(--ink-1);
+  --ink2: var(--ink-2);
+  --dim: var(--ink-3);
+  --accent-strong: var(--brand);
+  --accent-wash: var(--brand-wash);
+  --amber: var(--brand-text);
+  --glow-hover: var(--brand-hover);
   --bg2: rgba(255, 107, 0, .08);
   --ab: rgba(255, 107, 0, .34);
-  --red: #ff453a;
-  --green: #30d158;
-  --blue: #FF8533;
-  --link: #FF7A1A;
-  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
-  --ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --red: var(--fail);
+  --green: var(--pass);
+  --blue: var(--series-2);
+  --link: var(--brand-text);
 }
 
 * { box-sizing: border-box; }

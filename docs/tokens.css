@@ -1,11 +1,10 @@
-/* Flashpoint web tokens. Source of truth: the Apple-AMOLED design language
-   (~/.pi/agent/skills/amoled-apple-infographics/SKILL.md), reconciled to web
-   contrast minimums. Measured ratios and the before/after sheet: swatch.html. */
+/* Flashpoint web tokens. Source of truth: Apple-AMOLED design language,
+   reconciled to WCAG 2.1 AA contrast minimums across #000000, #080809, and #101012. */
 :root{
   /* ---- ink: three steps, tertiary raised to stay legible below 16px ---- */
   --ink-1:#F5F5F7;               /* 19.29:1 on #000 */
-  --ink-2:#A1A1A6;               /*  8.16:1 */
-  --ink-3:#8E8E96;               /*  6.16:1  (was #6E6E73 at 4.14, AA-fail on surface) */
+  --ink-2:#A1A1A6;               /*  8.16:1 on #000, 7.78:1 on #080809 */
+  --ink-3:#8E8E96;               /*  6.16:1 on #080809 (replaces #787880 / #71717a / #6e6e73) */
 
   /* ---- surfaces: AMOLED black stays, panels barely lift ---- */
   --bg:#000000;
@@ -14,16 +13,16 @@
   --hairline:rgba(255,255,255,.08);
   --hairline-strong:rgba(255,255,255,.14);
 
-  /* ---- brand: neon orange for fills, soft orange for text ---- */
-  --brand:#FF6B00;               /*  7.36:1 fill / icon / bar */
-  --brand-hover:#FF8124;
-  --brand-text:#FFB340;          /* 11.77:1 body-size orange text */
+  /* ---- brand: neon orange for fills, soft orange for body text ---- */
+  --brand:#FF6B00;               /*  6.66:1 fill / icon / bar on #080809 */
+  --brand-hover:#FF8124;         /*  7.62:1 hover fill on #080809 */
+  --brand-text:#FFB340;          /* 10.66:1 body-size orange text on #080809 */
   --brand-wash:rgba(255,107,0,.10);
 
   /* ---- semantic: one meaning per hue, never shared with brand ---- */
-  --pass:#30D158;                /* 10.39:1 */
-  --warn:#FFD426;                /* 14.70:1  (was #FF6B00 == brand, so brand read as warning) */
-  --fail:#FF6961;                /*  7.45:1  (risk only) */
+  --pass:#30D158;                /*  9.40:1 on #080809 */
+  --warn:#FFD426;                /* 13.30:1 on #080809 (distinct from brand #FF6B00) */
+  --fail:#FF6961;                /*  6.74:1 on #080809 */
 
   /* ---- data series, fixed order 1..6 for charts and diagrams ---- */
   --series-1:var(--brand-text);  /* #FFB340 */
@@ -37,7 +36,7 @@
   --graphite-hi:#4C4C50;
   --graphite-lo:#2A2A2D;
 
-  /* ---- glow + tint, one formula for every accent ---- */
+  /* ---- glow + tint formula ---- */
   --accent:var(--brand);
   --tint:color-mix(in oklch, var(--accent) 15%, transparent);
   --glow:0 0 28px color-mix(in oklch, var(--accent) 38%, transparent);

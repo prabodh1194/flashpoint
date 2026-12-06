@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#000000">
+<title>Query Profile &amp; Driver Telemetry | Flashpoint DB</title>
+<meta name="description" content="Flashpoint polls Spark driver UI :4040 via transform_dag, maps WholeStageCodegen column treatments to DAG nodes, and captures 7-field TelemetrySnapshot metrics on the JVM driver.">
+<link rel="canonical" href="https://flashpointdb.com/query-profile.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Flashpoint DB">
+<meta property="og:title" content="Query Profile &amp; Driver Telemetry | Flashpoint DB">
+<meta property="og:description" content="Spark UI :4040 DAG transform, WholeStageCodegen column treatment mapping, and FlashpointTelemetryHook snapshots.">
+<meta property="og:url" content="https://flashpointdb.com/query-profile.html">
+<meta property="og:image" content="https://flashpointdb.com/profile-tree.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Query Profile &amp; Driver Telemetry | Flashpoint DB">
+<meta name="twitter:description" content="Spark UI :4040 DAG fetching, WholeStageCodegen treatment mapping, and TelemetrySnapshot JSON fields.">
+<meta name="twitter:image" content="https://flashpointdb.com/profile-tree.png">
+<meta name="robots" content="index, follow">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="site.css">
+<style>
+  nav a[aria-current="page"] { color: var(--ink-1); font-weight: 500; }
+  .brand-note { color: var(--brand-text); }
+  .card b.pass { color: var(--pass); }
+  .card b.warn { color: var(--warn); }
+  .card b.fail { color: var(--fail); }
+  .card b.brand { color: var(--brand-text); }
+  .badge-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+  .badge { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 980px; border: 1px solid var(--hairline-strong); background: var(--surface); font-family: var(--mono); font-size: 12px; color: var(--ink-2); }
+  .b-dot { width: 7px; height: 7px; border-radius: 50%; }
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "Query Profile DAGs, WholeStageCodegen Treatments, and Driver Telemetry",
+  "description": "How Flashpoint fetches Spark UI :4040 SQL execution DAGs with transform_dag, attaches WholeStageCodegen column treatments, and records TelemetrySnapshot JSON metrics.",
+  "url": "https://flashpointdb.com/query-profile.html",
+  "image": "https://flashpointdb.com/profile-tree.png",
+  "author": { "@type": "Organization", "name": "Flashpoint DB" }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Flashpoint DB", "item": "https://flashpointdb.com/" },
+    { "@type": "ListItem", "position": 2, "name": "Query profile", "item": "https://flashpointdb.com/query-profile.html" }
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<nav>
+  <a class="logo" href="/">Flashpoint<span></span></a>
+  <a href="/">Home</a>
+  <a href="worksheet.html">Worksheet</a>
+  <a href="query-profile.html" aria-current="page">Query profile</a>
+  <a href="cost-center.html">Cost center</a>
+  <a href="case-study.html">Case study</a>
+  <span class="spacer"></span>
+  <a class="nav-link sec" href="deploy.html">Deploy</a>
+  <a href="https://github.com/prabodh1194/flashpoint">GitHub</a>
+</nav>
+
+<main id="main">
+  <div class="wrap"><p class="crumb"><a href="/">flashpoint</a> / query-profile</p></div>
+
+  <header class="wrap">
+    <p class="kicker">Query Profile &middot; Spark UI :4040 &middot; WholeStageCodegen &middot; TelemetrySnapshot</p>
+    <h1>See every operator. <em>Arm hooks from stage telemetry.</em></h1>
+    <p class="sub">Flashpoint pulls completed SQL DAGs from port 4040 on the Spark driver, maps fused WholeStageCodegen treatments back to operator nodes, and captures bottleneck telemetry inside the JVM.</p>
+    <div class="badge-row" aria-label="Operator states">
+      <span class="badge"><span class="b-dot" style="background:var(--brand)"></span>ShuffleExchange highlighted</span>
+      <span class="badge"><span class="b-dot" style="background:var(--warn)"></span>SortExec / HashAggregate &gt; 100ms</span>
+      <span class="badge"><span class="b-dot" style="background:var(--fail)"></span>nonzero spill size flagged</span>
+      <span class="badge"><span class="b-dot" style="background:var(--pass)"></span>BroadcastStageCache armed</span>
+    </div>
+    <div class="outcome">
+      <div class="card"><b class="brand">:4040</b><span>Spark UI SQL REST endpoint</span></div>
+      <div class="card"><b>0.25s</b><span>poll interval up to 30s timeout</span></div>
+      <div class="card"><b class="pass">512 MB</b><span>BroadcastStageCache cap</span></div>
+      <div class="card"><b class="warn">7 fields</b><span>TelemetrySnapshot JSON output</span></div>
+    </div>
+    <figure class="shot">
+      <img src="profile-tree.png" alt="Flashpoint DB operator tree query profile showing stage timings, shuffle edges, and column treatments.">
+      <figcaption>Operator-tree Query Profile built from Spark UI :4040 SQL details and plan text.</figcaption>
+    </figure>
+  </header>
+
+  <div class="wrap">
+    <section class="step" id="dag-fetch">
+      <span class="num">01 / spark ui :4040</span>
+      <h2>Fetching the SQL execution graph</h2>
+      <p>Every Spark driver runs a live UI on port <code>4040</code>. Once a job ends, we poll that REST port every 0.25 seconds (up to 30 seconds) until the run shows up.</p>
+      <p>The raw JSON graph is pulled down and sent to <code>transform_dag</code> in our gateway code. Each operator box gets step durations and median task times next to clear shuffle or spill alerts.</p>
+<pre>Spark UI REST -> gateway/infrastructure/dag_client.py -> transform_dag
+Timing keys: duration, scan time, shuffle write time, fetch wait time,
+             sort time, time in aggregation build, time to broadcast</pre>
+    </section>
+
+    <section class="step" id="codegen-treatments">
+      <span class="num">02 / wholestagecodegen</span>
+      <h2>Matching fused codegen blocks to nodes</h2>
+      <p>Spark packs chained steps inside numbered <code>WholeStageCodegen</code> blocks in its text plan. Left alone, those fused blocks don't match the boxes drawn in the UI.</p>
+      <p>Those text blocks are parsed in <span class="brand-note">dag_treatments.py</span> and mapped back to each box by name. Any step that can't match a child node stays on the parent box so no cost gets lost.</p>
+    </section>
+
+    <section class="step" id="telemetry-hook">
+      <span class="num">03 / driver telemetry</span>
+      <h2>Driver telemetry and bottleneck hooks</h2>
+      <p>Inside the JVM, <code>FlashpointTelemetryHook</code> puts one listener on each Spark session. After a job ends, it walks the adaptive plan stages to sum sort time and hash work plus shuffle bytes and disk spill.</p>
+      <p><code>pickBottleneck</code> picks the slow step in fixed order: loop joins first, sorts or hash work over 100ms next, then shuffles before scans. It also loads <code>BroadcastStageCache</code> up to 512 MB and saves a 7-field JSON snapshot right away:</p>
+      <pre>{
+  "wall_ms": 1842.5,
+  "sort_ms": 412,
+  "agg_ms": 95,
+  "shuffle_written_mb": 14.8,
+  "spill_mb": 0.0,
+  "bottleneck": "SortExec",
+  "armed": ["directBroadcastJoin", "runtimeBroadcastMb=128", "runtimeFilter", "reuseBroadcast(cached=1)", "tightShufflePartitions=16"]
+}</pre>
+      <p>Those numbers drive rewrite candidates in the <a href="worksheet.html">Worksheet</a> and pair with per-second spend in the <a href="cost-center.html">Cost center</a>.</p>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-in">
+      <span class="mono">Flashpoint DB</span>
+      <div style="display:flex;gap:18px;flex-wrap:wrap">
+        <a href="/">Home</a>
+        <a href="worksheet.html">Worksheet</a>
+        <a href="query-profile.html">Query profile</a>
+        <a href="cost-center.html">Cost center</a>
+        <a href="case-study.html">Case study</a>
+        <a href="serverless-spark-connect.html">Architecture</a>
+        <a href="deploy.html">Deploy</a>
+        <a href="https://github.com/prabodh1194/flashpoint">GitHub</a>
+      </div>
+    </div>
+    <span>MIT licensed &middot; built on Apache Spark &middot; not affiliated with the Apache Software Foundation</span>
+  </div>
+</footer>
+<script defer src="/funnel.js"></script>
+</body>
+</html>

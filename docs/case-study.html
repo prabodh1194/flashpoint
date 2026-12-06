@@ -19,7 +19,9 @@
 <meta name="twitter:image" content="https://flashpointdb.com/mock-worksheet.png">
 <meta name="robots" content="index, follow">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="site.css">
+<script src="facts.js"></script>
 <script type="importmap">
 {
   "imports": {
@@ -58,8 +60,8 @@
 
   .cs-prose p { color: var(--ink-2); font-size: 16.5px; line-height: 1.66; margin: 0 0 14px; max-width: 65ch; }
   .cs-prose h2 { font-size: clamp(26px, 3.2vw, 37px); margin: 0 0 14px; max-width: 24ch; }
-  .cs-prose h3 { font-size: 18px; font-weight: 600; color: var(--ink); margin: 24px 0 8px; }
-  .cs-prose code { background: none; border: 0; padding: 0; color: var(--ink); font-size: .9em; }
+  .cs-prose h3 { font-size: 18px; font-weight: 600; color: var(--ink-1); margin: 24px 0 8px; }
+  .cs-prose code { background: none; border: 0; padding: 0; color: var(--ink-1); font-size: .9em; }
 
   .cs-kpis {
     display: grid;
@@ -70,8 +72,8 @@
   }
   .cs-kpi { padding: 22px 18px 22px 0; min-width: 0; }
   .cs-kpi + .cs-kpi { padding-left: 22px; border-left: 1px solid var(--line-soft); }
-  .cs-kpi b { display: block; font-size: clamp(23px, 2.7vw, 31px); font-weight: 600; letter-spacing: -.03em; color: var(--ink); line-height: 1.1; }
-  .cs-kpi b em { font-style: normal; color: var(--accent); }
+  .cs-kpi b { display: block; font-size: clamp(23px, 2.7vw, 31px); font-weight: 600; letter-spacing: -.03em; color: var(--ink-1); line-height: 1.1; }
+  .cs-kpi b em { font-style: normal; color: var(--brand-text); }
   .cs-kpi span { display: block; margin-top: 7px; font-size: 13.5px; font-weight: 500; color: var(--ink-2); line-height: 1.42; }
   @media (max-width: 680px) {
     .cs-kpis { grid-template-columns: minmax(0, 1fr); }
@@ -89,12 +91,12 @@
     padding: 18px 20px;
     min-width: 0;
   }
-  .cs-card-k { font-family: var(--mono); font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--accent); margin: 0 0 7px; }
-  .cs-card h3 { margin: 0 0 8px; font-size: 16.5px; color: var(--ink); }
+  .cs-card-k { font-family: var(--mono); font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--brand-text); margin: 0 0 7px; }
+  .cs-card h3 { margin: 0 0 8px; font-size: 16.5px; color: var(--ink-1); }
   .cs-card p { margin: 0; font-size: 14px; line-height: 1.56; color: var(--ink-2); max-width: none; }
   .cs-card ul { margin: 8px 0 0; padding-left: 18px; color: var(--ink-2); font-size: 14px; line-height: 1.55; }
   .cs-card li { margin-bottom: 6px; }
-  .cs-card code { background: none; border: 0; padding: 0; color: var(--ink); font-size: .9em; }
+  .cs-card code { background: none; border: 0; padding: 0; color: var(--ink-1); font-size: .9em; }
 
   .cs-strip-3 {
     display: grid;
@@ -116,12 +118,12 @@
     font-size: 12px;
     color: var(--ink-2);
   }
-  .cs-chip strong { color: var(--ink); font-size: 13.5px; }
+  .cs-chip strong { color: var(--ink-1); font-size: 13.5px; }
   .cs-chip.hot { border-color: var(--accent-border); }
-  .cs-chip.hot strong { color: var(--accent); }
+  .cs-chip.hot strong { color: var(--brand-text); }
 
   .cs-note {
-    border-left: 2px solid var(--accent);
+    border-left: 2px solid var(--brand);
     padding: 12px 18px;
     background: var(--surface);
     border-radius: 0 12px 12px 0;
@@ -131,8 +133,8 @@
     line-height: 1.6;
     max-width: 65ch;
   }
-  .cs-note strong { color: var(--ink); }
-  .cs-note code { background: none; border: 0; padding: 0; color: var(--ink); font-size: .9em; }
+  .cs-note strong { color: var(--ink-1); }
+  .cs-note code { background: none; border: 0; padding: 0; color: var(--ink-1); font-size: .9em; }
 
   details.cs-acc {
     margin: 18px 0 0;
@@ -148,7 +150,7 @@
     padding: 14px 0;
     font-size: 14px;
     font-weight: 500;
-    color: var(--ink);
+    color: var(--ink-1);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -172,7 +174,7 @@
     color: var(--ink-2);
     line-height: 1.45;
   }
-  .rig-pill strong { display: block; color: var(--ink); font-size: 12.5px; margin-bottom: 2px; }
+  .rig-pill strong { display: block; color: var(--ink-1); font-size: 12.5px; margin-bottom: 2px; }
   .pipe-strip {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -189,7 +191,7 @@
     font-size: 12px;
     color: var(--ink-2);
   }
-  .pipe-step b { color: var(--accent); margin-right: 6px; }
+  .pipe-step b { color: var(--brand-text); margin-right: 6px; }
   .thesis-box {
     margin: 22px 0 0;
     background: var(--surface);
@@ -198,8 +200,8 @@
     padding: 20px 22px;
   }
   .thesis-head { margin-bottom: 14px; }
-  .thesis-head .eyebrow { margin-bottom: 6px; color: var(--accent); }
-  .thesis-head h3 { margin: 0; font-size: clamp(19px, 2.2vw, 24px); color: var(--ink); letter-spacing: -.02em; }
+  .thesis-head .eyebrow { margin-bottom: 6px; color: var(--brand-text); }
+  .thesis-head h3 { margin: 0; font-size: clamp(19px, 2.2vw, 24px); color: var(--ink-1); letter-spacing: -.02em; }
   .thesis-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
   @media (max-width: 760px) { .thesis-grid { grid-template-columns: minmax(0, 1fr); } }
   .thesis-card {
@@ -208,16 +210,16 @@
     border-radius: 12px;
     padding: 14px 16px;
   }
-  .thesis-card.hot { border-color: var(--accent); background: rgba(255, 107, 0, .06); }
+  .thesis-card.hot { border-color: var(--brand); background: var(--brand-wash); }
   .thesis-card.win { border-color: rgba(48, 209, 88, .45); }
   .thesis-k { font-family: var(--mono); font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 6px; }
-  .thesis-card.hot .thesis-k { color: var(--accent); }
-  .thesis-card.win .thesis-k { color: var(--green); }
-  .thesis-card strong { display: block; font-size: 14.5px; color: var(--ink); margin-bottom: 4px; }
+  .thesis-card.hot .thesis-k { color: var(--brand-text); }
+  .thesis-card.win .thesis-k { color: var(--pass); }
+  .thesis-card strong { display: block; font-size: 14.5px; color: var(--ink-1); margin-bottom: 4px; }
   .thesis-card span { display: block; font-size: 12.5px; color: var(--ink-2); line-height: 1.45; margin-bottom: 8px; }
-  .thesis-num { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--ink); }
-  .thesis-card.hot .thesis-num { color: var(--accent); }
-  .thesis-card.win .thesis-num { color: var(--green); }
+  .thesis-num { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--ink-1); }
+  .thesis-card.hot .thesis-num { color: var(--brand-text); }
+  .thesis-card.win .thesis-num { color: var(--pass); }
   .exp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 16px 0 0; }
   @media (max-width: 720px) { .exp-grid { grid-template-columns: minmax(0, 1fr); } }
   .exp-card {
@@ -231,8 +233,8 @@
     gap: 10px;
     min-width: 0;
   }
-  .exp-k { font-family: var(--mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 0 0 4px; }
-  .exp-card h4 { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink); }
+  .exp-k { font-family: var(--mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--brand-text); margin: 0 0 4px; }
+  .exp-card h4 { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink-1); }
   .exp-pipe { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 9px 0 8px; }
   .exp-pill {
     font-family: var(--mono);
@@ -241,39 +243,179 @@
     border-radius: 6px;
     background: var(--raised);
     border: 1px solid var(--line);
-    color: var(--ink);
+    color: var(--ink-1);
   }
-  .exp-arr { font-family: var(--mono); font-size: 11px; color: var(--accent); }
+  .exp-arr { font-family: var(--mono); font-size: 11px; color: var(--brand-text); }
   .exp-line { margin: 0; font-size: 13px; color: var(--ink-2); line-height: 1.48; }
-  .exp-line strong { color: var(--ink); font-weight: 600; }
+  .exp-line strong { color: var(--ink-1); font-weight: 600; }
   .exp-line code { background: none; border: 0; padding: 0; color: var(--ink-3); font-size: .92em; }
   .exp-jump {
     align-self: flex-start;
     font-family: var(--mono);
     font-size: 11.5px;
-    color: var(--accent);
+    color: var(--brand-text);
     text-decoration: none;
     border-bottom: 1px solid transparent;
   }
-  .exp-jump:hover { border-bottom-color: var(--accent); }
-  .loop-strip {
+  .exp-jump:hover { border-bottom-color: var(--brand-text); }
+
+  /* ---------- AMOLED 6-step engineering story rail ---------- */
+  .story-rail { margin-top: 24px; display: flex; flex-direction: column; gap: 16px; }
+  .story-step {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px;
-    margin: 22px 0 0;
-  }
-  @media (max-width: 780px) { .loop-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 480px) { .loop-strip { grid-template-columns: minmax(0, 1fr); } }
-  .loop-step {
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+    padding: 22px 24px;
+    border-radius: var(--r-lg);
     background: var(--surface);
-    border: 1px solid var(--line);
+    border: 1px solid var(--hairline);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06);
+    --sc: var(--brand-text);
+  }
+  .story-step.is-pass { --sc: var(--pass); }
+  .step-n {
+    width: 44px;
+    height: 44px;
     border-radius: 12px;
-    padding: 12px 14px;
+    display: grid;
+    place-items: center;
+    flex: none;
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    color: var(--sc);
+    background: color-mix(in oklch, var(--sc) 12%, transparent);
+    border: 1px solid color-mix(in oklch, var(--sc) 34%, transparent);
+    box-shadow: 0 0 22px color-mix(in oklch, var(--sc) 22%, transparent);
+  }
+  .story-state {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--sc);
+    margin-bottom: 6px;
+  }
+  .story-body h3 { font-size: clamp(18px, 1.9vw, 21px); margin: 0; color: var(--ink-1); }
+  .story-body p { margin: 10px 0 0; font-size: 15px; line-height: 1.62; color: var(--ink-2); max-width: 66ch; }
+  .story-body code {
+    font-family: var(--mono);
+    font-size: .88em;
+    color: var(--ink-1);
+    background: rgba(255, 255, 255, .06);
+    padding: 2px 6px;
+    border-radius: 6px;
+    border: 1px solid var(--hairline);
+  }
+  .loop-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .loop-chip {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-2);
+    background: var(--raised);
+    border: 1px solid var(--hairline);
+    border-radius: 999px;
+    padding: 5px 12px;
+  }
+  .loop-chip b { color: var(--ink-1); font-weight: 600; }
+  .meters { margin-top: 16px; display: grid; gap: 12px; }
+  .mbox { padding: 14px 16px; border-radius: 14px; background: var(--raised); border: 1px solid var(--hairline); }
+  .mbox-top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; font-size: 13.5px; margin-bottom: 8px; }
+  .mbox-top strong { color: var(--ink-1); font-weight: 600; }
+  .mbox-top span { color: var(--ink-3); font-family: var(--mono); font-size: 12px; }
+  .mrow { display: grid; grid-template-columns: 148px minmax(0, 1fr) 118px; gap: 12px; align-items: center; margin-top: 8px; }
+  .mrow .mlbl { font-size: 12.5px; color: var(--ink-3); }
+  .mtrack { height: 10px; border-radius: 5px; background: rgba(255, 255, 255, .05); overflow: hidden; }
+  .mtrack i { display: block; height: 100%; border-radius: 5px; width: var(--w); }
+  .mtrack i.old { background: linear-gradient(180deg, var(--graphite-hi), var(--graphite-lo)); }
+  .mtrack i.new { background: var(--brand-text); box-shadow: 0 0 12px color-mix(in oklch, var(--brand) 38%, transparent); }
+  .mtrack i.ok { background: var(--pass); box-shadow: 0 0 12px color-mix(in oklch, var(--pass) 38%, transparent); }
+  .mval { text-align: right; font-family: var(--mono); font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .mval.hot { color: var(--brand-text); font-weight: 600; }
+  .mval.ok { color: var(--pass); font-weight: 600; }
+  .limit-notes { margin-top: 12px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .lnote-card {
+    padding: 13px 15px;
+    border-radius: 12px;
+    background: var(--raised);
+    border: 1px solid var(--hairline);
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+  .lnote-card b { display: block; color: var(--ink-1); font-size: 13px; margin-bottom: 4px; }
+  .codeblk {
+    margin: 14px 0 0;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: #050506;
+    border: 1px solid var(--hairline);
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.62;
+    color: var(--ink-2);
+    overflow-x: auto;
+    white-space: pre;
+  }
+  .codeblk .dimc { color: var(--ink-3); }
+  .codeblk .bad { color: var(--fail); }
+  .codeblk .good { color: var(--pass); }
+  .codeblk .hi { color: var(--brand-text); }
+  .hook-proof { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--pass);
+    background: rgba(48, 209, 88, .11);
+    border: 1px solid rgba(48, 209, 88, .34);
+  }
+  @media (max-width: 720px) {
+    .story-step { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 18px; }
+    .mrow { grid-template-columns: 112px minmax(0, 1fr) 92px; }
+    .limit-notes { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  /* ---------- per-query cost callout under #snowflake-iceberg ---------- */
+  .econ-callout {
+    margin: 18px 0 0;
+    background: var(--surface);
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--r-lg);
+    padding: 20px 22px;
+  }
+  .econ-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 16px; margin-bottom: 14px; }
+  .econ-head h4 { margin: 0; font-size: 15.5px; font-weight: 600; color: var(--ink-1); }
+  .econ-head span { font-family: var(--mono); font-size: 11.5px; color: var(--ink-3); }
+  .econ-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 760px) { .econ-grid { grid-template-columns: minmax(0, 1fr); } }
+  .econ-tier {
+    background: var(--raised);
+    border: 1px solid var(--hairline);
+    border-radius: 12px;
+    padding: 14px 16px;
     min-width: 0;
   }
-  .loop-k { font-family: var(--mono); font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--accent); margin: 0 0 4px; }
-  .loop-step strong { display: block; font-size: 13px; color: var(--ink); line-height: 1.35; margin-bottom: 3px; }
-  .loop-step span { display: block; font-size: 11.5px; color: var(--ink-3); font-family: var(--mono); }
+  .econ-tier.is-pass { border-color: rgba(48, 209, 88, .42); }
+  .econ-tier.is-brand { border-color: rgba(255, 107, 0, .42); }
+  .econ-k { font-family: var(--mono); font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 6px; }
+  .econ-tier.is-pass .econ-k { color: var(--pass); }
+  .econ-tier.is-brand .econ-k { color: var(--brand-text); }
+  .econ-rate { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--ink-1); margin-bottom: 6px; }
+  .econ-tier ul { list-style: none; margin: 8px 0 0; padding: 0; font-size: 12.5px; color: var(--ink-2); line-height: 1.55; }
+  .econ-tier li { margin-bottom: 4px; }
+  .econ-tier li strong { color: var(--ink-1); font-family: var(--mono); }
+  .econ-tier.is-pass li strong { color: var(--pass); }
+  .econ-tier.is-brand li strong { color: var(--brand-text); }
+  .econ-foot { margin: 12px 0 0; font-size: 12.5px; color: var(--ink-3); line-height: 1.55; max-width: 74ch; }
+
   .hook-row-dashed td { border-top: 1px dashed rgba(255,107,0,.45); background: rgba(255,107,0,.04); }
   .ctrl-bar {
     margin: 12px 0 0;
@@ -289,7 +431,7 @@
     font-size: 11.5px;
     color: var(--ink-2);
   }
-  .ctrl-bar strong { color: var(--accent); text-transform: uppercase; letter-spacing: .07em; font-size: 10.5px; }
+  .ctrl-bar strong { color: var(--brand-text); text-transform: uppercase; letter-spacing: .07em; font-size: 10.5px; }
   .mode-matrix {
     margin: 14px 0 0;
     background: var(--surface);
@@ -302,7 +444,7 @@
   .mode-matrix tr:last-child td { border-bottom: 0; }
   .mode-matrix th { font-family: var(--mono); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
   .mode-matrix td { color: var(--ink-2); line-height: 1.45; }
-  .mode-matrix td:first-child { color: var(--ink); font-weight: 600; white-space: nowrap; }
+  .mode-matrix td:first-child { color: var(--ink-1); font-weight: 600; white-space: nowrap; }
   .mode-matrix td code { background: none; border: 0; padding: 0; color: var(--ink-3); font-size: .9em; }
   details.cs-acc summary::-webkit-details-marker { display: none; }
   details.cs-acc summary::after {
@@ -310,7 +452,7 @@
     margin-left: auto;
     font-family: var(--mono);
     font-size: 15px;
-    color: var(--accent);
+    color: var(--brand-text);
   }
   details.cs-acc[open] summary::after { content: "−"; }
   details.cs-acc .cs-acc-body {
@@ -321,11 +463,11 @@
     color: var(--ink-2);
     max-width: 65ch;
   }
-  details.cs-acc code { background: none; border: 0; padding: 0; color: var(--ink); font-size: .9em; }
+  details.cs-acc code { background: none; border: 0; padding: 0; color: var(--ink-1); font-size: .9em; }
   details.cs-acc .cs-acc-body ul { margin: 0; padding-left: 18px; }
   details.cs-acc .cs-acc-body li { margin-bottom: 8px; }
   details.cs-acc .cs-acc-body li:last-child { margin-bottom: 0; }
-  details.cs-acc .cs-acc-body strong { color: var(--ink); }
+  details.cs-acc .cs-acc-body strong { color: var(--ink-1); }
 
   .chart-box {
     background: var(--surface);
@@ -335,7 +477,7 @@
     margin: 22px 0 0;
   }
   .chart-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
-  .chart-head h3 { margin: 0; font-size: 16px; color: var(--ink); font-weight: 600; }
+  .chart-head h3 { margin: 0; font-size: 16px; color: var(--ink-1); font-weight: 600; }
   .chart-caption { margin: 4px 0 0; font-size: 13px; color: var(--ink-3); max-width: 65ch; }
   .chart-controls, .cs-tabs, .ui-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 12px; }
   .chart-btn, .cs-tab, .ui-tab {
@@ -349,8 +491,8 @@
     cursor: pointer;
     transition: .18s var(--ease);
   }
-  .chart-btn:hover, .cs-tab:hover, .ui-tab:hover { border-color: rgba(255,255,255,.28); color: var(--ink); }
-  .chart-btn.on, .cs-tab.on, .ui-tab.on { background: var(--accent); color: #000; font-weight: 600; border-color: var(--accent); }
+  .chart-btn:hover, .cs-tab:hover, .ui-tab:hover { border-color: rgba(255,255,255,.28); color: var(--ink-1); }
+  .chart-btn.on, .cs-tab.on, .ui-tab.on { background: var(--brand); color: #000; font-weight: 600; border-color: var(--brand); }
   .chart-svg svg { width: 100%; height: auto; display: block; overflow: hidden; }
   .chart-legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 10px; font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
   .chart-legend span { display: inline-flex; align-items: center; gap: 7px; }
@@ -376,7 +518,7 @@
     border-radius: 6px;
     background: rgba(8, 8, 12, .86);
     border: 1px solid rgba(255,255,255,.16);
-    color: var(--ink);
+    color: var(--ink-1);
     white-space: nowrap;
   }
   .stage3d-hud {
@@ -392,7 +534,7 @@
     border-radius: 8px;
     padding: 7px 10px;
   }
-  .stage3d-hud strong { color: var(--accent); font-weight: 600; }
+  .stage3d-hud strong { color: var(--brand-text); font-weight: 600; }
   .stage3d-hint {
     position: absolute;
     right: 14px;
@@ -415,7 +557,7 @@
   }
   .slider-row input[type=range] {
     flex: 1 1 220px;
-    accent-color: var(--accent);
+    accent-color: var(--brand);
     cursor: pointer;
   }
 
@@ -431,7 +573,7 @@
   .cs-diff { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
   .cs-diff pre { margin: 0; font-size: 11px; line-height: 1.56; padding: 16px 18px; }
   .cs-diff-lbl { font-family: var(--mono); font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 8px; }
-  .cs-diff-lbl.hot { color: var(--accent); }
+  .cs-diff-lbl.hot { color: var(--brand-text); }
   @media (max-width: 780px) { .cs-diff { grid-template-columns: minmax(0, 1fr); } }
 
   .ui-frame {
@@ -464,13 +606,13 @@
     font-family: var(--mono);
     font-size: 11.5px;
     line-height: 1.55;
-    color: var(--ink);
+    color: var(--ink-1);
     box-shadow: 0 18px 42px rgba(0,0,0,.85);
     opacity: 0;
     transition: opacity .1s ease;
     max-width: 320px;
   }
-  .chart-tip strong { color: var(--accent); display: block; margin-bottom: 3px; font-size: 12px; }
+  .chart-tip strong { color: var(--brand-text); display: block; margin-bottom: 3px; font-size: 12px; }
 </style>
 </head>
 <body>
@@ -480,6 +622,7 @@
   <div class="nav-in">
     <a class="logo" href="/">Flashpoint<span></span></a>
     <nav class="links" aria-label="Sections">
+      <a href="#story">Story</a>
       <a href="#setup">Setup</a>
       <a href="#problem">Bottleneck</a>
       <a href="#benchmarks">280M Join</a>
@@ -515,28 +658,107 @@
         <div class="cs-kpi"><b><em>272&times;</em> faster</b><span>41M range join, down from 14.3 min to 3.1s on plain Spark</span></div>
         <div class="cs-kpi"><b><em>15&times; to 23&times;</em> less shuffle</b><span>349 MB on plain Spark or 232 MB with Comet vs 5.26 GB stock</span></div>
       </div>
+    </div>
+  </section>
 
-      <div class="loop-strip" aria-label="How bespoke plans work">
-        <div class="loop-step">
-          <div class="loop-k">01 &middot; Inspect</div>
-          <strong>Pull raw EXPLAIN and stage counters</strong>
-          <span>No SQL edits</span>
-        </div>
-        <div class="loop-step">
-          <div class="loop-k">02 &middot; Write hook</div>
-          <strong>LLM drafts a query-specific Scala rule</strong>
-          <span>Offline, out of the query path</span>
-        </div>
-        <div class="loop-step">
-          <div class="loop-k">03 &middot; Verify</div>
-          <strong>Check SHA-256 parity and runtime</strong>
-          <span>Byte for byte against stock</span>
-        </div>
-        <div class="loop-step">
-          <div class="loop-k">04 &middot; Guard</div>
-          <strong>Pin plan or roll back on drift</strong>
-          <span>Reverts to stock defaults on error</span>
-        </div>
+  <section id="story" style="padding:28px 0 8px">
+    <div class="wrap">
+      <div class="cs-prose">
+        <p class="eyebrow">01 / Engineering Story</p>
+        <h2>How an unedited SQL query gets its own physical plan.</h2>
+        <p class="cs-sub" style="margin-top:6px">No cluster-wide hints get baked into your notebooks. Each slow pipeline is profiled on real stages, given a narrow Scala rule synthesized offline, and pinned only when both outputs match byte for byte.</p>
+      </div>
+
+      <div class="story-rail">
+        <article class="story-step">
+          <div class="step-n">01</div>
+          <div class="story-body">
+            <span class="story-state">Active &middot; Inspect</span>
+            <h3>Pull the live EXPLAIN plan and Spark UI counters</h3>
+            <p>When a warehouse runs slow, <code>FlashpointTelemetryHook</code> grabs stage durations and shuffle counts from Spark UI port <code>4040</code> next to the raw text plan. On the stock 280.64M corridor join, Spark stalled for <code>124.8s</code> moving <code>5,264.7 MB</code> across nodes. On the 41.17M range join, it fell into a <code>857.3s</code> nested-loop scan.</p>
+            <div class="loop-chips">
+              <span class="loop-chip"><b>0 SQL edits</b> in caller queries</span>
+              <span class="loop-chip"><b>:4040</b> stage telemetry hook</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="story-step">
+          <div class="step-n">02</div>
+          <div class="story-body">
+            <span class="story-state">Active &middot; Write hook</span>
+            <h3>Synthesize a tiny Scala plan rule outside the query path</h3>
+            <p>We send only the slow SQL and physical explain tree to an offline model step. Instead of rewriting your SQL string, it drafts a narrow <code>SparkSessionExtensions</code> pass that targets the exact bad operator (here switching a sort-merge join onto a grouped right-hand table into a direct broadcast).</p>
+            <pre class="codeblk"><span class="dimc">// driver/ext/src/main/scala/io/flashpoint/FlashpointPlanExtensions.scala</span>
+<span class="hi">case class DirectBroadcastRule(spark: SparkSession)</span> extends Rule[SparkPlan] {
+  override def apply(plan: SparkPlan): SparkPlan = plan.transformUp {
+    case SortMergeJoinExec(lKeys, rKeys, jt, cond, left, right, _) if PlanGuards.isSafeDirectBuild(left, right, maxBytes) =&gt;
+      val rightBuild = stripBuildSort(right)
+      val mode = HashedRelationBroadcastMode(HashJoin.rewriteKeyExpr(rKeys), isNullAware = false)
+      val bhj = <span class="good">BroadcastHashJoinExec</span>(lKeys, rKeys, jt, BuildRight, cond, stripJoinShuffle(left), BroadcastExchangeExec(mode, rightBuild), isNullAwareAntiJoin = false)
+      EnsureRequirements().apply(bhj)
+  }
+}</pre>
+          </div>
+        </article>
+
+        <article class="story-step">
+          <div class="step-n">03</div>
+          <div class="story-body">
+            <span class="story-state">Active &middot; Verify</span>
+            <h3>Check SHA-256 parity before any rule ever ships</h3>
+            <p>A broken optimization fails in staging, never in production. Both plans run cold on unbuffered GCS Parquet under identical inputs, and the gateway hashes the sorted result rows into a 16-character SHA-256 digest (<code>fda85eadf412</code> on 22 corridor rows, <code>b7e9caa1de73</code> on 48 range rows). Unverified guesses stay out: an unchecked pre-aggregation caused Comet <code>exit 134</code> on ClickBench and OOM errors on 560M Taxi.</p>
+          </div>
+        </article>
+
+        <article class="story-step is-pass">
+          <div class="step-n">04</div>
+          <div class="story-body">
+            <span class="story-state">Verified &middot; Drop shuffle &amp; warm cache</span>
+            <h3>280.64M drops 3.6&times;; 41.17M range drops 272.9&times;</h3>
+            <p>Once verified, the hook cuts 5.26 GB of cross-node shuffle down to <code>232.3 MB</code> cold (and shares one <code>BroadcastStageCache</code> copy in worker RAM across warm repeats). Non-equi time windows split into 1-hour floor buckets automatically inside <code>RangeBucketOptimizerRule</code>.</p>
+            <div class="meters">
+              <div class="mbox">
+                <div class="mbox-top"><strong>280.64M Corridor Join (16 Spot vCPUs @ $0.33/hr)</strong><span>22 rows &middot; sha fda85eadf412</span></div>
+                <div class="mrow"><span class="mlbl">Stock Spark</span><span class="mtrack"><i class="old" style="--w:100%"></i></span><span class="mval">124.8s &middot; 5.26 GB</span></div>
+                <div class="mrow"><span class="mlbl">Flashpoint + Comet Cold</span><span class="mtrack"><i class="new" style="--w:32.4%"></i></span><span class="mval hot">40.5s &middot; 232 MB</span></div>
+                <div class="mrow"><span class="mlbl">Flashpoint + Comet Warm</span><span class="mtrack"><i class="ok" style="--w:27.6%"></i></span><span class="mval ok">34.5s &middot; $0.0032</span></div>
+              </div>
+              <div class="mbox">
+                <div class="mbox-top"><strong>41.17M Taxi &times; 22.28M Weather (&plusmn;30m window)</strong><span>48 rows &middot; sha b7e9caa1de73</span></div>
+                <div class="mrow"><span class="mlbl">Stock Nested Loop</span><span class="mtrack"><i class="old" style="--w:100%"></i></span><span class="mval">857.3s &middot; $0.0786</span></div>
+                <div class="mrow"><span class="mlbl">RangeBucketOptimizerRule</span><span class="mtrack"><i class="ok" style="--w:1.5%"></i></span><span class="mval ok">3.1s &middot; 272.9&times;</span></div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="story-step">
+          <div class="step-n">05</div>
+          <div class="story-body">
+            <span class="story-state">Active &middot; Auto-tune live queries</span>
+            <h3>Closed-loop telemetry arms safe flags by Run 2</h3>
+            <p>Even with zero offline LLM call, setting <code>autoTelemetry=true</code> inspects Run 1 in the driver JVM and arms direct broadcasts with 128 MB runtime filters, broadcast reuse, plus 16 shuffle partitions for Run 2 (<code>129.5s &rarr; 49.0s</code>, <code>sort_ms 732,932 &rarr; 7</code>).</p>
+            <pre class="codeblk">[FP-TELEMETRY] { "wall_ms": 128947.1, "sort_ms": 732932, "shuffle_written_mb": 5264.69, "bottleneck": "HashAggregate",
+  <span class="hi">"armed"</span>: ["directBroadcastJoin", "runtimeBroadcastMb=128", "runtimeFilter", "reuseBroadcast(cached=1)", "tightShufflePartitions=16"] }</pre>
+          </div>
+        </article>
+
+        <article class="story-step is-pass">
+          <div class="step-n">06</div>
+          <div class="story-body">
+            <span class="story-state">Verified &middot; Pin &amp; guard</span>
+            <h3>Pin in DynamoDB and revert automatically on drift</h3>
+            <p>Verified speedups stay pinned in DynamoDB under the normalized SQL key. Any schema drift or future runtime exception marks the pin <code>rolled_back</code> so stock Spark takes over right away with no broken dashboard queries.</p>
+            <div class="hook-proof">
+              <span class="status-pill">0.0 MB spill &middot; sha fda85eadf412 verified &middot; rollback guard armed</span>
+            </div>
+            <div class="limit-notes">
+              <div class="lnote-card"><b>Where Spark + hooks still lose</b>Cold GCS scans beat Snowflake Iceberg here, yet once data warms in Snowflake's local NVMe cache above 96%, Snowflake finishes repeat queries faster on Small and X-Small.</div>
+              <div class="lnote-card"><b>Where unit pricing diverges</b>The <code>$0.21/hr</code> AWS XS baseline uses 6 Fargate Spot vCPUs; these GCP Spot benches used 16 vCPU (<code>$0.33/hr</code>) and 28 vCPU (<code>~$0.49/hr</code>).</div>
+            </div>
+          </div>
+        </article>
       </div>
     </div>
   </section>
@@ -1018,38 +1240,162 @@
 
       <div class="cs-prose" id="snowflake-iceberg" style="margin-top:34px">
         <h3>Snowflake Apache Iceberg on the same GCS datasets</h3>
-        <p class="cs-sub" style="margin-top:6px">Both the 560M Taxi and ClickBench workloads also ran in Snowflake (<code>FLASHPOINT_BENCH_WH</code>, GCP <code>us-central1</code>) over <code>CATALOG='SNOWFLAKE'</code> Apache Iceberg tables backed by GCS (<code>ZONES_ICE</code> 265, <code>YELLOW_ICE</code> 79,479,946, <code>FHVHV_ICE</code> 471,960,468, and <code>HITS_ICE</code> 99,997,497 rows). Every run sent <code>ALTER SESSION SET USE_CACHED_RESULT = FALSE</code> inside a multi-statement API call, suspending the warehouse before each cold run so the result cache stayed off and cold GCS scans stayed unbuffered.</p>
+        <p class="cs-sub" style="margin-top:6px">Six workloads also ran in Snowflake (<code>FLASHPOINT_BENCH_WH</code>, GCP <code>us-central1</code>) over <code>CATALOG='SNOWFLAKE'</code> Apache Iceberg tables backed by GCS (<code>ZONES_ICE</code> 265, <code>YELLOW_ICE</code> 79,479,946, <code>FHVHV_ICE</code> 471,960,468, <code>HITS_ICE</code> 99,997,497, <code>WEATHER_ICE</code> 22,285,324, <code>AIRPORTS_ICE</code> 386, and <code>FLIGHTS_ICE</code> 14,062,629 rows). Every run sent <code>ALTER SESSION SET USE_CACHED_RESULT = FALSE</code>, suspending the warehouse before each cold run so cold GCS reads stayed unbuffered.</p>
       </div>
       <div class="cs-table-wrap">
         <table class="cs-table">
           <thead>
             <tr>
-              <th>Workload (Identical SQL)</th>
-              <th>Flashpoint + Comet (28 vCPU Spot)</th>
-              <th>Snowflake Iceberg X-Small</th>
-              <th>Snowflake Iceberg Small</th>
-              <th>Snowflake Scan &amp; SSD Cache Notes</th>
+              <th>Workload</th>
+              <th>Flashpoint Spot Baseline</th>
+              <th>Snowflake Iceberg X-Small ($2/hr)</th>
+              <th>Snowflake Iceberg Small ($4/hr)</th>
+              <th>Scan &amp; Local SSD Cache Notes</th>
             </tr>
           </thead>
           <tbody>
             <tr>
+              <td><strong>280.64M NYC Taxi Corridor Join</strong><br><span style="color:var(--ink-3);font-size:12px">22 rows &middot; sf sha 7aebb76084af</span></td>
+              <td class="mono" style="color:var(--green)">40,465.8 ms cold<br>34,485.7 ms warm (16 vCPU)</td>
+              <td class="mono">189,704.5 ms cold<br>32,022.8 ms warm</td>
+              <td class="mono">112,606.3 ms cold<br><span style="color:var(--green)">25,038.8 ms warm</span></td>
+              <td style="font-size:12.5px">Scanned 22,631.97 MB with 0.0 MB spill. Cold reads started at 0.0% SSD cache (112.6s Small, 189.7s X-Small); warm NVMe cache hit 97.22% to 98.51% (25.0s and 32.0s).</td>
+            </tr>
+            <tr>
               <td><strong>560M NYC Taxi Corridor Join</strong><br><span style="color:var(--ink-3);font-size:12px">24 rows &middot; sf sha 2e85072e3388</span></td>
-              <td class="mono" style="color:var(--green)">61,943.5 ms cold<br>54,012.3 ms warm</td>
+              <td class="mono" style="color:var(--green)">61,943.5 ms cold<br>54,012.3 ms warm (28 vCPU)</td>
               <td class="mono">198,841.3 ms cold<br>39,438.4 ms warm</td>
               <td class="mono">122,067.2 ms cold<br><span style="color:var(--green)">30,636.0 ms warm</span></td>
               <td style="font-size:12.5px">Scanned 22,631.97 MB with 0.0 MB spill. Cold Iceberg started at 0.0% SSD cache (122.1s Small, 198.8s X-Small); warm local SSD cache hit 98.18% to 98.74% (39.4s and 30.6s).</td>
             </tr>
             <tr>
               <td><strong>ClickBench (99.997M &times; 105 cols)</strong><br><span style="color:var(--ink-3);font-size:12px">25 rows &middot; sf sha 455a2f73027d</span></td>
-              <td class="mono" style="color:var(--green)">49,600.7 ms cold<br>35,591.4 ms warm</td>
+              <td class="mono" style="color:var(--green)">49,600.7 ms cold<br>35,591.4 ms warm (28 vCPU)</td>
               <td class="mono">252,660.0 ms cold<br><span style="color:var(--green)">22,602.4 ms warm</span></td>
               <td class="mono">164,567.3 ms cold<br>31,694.6 ms warm</td>
               <td style="font-size:12.5px">Scanned 33,652.71 MB with 0.0 MB spill. Even with 27.08% to 38.35% local cache on cold starts, cold reads took 164.6s Small and 252.7s X-Small before warm SSD cache hit 96.47% to 99.29%.</td>
             </tr>
+            <tr>
+              <td><strong>8-Client Concurrent BI Burst (2024)</strong><br><span style="color:var(--ink-3);font-size:12px">8 threads &middot; DAY window</span></td>
+              <td class="mono" style="color:var(--green)">53,321.2 ms (16 vCPU)<br>203.9 MB shuf &middot; $0.0049</td>
+              <td class="mono">89,436.7 ms warm<br>p50 84.3s &middot; 1,950 MB spill</td>
+              <td class="mono"><span style="color:var(--green)">52,284.6 ms warm</span><br>p50 51.0s &middot; 95.3% SSD</td>
+              <td style="font-size:12.5px">Snowflake Small on 95.25% warm SSD tied Flashpoint wall time at $4.00/hr vs $0.33/hr; X-Small spilled 1,949.97 MB locally and took 89.4s.</td>
+            </tr>
+            <tr>
+              <td><strong>41.17M Taxi &times; 22.28M Weather (&plusmn;30m)</strong><br><span style="color:var(--ink-3);font-size:12px">48 rows &middot; sf sha 240c789a52ac</span></td>
+              <td class="mono" style="color:var(--green)">3,141.3 ms (16 vCPU JVM)<br>0.05 MB shuf &middot; $0.0003</td>
+              <td class="mono">145,590.5 ms cold<br>492,528.4 ms warm (100% SSD)</td>
+              <td class="mono">62,632.9 ms cold<br>42,300.2 ms warm (87.1% SSD)</td>
+              <td style="font-size:12.5px">Even with an explicit <code>PULocationID IN (132, 138)</code> filter pushdown, Snowflake Small spent 62.6s cold / 42.3s warm and X-Small spent 145.6s cold / 492.5s warm vs 3.1s on Flashpoint (46&times; to 157&times; faster).</td>
+            </tr>
+            <tr>
+              <td><strong>14.06M Flights &times; 22.28M Weather (&plusmn;30m)</strong><br><span style="color:var(--ink-3);font-size:12px">50 rows &middot; sf sha a2b1ebd2db88</span></td>
+              <td class="mono" style="color:var(--green)">10,315.9 ms (28 vCPU JVM)<br>0.11 MB shuf &middot; ~$0.0014</td>
+              <td class="mono">&mdash;</td>
+              <td class="mono">333,031.4 ms cold<br>3,308.4 MB scan &middot; $0.3700</td>
+              <td style="font-size:12.5px">32.3&times; faster on Flashpoint (10.3s vs 333.0s cold on Small). Warm Small exceeded 800s during transient cluster metadata load and was cancelled.</td>
+            </tr>
           </tbody>
         </table>
       </div>
-      <p style="font-size:13.5px;color:var(--ink-2);margin:12px 0 0;max-width:74ch">Cold GCS scans favor Flashpoint + Comet on 28 Spot vCPUs (61.9s vs 122.1s on 560M Taxi and 49.6s vs 164.6s on ClickBench against Snowflake Small). Once data lands in Snowflake's local warehouse SSD cache above 96%, repeat warm queries finish faster in Snowflake (22.6s to 39.4s).</p>
+
+      <div class="chart-box" style="margin-top:18px">
+        <div class="chart-head">
+          <div>
+            <h3>Flashpoint Spot vs Snowflake Iceberg: Speed, Warm Cache &amp; Cost</h3>
+            <p class="chart-caption" id="sf-chart-cap">Cold GCS scans (0% to 38% local cache) vs unbuffered Spark + Comet on Spot VMs.</p>
+          </div>
+          <div class="chart-controls" aria-label="Snowflake comparison mode">
+            <button class="chart-btn on" type="button" data-sf="winloss">Win / Loss Ratio</button>
+            <button class="chart-btn" type="button" data-sf="cold">Cold Scan (s)</button>
+            <button class="chart-btn" type="button" data-sf="warm">Warm Cache (s)</button>
+            <button class="chart-btn" type="button" data-sf="cost">Cost / Query (&cent;)</button>
+            <button class="chart-btn" type="button" data-sf="burst">Burst Latency (s)</button>
+            <button class="chart-btn" type="button" data-sf="spill">Burst Spill &amp; Shuf (MB)</button>
+          </div>
+        </div>
+        <div class="chart-svg" id="chart-snowflake"></div>
+        <div class="chart-legend" id="sf-chart-legend">
+          <span><i style="background:#FFD426"></i>Snowflake Warm SSD Lead (&lt;1.0x)</span>
+          <span><i style="background:#4C4C50"></i>Snowflake X-Small ($2.00/hr list)</span>
+          <span><i style="background:#8E8E96"></i>Snowflake Small ($4.00/hr list)</span>
+          <span><i style="background:#FF6B00"></i>Flashpoint Spot Cold / Comet</span>
+          <span><i style="background:#30D158"></i>Range Rule Win / Cost Leader</span>
+        </div>
+        <p class="chart-caption" style="margin-top:8px">Methodology: 1 cold run (USE_CACHED_RESULT=FALSE + warehouse suspend), 1 warm run, and 8-client burst per mode; 16-vCPU 4&times; n2d-standard-4 ($0.33/hr Spot est.) or 28-vCPU Spot (~$0.49/hr est.) vs Snowflake Standard list (60s minimum on &lt;60s starts).</p>
+      </div>
+
+      <div class="chart-box" style="margin-top:18px">
+        <div class="chart-head">
+          <div>
+            <h3>3D Frontier: Cold Speed &times; Warm SSD &times; Compute Cost (Three.js)</h3>
+            <p class="chart-caption">Lower and closer to the front-left origin means faster cold scans, faster warm runs, and lower cost per query.</p>
+          </div>
+          <div class="chart-controls" aria-label="3D frontier camera angle">
+            <button class="chart-btn on" type="button" data-sf3d="iso">Isometric Frontier</button>
+            <button class="chart-btn" type="button" data-sf3d="coldcost">Cold vs Cost</button>
+            <button class="chart-btn" type="button" data-sf3d="warmgap">Warm NVMe Gap</button>
+          </div>
+        </div>
+        <div class="stage3d-wrap" id="sf-3d-wrap">
+          <canvas id="sf-3d-canvas"></canvas>
+          <div class="stage3d-labels" id="sf-3d-labels"></div>
+          <div class="stage3d-hud" id="sf-3d-hud"></div>
+          <div class="stage3d-hint">Drag to orbit &middot; Scroll safe</div>
+        </div>
+        <div class="chart-legend">
+          <span><i style="background:#8E8E96"></i>Snowflake Small ($4.00/hr)</span>
+          <span><i style="background:#FF6B00"></i>Flashpoint Join (Cold &rarr; Warm RAM)</span>
+          <span><i style="background:#30D158"></i>Flashpoint Range Win</span>
+        </div>
+      </div>
+
+      <details class="cs-acc">
+        <summary><span>Format, filter &amp; timezone notes between Spark and Snowflake runs</span></summary>
+        <div class="cs-acc-body">
+          Spark read external GCS Parquet directly whereas Snowflake queried <code>CATALOG='SNOWFLAKE'</code> Apache Iceberg tables backed by the same GCS bucket. On the 2024 Corridor query, Snowflake applied a 2024 timestamp filter over the 560M Iceberg tables (still scanning all 22,631.97 MB because the tables were not date-clustered). On 8-Client BI Burst, Snowflake ran 5-day <code>DAY()</code> windows over warm local SSD cache (95.25% to 96.85%) against Flashpoint's 4-day windows sharing worker RAM. On 41.17M Range, Snowflake received an explicit <code>PULocationID IN (132, 138)</code> filter without the <code>BROADCAST</code> hint; output row counts match (48 range rows, 50 flights rows) while digest strings differ because <code>TIMESTAMP_NTZ</code> hour formatting and float rounding differ from Spark's session timezone. FineWeb 10BT (28.5 GB web text across 15 unsharded Parquet files) exceeded 15 minutes per 5-file <code>COPY INTO</code> batch on Snowflake and was excluded here.
+        </div>
+      </details>
+
+      <p style="font-size:13.5px;color:var(--ink-2);margin:14px 0 0;max-width:74ch">Cold GCS scans favor Flashpoint across every join and range test above, and Flashpoint's bucket rewrite holds a 13.5&times; to 156.8&times; lead on warm range queries too. Repeat warm non-range scans finish faster once Snowflake caches data on local NVMe SSD above 96%. <a href="https://github.com/prabodh1194/flashpoint/blob/main/docs/adr-0002-nvme-warm-cache.md" target="_blank" rel="noopener">See ADR-0002</a> for the consistent-hash NVMe columnar cache design targeting that warm gap.</p>
+
+      <div class="econ-callout" id="unit-economics">
+        <div class="econ-head">
+          <h4>Hourly compute rates and per-query costs (reconciled by tier)</h4>
+          <span>AWS Fargate Spot &middot; GCP Spot VMs &middot; Snowflake us-central1 Standard ($2/cr)</span>
+        </div>
+        <div class="econ-grid">
+          <div class="econ-tier is-pass">
+            <p class="econ-k">Flashpoint &middot; AWS Fargate XS</p>
+            <div class="econ-rate"><span data-fact="rates.aws_xs.spot_hr">$0.21/hr</span> Spot (<span data-fact="rates.aws_xs.ondemand_short">$0.28/hr</span> on-demand cap)</div>
+            <ul>
+              <li>6 vCPU / 24 GB (1 driver + 1 worker)</li>
+              <li><strong>$0.00 / idle hr</strong> after auto-suspend</li>
+              <li>Interactive &lt;100M analytics baseline</li>
+            </ul>
+          </div>
+          <div class="econ-tier is-brand">
+            <p class="econ-k">Flashpoint &middot; GCP 16 &amp; 28 vCPU Spot</p>
+            <div class="econ-rate"><span data-fact="rates.gcp_16.hr">$0.33/hr</span> (16 vCPU) &middot; <span data-fact="rates.gcp_28.hr">~$0.49/hr</span> (28 vCPU)</div>
+            <ul>
+              <li>280.64M cold: <strong>$0.0037 / query</strong> (40.5s @ $0.33/hr)</li>
+              <li>560M cold: <strong>~$0.0084 / query</strong> (61.9s @ ~$0.49/hr)</li>
+              <li>41M / 14M range: <strong>$0.0003</strong> / <strong>~$0.0014</strong></li>
+            </ul>
+          </div>
+          <div class="econ-tier">
+            <p class="econ-k">Snowflake Standard &middot; Iceberg</p>
+            <div class="econ-rate"><span data-fact="rates.sf_xsmall.hr">$2.00/hr</span> X-Small &middot; <span data-fact="rates.sf_small.hr">$4.00/hr</span> Small (60s min)</div>
+            <ul>
+              <li>280M / 560M cold: <strong>$0.105&ndash;$0.136</strong> (warm min $0.033)</li>
+              <li>ClickBench cold: <strong>$0.140&ndash;$0.183</strong> (warm min $0.033)</li>
+              <li>41M / 14M range Small cold: <strong>$0.070</strong> / <strong>$0.370</strong></li>
+            </ul>
+          </div>
+        </div>
+        <p class="econ-foot">Per-query cost divides compute-only wall seconds by cluster rate, with Snowflake's documented 60-second minimum credit charge per warehouse resume applied to cold starts and minimum single-query bursts.</p>
+      </div>
 
       <div class="cs-prose" id="sql-diffs">
         <h3>Live GCP EXPLAIN FORMATTED plans &amp; SQL</h3>
@@ -1212,7 +1558,7 @@ GROUP BY 1, 2 ORDER BY 1, 2;</code></pre>
           <div>
             <p class="cs-diff-lbl hot">RangeBucketOptimizerRule (3,141.3 ms, SQL Unchanged)</p>
             <pre><code>// Logical rule detects bounded TimeAdd(base, +/- 30m):
-// 1. Adds probe bucket: _fp_bkt_l = Floor(UnixSeconds(tpep_pickup_datetime) / 3600.0)
+// 1. Adds probe bucket: _fp_bkt_l = IntegralDivide(Cast(tpep_pickup_datetime, LongType, Some("UTC")), Literal(3600L))
 // 2. Expands build hours over [low, high]:
 //      _fp_bkt_r &lt;- Explode(Sequence(bkt(obs - 30m), bkt(obs + 30m), 1))
 // 3. Rewrites join condition:
@@ -1234,19 +1580,18 @@ GROUP BY 1, 2 ORDER BY 1, 2;</code></pre>
           <div>
             <p class="cs-diff-lbl">DirectBroadcastRule &middot; FlashpointPlanExtensions.scala</p>
             <pre><code>case class DirectBroadcastRule(spark: SparkSession) extends Rule[SparkPlan] {
-  private def hasAggregate(plan: SparkPlan): Boolean =
-    plan.find(n =&gt; n.isInstanceOf[HashAggregateExec] || n.nodeName.contains("HashAggregate")).isDefined
-
   override def apply(plan: SparkPlan): SparkPlan = {
     if (!FlashpointConf.bool(spark, "spark.flashpoint.directBroadcastJoin")) return plan
-    plan.transformUp {
+    FlashpointTelemetryHook.ensureAttached(spark)
+    val maxBytes = FlashpointConf.long(spark, "spark.flashpoint.maxDirectBroadcastBytes", 268435456L)
+    val rewritten = plan.transformUp {
       case SortMergeJoinExec(lKeys, rKeys, jt, cond, left, right, _)
-          if (jt == Inner || jt == LeftOuter || jt == LeftSemi || jt == LeftAnti) &amp;&amp; hasAggregate(right) =&gt;
-        val leftStream = stripJoinShuffle(left)
-        val rightBuild = stripRightSort(right)
-        val mode = HashedRelationBroadcastMode(BindReferences.bindReferences(rKeys, rightBuild.output), isNullAware = false)
-        BroadcastHashJoinExec(lKeys, rKeys, jt, BuildRight, cond, leftStream, BroadcastExchangeExec(mode, rightBuild), isNullAwareAntiJoin = false)
+          if PlanGuards.isSafeDirectBuild(left, right, maxBytes) =&gt;
+        val rightBuild = stripBuildSort(right)
+        val mode = HashedRelationBroadcastMode(HashJoin.rewriteKeyExpr(rKeys), isNullAware = false)
+        BroadcastHashJoinExec(lKeys, rKeys, jt, BuildRight, cond, stripJoinShuffle(left), BroadcastExchangeExec(mode, rightBuild), isNullAwareAntiJoin = false)
     }
+    EnsureRequirements().apply(rewritten)
   }
 }</code></pre>
           </div>
@@ -1347,18 +1692,18 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
 
       <div class="ui-frame">
         <div class="ui-panel on" id="ui-worksheet">
-          <img src="mock-worksheet.png" width="1600" height="632" loading="lazy" alt="Flashpoint SQL Worksheet showing query editor, result grid, and execution timeline.">
-          <p class="ui-cap">Worksheet: run Spark SQL or attach notebooks over Spark Connect gRPC, check row counts, then open the physical DAG.</p>
+          <img src="mock-worksheet.png" width="1600" height="629" loading="lazy" alt="Flashpoint SQL Worksheet showing query editor, result grid, and execution timeline.">
+          <p class="ui-cap"><a href="worksheet.html">Worksheet</a>: run Spark SQL or attach notebooks over Spark Connect gRPC, check row counts, then inspect the plan diff.</p>
         </div>
         <div class="ui-panel" id="ui-dag">
           <div class="ui-scroll">
-            <img src="profile-tree.png" width="948" height="1842" loading="lazy" alt="Flashpoint Query Profile rendering a Spark Physical Plan operator tree top to bottom with stage timings and WholeStageCodegen grouping.">
+            <img src="profile-tree.png" width="1328" height="2524" loading="lazy" alt="Flashpoint Query Profile rendering a Spark Physical Plan operator tree top to bottom with stage timings and WholeStageCodegen grouping.">
           </div>
-          <p class="ui-cap">Operator Profile DAG (scrollable): draws Spark's physical plan top to bottom with operator durations and shuffle boundaries.</p>
+          <p class="ui-cap"><a href="query-profile.html">Query profile</a> (scrollable): draws Spark's physical plan top to bottom with operator durations and shuffle boundaries.</p>
         </div>
         <div class="ui-panel" id="ui-cost">
-          <img src="cost-center.png" width="1600" height="900" loading="lazy" alt="Flashpoint Cost Center showing daily spend, projected monthly budget, and active driver/worker containers.">
-          <p class="ui-cap">Cost Center: tracks running driver and Spot worker containers, projected monthly spend, plus one-click warehouse pause.</p>
+          <img src="cost-center.png" width="3360" height="1864" loading="lazy" alt="Flashpoint Cost Center showing daily spend, projected monthly budget, and active driver/worker containers.">
+          <p class="ui-cap"><a href="cost-center.html">Cost center</a>: tracks running driver and Spot worker containers, projected monthly spend, plus one-click warehouse pause.</p>
         </div>
       </div>
 
@@ -1469,6 +1814,9 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
       <span>Flashpoint DB &middot; MIT licensed &middot; built on Apache Spark</span>
       <span>
         <a href="/">Home</a> &middot;
+        <a href="worksheet.html">Worksheet</a> &middot;
+        <a href="query-profile.html">Query profile</a> &middot;
+        <a href="cost-center.html">Cost center</a> &middot;
         <a href="serverless-spark-connect.html">Architecture</a> &middot;
         <a href="snowflake-alternative.html">Snowflake alternative</a> &middot;
         <a href="deploy.html">Deploy</a> &middot;
@@ -1710,6 +2058,143 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       }, { threshold: 0.05 }).observe(wrap);
     }
     rafId = requestAnimationFrame(loop);
+  }
+})();
+
+(function initSnowflake3D() {
+  var wrap = document.getElementById('sf-3d-wrap');
+  var canvas = document.getElementById('sf-3d-canvas');
+  var labelsEl = document.getElementById('sf-3d-labels');
+  var hudEl = document.getElementById('sf-3d-hud');
+  var wf = window.FP_FACTS && window.FP_FACTS.workloads;
+  if (!wrap || !canvas || !wf) return;
+
+  var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+  } catch (e) {
+    wrap.innerHTML = '<div style="padding:24px;font-family:var(--mono);font-size:12px;color:var(--ink-2)">3D frontier unavailable in this browser; see butterfly chart above.</div>';
+    return;
+  }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+  var scene = new THREE.Scene();
+  var camera = new THREE.PerspectiveCamera(40, wrap.clientWidth / Math.max(1, wrap.clientHeight), 0.1, 100);
+  var controls = new OrbitControls(camera, canvas);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.enableZoom = false;
+  controls.enablePan = false;
+  controls.target.set(0, 0.2, 0);
+
+  var grid = new THREE.GridHelper(8, 12, 0x2a2a32, 0x15151a);
+  grid.position.y = -1.2;
+  scene.add(grid);
+
+  function mapX(coldS) { return ((Math.log10(Math.max(1, coldS)) / Math.log10(400)) - 0.5) * 6.2; }
+  function mapY(warmS) { return ((Math.log10(Math.max(1, warmS)) / Math.log10(120)) * 2.8) - 1.1; }
+  function mapZ(cents) { return ((Math.log10(Math.max(0.02, cents) * 50) / Math.log10(2500)) - 0.5) * 5.2; }
+
+  var pts = [
+    { label: '280M Corridor', fp: [wf.taxi280m.fp_cold_s, wf.taxi280m.fp_warm_s, wf.taxi280m.fp_cold_cents], sf: [wf.taxi280m.sf_sm_cold_s, wf.taxi280m.sf_sm_warm_s, wf.taxi280m.sf_sm_cold_cents], col: 0xff6b00 },
+    { label: '560M Corridor', fp: [wf.taxi560m.fp_cold_s, wf.taxi560m.fp_warm_s, wf.taxi560m.fp_cold_cents], sf: [wf.taxi560m.sf_sm_cold_s, wf.taxi560m.sf_sm_warm_s, wf.taxi560m.sf_sm_cold_cents], col: 0xff6b00 },
+    { label: 'ClickBench 100M', fp: [wf.clickbench.fp_cold_s, wf.clickbench.fp_warm_s, wf.clickbench.fp_cold_cents], sf: [wf.clickbench.sf_sm_cold_s, wf.clickbench.sf_sm_warm_s, wf.clickbench.sf_sm_cold_cents], col: 0xff6b00 },
+    { label: '41M Range', fp: [wf.range41m.fp_cold_s, wf.range41m.fp_warm_s, wf.range41m.fp_cold_cents], sf: [wf.range41m.sf_sm_cold_s, wf.range41m.sf_sm_warm_s, wf.range41m.sf_sm_cold_cents], col: 0x30d158 },
+    { label: '14M Flights', fp: [wf.flights14m.fp_cold_s, 10.3, wf.flights14m.fp_cold_cents], sf: [wf.flights14m.sf_sm_cold_s, 333.0, wf.flights14m.sf_sm_cold_cents], col: 0x30d158 }
+  ];
+
+  var tags = [];
+  pts.forEach(function (d) {
+    var sfPos = new THREE.Vector3(mapX(d.sf[0]), Math.min(1.8, mapY(d.sf[1])), mapZ(d.sf[2]));
+    var fpPos = new THREE.Vector3(mapX(d.fp[0]), Math.min(1.8, mapY(d.fp[1])), mapZ(d.fp[2]));
+
+    var sfMesh = new THREE.Mesh(new THREE.SphereGeometry(0.14, 18, 18), new THREE.MeshBasicMaterial({ color: 0x8e8e96 }));
+    sfMesh.position.copy(sfPos);
+    scene.add(sfMesh);
+
+    var fpMesh = new THREE.Mesh(new THREE.SphereGeometry(0.17, 20, 20), new THREE.MeshBasicMaterial({ color: d.col }));
+    fpMesh.position.copy(fpPos);
+    scene.add(fpMesh);
+
+    var lineGeo = new THREE.BufferGeometry().setFromPoints([sfPos, fpPos]);
+    scene.add(new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: d.col, transparent: true, opacity: 0.72 })));
+
+    var tFp = document.createElement('div');
+    tFp.className = 'stage3d-tag';
+    tFp.style.borderColor = d.col === 0x30d158 ? 'rgba(48,209,88,.45)' : 'rgba(255,107,0,.45)';
+    tFp.textContent = d.label + ' (' + d.fp[0] + 's / ' + d.fp[2] + 'c)';
+    labelsEl.appendChild(tFp);
+    tags.push({ pos: fpPos.clone().add(new THREE.Vector3(0, 0.24, 0)), el: tFp });
+
+    var tSf = document.createElement('div');
+    tSf.className = 'stage3d-tag';
+    tSf.style.opacity = '0.72';
+    tSf.textContent = 'SF: ' + d.sf[0] + 's / ' + d.sf[2] + 'c';
+    labelsEl.appendChild(tSf);
+    tags.push({ pos: sfPos.clone().add(new THREE.Vector3(0, 0.22, 0)), el: tSf });
+  });
+
+  var presets = {
+    iso: { pos: [5.4, 3.6, 5.6], note: 'Isometric Frontier · Flashpoint drops cold scans toward zero X/Z; orange join warm stays slightly above SF NVMe SSD Y-floor.' },
+    coldcost: { pos: [0.0, 7.6, 0.2], note: 'Cold Speed (X) vs Cost/Query (Z) · Every workload shifts down-left into low cost and fast cold scan.' },
+    warmgap: { pos: [0.2, 0.4, 7.6], note: 'Cold (X) vs Warm NVMe Height (Y) · Notice SF NVMe drops Y lower on 280M/560M/ClickBench while 41M Range hits rock bottom.' }
+  };
+
+  function setCam(key) {
+    var p = presets[key] || presets.iso;
+    camera.position.set(p.pos[0], p.pos[1], p.pos[2]);
+    controls.update();
+    hudEl.innerHTML = p.note;
+  }
+  setCam('iso');
+
+  document.querySelectorAll('[data-sf3d]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('[data-sf3d]').forEach(function (x) { x.classList.toggle('on', x === b); });
+      setCam(b.getAttribute('data-sf3d'));
+      renderOnce();
+    });
+  });
+
+  function resize() {
+    var w = wrap.clientWidth, h = wrap.clientHeight;
+    if (!w || !h) return;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h, false);
+  }
+  resize();
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(wrap);
+
+  function renderOnce() {
+    controls.update();
+    var w = wrap.clientWidth, h = wrap.clientHeight;
+    var v = new THREE.Vector3();
+    tags.forEach(function (t) {
+      v.copy(t.pos).project(camera);
+      t.el.style.left = ((v.x * 0.5 + 0.5) * w) + 'px';
+      t.el.style.top = ((-v.y * 0.5 + 0.5) * h) + 'px';
+    });
+    renderer.render(scene, camera);
+  }
+
+  var vis = true, raf = null;
+  function tick() {
+    if (!vis) { raf = null; return; }
+    renderOnce();
+    raf = requestAnimationFrame(tick);
+  }
+  if (reducedMotion) {
+    renderOnce();
+  } else {
+    if (typeof IntersectionObserver !== 'undefined') {
+      new IntersectionObserver(function (entries) {
+        vis = entries[0].isIntersecting;
+        if (vis && !raf) raf = requestAnimationFrame(tick);
+      }, { threshold: 0.05 }).observe(wrap);
+    }
+    raf = requestAnimationFrame(tick);
   }
 })();
 </script>
@@ -2326,6 +2811,178 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       });
     });
   }
+
+  /* 6. Snowflake Iceberg vs Flashpoint Interactive Chart (reads window.FP_FACTS) */
+  var wf = (window.FP_FACTS && window.FP_FACTS.workloads) || {};
+  var sfModes = {
+    cold: {
+      cap: 'Cold GCS scans (0% to 38% local SSD cache in Snowflake) vs unbuffered Flashpoint Spot.',
+      unit: 's',
+      groups: [
+        { k: wf.taxi280m.name, bars: [{ l: 'SF X-Small', v: wf.taxi280m.sf_xs_cold_s, c: '#4C4C50', t: '189.7s ($0.1054)' }, { l: 'SF Small', v: wf.taxi280m.sf_sm_cold_s, c: '#8E8E96', t: '112.6s ($0.1251)' }, { l: 'Flashpoint', v: wf.taxi280m.fp_cold_s, c: '#FF6B00', t: '40.5s (2.8x vs Small)' }] },
+        { k: wf.taxi560m.name, bars: [{ l: 'SF X-Small', v: wf.taxi560m.sf_xs_cold_s, c: '#4C4C50', t: '198.8s ($0.1105)' }, { l: 'SF Small', v: wf.taxi560m.sf_sm_cold_s, c: '#8E8E96', t: '122.1s ($0.1356)' }, { l: 'Flashpoint', v: wf.taxi560m.fp_cold_s, c: '#FF6B00', t: '61.9s (2.0x vs Small)' }] },
+        { k: wf.clickbench.name, bars: [{ l: 'SF X-Small', v: wf.clickbench.sf_xs_cold_s, c: '#4C4C50', t: '252.7s ($0.1404)' }, { l: 'SF Small', v: wf.clickbench.sf_sm_cold_s, c: '#8E8E96', t: '164.6s ($0.1829)' }, { l: 'Flashpoint', v: wf.clickbench.fp_cold_s, c: '#FF6B00', t: '49.6s (3.3x vs Small)' }] },
+        { k: wf.range41m.name, bars: [{ l: 'SF X-Small', v: wf.range41m.sf_xs_cold_s, c: '#4C4C50', t: '145.6s ($0.0809)' }, { l: 'SF Small', v: wf.range41m.sf_sm_cold_s, c: '#8E8E96', t: '62.6s ($0.0696)' }, { l: 'Flashpoint', v: wf.range41m.fp_cold_s, c: '#30D158', t: '3.1s (19.9x vs Small)' }] },
+        { k: wf.flights14m.name, bars: [{ l: 'SF Small', v: wf.flights14m.sf_sm_cold_s, c: '#8E8E96', t: '333.0s ($0.3700)' }, { l: 'Flashpoint', v: wf.flights14m.fp_cold_s, c: '#30D158', t: '10.3s (32.3x vs Small)' }] }
+      ]
+    },
+    warm: {
+      cap: 'Repeat warm runs: Snowflake NVMe SSD cache (87% to 100%) vs Spark RAM / BroadcastStageCache.',
+      unit: 's',
+      groups: [
+        { k: '280.64M Warm', bars: [{ l: 'SF X-Small', v: wf.taxi280m.sf_xs_warm_s, c: '#4C4C50', t: '32.0s (98.5% SSD)' }, { l: 'SF Small', v: wf.taxi280m.sf_sm_warm_s, c: '#8E8E96', t: '25.0s (97.2% SSD)' }, { l: 'Flashpoint', v: wf.taxi280m.fp_warm_s, c: '#FF6B00', t: '34.5s (Comet RAM)' }] },
+        { k: '560M Warm', bars: [{ l: 'SF X-Small', v: wf.taxi560m.sf_xs_warm_s, c: '#4C4C50', t: '39.4s (98.2% SSD)' }, { l: 'SF Small', v: wf.taxi560m.sf_sm_warm_s, c: '#8E8E96', t: '30.6s (98.7% SSD)' }, { l: 'Flashpoint', v: wf.taxi560m.fp_warm_s, c: '#FF6B00', t: '54.0s (28 vCPU RAM)' }] },
+        { k: 'ClickBench Warm', bars: [{ l: 'SF X-Small', v: wf.clickbench.sf_xs_warm_s, c: '#4C4C50', t: '22.6s (99.3% SSD)' }, { l: 'SF Small', v: wf.clickbench.sf_sm_warm_s, c: '#8E8E96', t: '31.7s (96.5% SSD)' }, { l: 'Flashpoint', v: wf.clickbench.fp_warm_s, c: '#FF6B00', t: '35.6s (28 vCPU RAM)' }] },
+        { k: '41.17M Range Warm', bars: [{ l: 'SF X-Small', v: wf.range41m.sf_xs_warm_s, c: '#4C4C50', t: '492.5s (100% SSD, $0.2736)' }, { l: 'SF Small', v: wf.range41m.sf_sm_warm_s, c: '#8E8E96', t: '42.3s (87.1% SSD)' }, { l: 'Flashpoint', v: wf.range41m.fp_warm_s, c: '#30D158', t: '3.1s (13.5x-157x faster)' }] }
+      ]
+    },
+    cost: {
+      cap: 'Per-query cold compute cost in cents (all cold SF runs >60s; warm starts incur 60s Snowflake resume minimum).',
+      unit: 'c',
+      groups: [
+        { k: wf.taxi280m.name, bars: [{ l: 'SF X-Small', v: wf.taxi280m.sf_xs_cold_cents, c: '#4C4C50', t: '10.54c ($0.1054)' }, { l: 'SF Small', v: wf.taxi280m.sf_sm_cold_cents, c: '#8E8E96', t: '12.51c ($0.1251)' }, { l: 'Flashpoint', v: wf.taxi280m.fp_cold_cents, c: '#30D158', t: '0.37c (34x cheaper)' }] },
+        { k: wf.taxi560m.name, bars: [{ l: 'SF X-Small', v: wf.taxi560m.sf_xs_cold_cents, c: '#4C4C50', t: '11.05c ($0.1105)' }, { l: 'SF Small', v: wf.taxi560m.sf_sm_cold_cents, c: '#8E8E96', t: '13.56c ($0.1356)' }, { l: 'Flashpoint', v: wf.taxi560m.fp_cold_cents, c: '#30D158', t: '0.84c (16x cheaper)' }] },
+        { k: wf.clickbench.name, bars: [{ l: 'SF X-Small', v: wf.clickbench.sf_xs_cold_cents, c: '#4C4C50', t: '14.04c ($0.1404)' }, { l: 'SF Small', v: wf.clickbench.sf_sm_cold_cents, c: '#8E8E96', t: '18.29c ($0.1829)' }, { l: 'Flashpoint', v: wf.clickbench.fp_cold_cents, c: '#30D158', t: '0.67c (27x cheaper)' }] },
+        { k: wf.range41m.name, bars: [{ l: 'SF X-Small', v: wf.range41m.sf_xs_cold_cents, c: '#4C4C50', t: '8.09c ($0.0809)' }, { l: 'SF Small', v: wf.range41m.sf_sm_cold_cents, c: '#8E8E96', t: '6.96c ($0.0696)' }, { l: 'Flashpoint', v: wf.range41m.fp_cold_cents, c: '#30D158', t: '0.03c (240x cheaper)' }] },
+        { k: wf.flights14m.name, bars: [{ l: 'SF Small', v: wf.flights14m.sf_sm_cold_cents, c: '#8E8E96', t: '37.00c ($0.3700)' }, { l: 'Flashpoint', v: wf.flights14m.fp_cold_cents, c: '#30D158', t: '0.14c (264x cheaper)' }] }
+      ]
+    },
+    burst: {
+      cap: '8 concurrent clients (latency in seconds): Snowflake warm NVMe SSD vs Flashpoint BroadcastStageCache.',
+      unit: 's',
+      groups: [
+        { k: 'Burst Total Wall (s)', bars: [{ l: 'SF X-Small Warm', v: wf.burst8.sf_xs_wall_s, c: '#4C4C50', t: '89.4s ($2/hr, 96.9% SSD)' }, { l: 'SF Small Warm', v: wf.burst8.sf_sm_wall_s, c: '#8E8E96', t: '52.3s ($4/hr, 95.3% SSD)' }, { l: 'Flashpoint + Comet', v: wf.burst8.fp_wall_s, c: '#FF6B00', t: '53.3s ($0.33/hr, $0.0049)' }] },
+        { k: 'Median Client p50 (s)', bars: [{ l: 'SF X-Small Warm', v: wf.burst8.sf_xs_p50_s, c: '#4C4C50', t: '84.3s p50' }, { l: 'SF Small Warm', v: wf.burst8.sf_sm_p50_s, c: '#8E8E96', t: '51.0s p50' }, { l: 'Flashpoint + Comet', v: wf.burst8.fp_p50_s, c: '#30D158', t: '52.7s p50 ($0.0049 burst)' }] }
+      ]
+    },
+    spill: {
+      cap: '8 concurrent clients (spill & shuffle in MB): Snowflake X-Small local SSD spill vs Flashpoint cluster shuffle.',
+      unit: ' MB',
+      groups: [
+        { k: 'Local Disk Spill (MB)', bars: [{ l: 'SF X-Small Warm', v: wf.burst8.sf_xs_spill_mb, c: '#ff453a', t: '1,950.0 MB local spill' }, { l: 'SF Small Warm', v: 0.1, c: '#8E8E96', t: '0.0 MB spill' }, { l: 'Flashpoint + Comet', v: 0.1, c: '#30D158', t: '0.0 MB spill' }] },
+        { k: 'Cluster Shuffle Write (MB)', bars: [{ l: 'Stock Spark Burst', v: wf.burst8.stock_shuf_mb, c: '#4C4C50', t: '3,860.1 MB shuffle' }, { l: 'Flashpoint + Comet', v: wf.burst8.fp_shuf_mb, c: '#FF6B00', t: '203.9 MB shuffle (18.9x drop)' }] }
+      ]
+    }
+  };
+
+  function renderWinLoss() {
+    var root = d3.select('#chart-snowflake');
+    var capEl = document.getElementById('sf-chart-cap');
+    if (capEl) capEl.textContent = 'Speedup ratio vs Snowflake Small ($4.00/hr list): right = Flashpoint leads, left = Snowflake warm NVMe SSD leads.';
+    root.selectAll('*').remove();
+
+    var rows = [
+      { k: '14M Flights Cold', ratio: wf.flights14m.sf_sm_cold_s / wf.flights14m.fp_cold_s, win: true, c: '#30D158', txt: '32.3x faster (10.3s vs 333.0s)', tip: 'Flashpoint 10.3s (~$0.0014) vs Snowflake Small 333.0s ($0.3700)' },
+      { k: '41M Range Cold', ratio: wf.range41m.sf_sm_cold_s / wf.range41m.fp_cold_s, win: true, c: '#30D158', txt: '19.9x faster (3.1s vs 62.6s)', tip: 'RangeBucketOptimizerRule 3.1s ($0.0003) vs Snowflake Small 62.6s ($0.0696)' },
+      { k: '41M Range Warm', ratio: wf.range41m.sf_sm_warm_s / wf.range41m.fp_warm_s, win: true, c: '#30D158', txt: '13.5x faster warm (3.1s vs 42.3s)', tip: 'Flashpoint 3.1s vs Snowflake Small 42.3s warm (87.1% SSD) · X-Small 492.5s warm' },
+      { k: 'ClickBench Cold', ratio: wf.clickbench.sf_sm_cold_s / wf.clickbench.fp_cold_s, win: true, c: '#FF6B00', txt: '3.32x faster (49.6s vs 164.6s)', tip: 'Flashpoint + Comet 49.6s (~$0.0067) vs Snowflake Small 164.6s ($0.1829)' },
+      { k: '280.64M Cold', ratio: wf.taxi280m.sf_sm_cold_s / wf.taxi280m.fp_cold_s, win: true, c: '#FF6B00', txt: '2.78x faster (40.5s vs 112.6s)', tip: 'Flashpoint + Comet 40.5s ($0.0037) vs Snowflake Small 112.6s ($0.1251)' },
+      { k: '560M Cold', ratio: wf.taxi560m.sf_sm_cold_s / wf.taxi560m.fp_cold_s, win: true, c: '#FF6B00', txt: '1.97x faster (61.9s vs 122.1s)', tip: 'Flashpoint + Comet 61.9s (~$0.0084) vs Snowflake Small 122.1s ($0.1356)' },
+      { k: '8-Client BI Burst', ratio: wf.burst8.sf_sm_wall_s / wf.burst8.fp_wall_s, win: true, c: '#A1A1A6', txt: '1.0x wall tie \u00b7 12x cheaper', tip: 'Flashpoint 53.3s ($0.0049) vs Snowflake Small warm 52.3s ($0.067 min)' },
+      { k: 'ClickBench Warm SSD', ratio: wf.clickbench.sf_sm_warm_s / wf.clickbench.fp_warm_s, win: false, c: '#FFD426', txt: 'SF Small 1.12x faster (31.7s vs 35.6s)', tip: 'Snowflake warm NVMe cache (96.5% SSD) finished in 31.7s Small / 22.6s X-Small' },
+      { k: '280M Warm SSD', ratio: wf.taxi280m.sf_sm_warm_s / wf.taxi280m.fp_warm_s, win: false, c: '#FFD426', txt: 'SF Small 1.38x faster (25.0s vs 34.5s)', tip: 'Snowflake Small warm (97.2% SSD) 25.0s vs Flashpoint Comet RAM 34.5s' },
+      { k: '560M Warm SSD', ratio: wf.taxi560m.sf_sm_warm_s / wf.taxi560m.fp_warm_s, win: false, c: '#FFD426', txt: 'SF Small 1.76x faster (30.6s vs 54.0s)', tip: 'Snowflake Small warm (98.7% SSD) 30.6s vs Flashpoint Comet RAM 54.0s — ADR-0002 target' }
+    ];
+
+    var w = 840, h = rows.length * 32 + 54, m = { t: 22, r: 225, b: 30, l: 175 };
+    var svg = root.append('svg').attr('viewBox', '0 0 ' + w + ' ' + h);
+    var x = d3.scaleLinear().domain([-1.8, 5.2]).range([m.l, w - m.r]);
+    var zeroX = x(0);
+
+    [-1, 0, 1, 2, 3, 4, 5].forEach(function (p) {
+      svg.append('line').attr('x1', x(p)).attr('x2', x(p)).attr('y1', m.t).attr('y2', h - m.b)
+        .attr('stroke', p === 0 ? 'rgba(255,255,255,0.34)' : 'rgba(255,255,255,0.06)')
+        .attr('stroke-dasharray', p === 0 ? null : '3 4');
+      var lbl = p === 0 ? '1.0x Parity' : (p < 0 ? 'SF ' + Math.pow(2, -p) + 'x' : Math.pow(2, p) + 'x');
+      svg.append('text').attr('x', x(p)).attr('y', h - 10).attr('text-anchor', 'middle')
+        .attr('fill', p === 0 ? '#F5F5F7' : '#8E8E96').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 10.5)
+        .text(lbl);
+    });
+
+    svg.append('text').attr('x', zeroX - 10).attr('y', 13).attr('text-anchor', 'end').attr('fill', '#FFD426').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 10.5).text('\u2190 SF NVMe SSD');
+    svg.append('text').attr('x', zeroX + 10).attr('y', 13).attr('text-anchor', 'start').attr('fill', '#30D158').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 10.5).text('FLASHPOINT LEADS \u2192');
+
+    rows.forEach(function (d, idx) {
+      var cy = m.t + idx * 32 + 6;
+      var lv = Math.log2(d.ratio);
+      var bx = lv >= 0 ? zeroX : x(lv);
+      var bw = Math.max(3, Math.abs(x(lv) - zeroX));
+
+      svg.append('text').attr('x', m.l - 12).attr('y', cy + 13).attr('text-anchor', 'end')
+        .attr('fill', '#F5F5F7').attr('font-size', 11.5).attr('font-weight', 600).text(d.k);
+
+      var r = svg.append('rect').attr('x', zeroX).attr('y', cy).attr('height', 16).attr('rx', 5)
+        .attr('fill', d.c).attr('width', 0)
+        .on('mousemove', function (ev) { showTip(ev, d.k, [d.txt, d.tip]); })
+        .on('mouseleave', hideTip);
+      r.transition().duration(550).ease(d3.easeCubicOut).attr('x', bx).attr('width', bw);
+
+      svg.append('text').attr('x', lv >= 0 ? bx + bw + 8 : zeroX + 8).attr('y', cy + 12.5)
+        .attr('fill', d.c).attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 10.5).attr('font-weight', 600)
+        .text(d.txt);
+    });
+  }
+
+  function renderSnowflake(modeKey) {
+    if (modeKey === 'winloss') { renderWinLoss(); return; }
+    var root = d3.select('#chart-snowflake');
+    if (root.empty()) return;
+    var spec = sfModes[modeKey];
+    var capEl = document.getElementById('sf-chart-cap');
+    if (capEl) capEl.textContent = spec.cap;
+    root.selectAll('*').remove();
+
+    var rowCount = 0;
+    spec.groups.forEach(function (g) { rowCount += g.bars.length + 0.6; });
+    var w = 840, h = Math.round(rowCount * 24 + 46), m = { t: 10, r: 170, b: 28, l: 178 };
+    var svg = root.append('svg').attr('viewBox', '0 0 ' + w + ' ' + h);
+    var maxV = 0;
+    spec.groups.forEach(function (g) { g.bars.forEach(function (b) { maxV = Math.max(maxV, b.v); }); });
+    var x = d3.scaleLinear().domain([0, maxV * 1.08]).range([m.l, w - m.r]);
+
+    svg.append('g').attr('transform', 'translate(0,' + (h - m.b) + ')')
+      .call(d3.axisBottom(x).ticks(5).tickSize(-(h - m.t - m.b)).tickFormat(function (v) { return v + spec.unit; }))
+      .call(function (g) {
+        g.select('.domain').remove();
+        g.selectAll('line').attr('stroke', 'rgba(255,255,255,0.07)').attr('stroke-dasharray', '3 4');
+        g.selectAll('text').attr('fill', '#8E8E96').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11);
+      });
+
+    var yPos = m.t;
+    spec.groups.forEach(function (grp, gi) {
+      if (gi > 0) {
+        svg.append('line').attr('x1', 12).attr('x2', w - 12).attr('y1', yPos - 6).attr('y2', yPos - 6)
+          .attr('stroke', 'rgba(255,255,255,0.06)');
+      }
+      svg.append('text').attr('x', m.l - 12).attr('y', yPos + grp.bars.length * 11)
+        .attr('text-anchor', 'end').attr('fill', '#F5F5F7').attr('font-size', 12).attr('font-weight', 600)
+        .text(grp.k);
+
+      grp.bars.forEach(function (b) {
+        var r = svg.append('rect')
+          .attr('x', m.l).attr('y', yPos).attr('height', 16).attr('rx', 5)
+          .attr('fill', b.c).attr('width', 0)
+          .on('mousemove', function (ev) { showTip(ev, grp.k + ' · ' + b.l, [b.t]); })
+          .on('mouseleave', hideTip);
+        r.transition().duration(550).ease(d3.easeCubicOut).attr('width', Math.max(4, x(b.v) - m.l));
+
+        svg.append('text')
+          .attr('x', Math.max(m.l + 8, x(b.v) + 8)).attr('y', yPos + 12)
+          .attr('fill', b.c === '#4C4C50' ? '#A1A1A9' : b.c)
+          .attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 10.5).attr('font-weight', 600)
+          .text(b.l + ': ' + b.t);
+        yPos += 22;
+      });
+      yPos += 14;
+    });
+  }
+  renderSnowflake('winloss');
+  document.querySelectorAll('[data-sf]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('[data-sf]').forEach(function (x) { x.classList.toggle('on', x === b); });
+      renderSnowflake(b.getAttribute('data-sf'));
+    });
+  });
 })();
 </script>
 <script defer src="/funnel.js"></script>
