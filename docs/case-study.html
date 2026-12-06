@@ -619,7 +619,7 @@
             </tr>
             <tr class="hook-row-dashed">
               <td>Your Recurring Pipelines</td>
-              <td>Skewed joins, exploding CTEs, range predicates, and spill loops</td>
+              <td>Skewed joins, exploding CTEs, range predicates</td>
               <td>Custom hook built per query <br><a class="exp-jump" href="#sql-diffs" data-jump-tab="hooks">Inspect Scala hooks &darr;</a></td>
               <td>Pinned only after SHA-256 parity</td>
             </tr>
@@ -694,7 +694,7 @@
         <div class="chart-head">
           <div>
             <h3>Interactive Spot Cluster Shuffle Visualizer</h3>
-            <p class="chart-caption">Switch between Baseline, Comet Alone, Flashpoint on plain Spark, and Flashpoint + Comet to inspect worker-to-worker shuffle vs local reads.</p>
+            <p class="chart-caption">Switch between Baseline, Comet Alone, plain Spark with Flashpoint, or Flashpoint + Comet to compare worker-to-worker shuffle against local reads.</p>
           </div>
           <div class="chart-controls" aria-label="Cluster plan visualizer selector">
             <button class="chart-btn on" type="button" data-cluster="stock">Baseline &middot; Stock (5.26 GB &middot; 124.8s)</button>
@@ -888,7 +888,7 @@
     <div class="wrap">
       <div class="cs-prose">
         <p class="eyebrow">06 / Full Results &amp; EXPLAIN Plans</p>
-        <h2>Raw timings, Spot cost, and live EXPLAIN diffs.</h2>
+        <h2>Raw timings, Spot cost, plus live EXPLAIN diffs.</h2>
         <p>All timings below were measured on 4 GCP <code>n2d-standard-4</code> nodes at $0.33/hr ($0.0000917/s), reading Parquet straight from GCS.</p>
       </div>
 
@@ -1348,7 +1348,7 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
       <div class="ui-frame">
         <div class="ui-panel on" id="ui-worksheet">
           <img src="mock-worksheet.png" width="1600" height="632" loading="lazy" alt="Flashpoint SQL Worksheet showing query editor, result grid, and execution timeline.">
-          <p class="ui-cap">Worksheet: submit Spark SQL or attach notebooks over Spark Connect gRPC, check row output, and open the physical DAG.</p>
+          <p class="ui-cap">Worksheet: run Spark SQL or attach notebooks over Spark Connect gRPC, check row counts, then open the physical DAG.</p>
         </div>
         <div class="ui-panel" id="ui-dag">
           <div class="ui-scroll">
@@ -1410,7 +1410,7 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
         <div class="cs-card">
           <p class="cs-card-k">Setup Time &amp; Fit</p>
           <h3>Minutes via OpenTofu on AWS / GCP</h3>
-          <p>Deployment takes minutes via OpenTofu on AWS or GCP. Flashpoint targets multi-table scans, Parquet or Iceberg analytics, and recurring BI jobs; sub-millisecond OLTP is out of scope.</p>
+          <p>Deployment takes minutes via OpenTofu on AWS or GCP. Flashpoint targets multi-table scans for Parquet or Iceberg analytics; sub-millisecond OLTP sits out of scope.</p>
         </div>
         <div class="cs-card">
           <p class="cs-card-k">Cost Boundaries</p>
