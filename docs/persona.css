@@ -305,8 +305,8 @@ code {
 pre code { background: none; border: 0; padding: 0; color: inherit; font-size: inherit; }
 
 /* cover + section breakup bands (same poster system as homepage) */
-header { background: var(--blue-dark); }
-header .sub { color: var(--ink-2); }
+header { background: linear-gradient(150deg, #D3540F 0%, #C34811 55%, #A83E0E 100%); }
+header .sub { color: #FFE3D1; }
 .slide-paper { background: var(--paper); color: var(--paper-ink); }
 .slide-paper p, .slide-paper .lede { color: #45403A; }
 .slide-paper h2, .slide-paper h3 { color: var(--paper-ink); }
@@ -346,11 +346,18 @@ header.wrap {
 .slide-blue .eyebrow, .slide-blue .kicker { color: #FFB25E; }
 
 /* mosaic card palette, shared with site */
-.card:nth-child(4n+1), .ba-col:nth-child(4n+1) { background: #F3701E; border-color: transparent; color: #16181D; }
-.card:nth-child(4n+2), .ba-col:nth-child(4n+2) { background: #FF9E6B; border-color: transparent; color: #16181D; }
-.card:nth-child(4n+3), .ba-col:nth-child(4n+3) { background: #E8D8C9; border-color: transparent; color: #16181D; }
-.card:nth-child(4n+4), .ba-col:nth-child(4n+4) { background: #FFFDF8; border-color: transparent; color: #16181D; }
-.card:nth-child(4n+1) p, .card:nth-child(4n+2) p, .card:nth-child(4n+3) p, .card:nth-child(4n+4) p,
-.ba-col:nth-child(4n+1) li, .ba-col:nth-child(4n+2) li, .ba-col:nth-child(4n+3) li, .ba-col:nth-child(4n+4) li { color: #2A211C; }
-.card:nth-child(4n+1) h3, .card:nth-child(4n+2) h3, .card:nth-child(4n+3) h3, .card:nth-child(4n+4) h3 { color: #16181D; }
+.card:nth-child(7n+1), .ba-col:nth-child(7n+1) { background: #F3701E; border-color: transparent; color: #16181D; }
+.card:nth-child(7n+2), .ba-col:nth-child(7n+2) { background: #E8D8C9; border-color: transparent; color: #16181D; }
+.card:nth-child(7n+3), .ba-col:nth-child(7n+3) { background: #87A878; border-color: transparent; color: #16181D; }
+.card:nth-child(7n+4), .ba-col:nth-child(7n+4) { background: #C9B8E8; border-color: transparent; color: #16181D; }
+.card:nth-child(7n+5), .ba-col:nth-child(7n+5) { background: #FFFDF8; border-color: transparent; color: #16181D; }
+.card:nth-child(7n+1) p, .card:nth-child(7n+2) p, .card:nth-child(7n+3) p, .card:nth-child(7n+4) p,
+.ba-col:nth-child(7n+1) li, .ba-col:nth-child(7n+2) li, .ba-col:nth-child(7n+3) li, .ba-col:nth-child(7n+4) li { color: #2A211C; }
+.card:nth-child(7n+1) h3, .card:nth-child(7n+2) h3, .card:nth-child(7n+3) h3, .card:nth-child(7n+4) h3 { color: #16181D; }
 .ba-col.after { border-color: transparent; }
+
+.card:nth-child(7n+5) p, .ba-col:nth-child(7n+5) li { color: #2A211C; }
+
+.card:nth-child(7n+6), .ba-col:nth-child(7n+6) { background: #FF9E6B; border-color: transparent; color: #16181D; }
+.card:nth-child(7n+7), .ba-col:nth-child(7n+7) { background: #E8C86A; border-color: transparent; color: #16181D; }
+.card:nth-child(7n+6) p, .card:nth-child(7n+7) p, .ba-col:nth-child(7n+6) li, .ba-col:nth-child(7n+7) li { color: #2A211C; }

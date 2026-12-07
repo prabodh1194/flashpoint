@@ -191,14 +191,15 @@ header.nav .btn.primary { background: var(--terracotta); border-color: var(--ter
 .bn-mult { position: absolute; top: 14px; right: 14px; background: #16181D; color: #F2E9DC; font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; padding: 5px 10px; border-radius: 999px; }
 .bn-sf { display: block; font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .06em; color: rgba(22,24,29,.45); text-decoration: line-through; text-decoration-color: var(--terracotta); text-decoration-thickness: 2px; margin-top: 6px; }
 .bn-tile:has(> .bn-mult) > span { max-width: calc(100% - 118px); }
-.cs-card:nth-child(4n+1), .thesis-card:nth-child(4n+1), .econ-tier:nth-child(4n+1) { background: #F3701E; border-color: transparent; color: #16181D; }
-.cs-card:nth-child(4n+2), .thesis-card:nth-child(4n+2), .econ-tier:nth-child(4n+2) { background: #FF9E6B; border-color: transparent; color: #16181D; }
-.cs-card:nth-child(4n+3), .thesis-card:nth-child(4n+3), .econ-tier:nth-child(4n+3) { background: #E8D8C9; border-color: transparent; color: #16181D; }
-.cs-card:nth-child(4n+4), .thesis-card:nth-child(4n+4), .econ-tier:nth-child(4n+4) { background: #FFFDF8; border-color: transparent; color: #16181D; }
-.cs-card:nth-child(4n+1) p, .cs-card:nth-child(4n+2) p, .cs-card:nth-child(4n+3) p, .cs-card:nth-child(4n+4) p,
-.thesis-card:nth-child(4n+1) span, .thesis-card:nth-child(4n+2) span, .thesis-card:nth-child(4n+3) span, .thesis-card:nth-child(4n+4) span,
-.econ-tier:nth-child(4n+1) li, .econ-tier:nth-child(4n+2) li, .econ-tier:nth-child(4n+3) li, .econ-tier:nth-child(4n+4) li { color: #2A211C; }
-.cs-card:nth-child(4n+1) h3, .cs-card:nth-child(4n+2) h3, .cs-card:nth-child(4n+3) h3, .cs-card:nth-child(4n+4) h3 { color: #16181D; }
+.cs-card:nth-child(7n+1), .thesis-card:nth-child(7n+1), .econ-tier:nth-child(7n+1) { background: #F3701E; border-color: transparent; color: #16181D; }
+.cs-card:nth-child(7n+2), .thesis-card:nth-child(7n+2), .econ-tier:nth-child(7n+2) { background: #E8D8C9; border-color: transparent; color: #16181D; }
+.cs-card:nth-child(7n+3), .thesis-card:nth-child(7n+3), .econ-tier:nth-child(7n+3) { background: #87A878; border-color: transparent; color: #16181D; }
+.cs-card:nth-child(7n+4), .thesis-card:nth-child(7n+4), .econ-tier:nth-child(7n+4) { background: #C9B8E8; border-color: transparent; color: #16181D; }
+.cs-card:nth-child(7n+5), .thesis-card:nth-child(7n+5), .econ-tier:nth-child(7n+5) { background: #FFFDF8; border-color: transparent; color: #16181D; }
+.cs-card:nth-child(7n+1) p, .cs-card:nth-child(7n+2) p, .cs-card:nth-child(7n+3) p, .cs-card:nth-child(7n+4) p,
+.thesis-card:nth-child(7n+1) span, .thesis-card:nth-child(7n+2) span, .thesis-card:nth-child(7n+3) span, .thesis-card:nth-child(7n+4) span,
+.econ-tier:nth-child(7n+1) li, .econ-tier:nth-child(7n+2) li, .econ-tier:nth-child(7n+3) li, .econ-tier:nth-child(7n+4) li { color: #2A211C; }
+.cs-card:nth-child(7n+1) h3, .cs-card:nth-child(7n+2) h3, .cs-card:nth-child(7n+3) h3, .cs-card:nth-child(7n+4) h3 { color: #16181D; }
 .bn-tile.t1 .bn-mult, .bn-tile.t2 .bn-mult { color: #F2E9DC; }
 .bn-tile.t1 .bn-sf, .bn-tile.t2 .bn-sf { color: rgba(22,24,29,.62); text-decoration-color: #16181D; }
 @media (max-width: 760px) { .ch-bento { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -540,6 +541,10 @@ body[data-field="paper"] { background: var(--paper); }
 .book-toc[data-theme="blue"] .toc-bar, .book-toc[data-theme="gallery"] .toc-bar, .book-toc[data-theme="dark"] .toc-bar { background: #20232E; }
 .book-toc[data-theme="ember"] .toc-bar { background: rgba(22,24,29,.25); }
 @media (max-width: 900px) { .theme-toggle { margin: 0 0 0 10px; white-space: nowrap; } }
+.cs-card:nth-child(7n+5) p, .thesis-card:nth-child(7n+5) span, .econ-tier:nth-child(7n+5) li { color: #2A211C; }
+.cs-card:nth-child(7n+6), .thesis-card:nth-child(7n+6), .econ-tier:nth-child(7n+6) { background: #FF9E6B; border-color: transparent; color: #16181D; }
+.cs-card:nth-child(7n+7), .thesis-card:nth-child(7n+7), .econ-tier:nth-child(7n+7) { background: #E8C86A; border-color: transparent; color: #16181D; }
+.cs-card:nth-child(7n+6) p, .cs-card:nth-child(7n+7) p, .thesis-card:nth-child(7n+6) span, .thesis-card:nth-child(7n+7) span, .econ-tier:nth-child(7n+6) li, .econ-tier:nth-child(7n+7) li { color: #2A211C; }
 </style>
 </head>
 <body>
