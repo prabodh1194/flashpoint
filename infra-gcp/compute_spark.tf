@@ -48,6 +48,7 @@ resource "google_compute_instance" "spark_driver" {
 
   metadata_startup_script = templatefile("${path.module}/spark-init.sh", {
     role            = "driver"
+    project_id      = var.project_id
     master_host     = ""
     bucket          = google_storage_bucket.query_results.name
     driver_mem      = "12g"
@@ -105,6 +106,7 @@ resource "google_compute_instance" "spark_worker" {
 
   metadata_startup_script = templatefile("${path.module}/spark-init.sh", {
     role            = "worker"
+    project_id      = var.project_id
     master_host     = try(google_compute_instance.spark_driver[0].network_interface[0].network_ip, "")
     bucket          = google_storage_bucket.query_results.name
     driver_mem      = "12g"

@@ -1,4 +1,12 @@
-# Optional managed Dataproc Metastore for persistent Iceberg catalog across GCP Spark sessions (#14).
+# GCP Iceberg catalog bindings (#14): serverless BigLake Iceberg REST catalog (default, $0 idle)
+# plus optional Dataproc Metastore Hive-Thrift bridge when var.enable_metastore = true.
+resource "google_project_iam_member" "spark_biglake_editor" {
+  project    = var.project_id
+  role       = "roles/biglake.editor"
+  member     = "serviceAccount:${google_service_account.spark_task.email}"
+  depends_on = [google_project_service.apis]
+}
+
 resource "google_dataproc_metastore_service" "iceberg" {
   count      = var.enable_metastore ? 1 : 0
   service_id = "${local.prefix}-metastore"

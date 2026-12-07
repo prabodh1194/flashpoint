@@ -14,7 +14,7 @@ OpenTofu translation of the AWS stack onto Google Cloud Platform (`hashicorp/goo
 | Gateway EC2 + `gateway-init.sh` | Gateway Compute Engine (`e2-micro` default, toggleable via `gateway_enabled`) | `gateway.tf` |
 | ECS Fargate Driver + Spot Executors | GCE Driver VM (`:15002` Spark Connect + `:7077` Master + `:4040` UI) + N Spot Worker VMs | `compute_spark.tf` |
 | CloudWatch Log Groups (1-day TTL) | Cloud Logging Bucket (1-day retention) + Project Sink | `logging.tf` |
-| Glue Iceberg Catalog | Hadoop Iceberg on GCS (`gs://<bucket>/iceberg`) + optional Dataproc Metastore | `catalog.tf` |
+| Glue Iceberg Catalog | BigLake Iceberg REST Catalog (`biglake.googleapis.com`, $0 idle) + optional DPMS | `catalog.tf` |
 | IAM `sts:TagSession` Prefix Policy | Per-tenant SA + GCS CEL prefix condition (`tenants/<tenant>/`) | `iam.tf` |
 | Cold-start Tier Ladder (`C`/`B`/`A`) | Cold GCE boot vs AppCDS + golden image (`coldstart_tier`) | `spark-init.sh` |
 

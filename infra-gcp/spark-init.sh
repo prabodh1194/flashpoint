@@ -4,6 +4,7 @@ set -euo pipefail
 SPARK_VERSION="4.0.2"
 COMET_VERSION="1.2.0"
 ICEBERG_VERSION="${iceberg_version}"
+PROJECT_ID="${project_id}"
 METASTORE_URI="${metastore_uri}"
 COLDSTART_TIER="${coldstart_tier}"
 SPARK_DIR="/opt/spark"
@@ -87,11 +88,17 @@ if [ -f "$EXT_JAR" ]; then
   EXT_CONF="--conf spark.sql.extensions=$${SQL_EXT} --conf spark.shuffle.sort.io.plugin.class=io.flashpoint.FlashpointShuffleDataIO"
 fi
 
-ICEBERG_CATALOG_TYPE="hadoop"
-ICEBERG_METASTORE_CONF=""
 if [ -n "$METASTORE_URI" ]; then
-  ICEBERG_CATALOG_TYPE="hive"
-  ICEBERG_METASTORE_CONF="spark.sql.catalog.iceberg.uri                          $${METASTORE_URI}"
+  ICEBERG_CATALOG_CONF="spark.sql.catalog.iceberg.type                    hive
+spark.sql.catalog.iceberg.warehouse               gs://$${BUCKET}/iceberg
+spark.sql.catalog.iceberg.uri                     $${METASTORE_URI}"
+else
+  ICEBERG_CATALOG_CONF="spark.sql.catalog.iceberg.type                    rest
+spark.sql.catalog.iceberg.uri                     https://biglake.googleapis.com/iceberg/v1/restcatalog
+spark.sql.catalog.iceberg.warehouse               gs://$${BUCKET}
+spark.sql.catalog.iceberg.io-impl                 org.apache.iceberg.gcp.gcs.GCSFileIO
+spark.sql.catalog.iceberg.rest.auth.type          org.apache.iceberg.gcp.auth.GoogleAuthManager
+spark.sql.catalog.iceberg.header.x-goog-user-project $${PROJECT_ID}"
 fi
 
 # Tier B AppCDS JVM class-data sharing archive (#6)
@@ -150,9 +157,7 @@ spark.hadoop.fs.s3a.connection.ssl.enabled        false
 spark.hadoop.fs.s3a.aws.credentials.provider      org.apache.hadoop.fs.s3a.AnonymousAWSCredentialsProvider
 spark.sql.warehouse.dir                           gs://$${BUCKET}/warehouse
 spark.sql.catalog.iceberg                         org.apache.iceberg.spark.SparkCatalog
-spark.sql.catalog.iceberg.type                    $${ICEBERG_CATALOG_TYPE}
-spark.sql.catalog.iceberg.warehouse               gs://$${BUCKET}/iceberg
-$${ICEBERG_METASTORE_CONF}
+$${ICEBERG_CATALOG_CONF}
 spark.driver.extraJavaOptions                     $${APPCDS_FLAG}
 spark.driver.memory                               ${driver_mem}
 spark.executor.memory                             5g

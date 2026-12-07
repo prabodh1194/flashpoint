@@ -28,6 +28,7 @@ resource "google_project_service" "apis" {
     "firestore.googleapis.com",
     "logging.googleapis.com",
     "iam.googleapis.com",
+    "biglake.googleapis.com",
   ])
 
   project            = var.project_id
