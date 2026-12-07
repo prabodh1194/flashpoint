@@ -2984,7 +2984,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         benchmarks: ['case-study-weather.svg', 'The join shape: broadcast the small side instead of sort-merging everything.'],
         range: ['case-study-range-join.svg', 'The range plan before and after its verified rule.'],
         telemetry: ['case-study-verifier-loop.svg', 'Synthesize offline → SHA-256 gate → pin in DynamoDB → rollback on drift.'],
-        data: ['case-study-economics.svg', 'Per-query economics: Spot fractions of a cent vs Snowflake dimes.']
+        data: ['case-study-economics.svg', 'Per-query economics: Spot fractions of a cent vs Snowflake dimes.'],
+        platform: ['art/slab-steps.svg', 'Payback climbs step by step — each verified rule is a step the next query inherits.']
       };
       if (FIGS[c.id]) {
         var fig = document.createElement('figure');
