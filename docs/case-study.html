@@ -75,7 +75,8 @@ header.nav .btn.primary { background: var(--terracotta); border-color: var(--ter
   color: transparent; -webkit-text-stroke: 2px rgba(195,72,17,.16); pointer-events: none;
 }
 .cs-main > section.chapter > .wrap { position: relative; z-index: 1; }
-.cs-main > section { grid-column: 2; min-width: 0; background: var(--paper); color: var(--paper-ink); padding: clamp(36px, 4.5vw, 56px) 0 20px; }
+.cs-main > section { grid-column: 2; min-width: 0; background: var(--paper); color: var(--paper-ink); padding: clamp(36px, 4.5vw, 56px) 0 20px; align-self: start; }
+.cs-main > section.chapter { min-height: calc(100vh - 54px); box-sizing: border-box; }
 .cs-main > section.chapter[hidden] { display: none !important; }
 .cs-main .wrap { max-width: 920px; }
 .crumb { font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #8A8175; }
@@ -189,6 +190,7 @@ header.nav .btn.primary { background: var(--terracotta); border-color: var(--ter
 .bn-tile { position: relative; }
 .bn-mult { position: absolute; top: 14px; right: 14px; background: #16181D; color: #F2E9DC; font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; padding: 5px 10px; border-radius: 999px; }
 .bn-sf { display: block; font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .06em; color: rgba(22,24,29,.45); text-decoration: line-through; text-decoration-color: var(--terracotta); text-decoration-thickness: 2px; margin-top: 6px; }
+.bn-tile > span { max-width: calc(100% - 118px); }
 @media (max-width: 760px) { .ch-bento { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .bib-group { font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: clamp(20px, 2.4vw, 28px); color: var(--paper-ink); margin: 34px 0 4px; }
 .cite { font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--terracotta); text-decoration: none; white-space: nowrap; }

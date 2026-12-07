@@ -520,6 +520,8 @@ footer a:hover { color: var(--ink); text-decoration: none; }
 .cost-tiles .tile:nth-child(4) { background: #FFFDF8; }
 .cost-tiles .tile b { color: #16181D; }
 .cost-tiles .tile span { color: #2A211C; opacity: 1; }
+.cost-tiles .tile > span { max-width: calc(100% - 124px); }
+.cost-tiles .tile .mult-badge { color: #F2E9DC; }
 .tile { position: relative; }
 .mult-badge { position: absolute; top: 14px; right: 14px; background: #16181D; color: #F2E9DC; font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; padding: 5px 10px; border-radius: 999px; }
 /* comparative pairs: both numbers big, Snowflake struck + labelled */
