@@ -191,6 +191,14 @@ header.nav .btn.primary { background: var(--terracotta); border-color: var(--ter
 .bn-mult { position: absolute; top: 14px; right: 14px; background: #16181D; color: #F2E9DC; font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; padding: 5px 10px; border-radius: 999px; }
 .bn-sf { display: block; font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .06em; color: rgba(22,24,29,.45); text-decoration: line-through; text-decoration-color: var(--terracotta); text-decoration-thickness: 2px; margin-top: 6px; }
 .bn-tile:has(> .bn-mult) > span { max-width: calc(100% - 118px); }
+.cs-card:nth-child(4n+1), .thesis-card:nth-child(4n+1), .econ-tier:nth-child(4n+1) { background: #F3701E; border-color: transparent; color: #16181D; }
+.cs-card:nth-child(4n+2), .thesis-card:nth-child(4n+2), .econ-tier:nth-child(4n+2) { background: #FF9E6B; border-color: transparent; color: #16181D; }
+.cs-card:nth-child(4n+3), .thesis-card:nth-child(4n+3), .econ-tier:nth-child(4n+3) { background: #E8D8C9; border-color: transparent; color: #16181D; }
+.cs-card:nth-child(4n+4), .thesis-card:nth-child(4n+4), .econ-tier:nth-child(4n+4) { background: #FFFDF8; border-color: transparent; color: #16181D; }
+.cs-card:nth-child(4n+1) p, .cs-card:nth-child(4n+2) p, .cs-card:nth-child(4n+3) p, .cs-card:nth-child(4n+4) p,
+.thesis-card:nth-child(4n+1) span, .thesis-card:nth-child(4n+2) span, .thesis-card:nth-child(4n+3) span, .thesis-card:nth-child(4n+4) span,
+.econ-tier:nth-child(4n+1) li, .econ-tier:nth-child(4n+2) li, .econ-tier:nth-child(4n+3) li, .econ-tier:nth-child(4n+4) li { color: #2A211C; }
+.cs-card:nth-child(4n+1) h3, .cs-card:nth-child(4n+2) h3, .cs-card:nth-child(4n+3) h3, .cs-card:nth-child(4n+4) h3 { color: #16181D; }
 .bn-tile.t1 .bn-mult, .bn-tile.t2 .bn-mult { color: #F2E9DC; }
 .bn-tile.t1 .bn-sf, .bn-tile.t2 .bn-sf { color: rgba(22,24,29,.62); text-decoration-color: #16181D; }
 @media (max-width: 760px) { .ch-bento { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -2899,7 +2907,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       hero: { acc: 'blue', kick: 'The mechanism', title: 'Unedited SQL.<br>Its own plan.',
         sub: 'Flashpoint reads the real execution plan, writes one small tuning rule for that exact query shape, and pins it only if the results are byte-identical.',
         stats: [['0', 'SQL changes — your query text never moves'], ['100%', 'SHA-256 output parity required before pinning'], ['272×', 'range join speedup after its rule (14.3 min → 3.1s)']],
-        bullets: [['Inspect —', 'raw EXPLAIN plan plus stage and shuffle telemetry. <a class="cite" href="#ref-leap">[LEAP]</a>'], ['Write the hook —', 'a targeted Scala planner rule, drafted offline.'], ['Verify —', 'byte-for-byte identical results, or it never ships.']] } },
+        bullets: [['Inspect —', 'raw EXPLAIN plan plus stage and shuffle telemetry. <a class="cite" href="#ref-leap">[LEAP]</a>'], ['Write the hook —', 'a targeted Scala planner rule, drafted offline by an LLM with your own key (DeepSeek by default; built-in rules with none).'], ['Verify —', 'byte-for-byte identical results, or it never ships.']] } },
     { id: 'setup', n: '02', t: 'The rig', sub: 'Cluster, data, and ground rules',
       hero: { acc: 'paper', kick: 'The rig', title: 'Four VMs.<br>303M rows.',
         sub: 'One on-demand driver plus three Spot workers in GCP us-central1, reading NYC taxi and weather tables from a GCS bucket.',

@@ -344,3 +344,13 @@ header.wrap {
 }
 .slide-paper .eyebrow, .slide-paper .kicker { color: #C34811; }
 .slide-blue .eyebrow, .slide-blue .kicker { color: #FFB25E; }
+
+/* mosaic card palette, shared with site */
+.card:nth-child(4n+1), .ba-col:nth-child(4n+1) { background: #F3701E; border-color: transparent; color: #16181D; }
+.card:nth-child(4n+2), .ba-col:nth-child(4n+2) { background: #FF9E6B; border-color: transparent; color: #16181D; }
+.card:nth-child(4n+3), .ba-col:nth-child(4n+3) { background: #E8D8C9; border-color: transparent; color: #16181D; }
+.card:nth-child(4n+4), .ba-col:nth-child(4n+4) { background: #FFFDF8; border-color: transparent; color: #16181D; }
+.card:nth-child(4n+1) p, .card:nth-child(4n+2) p, .card:nth-child(4n+3) p, .card:nth-child(4n+4) p,
+.ba-col:nth-child(4n+1) li, .ba-col:nth-child(4n+2) li, .ba-col:nth-child(4n+3) li, .ba-col:nth-child(4n+4) li { color: #2A211C; }
+.card:nth-child(4n+1) h3, .card:nth-child(4n+2) h3, .card:nth-child(4n+3) h3, .card:nth-child(4n+4) h3 { color: #16181D; }
+.ba-col.after { border-color: transparent; }

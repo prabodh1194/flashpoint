@@ -198,7 +198,7 @@
       <h2 class="poster-title" style="font-size:clamp(40px,6vw,84px)">Cheap VMs don&rsquo;t beat Snowflake.<br><em>Tuned plans do.</em></h2>
       <div class="steps3">
         <div class="step-tile"><div class="n">01</div><h3>Your SQL runs unchanged</h3><p>Notebooks and DataFrames attach over Spark Connect or REST. No migration, no rewrite.</p></div>
-        <div class="step-tile"><div class="n">02</div><h3>Slow query? It gets its own tuning rule</h3><p>Written from the query&rsquo;s real execution plan and telemetry — just for that query shape. Shuffle on one benchmark fell 5.26&nbsp;GB &rarr; 349&nbsp;MB.</p></div>
+        <div class="step-tile"><div class="n">02</div><h3>Slow query? It gets its own tuning rule</h3><p>Written from the query&rsquo;s real execution plan and telemetry — just for that query shape. Shuffle on one benchmark fell 5.26&nbsp;GB &rarr; 349&nbsp;MB. Drafted offline by an LLM with <strong>your own API key</strong> (DeepSeek by default) — no key, built-in rules still catch the worst plans.</p></div>
         <div class="step-tile"><div class="n">03</div><h3>Kept only if results are identical</h3><p>Every rule must pass exact SHA-256 output parity against stock Spark before it ships. No silent rewrites.</p></div>
       </div>
       <p class="foot-note">Drivers, Spot workers and Iceberg/Parquet tables stay in your AWS/GCP account under your IAM roles.</p>
@@ -270,6 +270,7 @@
         <details class="faq"><summary>Why are there three hourly prices?</summary><p>Three warehouse sizes. $0.21/hr is the everyday AWS XS default; $0.33 and $0.49/hr are the larger GCP clusters used for the biggest benchmarks. Start small; scale the warehouse, not the bill.</p></details>
         <details class="faq"><summary>Do we migrate data or rewrite SQL?</summary><p>No. Tables stay where they are in open Iceberg/Parquet, SQL and notebooks run unchanged over Spark Connect (<code>:15002</code>) or REST.</p></details>
         <details class="faq"><summary>What if a tuning rule changes results?</summary><p>It never ships. Each rule must produce byte-identical output to stock Spark (SHA-256 parity) before it is pinned.</p></details>
+        <details class="faq"><summary>Do I need an LLM API key?</summary><p>No — it&rsquo;s BYOK if you want bespoke rules: set <code>FLASHPOINT_LLM_API_KEY</code> (DeepSeek by default; any OpenAI-compatible endpoint works) and rules are drafted with your key, offline. Without a key, built-in rules and auto-telemetry still catch slow loop joins and big sort-merges, and nothing pins without SHA-256 parity.</p></details>
         <details class="faq"><summary>Where does our data live?</summary><p>Inside your AWS/GCP account: your VPC, your bucket, your IAM roles. Nothing is copied to Flashpoint infrastructure.</p></details>
       </div>
 

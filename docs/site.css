@@ -528,6 +528,16 @@ footer a:hover { color: var(--ink); text-decoration: none; }
 .cost-tiles .tile span { color: #2A211C; opacity: 1; }
 .cost-tiles .tile > span { max-width: calc(100% - 124px); }
 .cost-tiles .tile .mult-badge { color: #F2E9DC; }
+/* mosaic card palette — same 4-step ramp in every card grid, site-wide */
+.card:nth-child(4n+1), .tile:nth-child(4n+1) { background: #F3701E; border-color: transparent; }
+.card:nth-child(4n+2), .tile:nth-child(4n+2) { background: #FF9E6B; border-color: transparent; }
+.card:nth-child(4n+3), .tile:nth-child(4n+3) { background: #E8D8C9; border-color: transparent; }
+.card:nth-child(4n+4), .tile:nth-child(4n+4) { background: #FFFDF8; border-color: transparent; }
+.card:nth-child(4n+1) *, .card:nth-child(4n+2) *, .card:nth-child(4n+3) *, .card:nth-child(4n+4) * { color: inherit; }
+.card:nth-child(4n+1), .card:nth-child(4n+2), .card:nth-child(4n+3), .card:nth-child(4n+4),
+.tile:nth-child(4n+1), .tile:nth-child(4n+2), .tile:nth-child(4n+3), .tile:nth-child(4n+4) { color: #16181D; }
+.card:nth-child(4n+1) p, .card:nth-child(4n+2) p, .card:nth-child(4n+3) p, .card:nth-child(4n+4) p,
+.tile:nth-child(4n+1) span, .tile:nth-child(4n+2) span, .tile:nth-child(4n+3) span, .tile:nth-child(4n+4) span { color: #2A211C; }
 .tile { position: relative; }
 .mult-badge { position: absolute; top: 14px; right: 14px; background: #16181D; color: #F2E9DC; font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; padding: 5px 10px; border-radius: 999px; }
 /* comparative pairs: both numbers big, Snowflake struck + labelled */
