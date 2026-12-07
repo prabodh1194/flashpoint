@@ -82,3 +82,10 @@ resource "google_storage_bucket_iam_member" "tenant_prefix_objects" {
     expression  = "resource.name.startsWith(\"projects/_/buckets/${google_storage_bucket.query_results.name}/objects/tenants/${each.key}/\")"
   }
 }
+
+resource "google_project_iam_member" "tenant_biglake_viewer" {
+  for_each = toset(var.tenant_prefixes)
+  project  = var.project_id
+  role     = "roles/biglake.viewer"
+  member   = "serviceAccount:${google_service_account.tenant[each.key].email}"
+}
