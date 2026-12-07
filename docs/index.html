@@ -59,6 +59,18 @@
   .split-shot .ss-s { font-size: 14px; line-height: 1.55; color: #FFE3D1; max-width: 30ch; }
   @media (max-width: 760px) { .split-shot { grid-template-columns: minmax(0, 1fr); } .split-shot img { min-height: 210px; } }
   @media (max-width: 900px) { .sc-title { font-size: clamp(36px, 10.5vw, 54px); } }
+  /* [07] Yours — palette blocks on Black Kite (Morning Snow/Aqua/Toxic/Garnet poster) */
+  #security { background: #351E1C; }
+  #security .poster-meta, #security .poster-meta span { color: #FF6037; opacity: 1; }
+  #security .poster-title { color: #F5F4ED; }
+  #security .lede { color: #ECECDC; }
+  #security .tile:nth-child(1) { background: #F5F4ED; }
+  #security .tile:nth-child(2) { background: #A0C9CB; }
+  #security .tile:nth-child(3) { background: #FF6037; }
+  #security .tile:nth-child(1), #security .tile:nth-child(2), #security .tile:nth-child(3) { color: #351E1C; }
+  #security .tile:nth-child(1) *, #security .tile:nth-child(2) * { color: #351E1C; }
+  #security .tile:nth-child(4) { background: #733635; color: #F5F4ED; }
+  #security .tile:nth-child(4) span { color: #ECECDC; }
   /* split cover (DJ-poster): photo flush-left, terracotta type panel right */
   .split-cover { display: grid; grid-template-columns: 58% 42%; grid-template-rows: 1fr; min-height: calc(100vh - 58px); background: linear-gradient(150deg, #D3540F 0%, #C34811 55%, #A83E0E 100%); }
   .sc-img { margin: 0; min-height: 420px; }
