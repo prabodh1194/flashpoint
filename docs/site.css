@@ -414,6 +414,11 @@ footer a:hover { color: var(--ink); text-decoration: none; }
   body > nav, header.nav { gap: 14px; }
   header.nav .nav-right a:not(.btn) { display: none; }
   .btn { white-space: nowrap; }
+  header.nav .logo { font-size: 17px; }
+  header.nav .btn { padding: 0 12px; font-size: 11px; }
+  .nav-in { gap: 12px; }
+  .race-ghead { flex-direction: column; align-items: flex-start; }
+  .race-row { grid-template-columns: 92px minmax(0,1fr) 56px; }
 }
 
 /* ============================================================
@@ -455,15 +460,16 @@ footer a:hover { color: var(--ink); text-decoration: none; }
   -webkit-text-stroke: 2px var(--brand-text);
 }
 .slide-paper .poster-title .hollow { -webkit-text-stroke-color: var(--terracotta); }
-.poster-title em { font-style: normal; color: var(--brand); }
-.poster-title .strike, .poster-title em { display: inline; font-family: inherit; font-size: inherit; letter-spacing: inherit; text-transform: uppercase; margin: 0; }
+.poster-title em { font-family: var(--serif); font-style: italic; color: var(--brand); }
+.poster-title .strike { display: inline; font-family: inherit; font-size: inherit; letter-spacing: inherit; text-transform: uppercase; margin: 0; }
+.poster-title em { display: inline; font-size: inherit; margin: 0; }
 .slide-paper .foot-note a { color: var(--brand-on-paper); font-weight: 700; }
 .slide-paper .poster-title em { color: var(--terracotta); }
 .slide-ember .poster-title em { color: var(--paper); }
 
 .giant-num {
   font-family: var(--display); line-height: .9; letter-spacing: .002em;
-  font-size: clamp(90px, 17vw, 240px); font-variant-numeric: tabular-nums;
+  font-size: clamp(52px, 13vw, 240px); font-variant-numeric: tabular-nums;
 }
 .giant-lab { font-size: clamp(15px, 1.6vw, 20px); max-width: 38ch; margin-top: 12px; }
 .foot-note {

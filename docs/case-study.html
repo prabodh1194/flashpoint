@@ -70,7 +70,7 @@ header.nav .btn.primary { background: var(--terracotta); border-color: var(--ter
 .cs-main > .wrap { grid-column: 2; padding: 16px 24px 0; justify-self: stretch; width: 100%; box-sizing: border-box; }
 .cs-main > section.chapter { position: relative; }
 .cs-main > section.chapter::before {
-  content: attr(data-n); position: absolute; top: 72px; right: 24px; z-index: 0;
+  content: attr(data-n); position: absolute; top: auto; bottom: 28px; right: 16px; z-index: 0;
   font-family: var(--display); font-size: clamp(88px, 11vw, 150px); line-height: 1;
   color: transparent; -webkit-text-stroke: 2px rgba(195,72,17,.16); pointer-events: none;
 }
@@ -190,7 +190,9 @@ header.nav .btn.primary { background: var(--terracotta); border-color: var(--ter
 .bn-tile { position: relative; }
 .bn-mult { position: absolute; top: 14px; right: 14px; background: #16181D; color: #F2E9DC; font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; padding: 5px 10px; border-radius: 999px; }
 .bn-sf { display: block; font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .06em; color: rgba(22,24,29,.45); text-decoration: line-through; text-decoration-color: var(--terracotta); text-decoration-thickness: 2px; margin-top: 6px; }
-.bn-tile > span { max-width: calc(100% - 118px); }
+.bn-tile:has(> .bn-mult) > span { max-width: calc(100% - 118px); }
+.bn-tile.t1 .bn-mult, .bn-tile.t2 .bn-mult { color: #F2E9DC; }
+.bn-tile.t1 .bn-sf, .bn-tile.t2 .bn-sf { color: rgba(22,24,29,.62); text-decoration-color: #16181D; }
 @media (max-width: 760px) { .ch-bento { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .bib-group { font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: clamp(20px, 2.4vw, 28px); color: var(--paper-ink); margin: 34px 0 4px; }
 .cite { font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--terracotta); text-decoration: none; white-space: nowrap; }
@@ -1681,11 +1683,10 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
   <section id="biblio">
     <div class="wrap">
       <div class="cs-prose">
-        <p class="eyebrow">10 / Bibliography</p>
-        <h2>Built on published shoulders.</h2>
-        <p>Every mechanism in this case study stands in a literature. These are the papers, systems, and
-        patents screened while designing the verification-gated planner loop and the storage layer —
-        grouped by the question each one answers. Full prior-art screen refreshed 2026-11-29.</p>
+        <p class="eyebrow">09 / Bibliography</p>
+        <h2>Start with these three.</h2>
+        <p>Every mechanism in this case study stands in a literature. These are the papers and systems screened while designing the verification-gated planner loop and the storage layer —
+        grouped by the question each one answers. Screened from live sources, November 2026.</p>
       </div>
 
       <h3 class="bib-group">Learned &amp; LLM-assisted query optimization</h3>
@@ -1732,14 +1733,8 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
         <div class="cs-card"><p class="cs-card-k">Industry</p><h3>Onehouse Quanton · DataFlint</h3><p>Native execution plus AI diagnosis in the Spark UI; telemetry compression for review agents. Diagnosis, not autonomous verified rewrites.</p></div>
       </div>
 
-      <h3 class="bib-group">Patents screened</h3>
-      <div class="cs-grid-3">
-        <div class="cs-card"><p class="cs-card-k">US20250258823A1 · WO2025075779A1</p><h3>Dynamic Query Planning and Execution — Microsoft</h3><p>LLM translates query terms into executable plan structures and executes the rewritten plan. The closest single-pass prior art to LLM-as-rewriter.</p></div>
-        <div class="cs-card"><p class="cs-card-k">2023–2025</p><h3>AI-Triggered Resource Optimization Patents</h3><p>Stardog Union and Carrera Group filings on AI-driven data-system resource optimization.</p></div>
-        <div class="cs-card"><p class="cs-card-k">2015–2024</p><h3>Object-Store Cache Patent Thicket</h3><p>AWS Storage Gateway (population, eviction, changelog replication) and EMC/PernixData/Seagate tiered-cache filings around write-back caching.</p></div>
-      </div>
 
-      <p class="foot-note" style="margin-top:26px">Screen refreshed 2026-11-29 from live sources. Venue/year as recorded at screening; several 2026 venues were forthcoming at screen time. This bibliography is the reading list behind Chapters 01–07 — start with Bao, LEAP, and Vuppalapati NSDI ’20.</p>
+      <p class="foot-note" style="margin-top:26px">Venue and year as recorded at screening (November 2026); several 2026 venues were forthcoming then. Reading list behind Chapters 01–07.</p>
     </div>
   </section>
 
@@ -2942,8 +2937,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         bullets: [['Worksheet —', 'SQL on demand, history and exports, no permanent cluster.'], ['Query profile —', 'see the expensive step, with a shareable per-run URL.'], ['Cost center —', 'per-second meters next to your cloud bill.']] } },
     { id: 'biblio', n: '09', t: 'Bibliography', sub: 'The research this work stands on',
       hero: { acc: 'paper', kick: 'References', title: 'Built on<br>published shoulders.',
-        sub: 'Twenty-six papers, systems, and patents screened while designing the verification-gated planner — grouped by the question each one answers.',
-        stats: [['26', 'papers, systems & patents screened'], ['4', 'research groups — optimization, storage, shuffle, governance'], ['2017–26', 'span of the literature, Self-Driving DBMS to OBELISK']],
+        sub: 'Twenty-eight papers and systems screened while designing the verification-gated planner — grouped by the question each one answers.',
+        stats: [['28', 'papers & systems screened'], ['4', 'research groups — optimization, storage, shuffle, governance'], ['2017–26', 'span of the literature, Self-Driving DBMS to OBELISK']],
         bullets: [['Start with Bao, LEAP, and Vuppalapati (NSDI ’20) —', 'the three load-bearing references.'], ['Learned optimizers steer; Flashpoint authors —', 'that distinction is the whole thesis.'], ['Storage papers explain the NVMe gap —', 'disaggregation made local disks a first-class tier.']] } },
     { id: 'cta', n: '10', t: 'Run it yourself', sub: 'Deploy, or join the waitlist',
       hero: { acc: 'ember', kick: 'Your turn', title: 'Run it on<br>your VMs.',
@@ -3110,7 +3105,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     });
     var c = byId[id], idx = CHAPTERS.indexOf(c);
     var prog = document.getElementById('toc-progress');
-    if (prog) prog.textContent = 'Chapter ' + c.n + ' of ' + CHAPTERS.length + ' · ' + c.t;
+    if (prog) prog.textContent = 'Chapter ' + c.n + ' of ' + (CHAPTERS.length - 1) + ' · ' + c.t;
     var barFill = document.getElementById('toc-bar-fill');
     if (barFill) barFill.style.width = (((idx + 1) / CHAPTERS.length) * 100) + '%';
     document.body.setAttribute('data-chapter', id);

@@ -50,10 +50,12 @@
   .split-shot .ss-t { font-family: var(--display); font-size: clamp(32px, 4.2vw, 56px); line-height: .95; text-transform: uppercase; }
   .split-shot .ss-s { font-size: 14px; line-height: 1.55; color: #FFE3D1; max-width: 30ch; }
   @media (max-width: 760px) { .split-shot { grid-template-columns: minmax(0, 1fr); } .split-shot img { min-height: 210px; } }
+  @media (max-width: 900px) { .sc-title { font-size: clamp(36px, 10.5vw, 54px); } }
   /* split cover (DJ-poster): photo flush-left, terracotta type panel right */
   .split-cover { display: grid; grid-template-columns: 58% 42%; grid-template-rows: 1fr; min-height: calc(100vh - 58px); background: var(--terracotta); }
   .sc-img { margin: 0; min-height: 420px; }
-  .sc-img img { width: 100%; height: 100%; object-fit: cover; object-position: left top; display: block; }
+  .sc-img { background: #0A0C12; }
+  .sc-img img { width: 100%; height: 100%; object-fit: contain; object-position: left top; display: block; }
   .sc-panel { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: center; padding: clamp(28px, 4vw, 56px); color: #FFF3E6; background: linear-gradient(150deg, #D3540F 0%, #C34811 55%, #A83E0E 100%); }
   .sc-ring { position: absolute; width: 260px; right: -80px; top: -60px; opacity: .1; pointer-events: none; }
   .sc-meta { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-family: var(--mono); font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; color: #FFE3D1; margin-bottom: 28px; position: relative; z-index: 1; }
@@ -248,7 +250,7 @@
     <div class="wrap">
       <div class="poster-meta"><span>Yours</span><span class="slide-num">[07]</span><span>Exit costs nothing</span></div>
       <h2 class="poster-title" style="font-size:clamp(40px,6vw,84px)">Your data never leaves your account.</h2>
-      <p class="lede" style="margin-top:20px">Tables live in <strong>your</strong> S3/GCS bucket as open Iceberg/Parquet. Catalogs, IAM, workers — all inside your VPC. Leaving means pointing another engine at the same tables.</p>
+      <p class="lede" style="margin-top:20px">Tables live in <strong>your</strong> S3/GCS bucket as open Iceberg/Parquet. Catalogs (Glue on AWS; on GCP, BigLake Metastore — a serverless Iceberg REST catalog at <code>biglake.googleapis.com/iceberg/v1/restcatalog</code> that syncs to BigQuery), IAM, workers — all inside your VPC. Leaving means pointing another engine at the same tables.</p>
       <div class="tile-grid">
         <div class="tile"><b>Your VPC</b><span>gateway, driver, Spot workers</span></div>
         <div class="tile"><b>Your bucket</b><span>Iceberg + Parquet, readable by any engine</span></div>
