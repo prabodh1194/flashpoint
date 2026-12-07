@@ -20,6 +20,13 @@ against your taste.
 - Grep + read the CSS/HTML. For visual claims also screenshot with
   `bsk` against a local server (`python3 -m http.server 8123 --directory docs`)
   at desktop (1680px) and mobile (390px) where layout is in question.
+- Cross-page component diff (mandatory): for every repeated component
+  (stat cards, tiles, tags, code, tables), compare rendered output
+  against the homepage reference implementation side by side —
+  same class, same viewport. Label typography (case, weight, spacing,
+  position above/below the number) is part of the pattern, not a detail.
+- Screenshot EVERY page top + first card grid at desktop width before
+  writing verdicts; grep alone does not catch visual-pattern drift.
 - Check, per page: navbar spec (§5), cover pattern (§4), band breakup,
   one-left-edge alignment (§3), type usage (Anton display / Fraunces
   italic `em` only / Inter body / mono labels), mosaic + field-aware

@@ -85,6 +85,16 @@ def check_tree():
                 violations.append(f"{rel}:1 navbar links incomplete")
 
 
+def check_stat_cards():
+    css = (DOCS / "site.css").read_text(errors="ignore")
+    m = re.search(r"\.outcome \.card > span \{([^}]*)\}", css)
+    if not m or "text-transform: uppercase" not in m.group(1):
+        violations.append("site.css: outcome stat labels must be uppercase tile labels (label-on-top pattern)")
+    m = re.search(r"\.outcome \.card > b \{([^}]*)\}", css)
+    if not m or "margin-top: auto" not in m.group(1):
+        violations.append("site.css: outcome stat numbers must anchor bottom (margin-top:auto)")
+
+
 def check_badges():
     # any tile/chip claiming a multiplier must be in a block that also
     # contains a struck competitor number (<s>) or a second number.
@@ -102,6 +112,7 @@ def check_badges():
 
 if __name__ == "__main__":
     check_tree()
+    check_stat_cards()
     check_badges()
     if violations:
         print(f"DESIGN CHECK: {len(violations)} violation(s)")
