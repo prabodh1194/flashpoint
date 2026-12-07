@@ -132,10 +132,10 @@ h1 em { font-family: var(--serif); font-style: italic; font-weight: 600; letter-
   font: 700 15px/1 var(--ui);
   letter-spacing: -.012em;
   background: var(--brand);
-  color: #140D08;
+  color: #16181D;
   border: 1px solid var(--brand);
 }
-.btn:hover { background: var(--brand-hover); color: #140D08; text-decoration: none; }
+.btn:hover { background: var(--brand-hover); color: #16181D; text-decoration: none; }
 
 .cta .alt { color: var(--link); font-size: 15px; }
 
@@ -261,7 +261,7 @@ form.wlform input[type=email]::placeholder { color: var(--dim); }
 form.wlform input[type=email]:focus { outline: none; border-color: var(--brand); }
 
 .hp, .skip { position: absolute; left: -9999px; }
-.skip:focus { left: 12px; top: 12px; background: var(--brand); color: #140D08; padding: 10px 16px; border-radius: 8px; z-index: 100; font-weight: 700; }
+.skip:focus { left: 12px; top: 12px; background: var(--brand); color: #16181D; padding: 10px 16px; border-radius: 8px; z-index: 100; font-weight: 700; }
 .btn:disabled { opacity: .6; cursor: default; }
 .note { color: var(--dim); font-size: 12.5px; margin-top: 14px; }
 

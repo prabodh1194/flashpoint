@@ -59,7 +59,7 @@
    Paper poster system: cream page, terracotta accent, Anton display,
    flat cards, dark chart/code insets. Old design discarded entirely.
    ============================================================ */
-:root { --acc: #C34811; --acc-ink: #8A3A14; --card: #FFFDF8; --card-2: #F3EDE2; --pline: rgba(22,24,29,.16); }
+:root { --acc: #C34811; --acc-ink: #8A3A14; --card: #FFFDF8; --card-2: #F2E9DC; --pline: rgba(22,24,29,.16); }
 * { box-sizing: border-box; }
 body { background: var(--paper); color: var(--paper-ink); }
 body > header.nav, header.nav { background: var(--paper); border-bottom: 2px solid var(--paper-ink); }
@@ -102,7 +102,7 @@ header.nav .btn.primary { background: var(--terracotta); border-color: var(--ter
 }
 .toc-list a:hover { background: var(--card); transform: translateX(3px); }
 .toc-list a[aria-current="page"] { background: var(--terracotta); border-left-color: var(--paper-ink); }
-.toc-n { font-family: var(--display); font-size: 24px; line-height: 1; color: #C4B49A; }
+.toc-n { font-family: var(--display); font-size: 24px; line-height: 1; color: #9AA6B2; }
 .toc-list a[aria-current="page"] .toc-n { color: #FFFFFF; }
 .toc-name { display: block; font-family: var(--display); font-size: 17px; text-transform: uppercase; letter-spacing: .01em; color: var(--paper-ink); line-height: 1.15; }
 .toc-list a[aria-current="page"] .toc-name { color: #FFFFFF; }
@@ -126,7 +126,7 @@ header.nav .btn.primary { background: var(--terracotta); border-color: var(--ter
 }
 
 /* ---------- chapter chrome ---------- */
-.chapter-head { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; flex-wrap: wrap; padding: 18px 0 0; }
+.chapter-head { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; flex-wrap: wrap; padding: 18px 24px 0; box-sizing: border-box; }
 .chapter-head .ch-n { font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--terracotta); }
 .chapter-head .ch-t { font-family: var(--display); font-size: clamp(20px, 2.4vw, 28px); text-transform: uppercase; color: var(--paper-ink); }
 .chapter-pager { display: flex; justify-content: space-between; gap: 24px; padding: 36px 0 48px; }
@@ -194,7 +194,7 @@ header.nav .btn.primary { background: var(--terracotta); border-color: var(--ter
 .cs-card:nth-child(7n+1), .thesis-card:nth-child(7n+1), .econ-tier:nth-child(7n+1) { background: #F3701E; border-color: transparent; color: #16181D; }
 .cs-card:nth-child(7n+2), .thesis-card:nth-child(7n+2), .econ-tier:nth-child(7n+2) { background: #E8D8C9; border-color: transparent; color: #16181D; }
 .cs-card:nth-child(7n+3), .thesis-card:nth-child(7n+3), .econ-tier:nth-child(7n+3) { background: #87A878; border-color: transparent; color: #16181D; }
-.cs-card:nth-child(7n+4), .thesis-card:nth-child(7n+4), .econ-tier:nth-child(7n+4) { background: #C9B8E8; border-color: transparent; color: #16181D; }
+.cs-card:nth-child(7n+4), .thesis-card:nth-child(7n+4), .econ-tier:nth-child(7n+4) { background: #B9B4C8; border-color: transparent; color: #16181D; }
 .cs-card:nth-child(7n+5), .thesis-card:nth-child(7n+5), .econ-tier:nth-child(7n+5) { background: #FFFDF8; border-color: transparent; color: #16181D; }
 .cs-card:nth-child(7n+1) p, .cs-card:nth-child(7n+2) p, .cs-card:nth-child(7n+3) p, .cs-card:nth-child(7n+4) p,
 .thesis-card:nth-child(7n+1) span, .thesis-card:nth-child(7n+2) span, .thesis-card:nth-child(7n+3) span, .thesis-card:nth-child(7n+4) span,
@@ -207,7 +207,7 @@ header.nav .btn.primary { background: var(--terracotta); border-color: var(--ter
 .cite { font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--terracotta); text-decoration: none; white-space: nowrap; }
 .cite:hover { text-decoration: underline; }
 .ch-foot { display: flex; justify-content: space-between; gap: 16px; margin-top: 26px; padding-top: 14px; border-top: 1px solid var(--pline); font-family: var(--mono); font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: #8A8175; }
-@media (max-width: 760px) { .ch-callout { position: static; max-width: none; margin-bottom: 18px; } .ch-stats { grid-template-columns: minmax(0, 1fr); } .ch-timeline { grid-template-columns: minmax(0, 1fr); } .ch-bar { grid-template-columns: 108px minmax(0, 1fr) 66px; } }
+@media (max-width: 760px) { .ch-callout { position: static; max-width: none; margin-bottom: 18px; } .ch-stats { grid-template-columns: minmax(0, 1fr); } .ch-stat { min-height: 0; } .ch-timeline { grid-template-columns: minmax(0, 1fr); } .ch-bar { grid-template-columns: 108px minmax(0, 1fr) 66px; } }
 
 /* ---------- type & prose (fresh) ---------- */
 .eyebrow { font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--terracotta); margin: 0 0 12px; }
@@ -233,7 +233,7 @@ header.nav .btn.primary { background: var(--terracotta); border-color: var(--ter
 .btn.primary:hover { background: var(--ember-deep); }
 /* cover poster band (type-poster reference: orange block, cream type) */
 #cover .chapter-head { background: var(--terracotta); border-radius: 16px; padding: 20px 24px; margin-bottom: 8px; }
-#cover .chapter-head .ch-n { color: #FFE9D6; }
+#cover .chapter-head .ch-n { color: #F7C59F; }
 #cover .chapter-head .ch-t { color: #FFFFFF; }
 .cta { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; margin-top: 26px; }
 .cta .alt { color: var(--terracotta); font-weight: 700; text-decoration: none; }
@@ -462,7 +462,7 @@ body[data-theme="dark"] .cs-table-wrap, body[data-theme="dark"] .mode-matrix { b
   border-radius: 999px; padding: 9px 16px; cursor: pointer; margin: 0 0 18px; text-align: center;
 }
 .theme-toggle:hover { border-color: var(--terracotta); color: var(--terracotta); }
-body[data-theme="dark"] .theme-toggle { background: var(--terracotta); border-color: var(--terracotta); color: #140D08; }
+body[data-theme="dark"] .theme-toggle { background: var(--terracotta); border-color: var(--terracotta); color: #16181D; }
 
 /* ---------- deck fields (unified with main page) + adaptive TOC ---------- */
 .cs-main > section.theme-blue { background: var(--blue-dark); }
@@ -545,6 +545,7 @@ body[data-field="paper"] { background: var(--paper); }
 .cs-card:nth-child(7n+6), .thesis-card:nth-child(7n+6), .econ-tier:nth-child(7n+6) { background: #FF9E6B; border-color: transparent; color: #16181D; }
 .cs-card:nth-child(7n+7), .thesis-card:nth-child(7n+7), .econ-tier:nth-child(7n+7) { background: #E8C86A; border-color: transparent; color: #16181D; }
 .cs-card:nth-child(7n+6) p, .cs-card:nth-child(7n+7) p, .thesis-card:nth-child(7n+6) span, .thesis-card:nth-child(7n+7) span, .econ-tier:nth-child(7n+6) li, .econ-tier:nth-child(7n+7) li { color: #2A211C; }
+.cs-card b, .thesis-num, .econ-rate { color: #16181D; }
 </style>
 </head>
 <body>
