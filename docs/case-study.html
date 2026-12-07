@@ -1014,7 +1014,7 @@ body[data-theme="dark"] .theme-toggle { background: var(--terracotta); border-co
       </details>
 
       <figure class="diagram">
-        <img src="case-study-hooks.svg" width="960" height="320" loading="lazy" alt="SparkSessionExtensions pipeline and FlashpointTelemetryHook feedback loop.">
+        <img src="art/v2/hooks-v2.svg" width="1200" height="800" loading="lazy" alt="SparkSessionExtensions pipeline and FlashpointTelemetryHook feedback loop.">
         <figcaption>Rules move from Catalyst logical planning into AQE stages and post-run telemetry feedback.</figcaption>
       </figure>
     </div>
@@ -1612,7 +1612,7 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
       </div>
 
       <figure class="diagram">
-        <img src="case-study-verifier-loop.svg" width="960" height="300" loading="lazy" alt="Closed-loop plan synthesis, SHA-256 verification gate, DynamoDB pinning, and rollback.">
+        <img src="art/v2/verifier-loop-v2.svg" width="1200" height="800" loading="lazy" alt="Closed-loop plan synthesis, SHA-256 verification gate, DynamoDB pinning, and rollback.">
         <figcaption>DynamoDB pins verified plans in <code>gateway/api/plan_llm.py</code> and <code>plans.py</code> and restores baseline settings if a run drifts.</figcaption>
       </figure>
 
@@ -2982,13 +2982,13 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         '<ul class="ch-bullets">' + h.bullets.map(function (b) { return '<li><b>' + b[0] + '</b> ' + b[1] + '</li>'; }).join('') + '</ul>' +
         '</div>';
       var FIGS = {
-        story: [['case-study-plan-tree.svg', 'The plan tree — where the shuffle storm is born, and where the hook rewrites it.'], ['art/loop-cycle.svg', 'Inspect → draft → verify → pin → rollback: the loop every rule must survive.']],
-        setup: [['case-study-gcp-cluster.svg', 'The rig: one driver, three Spot workers, tables in your GCS bucket.'], ['art/cutaway-stack.svg', 'Exploded cutaway: catalog → driver → executors → storage, one gap per handoff.']],
-        problem: [['case-study-decomposition.svg', 'Where the time goes: the exchange dominates, the math does not.'], ['art/stack-layers.svg', 'Scan → shuffle → join → aggregate → limit: five slabs, one exploding exchange.']],
-        benchmarks: ['case-study-weather.svg', 'The join shape: broadcast the small side instead of sort-merging everything.'],
-        range: ['case-study-range-join.svg', 'The range plan before and after its verified rule.'],
-        telemetry: ['case-study-verifier-loop.svg', 'Synthesize offline → SHA-256 gate → pin in DynamoDB → rollback on drift.'],
-        data: [['case-study-economics.svg', 'Per-query economics: Spot fractions of a cent vs Snowflake dimes.'], ['art/funnel-stages.svg', 'From $4.00/hr list to fractions of a cent per query.']],
+        story: [['art/v2/plan-tree-v2.svg', 'The plan tree — where the shuffle storm is born, and where the hook rewrites it.'], ['art/loop-cycle.svg', 'Inspect → draft → verify → pin → rollback: the loop every rule must survive.']],
+        setup: [['art/v2/gcp-cluster-v2.svg', 'The rig: one driver, three Spot workers, tables in your GCS bucket.'], ['art/cutaway-stack.svg', 'Exploded cutaway: catalog → driver → executors → storage, one gap per handoff.']],
+        problem: [['art/v2/decomposition-v2.svg', 'Where the time goes: the exchange dominates, the math does not.'], ['art/stack-layers.svg', 'Scan → shuffle → join → aggregate → limit: five slabs, one exploding exchange.']],
+        benchmarks: ['art/v2/weather-v2.svg', 'The join shape: broadcast the small side instead of sort-merging everything.'],
+        range: ['art/v2/range-join-v2.svg', 'The range plan before and after its verified rule.'],
+        telemetry: ['art/v2/verifier-loop-v2.svg', 'Synthesize offline → SHA-256 gate → pin in DynamoDB → rollback on drift.'],
+        data: [['art/v2/economics-v2.svg', 'Per-query economics: Spot fractions of a cent vs Snowflake dimes.'], ['art/funnel-stages.svg', 'From $4.00/hr list to fractions of a cent per query.']],
         platform: ['art/slab-steps.svg', 'Payback climbs step by step — each verified rule is a step the next query inherits.']
       };
       if (FIGS[c.id]) {

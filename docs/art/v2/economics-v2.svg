@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" role="img" aria-label="Unit economics of bespoke plan generation on 280.64M-row GCP Spot workloads: zero-cost telemetry auto-tuning runs at $0 verification overhead from Run 2 onward, while explicit SHA-256 verification breaks even by Run 2 and cuts 100 runs by 70 percent.">
+  <title>Verify once, save on every run after</title>
+  <rect width="1200" height="800" fill="#F2E9DC"/>
+  <text x="48" y="50" font-family="ui-monospace,Menlo,monospace" font-size="15" letter-spacing="2" fill="#4B607F">UNIT ECONOMICS · 280.64M-ROW GCP SPOT CLUSTER · $0.33/HR</text>
+  <text x="48" y="94" font-family="Anton,'Arial Narrow',sans-serif" font-size="42" fill="#16181D">VERIFY ONCE. <tspan fill="#C34811">SAVE EVERY RUN.</tspan></text>
+
+  <!-- PANEL 1 -->
+  <rect x="48" y="122" width="344" height="628" rx="16" fill="#D9D1CA" stroke="#16181D" stroke-width="3"/>
+  <text x="76" y="166" font-family="Anton,'Arial Narrow',sans-serif" font-size="26" fill="#16181D">COST TO VERIFY 1 PLAN</text>
+  <text x="76" y="192" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="15" fill="#4B607F">4-node GCP Spot + heuristic / LLM</text>
+
+  <rect x="76" y="212" width="288" height="120" rx="12" fill="#F2E9DC" stroke="#16181D" stroke-width="2.5"/>
+  <text x="96" y="248" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="17" font-weight="700" fill="#16181D">Auto-telemetry hook</text>
+  <text x="344" y="286" text-anchor="end" font-family="Anton,'Arial Narrow',sans-serif" font-size="32" fill="#16181D">$0.0000</text>
+  <text x="96" y="310" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#4B607F">No extra pass ·</text>
+  <text x="96" y="326" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#4B607F">QueryExecutionListener</text>
+
+  <rect x="76" y="348" width="288" height="120" rx="12" fill="#FF9E6B" stroke="#C34811" stroke-width="3"/>
+  <text x="96" y="384" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="17" font-weight="700" fill="#16181D">1-time SHA-256 verify</text>
+  <text x="344" y="422" text-anchor="end" font-family="Anton,'Arial Narrow',sans-serif" font-size="32" fill="#16181D">~$0.015</text>
+  <text x="96" y="446" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#16181D">124.8s + 36.6s @ $0.33/hr</text>
+
+  <rect x="76" y="484" width="288" height="120" rx="12" fill="#F2E9DC" stroke="#16181D" stroke-width="2.5"/>
+  <text x="96" y="520" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="17" font-weight="700" fill="#16181D">Full-year range fix</text>
+  <text x="344" y="558" text-anchor="end" font-family="Anton,'Arial Narrow',sans-serif" font-size="32" fill="#C34811">272.9×</text>
+  <text x="96" y="582" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#4B607F">14.3 min → 3.14s</text>
+  <text x="96" y="600" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#4B607F">($0.079 → $0.0003)</text>
+  <text x="76" y="642" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#4B607F">Generation cost vs payback</text>
+
+  <!-- PANEL 2 -->
+  <rect x="416" y="122" width="424" height="628" rx="16" fill="#F2E9DC" stroke="#16181D" stroke-width="3"/>
+  <text x="444" y="166" font-family="Anton,'Arial Narrow',sans-serif" font-size="26" fill="#16181D">BREAKEVEN AT RUN</text>
+  <circle cx="788" cy="154" r="30" fill="#C34811"/>
+  <text x="788" y="166" text-anchor="middle" font-family="Anton,'Arial Narrow',sans-serif" font-size="28" fill="#F2E9DC">2</text>
+  <text x="444" y="192" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#C34811">PINNED IN DYNAMODB → NEVER RE-VERIFY</text>
+
+  <g font-family="Inter,-apple-system,'Segoe UI',sans-serif">
+    <text x="444" y="238" font-size="16" fill="#16181D">1× run — cold + verify</text>
+    <rect x="444" y="250" width="195" height="22" rx="6" fill="#4B607F"/>
+    <text x="651" y="267" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#4B607F">124.8s stock</text>
+    <rect x="444" y="278" width="252" height="22" rx="6" fill="#F3701E"/>
+    <text x="708" y="295" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#C34811">161.4s verify</text>
+
+    <text x="444" y="346" font-size="16" font-weight="700" fill="#16181D">2× runs — 1st repeat</text>
+    <rect x="444" y="358" width="310" height="22" rx="6" fill="#4B607F"/>
+    <text x="444" y="404" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#4B607F">249.6s stock</text>
+    <rect x="444" y="414" width="246" height="22" rx="6" fill="#87A878"/>
+    <text x="702" y="431" font-family="Anton,'Arial Narrow',sans-serif" font-size="20" fill="#16181D">198.0s (−21%)</text>
+
+    <text x="444" y="482" font-size="16" font-weight="700" fill="#16181D">100× runs — scheduled BI / ETL</text>
+    <rect x="444" y="496" width="260" height="26" rx="6" fill="#4B607F"/>
+    <text x="716" y="515" font-family="ui-monospace,Menlo,monospace" font-size="15" fill="#4B607F">$1.14 stock</text>
+    <rect x="444" y="530" width="80" height="26" rx="6" fill="#C34811"/>
+    <text x="444" y="580" font-family="Anton,'Arial Narrow',sans-serif" font-size="26" fill="#C34811">$0.35 · 70% CHEAPER</text>
+    <text x="444" y="606" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#4B607F">208m → 63m compute</text>
+  </g>
+  <rect x="444" y="636" width="368" height="80" rx="12" fill="#D9D1CA"/>
+  <text x="468" y="668" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="15" fill="#16181D">Verify cost is paid back</text>
+  <text x="468" y="694" font-family="Anton,'Arial Narrow',sans-serif" font-size="24" fill="#C34811">BY RUN #2 — THEN PURE SAVING</text>
+
+  <!-- PANEL 3 -->
+  <rect x="864" y="122" width="288" height="628" rx="16" fill="#023661" stroke="#C34811" stroke-width="3.5"/>
+  <text x="892" y="166" font-family="Anton,'Arial Narrow',sans-serif" font-size="26" fill="#F2E9DC">TWO WAYS TO RUN</text>
+  <text x="892" y="192" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#A0C9CB">MATCH POLICY TO WORKLOAD</text>
+
+  <rect x="892" y="212" width="232" height="240" rx="12" fill="#F2E9DC"/>
+  <text x="912" y="248" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="18" font-weight="700" fill="#16181D">Zero-config telemetry</text>
+  <text x="912" y="278" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#16181D">autoTelemetry = true</text>
+  <text x="912" y="312" font-family="Anton,'Arial Narrow',sans-serif" font-size="34" fill="#C34811">$0</text>
+  <text x="912" y="338" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="15" fill="#4B607F">extra verify · arms Run 2</text>
+  <line x1="912" y1="356" x2="1104" y2="356" stroke="#D9D1CA" stroke-width="2.5"/>
+  <text x="912" y="386" font-family="Anton,'Arial Narrow',sans-serif" font-size="22" fill="#16181D">2.64× FASTER</text>
+  <text x="912" y="412" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#4B607F">15.1× less shuffle</text>
+  <text x="912" y="434" font-family="ui-monospace,Menlo,monospace" font-size="12" fill="#76828E">2.07x vs Comet alone</text>
+
+  <rect x="892" y="468" width="232" height="240" rx="12" fill="#FF9E6B"/>
+  <text x="912" y="504" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="18" font-weight="700" fill="#16181D">Recurring — SHA pin</text>
+  <text x="912" y="534" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#16181D">Optimize + SHA-256 pin</text>
+  <text x="912" y="568" font-family="Anton,'Arial Narrow',sans-serif" font-size="34" fill="#16181D">RUN #2</text>
+  <text x="912" y="594" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="15" fill="#16181D">Pays back by Run #2</text>
+  <line x1="912" y1="612" x2="1104" y2="612" stroke="#F3701E" stroke-width="2.5"/>
+  <text x="912" y="642" font-family="Anton,'Arial Narrow',sans-serif" font-size="22" fill="#16181D">3.62× · 22.7× SHUF</text>
+  <text x="912" y="668" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#16181D">@ 100× runs</text>
+</svg>

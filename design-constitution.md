@@ -115,11 +115,14 @@ Case-study navbar is the same bar (paper), above the book.
 - **Tables:** accent header row, hairline row rules, mono numerals.
 - **Fire rings:** SVG ember-ramp strokes; the only glow in the system.
 - **Images:** product screenshots in-palette, flat 1px frame, no shadow.
-- **Art assets ():** agent-produced SVG library (sunburst mark,
+- **Art assets (`docs/art/`):** agent-produced SVG library (sunburst mark,
   wave strata, slab steps, ring-fire, loop cycle, stack layers, server
   slabs, funnel stages, cutaway stack, strata wide). Integrate by
   placement, never as wallpaper behind text blocks.
   Diagrams keep dark insets on light pages (framed cards).
+  Case-study flowcharts live in `docs/art/v2/` (1200×800 poster redraws:
+  Anton heads, fire-vs-slate, same data/topology as the legacy
+  `docs/case-study-*.svg`, which stay as source-of-truth originals).
 
 ## 7. Motion
 

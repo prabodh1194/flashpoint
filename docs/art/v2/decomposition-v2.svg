@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" role="img" aria-label="Speedup decomposition on 280.64M GCP rows showing pure JVM FlashpointPlanExtensions hooks reach 3.41x (2.07x faster than Comet alone) and cut 8-client concurrent BI burst shuffle by up to 18.9x.">
+  <title>What actually caused the speedup — Comet alone vs tuning rules</title>
+  <rect width="1200" height="800" fill="#14161D"/>
+  <text x="48" y="52" font-family="ui-monospace,Menlo,monospace" font-size="15" letter-spacing="2" fill="#76828E">COMET ALONE vs TUNING RULES · 280.64M ROWS</text>
+  <text x="48" y="94" font-family="Anton,'Arial Narrow',sans-serif" font-size="40" fill="#F2E9DC">TUNING RULES DO THE WORK</text>
+
+  <!-- WORKLOAD A -->
+  <text x="48" y="148" font-family="Anton,'Arial Narrow',sans-serif" font-size="28" fill="#F3701E">A · FULL-YEAR JOIN</text>
+  <text x="1152" y="148" text-anchor="end" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#76828E">280.64M rows · sha fda85eadf412 · shorter = faster</text>
+
+  <g font-family="Inter,-apple-system,'Segoe UI',sans-serif">
+    <text x="48" y="192" font-size="18" fill="#D9D1CA">JVM stock (21 stages)</text>
+    <rect x="340" y="168" width="430" height="28" rx="8" fill="#0A0C12" stroke="#4B607F" stroke-width="2"/>
+    <rect x="340" y="168" width="430" height="28" rx="8" fill="#4B607F"/>
+    <text x="788" y="190" font-family="ui-monospace,Menlo,monospace" font-size="17" fill="#D9D1CA">124,797 ms · 5,265 MB</text>
+
+    <text x="48" y="244" font-size="18" fill="#D9D1CA">Comet alone</text>
+    <rect x="340" y="220" width="430" height="28" rx="8" fill="#0A0C12" stroke="#4B607F" stroke-width="2"/>
+    <rect x="340" y="220" width="260" height="28" rx="8" fill="#B9B4C8"/>
+    <text x="788" y="242" font-family="ui-monospace,Menlo,monospace" font-size="17" fill="#D9D1CA">75,641 ms · 3,951 MB (1.65×)</text>
+
+    <text x="48" y="296" font-size="18" font-weight="700" fill="#F2E9DC">Flashpoint only (JVM)</text>
+    <rect x="340" y="272" width="430" height="28" rx="8" fill="#0A0C12" stroke="#4B607F" stroke-width="2"/>
+    <rect x="340" y="272" width="126" height="28" rx="8" fill="#F3701E"/>
+    <text x="788" y="294" font-family="Anton,'Arial Narrow',sans-serif" font-size="22" fill="#F3701E">36,620 ms · 349 MB (3.41×)</text>
+
+    <text x="48" y="348" font-size="18" font-weight="700" fill="#F2E9DC">Flashpoint + Comet</text>
+    <rect x="340" y="324" width="430" height="28" rx="8" fill="#0A0C12" stroke="#4B607F" stroke-width="2"/>
+    <rect x="340" y="324" width="118" height="28" rx="8" fill="#87A878"/>
+    <text x="788" y="346" font-family="Anton,'Arial Narrow',sans-serif" font-size="22" fill="#87A878">34,486 ms · 232 MB (3.62×)</text>
+  </g>
+
+  <line x1="48" y1="390" x2="1152" y2="390" stroke="#4B607F" stroke-width="2.5"/>
+
+  <!-- WORKLOAD B -->
+  <text x="48" y="446" font-family="Anton,'Arial Narrow',sans-serif" font-size="28" fill="#F3701E">B · 8-CLIENT BURST</text>
+  <text x="1152" y="446" text-anchor="end" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#76828E">280.64M rows · cached broadcast reuse</text>
+
+  <g font-family="Inter,-apple-system,'Segoe UI',sans-serif">
+    <text x="48" y="490" font-size="18" fill="#D9D1CA">JVM burst stock (144 stages)</text>
+    <rect x="340" y="466" width="430" height="28" rx="8" fill="#0A0C12" stroke="#4B607F" stroke-width="2"/>
+    <rect x="340" y="466" width="430" height="28" rx="8" fill="#4B607F"/>
+    <text x="788" y="488" font-family="ui-monospace,Menlo,monospace" font-size="17" fill="#D9D1CA">133,335 ms · 3,860 MB</text>
+
+    <text x="48" y="542" font-size="18" fill="#D9D1CA">Comet burst alone (144 stages)</text>
+    <rect x="340" y="518" width="430" height="28" rx="8" fill="#0A0C12" stroke="#4B607F" stroke-width="2"/>
+    <rect x="340" y="518" width="257" height="28" rx="8" fill="#B9B4C8"/>
+    <text x="788" y="540" font-family="ui-monospace,Menlo,monospace" font-size="17" fill="#D9D1CA">79,734 ms · 3,880 MB (1.67×)</text>
+
+    <text x="48" y="594" font-size="18" font-weight="700" fill="#F2E9DC">Flashpoint only (JVM)</text>
+    <rect x="340" y="570" width="430" height="28" rx="8" fill="#0A0C12" stroke="#4B607F" stroke-width="2"/>
+    <rect x="340" y="570" width="245" height="28" rx="8" fill="#F3701E"/>
+    <text x="788" y="592" font-family="Anton,'Arial Narrow',sans-serif" font-size="22" fill="#F3701E">75,971 ms · 319 MB (12.1× shuf)</text>
+
+    <text x="48" y="646" font-size="18" font-weight="700" fill="#F2E9DC">Flashpoint + Comet</text>
+    <rect x="340" y="622" width="430" height="28" rx="8" fill="#0A0C12" stroke="#4B607F" stroke-width="2"/>
+    <rect x="340" y="622" width="172" height="28" rx="8" fill="#87A878"/>
+    <text x="788" y="644" font-family="Anton,'Arial Narrow',sans-serif" font-size="22" fill="#87A878">53,321 ms · 204 MB (18.9× shuf)</text>
+  </g>
+
+  <rect x="48" y="696" width="1104" height="56" rx="12" fill="#023661"/>
+  <text x="72" y="732" font-family="ui-monospace,Menlo,monospace" font-size="15" fill="#A0C9CB">READ: FLASHPOINT ALONE BEATS COMET ALONE — STACKING ADDS A LITTLE MORE</text>
+  <text x="1128" y="734" text-anchor="end" font-family="Anton,'Arial Narrow',sans-serif" font-size="24" fill="#F2E9DC">3.41× ALONE · 3.62× STACKED</text>
+</svg>
