@@ -578,15 +578,7 @@ body > header.wrap, main > header.wrap {
   box-sizing: border-box;
 }
 /* breadcrumb strip bleeds with the hero instead of floating on black */
-main > .wrap:has(> .crumb) {
-  background: #C34811;
-  width: 100vw; max-width: none;
-  position: relative; left: 50%; transform: translateX(-50%);
-  padding-left: max(24px, calc((100vw - 1080px) / 2));
-  padding-right: max(24px, calc((100vw - 1080px) / 2));
-  box-sizing: border-box;
-}
-main > .wrap:has(> .crumb) .crumb { color: #FFE3D1; padding-top: 22px; }
+main > .wrap:has(> .crumb) { display: none; }
 /* section bands break out of the centered wrap to full bleed */
 .wrap > section[class*="slide-"] {
   width: 100vw;
