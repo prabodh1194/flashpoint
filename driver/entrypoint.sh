@@ -37,6 +37,11 @@ until curl -sf "http://${IP}:8080/json/" >/dev/null 2>&1; do
 done
 echo "Master ready at ${MASTER_URL}"
 
+APPCDS_OPT=""
+if [ -f "${SPARK_HOME}/conf/appcds.jsa" ]; then
+  APPCDS_OPT="-XX:SharedArchiveFile=${SPARK_HOME}/conf/appcds.jsa"
+fi
+
 EXTENSIONS="io.flashpoint.FlashpointPlanExtensions"
 ICEBERG_ARGS=()
 if [ -n "${FLASHPOINT_WAREHOUSE_S3:-}" ]; then
@@ -71,6 +76,7 @@ exec "${SPARK_HOME}/bin/spark-submit" \
   --conf spark.shuffle.compress=true \
   --conf spark.io.compression.codec=lz4 \
   --conf spark.sql.extensions="${EXTENSIONS}" \
+  --conf spark.driver.extraJavaOptions="${APPCDS_OPT:-}" \
   --conf spark.flashpoint.autoTelemetry=true \
   --conf spark.ui.enabled=true \
   --conf spark.ui.port=4040 \

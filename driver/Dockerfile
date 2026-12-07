@@ -16,7 +16,7 @@ ENV SPARK_VERSION=${SPARK_VERSION}
 
 # Install Spark + Iceberg Spark 4.0 runtime + AWS S3/Glue bundle
 RUN apt-get update && apt-get install -y --no-install-recommends curl procps iproute2 coreutils jq && \
-    curl -fsSL "https://dlcdn.apache.org/spark/spark-${SPARK_VERSION}/spark-${SPARK_VERSION}-bin-hadoop${HADOOP_VERSION}.tgz" \
+    curl -fsSL "https://archive.apache.org/dist/spark/spark-${SPARK_VERSION}/spark-${SPARK_VERSION}-bin-hadoop${HADOOP_VERSION}.tgz" \
       | tar -xz -C /opt && \
     mv "/opt/spark-${SPARK_VERSION}-bin-hadoop${HADOOP_VERSION}" "${SPARK_HOME}" && \
     curl -fsSL "https://repo1.maven.org/maven2/org/apache/iceberg/iceberg-spark-runtime-4.0_2.13/${ICEBERG_VERSION}/iceberg-spark-runtime-4.0_2.13-${ICEBERG_VERSION}.jar" \
@@ -27,9 +27,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl procps ipr
 
 COPY --from=ext-builder /ext/target/flashpoint-plan-ext-0.1.0.jar "${SPARK_HOME}/jars/"
 
-# Pre-register a fixed hostname so InetAddress.getLocalHost() resolves
-# even in Lambda containers where the UUID hostname has no DNS entry.
-RUN echo "127.0.0.1 spark-driver" >> /etc/hosts
+# Pre-register a fixed hostname and build AppCDS class archive for Tier B warm JVM boot (#6).
+RUN echo "127.0.0.1 spark-driver" >> /etc/hosts && \
+    java -Xshare:dump -XX:SharedArchiveFile="${SPARK_HOME}/conf/appcds.jsa" -version >/dev/null 2>&1 || true
 ENV HOSTNAME=spark-driver
 
 COPY entrypoint.sh /opt/entrypoint.sh
