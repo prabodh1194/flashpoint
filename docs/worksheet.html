@@ -123,7 +123,7 @@ spark = SparkSession.builder.remote("sc://&lt;driver-ip&gt;:15002").getOrCreate(
       <p>Exports stay live in DynamoDB for seven days. Once polling hits <code>done</code>, a fetch links out to a 900-second signed S3 URL, and stopped runs get killed right away.</p>
     </section>
 
-    <section class="step slide-dark" id="plan-synthesis">
+    <section class="step slide-ember" id="plan-synthesis">
       <span class="num">03 / optimization</span>
       <h2>Offline LLM synthesis and parity checks</h2>
       <p>We capture your run's <code>EXPLAIN FORMATTED</code> plan and the <code>:4040</code> DAG stats when you click Optimize, then ask <code>deepseek-chat</code> at low temp for faster SQL or <code>spark.flashpoint.*</code> rules. With no API key set, built-in rules still catch slow loop joins and big sort merges.</p>

@@ -647,3 +647,6 @@ body > header.wrap .sub { color: #FFE3D1; }
 .slide-gallery .card:nth-child(7n+1) *, .slide-gallery .card:nth-child(7n+2) * { color: #EDEFF2; }
 .slide-blue .tile:nth-child(7n+1) *, .slide-blue .tile:nth-child(7n+2) *,
 .slide-gallery .tile:nth-child(7n+1) *, .slide-gallery .tile:nth-child(7n+2) * { color: #EDEFF2; }
+
+/* mosaic card numbers are always ink — page-local b.brand/warn/fail colours were tuned for dark fields */
+.card b { color: #16181D !important; }

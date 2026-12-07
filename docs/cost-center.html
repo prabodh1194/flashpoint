@@ -93,6 +93,13 @@
       <div class="card"><b class="warn">7,200s</b><span>WAREHOUSE_TTL_S idle limit</span></div>
       <div class="card"><b class="fail">$3.00</b><span>default SPARK_BUDGET_USD</span></div>
     </div>
+    <div class="budget-plate" aria-label="Default budget ledger">
+      <div class="bp-row"><span>Default daily budget</span><b>$3.<span class="bp-dim">00</span></b></div>
+      <div class="bp-bar" role="img" aria-label="Suspended warehouses burn nothing: the bar stays flat while idle."></div>
+      <div class="bp-row bp-sub"><span>While suspended</span><b>$0.<span class="bp-dim">00</span></b></div>
+      <div class="bp-row bp-sub"><span>While running · XS</span><b>$0.<span class="bp-dim">21/hr</span></b></div>
+      <p class="bp-note">Warehouse seconds accrue into DynamoDB every 60s · kill switch at the budget ceiling · idle compute reaped automatically</p>
+    </div>
     <figure class="shot">
       <img src="cost-center.png" alt="Flashpoint DB Cost Center showing daily spend chart, monthly budget projection, and tagged AWS resource rows.">
       <figcaption>Cost Center screen showing Cost Explorer daily spend charts with DynamoDB warehouse meters and live AWS tags.</figcaption>
@@ -127,7 +134,7 @@ Op:    ADD compute_seconds :s, cost_usd :c</pre>
       </table>
     </section>
 
-    <section class="step slide-dark" id="endpoints-and-guards">
+    <section class="step slide-ember" id="endpoints-and-guards">
       <span class="num">03 / endpoints &amp; guards</span>
       <h2>Inventory, daily spend, and auto-suspend</h2>
       <p>Calling <code>GET /resources</code> joins live Fargate tasks with tagged EC2 nodes (like the <code>$0.0084/hr</code> <code>t4g.micro</code> gateway), EBS volumes at <code>$0.08/GB-mo</code>, and tagged storage or network resources.</p>

@@ -116,7 +116,7 @@ Timing keys: duration, scan time, shuffle write time, fetch wait time,
       <p>Those text blocks are parsed in <span class="brand-note">dag_treatments.py</span> and mapped back to each box by name. Any step that can't match a child node stays on the parent box so no cost gets lost.</p>
     </section>
 
-    <section class="step slide-dark" id="telemetry-hook">
+    <section class="step slide-ember" id="telemetry-hook">
       <span class="num">03 / driver telemetry</span>
       <h2>Driver telemetry and bottleneck hooks</h2>
       <p>Inside the JVM, <code>FlashpointTelemetryHook</code> puts one listener on each Spark session. After a job ends, it walks the adaptive plan stages to sum sort time and hash work plus shuffle bytes and disk spill.</p>
