@@ -532,7 +532,7 @@ footer a:hover { color: var(--ink); text-decoration: none; }
 .card:nth-child(7n+1), .tile:nth-child(7n+1) { background: #F3701E; border-color: transparent; }
 .card:nth-child(7n+2), .tile:nth-child(7n+2) { background: #E8D8C9; border-color: transparent; }
 .card:nth-child(7n+3), .tile:nth-child(7n+3) { background: #87A878; border-color: transparent; }
-.card:nth-child(7n+4), .tile:nth-child(7n+4) { background: #C9B8E8; border-color: transparent; }
+.card:nth-child(7n+4), .tile:nth-child(7n+4) { background: #B9B4C8; border-color: transparent; }
 .card:nth-child(7n+5), .tile:nth-child(7n+5) { background: #FFFDF8; border-color: transparent; }
 .card:nth-child(7n+5), .tile:nth-child(7n+5) { color: #16181D; }
 .card:nth-child(7n+1) *, .card:nth-child(7n+2) *, .card:nth-child(7n+3) *, .card:nth-child(7n+4) * { color: inherit; }
@@ -625,3 +625,25 @@ body > header.wrap .sub { color: #FFE3D1; }
 .card:nth-child(7n+7), .tile:nth-child(7n+7) { background: #E8C86A; color: #16181D; }
 .card:nth-child(7n+6) p, .card:nth-child(7n+7) p,
 .tile:nth-child(7n+6) span, .tile:nth-child(7n+7) span { color: #2A211C; }
+
+/* mosaic tiles: numbers always ink (semantic b colours were for dark fields) */
+.grid .card b, .outcome .card b { color: #16181D; }
+
+/* blue-field mosaic: tonal blue ramp inside petrol/gallery sections */
+.slide-blue .card:nth-child(7n+1), .slide-blue .tile:nth-child(7n+1), .slide-blue .step-tile:nth-child(1), .slide-gallery .card:nth-child(7n+1), .slide-gallery .tile:nth-child(7n+1) { background: #0B369A; color: #EDEFF2; }
+.slide-blue .card:nth-child(7n+2), .slide-blue .tile:nth-child(7n+2), .slide-blue .step-tile:nth-child(2), .slide-gallery .card:nth-child(7n+2), .slide-gallery .tile:nth-child(7n+2) { background: #2A5FA3; color: #EDEFF2; }
+.slide-blue .card:nth-child(7n+3), .slide-blue .tile:nth-child(7n+3), .slide-blue .step-tile:nth-child(3), .slide-gallery .card:nth-child(7n+3), .slide-gallery .tile:nth-child(7n+3) { background: #A9C6E8; color: #16181D; }
+.slide-blue .card:nth-child(7n+4), .slide-blue .tile:nth-child(7n+4), .slide-gallery .card:nth-child(7n+4), .slide-gallery .tile:nth-child(7n+4) { background: #DCE6F5; color: #16181D; }
+.slide-blue .card:nth-child(7n+5), .slide-blue .tile:nth-child(7n+5), .slide-gallery .card:nth-child(7n+5), .slide-gallery .tile:nth-child(7n+5) { background: #023661; color: #EDEFF2; }
+.slide-blue .card:nth-child(7n+6), .slide-blue .tile:nth-child(7n+6), .slide-gallery .card:nth-child(7n+6), .slide-gallery .tile:nth-child(7n+6) { background: #4B607F; color: #EDEFF2; }
+.slide-blue .card:nth-child(7n+7), .slide-blue .tile:nth-child(7n+7), .slide-gallery .card:nth-child(7n+7), .slide-gallery .tile:nth-child(7n+7) { background: #9DB8C9; color: #16181D; }
+.slide-blue .card *, .slide-blue .tile *, .slide-blue .step-tile *,
+.slide-gallery .card *, .slide-gallery .tile *, .slide-gallery .step-tile * { color: inherit; }
+
+/* blue-field tiles: light text on deep steps (beats index inline tile rules) */
+.slide-blue .step-tile:nth-child(1) .n, .slide-blue .step-tile:nth-child(1) h3, .slide-blue .step-tile:nth-child(1) p,
+.slide-blue .step-tile:nth-child(2) .n, .slide-blue .step-tile:nth-child(2) h3, .slide-blue .step-tile:nth-child(2) p,
+.slide-blue .card:nth-child(7n+1) *, .slide-blue .card:nth-child(7n+2) *,
+.slide-gallery .card:nth-child(7n+1) *, .slide-gallery .card:nth-child(7n+2) * { color: #EDEFF2; }
+.slide-blue .tile:nth-child(7n+1) *, .slide-blue .tile:nth-child(7n+2) *,
+.slide-gallery .tile:nth-child(7n+1) *, .slide-gallery .tile:nth-child(7n+2) * { color: #EDEFF2; }

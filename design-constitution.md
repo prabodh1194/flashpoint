@@ -9,11 +9,13 @@ document, the component loses. Source of truth: `docs/tokens.css`,
 | Role | Hex | Token | Use |
 |------|-----|-------|-----|
 | Blue-black | `#0A0C12` | `--bg` | Dark base (homepage hero, footers, dark bands) |
-| Deep petrol | `#023661` | `--blue-dark` | Cover heroes, blue bands |
+| Deep petrol | `#023661` | `--blue-dark` | Mid-page blue bands, blue mosaic steps 5–6 |
 | Gallery blue | `#0B369A` | `--blue-deep` | Vivid blue band (security) |
 | Plum / slate | `#3F3A42` / `#76828E` | `--plum` / `--graphite-hi` | Competitor series, borders, muted fills |
 | Slate-blue | `#4B607F` | `--slate` | "Before" bars, comparison data |
 | Cream paper | `#F2E9DC` | `--paper` | Light bands, case-study book, nav bar (was `#E8D8C9`, lightened) |
+| Sage | `#87A878` | mosaic step 3/5 | Mosaic tiles, budget plate field `#B4BAA4` |
+| Lilac-grey / Gold | `#B9B4C8` / `#E8C86A` | mosaic steps 4/7 | Mosaic tiles on warm fields |
 | Stone linen | `#D9D1CA` | `--paper-2` | Paper panels, tracks |
 | Terracotta | `#C34811` | `--terracotta` | Ember fields, accents on paper |
 | Burnt orange | `#DB5227` | `--ember-deep` | Mid-ramp fills |
@@ -53,15 +55,19 @@ fire-ring artwork and the ember wave hero.
 
 ## 4. Page structure
 
-- Every page: **paper navbar** → **petrol poster cover** → alternating
+- Every page: **paper navbar** → **terracotta wave cover** → alternating
   full-bleed bands (paper / blue / dark / gallery / ember) → footer.
+  Covers are always the terracotta wave field (homepage split cover,
+  subpage petrol covers retired to mid-page bands only).
 - Homepage is the deck: **split cover** (product photo flush-left,
   terracotta type panel right, DJ-poster layout), paper proof, ember cost,
   petrol mechanism, paper product, dark pricing, gallery security.
-- Case study is the book: cream was its fixed theme; per-chapter fields
-  and the Paper/Ink switcher (TOC) must still read as the same system —
-  same type, same tiles, same rules, one accent per chapter.
-  Theme switcher (TOC): Paper ⇄ Ink, persisted in localStorage.
+- Case study is the book: cream paper fixed theme throughout
+  (Paper ⇄ Ink switcher in the TOC, persisted in localStorage;
+  Ink = dark variant of the same components). One topic per view;
+  TOC adapts active chapter + progress only — theme is fixed,
+  not per-chapter. Bibliography is Ch. 09 (28 entries, no patents);
+  internal patent/FTO material never ships here.
 - One topic per view (book chapters); one number per hero.
 
 ## 5. Navbar (single spec, all pages)
@@ -69,7 +75,7 @@ fire-ring artwork and the ember wave hero.
 Paper bar, 58px, 2px ink bottom border. Left: terracotta square mark +
 Anton `FLASHPOINT`. Links: Worksheet / Query Profile / Cost Center /
 Case Study (Inter 600, uppercase, `.09em`). Right: GitHub + terracotta
-`Join the waitlist` pill-button. Mobile: links hide, mark + CTA remain.
+`Join the waitlist` terracotta button. Mobile: links hide, mark + CTA remain.
 Case-study navbar is the same bar (paper), above the book.
 
 ## 6. Components
@@ -77,8 +83,16 @@ Case-study navbar is the same bar (paper), above the book.
 - **Buttons:** flat rectangles (radius 8–10px), 2px border. Primary =
   terracotta fill, white text. Ghost = transparent, ink border.
 - **Cards/tiles:** flat solid surface, 1px hairline border, radius
-  14–16px, **no shadows, no glow, no blur**. Accent top-rule (3px) on
-  principle cards. Label on top, giant Anton number anchored bottom.
+  14–16px, **no shadows, no glow, no blur**. **Mosaic palette:** every
+  card grid cycles 7 steps — fire `#F3701E` → cream `#E8D8C9` → sage
+  `#87A878` → lilac-grey `#B9B4C8` → white `#FFFDF8` → ember `#FF9E6B`
+  → gold `#E8C86A`, ink text on every tile. **Field-aware:** inside
+  petrol/gallery-blue sections the same cycle becomes tonal blues
+  (gallery → mid-blue → pale → deep petrol → slate → silver) with
+  light text on the deep steps.
+  Accent top-rule (3px) on principle cards. Label on top, giant Anton
+  number anchored bottom. Budget plates (cost page) use the sage
+  ledger treatment: hairline rows, barcode ticks, muted trailing digits.
 - **Comparative stats (mandatory):** never show one number alone.
   Every benchmark/stat tile pairs Flashpoint (huge) with the
   competitor number beside it — struck through, labelled
@@ -110,11 +124,11 @@ that fight reading, no parallax. Motion is narrative, not decoration.
 | Page | System | Notes |
 |------|--------|-------|
 | `index.html` | Deck (dark/paper/ember/blue fields) | Reference implementation |
-| `case-study.html` | Book (cream, TOC + chapters) | Theme switcher: Paper ⇄ Ink |
-| `worksheet/query-profile/cost-center.html` | Petrol cover + bands | |
-| `serverless-spark-connect.html`, `snowflake-alternative.html` | Petrol cover + bands | Left-aligned heroes |
-| `quickstart.html`, `deploy.html` | Petrol cover + bands, flat code | |
-| `for/*.html` (persona) | Petrol cover + bands | Same nav spec |
+| `case-study.html` | Book (cream, TOC + chapters) | Paper ⇄ Ink switcher; Bibliography Ch. 09 (28 refs, no patents) |
+| `worksheet/query-profile/cost-center.html` | Terracotta cover + bands | Cost-center adds sage budget plate |
+| `serverless-spark-connect.html`, `snowflake-alternative.html` | Terracotta cover + bands | Left-aligned heroes |
+| `quickstart.html`, `deploy.html` | Terracotta cover + bands, flat code | |
+| `for/*.html` (persona) | Terracotta cover + bands | Same nav spec |
 | `swatch.html` | Palette proof | Internal |
 | `mockups.html` | Internal gallery | Exempt from nav spec |
 
