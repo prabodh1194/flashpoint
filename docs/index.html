@@ -35,6 +35,14 @@
   .slide-paper .step-tile .n { color: var(--terracotta); }
   .step-tile h3 { margin: 12px 0 6px; font-size: 18px; }
   .step-tile p { margin: 0; font-size: 14.5px; }
+  .step-tile:nth-child(1) { background: #F3701E; border-color: transparent; color: #16181D; }
+  .step-tile:nth-child(2) { background: #FF9E6B; border-color: transparent; color: #16181D; }
+  .step-tile:nth-child(3) { background: #E8D8C9; border-color: transparent; color: #16181D; }
+  .step-tile:nth-child(1) .n, .step-tile:nth-child(2) .n, .step-tile:nth-child(3) .n { color: #16181D; }
+  .step-tile:nth-child(1) h3, .step-tile:nth-child(2) h3, .step-tile:nth-child(3) h3 { color: #16181D; }
+  .step-tile:nth-child(1) p, .step-tile:nth-child(2) p, .step-tile:nth-child(3) p { color: #2A211C; }
+  .tile-stat { font-family: var(--display); font-size: clamp(26px, 2.6vw, 36px); line-height: 1.05; margin: 16px 0 2px; color: #16181D; }
+  .tile-byok { font-size: 12.5px !important; margin-top: 10px !important; opacity: .85; }
   .mini-table { width: 100%; border-collapse: collapse; margin-top: 28px; font-size: 14px; }
   .mini-table th, .mini-table td { padding: 12px 14px; border-bottom: 1px solid var(--line-soft); text-align: left; }
   .mini-table th { font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
@@ -197,9 +205,9 @@
       <div class="poster-meta"><span>How Spark wins</span><span class="slide-num">[04]</span><span>Your VPC · Your tables</span></div>
       <h2 class="poster-title" style="font-size:clamp(40px,6vw,84px)">Cheap VMs don&rsquo;t beat Snowflake.<br><em>Tuned plans do.</em></h2>
       <div class="steps3">
-        <div class="step-tile"><div class="n">01</div><h3>Your SQL runs unchanged</h3><p>Notebooks and DataFrames attach over Spark Connect or REST. No migration, no rewrite.</p></div>
-        <div class="step-tile"><div class="n">02</div><h3>Slow query? It gets its own tuning rule</h3><p>Written from the query&rsquo;s real execution plan and telemetry — just for that query shape. Shuffle on one benchmark fell 5.26&nbsp;GB &rarr; 349&nbsp;MB. Drafted offline by an LLM with <strong>your own API key</strong> (DeepSeek by default) — no key, built-in rules still catch the worst plans.</p></div>
-        <div class="step-tile"><div class="n">03</div><h3>Kept only if results are identical</h3><p>Every rule must pass exact SHA-256 output parity against stock Spark before it ships. No silent rewrites.</p></div>
+        <div class="step-tile"><div class="n">01</div><h3>Your SQL runs unchanged</h3><p>Spark Connect or REST. Same notebooks, same SQL.</p></div>
+        <div class="step-tile"><div class="n">02</div><h3>Slow query? It gets its own tuning rule</h3><p>Written from the real execution plan — just for that shape.</p><div class="tile-stat">5.26 GB → 349 MB</div><p class="tile-byok">shuffle on one benchmark · drafted by an LLM with <strong>your own API key</strong> (DeepSeek default; built-ins without one)</p></div>
+        <div class="step-tile"><div class="n">03</div><h3>Kept only if results are identical</h3><p>SHA-256 parity with stock Spark — or it never ships.</p></div>
       </div>
       <p class="foot-note">Drivers, Spot workers and Iceberg/Parquet tables stay in your AWS/GCP account under your IAM roles.</p>
     </div>
