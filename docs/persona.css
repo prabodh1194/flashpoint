@@ -383,3 +383,6 @@ header.wrap {
 .slide-blue .ba-col:nth-child(7n+3), .slide-gallery .ba-col:nth-child(7n+3) { background: #A9C6E8; color: #16181D; }
 .slide-blue .ba-col *, .slide-gallery .ba-col * { color: inherit; }
 @media (max-width: 640px) { header.nav .nav-right a:not(.btn) { display: none; } }
+
+.logo-mark { width: 24px; height: 24px; flex: none; }
+header.nav .logo::before { display: none; }

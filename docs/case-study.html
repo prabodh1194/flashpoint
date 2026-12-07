@@ -539,7 +539,7 @@ body[data-theme="dark"] .theme-toggle { background: var(--terracotta); border-co
 
 <header class="nav">
   <div class="wrap nav-in">
-    <a class="logo" href="/">Flashpoint</a>
+    <a class="logo" href="/"><img class="logo-mark" src="/art/sunburst-ring.svg" alt="">Flashpoint</a>
     <nav class="links" aria-label="Site">
       <a href="/worksheet.html">Worksheet</a>
       <a href="/query-profile.html">Query Profile</a>
@@ -2982,20 +2982,23 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         '<ul class="ch-bullets">' + h.bullets.map(function (b) { return '<li><b>' + b[0] + '</b> ' + b[1] + '</li>'; }).join('') + '</ul>' +
         '</div>';
       var FIGS = {
-        story: ['case-study-plan-tree.svg', 'The plan tree — where the shuffle storm is born, and where the hook rewrites it.'],
-        setup: ['case-study-gcp-cluster.svg', 'The rig: one driver, three Spot workers, tables in your GCS bucket.'],
-        problem: ['case-study-decomposition.svg', 'Where the time goes: the exchange dominates, the math does not.'],
+        story: [['case-study-plan-tree.svg', 'The plan tree — where the shuffle storm is born, and where the hook rewrites it.'], ['art/loop-cycle.svg', 'Inspect → draft → verify → pin → rollback: the loop every rule must survive.']],
+        setup: [['case-study-gcp-cluster.svg', 'The rig: one driver, three Spot workers, tables in your GCS bucket.'], ['art/cutaway-stack.svg', 'Exploded cutaway: catalog → driver → executors → storage, one gap per handoff.']],
+        problem: [['case-study-decomposition.svg', 'Where the time goes: the exchange dominates, the math does not.'], ['art/stack-layers.svg', 'Scan → shuffle → join → aggregate → limit: five slabs, one exploding exchange.']],
         benchmarks: ['case-study-weather.svg', 'The join shape: broadcast the small side instead of sort-merging everything.'],
         range: ['case-study-range-join.svg', 'The range plan before and after its verified rule.'],
         telemetry: ['case-study-verifier-loop.svg', 'Synthesize offline → SHA-256 gate → pin in DynamoDB → rollback on drift.'],
-        data: ['case-study-economics.svg', 'Per-query economics: Spot fractions of a cent vs Snowflake dimes.'],
+        data: [['case-study-economics.svg', 'Per-query economics: Spot fractions of a cent vs Snowflake dimes.'], ['art/funnel-stages.svg', 'From $4.00/hr list to fractions of a cent per query.']],
         platform: ['art/slab-steps.svg', 'Payback climbs step by step — each verified rule is a step the next query inherits.']
       };
       if (FIGS[c.id]) {
-        var fig = document.createElement('figure');
-        fig.className = 'ch-fig';
-        fig.innerHTML = '<img src="' + FIGS[c.id][0] + '" alt="" loading="lazy"><figcaption>' + FIGS[c.id][1] + '</figcaption>';
-        hero.querySelector('.ch-hero').appendChild(fig);
+        var figList = Array.isArray(FIGS[c.id][0]) ? FIGS[c.id] : [FIGS[c.id]];
+        figList.forEach(function (f) {
+          var fig = document.createElement('figure');
+          fig.className = 'ch-fig';
+          fig.innerHTML = '<img src="' + f[0] + '" alt="" loading="lazy"><figcaption>' + f[1] + '</figcaption>';
+          hero.querySelector('.ch-hero').appendChild(fig);
+        });
       }
       var CALLOUTS = {
         story: ['0', 'SQL edits required — ever'],

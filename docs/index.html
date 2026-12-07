@@ -37,6 +37,7 @@
   .step-tile:nth-child(1) p, .step-tile:nth-child(2) p, .step-tile:nth-child(3) p { color: #2A211C; }
   .tile-stat { font-family: var(--display); font-size: clamp(26px, 2.6vw, 36px); line-height: 1.05; margin: 16px 0 2px; color: #16181D; }
   .tile-byok { font-size: 12.5px !important; margin-top: 10px !important; opacity: .85; }
+  .strata-band { margin: 0; } .strata-band img { width: 100%; height: 190px; object-fit: cover; display: block; }
   .mini-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
   .mini-tile { border-radius: 14px; padding: 18px; min-height: 128px; display: flex; flex-direction: column; background: #FFFDF8; border: 1px solid var(--paper-line); }
   .mini-tile span { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #2A211C; }
@@ -141,7 +142,7 @@
 
 <header class="nav">
   <div class="wrap nav-in">
-    <a class="logo" href="/">Flashpoint</a>
+    <a class="logo" href="/"><img class="logo-mark" src="/art/sunburst-ring.svg" alt="">Flashpoint</a>
     <nav class="links" aria-label="Site">
       <a href="/worksheet.html">Worksheet</a>
       <a href="/query-profile.html">Query Profile</a>
@@ -216,6 +217,7 @@
   <section class="slide slide-ember" id="cost">
     <div class="wrap">
       <div class="poster-meta"><span>Cost</span><span class="slide-num">[03]</span><span>Per cold query · compute only</span></div>
+      <img class="cost-ring" src="art/ring-fire.svg" alt="" aria-hidden="true">
       <div class="giant-num"><span class="g-was"><s>37&cent;</s><i>Snowflake Small · cold</i></span><span class="g-arrow" aria-hidden="true">&rarr;</span><span>0.14&cent;</span></div>
       <p class="giant-lab" style="font-weight:700;font-size:22px">Same query. Same answer.</p>
       <div class="tile-grid cost-tiles">
@@ -227,6 +229,8 @@
       <p class="foot-note" style="color:#16181D">Cold runs, one each · Snowflake Small $4.00/hr list · <a href="case-study.html#snowflake-iceberg" style="color:#16181D;font-weight:700;text-decoration:underline">Method &amp; warm tables →</a></p>
     </div>
   </section>
+
+  <figure class="strata-band" aria-hidden="true"><img src="art/strata-wide.svg" alt=""></figure>
 
   <!-- [04] HOW SPARK WINS — petrol slide -->
   <section class="slide slide-blue" id="how">

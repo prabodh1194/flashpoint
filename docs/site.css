@@ -657,3 +657,6 @@ body > header.wrap .sub { color: #FFE3D1; }
 .g-was s { font-size: .42em; line-height: 1; color: rgba(255,243,230,.55); text-decoration-color: #16181D; text-decoration-thickness: .07em; }
 .g-was i { font-style: normal; font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #FFE3D1; margin-top: 8px; }
 .g-arrow { font-size: .55em; line-height: 1; padding-bottom: .18em; }
+
+.logo-mark { width: 24px; height: 24px; flex: none; }
+body > nav .logo::before, header.nav .logo::before { display: none; }
