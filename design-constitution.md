@@ -26,16 +26,18 @@ document, the component loses. Source of truth: `docs/tokens.css`,
 Rules: orange is a *ramp* (terracotta → burnt → fire), never neon-on-black.
 Text on cream is always `#16181D` / `#45403A`. Text on dark is
 `#EDEFF2` / `#C3CAD3` / `#9AA6B2`. Green `#8FC1A0` means verified/win only.
-No gradients in chrome (flat fields); gradients allowed only inside the
-fire-ring artwork and the ember wave hero.
+No gradients in chrome (flat fields); gradients allowed only in
+ember wave fields (cover + cost band), fire-ring/sunburst artwork,
+donut rings, and the budget barcode.
 
 ## 2. Type
 
 - Display: **Anton** (local `@font-face`), uppercase, tight leading
-  (0.95–1.05). Used for H1/H2, poster titles, giant numbers, TOC numbers.
+  (0.9–1.08). Used for H1/H2, poster titles, giant numbers, TOC numbers.
 - Serif accent: **Fraunces** italic for emphasised headline words (`em`)
   — the sans/serif contrast from the poster references. Never for body.
-- Body/UI: **Inter** (local), 15–17px, 1.55 line-height.
+- Body/UI: **Inter** (local), 14–17px, 1.55–1.6 line-height
+  (14px allowed for card/table/accordion text).
 - Mono: system mono for eyebrows, meta labels, data, code.
 - Eyebrows/meta: mono or Inter 700, 10.5–12px, letter-spacing .14–.2em,
   uppercase. Terracotta on cream, ember-amber on dark.
@@ -61,7 +63,9 @@ fire-ring artwork and the ember wave hero.
   subpage petrol covers retired to mid-page bands only).
 - Homepage is the deck: **split cover** (product photo flush-left,
   terracotta type panel right, DJ-poster layout), paper proof, ember cost,
-  petrol mechanism, paper product, dark pricing, gallery security.
+  petrol mechanism, paper product, dark pricing, security [07] in the
+  Morning Snow/Aqua Mist/Toxic Orange/Garnet palette blocks on Black Kite
+  (user-directed exception to the gallery-blue field).
 - Case study is the book: cream paper fixed theme throughout
   (Paper ⇄ Ink switcher in the TOC, persisted in localStorage;
   Ink = dark variant of the same components). One topic per view;
@@ -132,7 +136,17 @@ that fight reading, no parallax. Motion is narrative, not decoration.
 | `swatch.html` | Palette proof | Internal |
 | `mockups.html` | Internal gallery | Exempt from nav spec |
 
-## 9. Change rule
+## 9. Enforcement
+
+- `python3 scripts/check_design.py` must pass before any visual change
+  lands (palette, shadows, gradients, fonts, navbar spec, paired stats).
+- Standing reviewers: `.opencode/agents/design-reviewer.md` and
+  `.opencode/agents/content-reviewer.md`. Run them after major visual
+  work; fix or explicitly accept every blocker/major finding.
+- This document is the spec only where it matches shipped code; when
+  they disagree, fix one of them in the same commit.
+
+## 10. Change rule
 
 New components must be expressible as: flat field + Anton/Inter/mono +
 one accent + hairline border. If it needs a shadow, a blur, or a second

@@ -70,13 +70,13 @@ header.nav .btn.primary { background: var(--terracotta); border-color: var(--ter
 .cs-main > .wrap { grid-column: 2; padding: 16px 24px 0; justify-self: stretch; width: 100%; box-sizing: border-box; }
 .cs-main > section.chapter { position: relative; }
 .cs-main > section.chapter::before {
-  content: attr(data-n); position: absolute; top: auto; bottom: 28px; right: 16px; z-index: 0;
+  content: attr(data-n); position: absolute; top: 84px; bottom: auto; right: 16px; z-index: 0;
   font-family: var(--display); font-size: clamp(88px, 11vw, 150px); line-height: 1;
-  color: transparent; -webkit-text-stroke: 2px rgba(195,72,17,.16); pointer-events: none;
+  color: transparent; -webkit-text-stroke: 2px rgba(195,72,17,.12); pointer-events: none;
 }
 .cs-main > section.chapter > .wrap { position: relative; z-index: 1; }
 .cs-main > section { grid-column: 2; min-width: 0; background: var(--paper); color: var(--paper-ink); padding: clamp(36px, 4.5vw, 56px) 0 20px; align-self: start; }
-.cs-main > section.chapter { min-height: calc(100vh - 54px); box-sizing: border-box; }
+.cs-main > section.chapter { min-height: calc(100vh - 58px); box-sizing: border-box; }
 .cs-main > section.chapter[hidden] { display: none !important; }
 .cs-main .wrap { max-width: 920px; }
 .crumb { font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #8A8175; }
@@ -86,8 +86,8 @@ header.nav .btn.primary { background: var(--terracotta); border-color: var(--ter
 
 /* ---------- TOC: fixed paper, upgraded, adapts to focused chapter ---------- */
 .book-toc {
-  grid-column: 1; grid-row: 2 / -1; align-self: start; position: sticky; top: 54px;
-  height: calc(100vh - 54px); overflow-y: auto; padding: 38px 22px 26px;
+  grid-column: 1; grid-row: 2 / -1; align-self: start; position: sticky; top: 58px;
+  height: calc(100vh - 58px); overflow-y: auto; padding: 38px 22px 26px;
   background: var(--paper); border-right: 2px solid var(--paper-ink);
   display: flex; flex-direction: column;
 }
@@ -114,11 +114,11 @@ header.nav .btn.primary { background: var(--terracotta); border-color: var(--ter
 @media (max-width: 900px) {
   .cs-main { grid-template-columns: minmax(0, 1fr); }
   .cs-main > section { grid-column: 1; }
-  .book-toc { grid-column: 1 / -1; grid-row: auto; position: sticky; top: 54px; z-index: 40; height: auto; padding: 12px 16px; border-right: 0; border-bottom: 2px solid var(--paper-ink); flex-direction: row; align-items: center; }
+  .book-toc { grid-column: 1 / -1; grid-row: auto; position: sticky; top: 58px; z-index: 40; height: auto; padding: 12px 16px; border-right: 0; border-bottom: 2px solid var(--paper-ink); flex-direction: row; align-items: center; }
   .book-toc .toc-k, .book-toc .toc-t, .book-toc .toc-sub-t, .toc-progress, .toc-bar { display: none; }
   .toc-list { display: flex; overflow-x: auto; gap: 8px; scrollbar-width: none; }
   .toc-list::-webkit-scrollbar { display: none; }
-  .toc-list a { display: flex; gap: 8px; align-items: baseline; white-space: nowrap; border: 1px solid var(--pline); border-radius: 999px; padding: 8px 14px; }
+  .toc-list a { display: flex; gap: 8px; align-items: baseline; white-space: nowrap; border: 1px solid var(--pline); border-radius: 8px; padding: 8px 14px; }
   .toc-list a[aria-current="page"] { border-color: var(--terracotta); }
   .toc-n { font-size: 14px; }
   .toc-name { font-size: 13px; }
@@ -188,7 +188,7 @@ header.nav .btn.primary { background: var(--terracotta); border-color: var(--ter
 .bn-tile.t3 { background: #E8D8C9; } .bn-tile.t3 b { color: var(--terracotta); }
 .bn-tile.t4 { background: var(--card); } .bn-tile.t4 b { color: var(--terracotta); }
 .bn-tile { position: relative; }
-.bn-mult { position: absolute; top: 14px; right: 14px; background: #16181D; color: #F2E9DC; font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; padding: 5px 10px; border-radius: 999px; }
+.bn-mult { position: absolute; top: 14px; right: 14px; background: #16181D; color: #F2E9DC; font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; padding: 5px 10px; border-radius: 8px; }
 .bn-sf { display: block; font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .06em; color: rgba(22,24,29,.45); text-decoration: line-through; text-decoration-color: var(--terracotta); text-decoration-thickness: 2px; margin-top: 6px; }
 .bn-tile:has(> .bn-mult) > span { max-width: calc(100% - 118px); }
 .cs-card:nth-child(7n+1), .thesis-card:nth-child(7n+1), .econ-tier:nth-child(7n+1) { background: #F3701E; border-color: transparent; color: #16181D; }
@@ -217,7 +217,7 @@ header.nav .btn.primary { background: var(--terracotta); border-color: var(--ter
 .cs-prose p strong, .cs-main p strong { color: var(--paper-ink); }
 .cs-prose ul, .cs-main ul { color: #45403A; line-height: 1.55; }
 .cs-prose li::marker, .cs-main li::marker { color: var(--terracotta); }
-.cs-prose code, .cs-main code { font-family: var(--mono); font-size: .88em; background: var(--paper-2); color: var(--acc-ink); border: 1px solid var(--pline); border-radius: 6px; padding: 1px 6px; white-space: nowrap; }
+.cs-prose code, .cs-main code { font-family: var(--mono); font-size: .88em; background: var(--card); color: var(--acc-ink); border: 1px solid var(--pline); border-radius: 6px; padding: 1px 6px; white-space: nowrap; }
 .cs-prose { background: var(--card); border: 1px solid var(--pline); border-top: 4px solid var(--terracotta); border-radius: 16px; padding: 26px 28px; margin-bottom: 18px; }
 .hero .wrap { }
 .hero h1 { font-family: var(--display); font-size: clamp(40px, 5.4vw, 72px); line-height: 1; text-transform: uppercase; color: var(--paper-ink); margin: 0; }
@@ -237,10 +237,10 @@ header.nav .btn.primary { background: var(--terracotta); border-color: var(--ter
 #cover .chapter-head .ch-t { color: #FFFFFF; }
 .cta { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; margin-top: 26px; }
 .cta .alt { color: var(--terracotta); font-weight: 700; text-decoration: none; }
-.chart-btn, .cs-tab, .ui-tab { font-family: var(--mono); font-size: 11.5px; font-weight: 700; padding: 7px 14px; border-radius: 999px; border: 2px solid var(--pline); background: var(--card); color: #45403A; cursor: pointer; }
+.chart-btn, .cs-tab, .ui-tab { font-family: var(--mono); font-size: 11.5px; font-weight: 700; padding: 7px 14px; border-radius: 8px; border: 2px solid var(--pline); background: var(--card); color: #45403A; cursor: pointer; }
 .chart-btn.on, .cs-tab.on, .ui-tab.on { background: var(--terracotta); border-color: var(--terracotta); color: #FFFFFF; }
 .chart-controls, .cs-tabs, .ui-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
-.cs-chip, .loop-chip, .exp-pill { font-family: var(--mono); font-size: 12px; background: var(--card-2); border: 1px solid var(--pline); border-radius: 999px; padding: 6px 12px; color: #45403A; }
+.cs-chip, .loop-chip, .exp-pill { font-family: var(--mono); font-size: 12px; background: var(--card-2); border: 1px solid var(--pline); border-radius: 8px; padding: 6px 12px; color: #45403A; }
 .cs-chip strong, .loop-chip b { color: var(--paper-ink); }
 .cs-chip.hot { border-color: var(--terracotta); background: #FBEADD; }
 .cs-chip.hot strong { color: var(--terracotta); }
@@ -277,7 +277,7 @@ header.nav .btn.primary { background: var(--terracotta); border-color: var(--ter
 .cs-kpi { padding: 22px 18px 20px 0; min-width: 0; }
 .cs-kpi + .cs-kpi { padding-left: 22px; border-left: 1px solid var(--pline); }
 .cs-kpi b { display: block; font-family: var(--display); font-weight: 400; font-size: clamp(23px, 2.6vw, 32px); line-height: 1.05; color: var(--paper-ink); font-variant-numeric: tabular-nums; }
-.cs-kpi b em { font-style: normal; color: var(--terracotta); }
+.cs-kpi b .hot { color: var(--terracotta); }
 .cs-kpi span { display: block; margin-top: 8px; font-size: 13px; line-height: 1.5; color: #45403A; }
 @media (max-width: 680px) { .cs-kpis { grid-template-columns: minmax(0, 1fr); } .cs-kpi + .cs-kpi { padding-left: 0; border-left: 0; border-top: 1px solid var(--pline); } }
 
@@ -308,7 +308,7 @@ header.nav .btn.primary { background: var(--terracotta); border-color: var(--ter
 .mval.hot { color: var(--terracotta); font-weight: 700; }
 .mval.ok { color: #3E7A5C; font-weight: 700; }
 @media (max-width: 720px) { .story-step { grid-template-columns: minmax(0, 1fr); } .mrow { grid-template-columns: 112px minmax(0, 1fr) 92px; } }
-.status-pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 13px; border-radius: 999px; font-family: var(--mono); font-size: 11.5px; font-weight: 700; color: #2E6B4C; background: #E2EFE6; border: 1px solid #5E9C7F; }
+.status-pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 13px; border-radius: 8px; font-family: var(--mono); font-size: 11.5px; font-weight: 700; color: #2E6B4C; background: #E2EFE6; border: 1px solid #5E9C7F; }
 .hook-proof { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
 
 /* ---------- code (always dark inset) ---------- */
@@ -378,9 +378,9 @@ body[data-theme="dark"] .codeblk .dimc { color: #9AA6B2; }
 .keynote-val.hot { color: #FF9E6B; font-weight: 700; }
 .keynote-val.win { color: #8FC1A0; font-weight: 700; }
 .keynote-val.muted { color: #9AA6B2; }
-.keynote-mult { justify-self: end; font-family: var(--display); font-size: 19px; text-transform: uppercase; color: #FF9E6B; font-variant-numeric: tabular-nums; }
-.keynote-mult.win { color: #8FC1A0; }
-.keynote-mult.muted { color: #9AA6B2; font-size: 14px; }
+.keynote-mult { justify-self: end; font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; background: var(--terracotta); color: #FFFFFF; border-radius: 8px; padding: 6px 11px; font-variant-numeric: tabular-nums; }
+.keynote-mult.win { background: #3E7A5C; color: #FFFFFF; }
+.keynote-mult.muted { background: #646E7A; color: #FFFFFF; font-size: 11px; }
 @media (max-width: 760px) { .keynote-row { grid-template-columns: minmax(0, 1fr); gap: 8px; } .keynote-mult { justify-self: start; } }
 
 /* stage 3d */
@@ -459,7 +459,7 @@ body[data-theme="dark"] .cs-table-wrap, body[data-theme="dark"] .mode-matrix { b
 .theme-toggle {
   font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
   border: 2px solid var(--paper-ink); background: var(--card); color: var(--paper-ink);
-  border-radius: 999px; padding: 9px 16px; cursor: pointer; margin: 0 0 18px; text-align: center;
+  border-radius: 8px; padding: 9px 16px; cursor: pointer; margin: 0 0 18px; text-align: center;
 }
 .theme-toggle:hover { border-color: var(--terracotta); color: var(--terracotta); }
 body[data-theme="dark"] .theme-toggle { background: var(--terracotta); border-color: var(--terracotta); color: #16181D; }
@@ -469,11 +469,6 @@ body[data-theme="dark"] .theme-toggle { background: var(--terracotta); border-co
 .cs-main > section.theme-gallery { background: var(--blue-deep); }
 .cs-main > section.theme-ember { background: var(--terracotta); }
 .cs-main > section.theme-dark { background: var(--bg); }
-body[data-field="blue"] { background: var(--blue-dark); }
-body[data-field="gallery"] { background: var(--blue-deep); }
-body[data-field="ember"] { background: var(--terracotta); }
-body[data-field="dark"] { background: var(--bg); }
-body[data-field="paper"] { background: var(--paper); }
 .cs-main > section:not(.theme-paper) .chapter-head .ch-t { color: #FFFFFF; }
 .cs-main > section.theme-ember .chapter-head .ch-t { color: #16181D; }
 .cs-main > section:not(.theme-paper) .chapter-head .ch-n { color: #FFB25E; }
@@ -487,7 +482,6 @@ body[data-field="paper"] { background: var(--paper); }
 .cs-main > section:not(.theme-paper) .crumb { color: var(--ink-3); }
 
 /* hero variants */
-.ch-blue { background: var(--blue-dark); color: #FFFFFF; border-color: transparent; }
 .ch-blue .ch-hero-t { color: #FFFFFF; }
 .ch-blue .ch-hero-sub, .ch-blue .ch-stat span, .ch-blue .ch-bullets li, .ch-blue .ch-donutwrap p { color: #C3CAD3; }
 .ch-blue .ch-stat b, .ch-blue .ch-bullets li::before, .ch-blue .ch-hero-k { color: #FFB25E; }
@@ -495,20 +489,17 @@ body[data-field="paper"] { background: var(--paper); }
 .ch-blue .ch-callout { border-color: #FFFFFF; color: #FFFFFF; }
 .ch-blue .ch-callout b { color: #FFB25E; } .ch-blue .ch-callout span { color: #C3CAD3; }
 .ch-blue .ch-callout span, .ch-blue .ch-stat span { opacity: 1; }
-.ch-gallery { background: var(--blue-deep); color: #FFFFFF; border-color: transparent; }
 .ch-gallery .ch-hero-t { color: #FFFFFF; }
 .ch-gallery .ch-hero-sub, .ch-gallery .ch-stat span, .ch-gallery .ch-bullets li, .ch-gallery .ch-donutwrap p { color: #DCE6F5; }
 .ch-gallery .ch-stat b, .ch-gallery .ch-bullets li::before, .ch-gallery .ch-hero-k { color: #F7C59F; }
 .ch-gallery .ch-bullets b, .ch-gallery .ch-donut .c { color: #FFFFFF; }
 .ch-gallery .ch-callout { border-color: #FFFFFF; color: #FFFFFF; }
 .ch-gallery .ch-callout b { color: #F7C59F; } .ch-gallery .ch-callout span { color: #DCE6F5; }
-.ch-ember { background: radial-gradient(120% 90% at 85% 0%, rgba(255,158,107,.85) 0%, rgba(255,158,107,0) 48%), radial-gradient(95% 130% at 8% 115%, rgba(122,30,8,.9) 0%, rgba(122,30,8,0) 55%), linear-gradient(135deg, #C34811 0%, #E4570B 52%, #8F2A0C 100%); color: #FFF3E6; border-color: transparent; }
 .ch-ember .ch-hero-t { color: #FFFFFF; }
 .ch-ember .ch-hero-sub, .ch-ember .ch-stat span, .ch-ember .ch-bullets li, .ch-ember .ch-donutwrap p { color: #FFE3D1; }
 .ch-ember .ch-stat b, .ch-ember .ch-bullets li::before, .ch-ember .ch-hero-k, .ch-ember .ch-bullets b, .ch-ember .ch-donut .c { color: #FFFFFF; }
 .ch-ember .ch-callout { border-color: #FFFFFF; color: #FFFFFF; }
 .ch-ember .ch-callout b { color: #FFFFFF; } .ch-ember .ch-callout span { color: #FFE3D1; }
-.ch-dark { background: var(--surface); color: var(--ink-1); border-color: var(--hairline-strong); }
 .ch-dark .ch-hero-t { color: var(--ink-1); }
 .ch-dark .ch-hero-sub, .ch-dark .ch-stat span, .ch-dark .ch-bullets li { color: var(--ink-2); }
 .ch-dark .ch-stat b, .ch-dark .ch-bullets li::before, .ch-dark .ch-hero-k { color: var(--brand-text); }
@@ -517,35 +508,26 @@ body[data-field="paper"] { background: var(--paper); }
 .ch-dark .ch-callout b { color: var(--brand-text); } .ch-dark .ch-callout span { color: var(--ink-2); }
 
 /* TOC adapts to focused chapter field */
-.book-toc[data-theme="blue"] { background: var(--blue-dark); border-right-color: rgba(255,255,255,.25); }
-.book-toc[data-theme="gallery"] { background: var(--blue-deep); border-right-color: rgba(255,255,255,.25); }
-.book-toc[data-theme="dark"] { background: var(--bg); border-right-color: #2A2D38; }
-.book-toc[data-theme="ember"] { background: var(--terracotta); border-right-color: #16181D; }
-.book-toc[data-theme="blue"] .toc-t, .book-toc[data-theme="gallery"] .toc-t, .book-toc[data-theme="dark"] .toc-t { color: #FFFFFF; }
-.book-toc[data-theme="ember"] .toc-t { color: #16181D; }
-.book-toc[data-theme="blue"] .toc-name, .book-toc[data-theme="gallery"] .toc-name, .book-toc[data-theme="dark"] .toc-name { color: #EDEFF2; }
-.book-toc[data-theme="ember"] .toc-name { color: #16181D; }
-.book-toc[data-theme="blue"] .toc-sub, .book-toc[data-theme="gallery"] .toc-sub, .book-toc[data-theme="dark"] .toc-sub { color: #9AA6B2; }
-.book-toc[data-theme="ember"] .toc-sub { color: #2A211C; }
-.book-toc[data-theme="blue"] .toc-sub-t, .book-toc[data-theme="gallery"] .toc-sub-t, .book-toc[data-theme="dark"] .toc-sub-t { color: #9AA6B2; }
-.book-toc[data-theme="ember"] .toc-sub-t { color: #2A211C; }
-.book-toc[data-theme="blue"] .toc-k, .book-toc[data-theme="gallery"] .toc-k, .book-toc[data-theme="dark"] .toc-k { color: #FFB25E; }
-.book-toc[data-theme="ember"] .toc-k { color: #16181D; }
-.book-toc[data-theme="blue"] .toc-n, .book-toc[data-theme="gallery"] .toc-n { color: #6FA8DC; }
-.book-toc[data-theme="dark"] .toc-n { color: #646E7A; }
-.book-toc[data-theme="ember"] .toc-n { color: #F7C59F; }
-.book-toc[data-theme="blue"] .toc-list a:hover, .book-toc[data-theme="gallery"] .toc-list a:hover, .book-toc[data-theme="dark"] .toc-list a:hover { background: #20232E; }
-.book-toc[data-theme="ember"] .toc-list a:hover { background: #E4570B; }
-.book-toc[data-theme="blue"] .toc-progress, .book-toc[data-theme="gallery"] .toc-progress, .book-toc[data-theme="dark"] .toc-progress { color: #9AA6B2; border-top-color: rgba(255,255,255,.18); }
-.book-toc[data-theme="ember"] .toc-progress { color: #2A211C; border-top-color: rgba(22,24,29,.25); }
-.book-toc[data-theme="blue"] .toc-bar, .book-toc[data-theme="gallery"] .toc-bar, .book-toc[data-theme="dark"] .toc-bar { background: #20232E; }
-.book-toc[data-theme="ember"] .toc-bar { background: rgba(22,24,29,.25); }
 @media (max-width: 900px) { .theme-toggle { margin: 0 0 0 10px; white-space: nowrap; } }
 .cs-card:nth-child(7n+5) p, .thesis-card:nth-child(7n+5) span, .econ-tier:nth-child(7n+5) li { color: #2A211C; }
 .cs-card:nth-child(7n+6), .thesis-card:nth-child(7n+6), .econ-tier:nth-child(7n+6) { background: #FF9E6B; border-color: transparent; color: #16181D; }
 .cs-card:nth-child(7n+7), .thesis-card:nth-child(7n+7), .econ-tier:nth-child(7n+7) { background: #E8C86A; border-color: transparent; color: #16181D; }
 .cs-card:nth-child(7n+6) p, .cs-card:nth-child(7n+7) p, .thesis-card:nth-child(7n+6) span, .thesis-card:nth-child(7n+7) span, .econ-tier:nth-child(7n+6) li, .econ-tier:nth-child(7n+7) li { color: #2A211C; }
 .cs-card b, .thesis-num, .econ-rate { color: #16181D; }
+.ch-hero.has-callout { padding-right: 280px; }
+@media (max-width: 760px) { .ch-hero.has-callout { padding-right: inherit; } }
+.cs-main .cs-card, .cs-main .thesis-card, .cs-main .econ-tier { border-top: 3px solid #16181D; }
+.cs-card { display: flex; flex-direction: column; }
+.cs-card::before { order: 2; margin-top: auto; }
+.chart-svg text { font-family: var(--mono); }
+@media (max-width: 900px) { .toc-progress { display: block; margin-top: 10px; } }
+.exp-card:nth-child(7n+1), .rig-pill:nth-child(7n+1), .pipe-step:nth-child(7n+1), .lnote-card:nth-child(7n+1) { background: #F3701E; border-color: transparent; color: #16181D; }
+.exp-card:nth-child(7n+2), .rig-pill:nth-child(7n+2), .pipe-step:nth-child(7n+2), .lnote-card:nth-child(7n+2) { background: #E8D8C9; border-color: transparent; color: #16181D; }
+.exp-card:nth-child(7n+3), .rig-pill:nth-child(7n+3), .pipe-step:nth-child(7n+3), .lnote-card:nth-child(7n+3) { background: #87A878; border-color: transparent; color: #16181D; }
+.exp-card:nth-child(7n+4), .rig-pill:nth-child(7n+4), .pipe-step:nth-child(7n+4), .lnote-card:nth-child(7n+4) { background: #B9B4C8; border-color: transparent; color: #16181D; }
+.exp-card:nth-child(7n+5), .rig-pill:nth-child(7n+5), .pipe-step:nth-child(7n+5), .lnote-card:nth-child(7n+5) { background: #FFFDF8; border-color: transparent; color: #16181D; }
+.exp-card:nth-child(7n+6), .rig-pill:nth-child(7n+6), .pipe-step:nth-child(7n+6), .lnote-card:nth-child(7n+6) { background: #FF9E6B; border-color: transparent; color: #16181D; }
+.exp-card:nth-child(7n+7), .rig-pill:nth-child(7n+7), .pipe-step:nth-child(7n+7), .lnote-card:nth-child(7n+7) { background: #E8C86A; border-color: transparent; color: #16181D; }
 </style>
 </head>
 <body>
@@ -572,7 +554,7 @@ body[data-field="paper"] { background: var(--paper); }
 
   <section class="hero">
     <div class="wrap">
-      <p class="eyebrow">LLM-synthesized Spark query plans &middot; 1 driver + 3 Spot VMs at $0.33/hr</p>
+      <p class="eyebrow">LLM-synthesized Spark plans &middot; $0.33/hr Spot</p>
       <h1 style="max-width:19ch"><em>303M dataset rows</em> on four VMs for under half a cent per query.</h1>
       <p class="sub" style="max-width:60ch">Flashpoint feeds raw <code>EXPLAIN</code> plans to an LLM offline to write per-pipeline Spark hooks, and every hook must pass SHA-256 parity before it runs. A cold 280M-row join drops to ~$0.004; a 14.3-minute range join drops to 3.1s.</p>
       <div class="cta">
@@ -582,9 +564,9 @@ body[data-field="paper"] { background: var(--paper); }
       </div>
 
       <div class="cs-kpis">
-        <div class="cs-kpi"><b><em>$0.0037</em> / query</b><span>280M cold join in 40.5s with Flashpoint + Comet, compute only</span></div>
-        <div class="cs-kpi"><b><em>272&times;</em> faster</b><span>41M range join, down from 14.3 min to 3.1s on plain Spark</span></div>
-        <div class="cs-kpi"><b><em>15&times; to 23&times;</em> less shuffle</b><span>349 MB on plain Spark or 232 MB with Comet vs 5.26 GB stock</span></div>
+        <div class="cs-kpi"><b><span class="hot">$0.0037</span> / query</b><span>280M cold join in 40.5s with Flashpoint + Comet · Snowflake Small: $0.1251, 112.6s</span></div>
+        <div class="cs-kpi"><b><span class="hot">272&times;</span> faster</b><span>41M range join, down from 14.3 min to 3.1s on plain Spark</span></div>
+        <div class="cs-kpi"><b><span class="hot">15&times; to 23&times;</span> less shuffle</b><span>349 MB on plain Spark or 232 MB with Comet vs 5.26 GB stock</span></div>
       </div>
     </div>
   </section>
@@ -829,7 +811,7 @@ body[data-field="paper"] { background: var(--paper); }
   <section id="problem">
     <div class="wrap">
       <div class="cs-prose">
-        <p class="eyebrow">02 / The Bottleneck</p>
+        <p class="eyebrow">03 / The Bottleneck</p>
         <h2>Native execution didn't stop a 4 GB shuffle storm.</h2>
         <p>Spark's planner fell back to a 200-partition sort-merge join over the workers. Turning on Comet kept that exact cross-node exchange intact, so faster CPU math never cleared the network bottleneck.</p>
       </div>
@@ -885,7 +867,7 @@ body[data-field="paper"] { background: var(--paper); }
   <section id="benchmarks">
     <div class="wrap">
       <div class="cs-prose">
-        <p class="eyebrow">03 / 280M Join &amp; BI Burst</p>
+        <p class="eyebrow">04 / 280M Join &amp; BI Burst</p>
         <h2>First run drops the shuffle; repeat queries share the broadcast.</h2>
         <p>Stage 15 outputs 252.7 MB of compressed shuffle across 14.94M corridor keys. That fits inside 10 GiB Spot workers instead of shuffling 4.15 GB of FHVHV rows across the cluster.</p>
       </div>
@@ -953,7 +935,7 @@ body[data-field="paper"] { background: var(--paper); }
   <section id="range">
     <div class="wrap">
       <div class="cs-prose">
-        <p class="eyebrow">04 / Temporal Range Joins</p>
+        <p class="eyebrow">05 / Temporal Range Joins</p>
         <h2>Cutting a 14.3-minute range join down to 3.1 seconds.</h2>
         <p>Matching 41M airport cab pickups to weather within &plusmn;30 minutes has no equality key. Spark falls back to a quadratic <code>BroadcastNestedLoopJoin</code> that checks every pair.</p>
       </div>
@@ -1005,7 +987,7 @@ body[data-field="paper"] { background: var(--paper); }
   <section id="telemetry">
     <div class="wrap">
       <div class="cs-prose">
-        <p class="eyebrow">05 / Adaptive Tuning</p>
+        <p class="eyebrow">06 / Adaptive Tuning</p>
         <h2>Run #1 learns; Run #2 tunes itself from one flag.</h2>
         <p>Pass <code>autoTelemetry=true</code> on the driver with no SQL edits or manual config work. An observer watches Run #1 stage counters, caches small lookups under a 128 MB cap, and turns on matching plan rules before Run #2 starts.</p>
       </div>
@@ -1037,7 +1019,7 @@ body[data-field="paper"] { background: var(--paper); }
   <section id="data">
     <div class="wrap">
       <div class="cs-prose">
-        <p class="eyebrow">06 / Full Results &amp; EXPLAIN Plans</p>
+        <p class="eyebrow">07 / Full Results &amp; EXPLAIN Plans</p>
         <h2>Raw timings, Spot cost, plus live EXPLAIN diffs.</h2>
         <p>All timings below were measured on 4 GCP <code>n2d-standard-4</code> nodes at $0.33/hr ($0.0000917/s), reading Parquet straight from GCS.</p>
       </div>
@@ -1597,7 +1579,7 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
   <section id="platform">
     <div class="wrap">
       <div class="cs-prose">
-        <p class="eyebrow">07 / Workspace UI, Metering &amp; Verifier Gate</p>
+        <p class="eyebrow">08 / Workspace UI, Metering &amp; Verifier Gate</p>
         <h2>SQL worksheet, operator DAG, Spot cost center, and payback.</h2>
         <p>The gateway in <code>gateway/api/plan_llm.py</code> and <code>plans.py</code> runs plan synthesis and SHA-256 pinning behind a Snowflake-shaped web workspace.</p>
       </div>
@@ -1861,8 +1843,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     return { pos: new THREE.Vector3(pos[0], pos[1] + size[1] * 0.65, pos[2]), tag: tag, wire: wire, mat: mat };
   }
 
-  var gcsNode = wireNode([0, 2.0, -0.4], [2.2, 0.45, 0.9], 0x9ca3af, 'GCS Parquet (us-central1)');
-  var driverNode = wireNode([0, 0.45, -1.6], [1.4, 0.55, 0.9], 0xff6b00, 'Driver (on-demand · 12G)');
+  var gcsNode = wireNode([0, 2.0, -0.4], [2.2, 0.45, 0.9], 0x93A9BC, 'GCS Parquet (us-central1)');
+  var driverNode = wireNode([0, 0.45, -1.6], [1.4, 0.55, 0.9], 0xF3701E, 'Driver (on-demand · 12G)');
   var wCoords = [[-2.4, 0.1, 1.3], [0, 0.1, 1.3], [2.4, 0.1, 1.3]];
   var workers = wCoords.map(function (c, i) {
     return wireNode(c, [1.25, 0.55, 0.9], 0xe4e4e7, 'Spot Worker ' + (i + 1));
@@ -1872,7 +1854,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
   // Sort-pressure pulse rings around workers (shown in Stock mode)
   var sortRings = wCoords.map(function (c) {
     var rg = new THREE.RingGeometry(0.75, 0.88, 32);
-    var rm = new THREE.MeshBasicMaterial({ color: 0xff453a, side: THREE.DoubleSide, transparent: true, opacity: 0.6 });
+    var rm = new THREE.MeshBasicMaterial({ color: 0xF08A7A, side: THREE.DoubleSide, transparent: true, opacity: 0.6 });
     var rMesh = new THREE.Mesh(rg, rm);
     rMesh.rotation.x = -Math.PI / 2;
     rMesh.position.set(c[0], -0.48, c[2]);
@@ -1883,7 +1865,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
   // Expanding broadcast wave ring from Driver (shown in Hooked modes)
   var bcRing = new THREE.Mesh(
     new THREE.RingGeometry(0.4, 0.52, 48),
-    new THREE.MeshBasicMaterial({ color: 0xff6b00, side: THREE.DoubleSide, transparent: true, opacity: 0.7 })
+    new THREE.MeshBasicMaterial({ color: 0xF3701E, side: THREE.DoubleSide, transparent: true, opacity: 0.7 })
   );
   bcRing.rotation.x = -Math.PI / 2;
   bcRing.position.set(0, -0.45, -1.2);
@@ -1897,37 +1879,37 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
   }
 
   // GCS -> Worker scan lines
-  var scanLines = wCoords.map(function (c) { return addEdge([0, 1.8, -0.4], [c[0], 0.35, c[2]], 0x71717a, 0.45); });
+  var scanLines = wCoords.map(function (c) { return addEdge([0, 1.8, -0.4], [c[0], 0.35, c[2]], 0x76828E, 0.45); });
   // Cross-worker shuffle mesh edges (Stock only)
   var shufPairs = [[0, 1], [1, 2], [0, 2]];
   var shufLines = shufPairs.map(function (p) {
     var a = wCoords[p[0]], b = wCoords[p[1]];
-    return addEdge([a[0], 0.1, a[2]], [b[0], 0.1, b[2]], 0xff453a, 0.55);
+    return addEdge([a[0], 0.1, a[2]], [b[0], 0.1, b[2]], 0xF08A7A, 0.55);
   });
   // Driver -> Worker broadcast lines (Hooked modes)
-  var bcLines = wCoords.map(function (c) { return addEdge([0, 0.45, -1.2], [c[0], 0.35, c[2]], 0xff6b00, 0.65); });
+  var bcLines = wCoords.map(function (c) { return addEdge([0, 0.45, -1.2], [c[0], 0.35, c[2]], 0xF3701E, 0.65); });
 
   // Moving particles along active edges
   var shufCount = 90;
   var shufPos = new Float32Array(shufCount * 3);
   var shufGeo = new THREE.BufferGeometry();
   shufGeo.setAttribute('position', new THREE.BufferAttribute(shufPos, 3));
-  var shufPts = new THREE.Points(shufGeo, new THREE.PointsMaterial({ color: 0xff453a, size: 0.13 }));
+  var shufPts = new THREE.Points(shufGeo, new THREE.PointsMaterial({ color: 0xF08A7A, size: 0.13 }));
   scene.add(shufPts);
 
   var scanCount = 45;
   var scanPos = new Float32Array(scanCount * 3);
   var scanGeo = new THREE.BufferGeometry();
   scanGeo.setAttribute('position', new THREE.BufferAttribute(scanPos, 3));
-  var scanPts = new THREE.Points(scanGeo, new THREE.PointsMaterial({ color: 0x30d158, size: 0.11 }));
+  var scanPts = new THREE.Points(scanGeo, new THREE.PointsMaterial({ color: 0x8FC1A0, size: 0.11 }));
   scene.add(scanPts);
 
   var currentMode = 'stock';
   var modeMeta = {
-    stock: { wall: '124.8s ($0.0114)', shuf: '5,264.7 MB shuffle', note: 'Baseline: Stage 14 shuffles 4.15 GB FHVHV + Stage 18 sorts 11.7m CPU', col: 0xff453a, hasShuffle: true },
-    comet_only: { wall: '75.6s ($0.0069)', shuf: '3,950.7 MB shuffle', note: 'Comet Alone: Native SIMD speeds CPU math, yet still shuffles 3.95 GB across workers', col: 0xf59e0b, hasShuffle: true },
-    jvm: { wall: '48.2s ($0.0044)', shuf: '349.0 MB shuffle', note: 'Flashpoint (Plain Spark): Broadcast once from Driver · Zero cross-node shuffle', col: 0xff6b00, hasShuffle: false },
-    comet: { wall: '40.5s ($0.0037)', shuf: '232.3 MB shuffle', note: 'Flashpoint + Comet: Local native scans + single broadcast wave · 22.7x less shuffle', col: 0x30d158, hasShuffle: false }
+    stock: { wall: '124.8s ($0.0114)', shuf: '5,264.7 MB shuffle', note: 'Baseline: Stage 14 shuffles 4.15 GB FHVHV + Stage 18 sorts 11.7m CPU', col: 0xF08A7A, hasShuffle: true },
+    comet_only: { wall: '75.6s ($0.0069)', shuf: '3,950.7 MB shuffle', note: 'Comet Alone: Native SIMD speeds CPU math, yet still shuffles 3.95 GB across workers', col: 0xE3B95E, hasShuffle: true },
+    jvm: { wall: '48.2s ($0.0044)', shuf: '349.0 MB shuffle', note: 'Flashpoint (Plain Spark): Broadcast once from Driver · Zero cross-node shuffle', col: 0xF3701E, hasShuffle: false },
+    comet: { wall: '40.5s ($0.0037)', shuf: '232.3 MB shuffle', note: 'Flashpoint + Comet: Local native scans + single broadcast wave · 22.7x less shuffle', col: 0x8FC1A0, hasShuffle: false }
   };
 
   function applyMode(mode) {
@@ -1941,7 +1923,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     bcLines.forEach(function (l) { l.visible = !hasShuf; l.material.color.setHex(meta.col); });
     bcRing.visible = !hasShuf;
     bcRing.material.color.setHex(meta.col);
-    scanPts.material.color.setHex(mode === 'stock' ? 0xa1a1aa : (mode === 'comet_only' ? 0x30d158 : meta.col));
+    scanPts.material.color.setHex(mode === 'stock' ? 0xa1a1aa : (mode === 'comet_only' ? 0x8FC1A0 : meta.col));
     workers.forEach(function (w) { w.mat.color.setHex(meta.col); });
     hudEl.innerHTML = '<strong>' + meta.wall + '</strong> &middot; ' + meta.shuf + '<br>' + meta.note;
   }
@@ -2042,20 +2024,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script>
 (function () {
-  function gradFill(svg, hex, reverse) {
-    var col = String(hex || '#F3701E').replace('#', '');
-    var id = 'fg-' + col + (reverse ? '-rev' : '');
-    var defs = svg.select('defs');
-    if (defs.empty()) defs = svg.insert('defs', ':first-child');
-    if (defs.select('#' + id).empty()) {
-      var lg = defs.append('linearGradient').attr('id', id)
-        .attr('x1', reverse ? '100%' : '0%').attr('x2', reverse ? '0%' : '100%')
-        .attr('y1', '0%').attr('y2', '0%');
-      lg.append('stop').attr('offset', '0%').attr('stop-color', hex).attr('stop-opacity', 0.14);
-      lg.append('stop').attr('offset', '100%').attr('stop-color', hex).attr('stop-opacity', 0.66);
-    }
-    return 'url(#' + id + ')';
-  }
+  var REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function gradFill(svg, hex, reverse) { return hex || '#F3701E'; }
   function wireTabs(btnSel, panelSel, attr, prefix) {
     document.querySelectorAll(btnSel).forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -2116,7 +2086,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       .call(function (g) {
         g.select('.domain').remove();
         g.selectAll('line').attr('stroke', 'rgba(255,255,255,0.07)').attr('stroke-dasharray', '3 4');
-        g.selectAll('text').attr('fill', '#9AA6B2').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11);
+        g.selectAll('text').attr('fill', '#9AA6B2').style('font-family', 'var(--mono)').attr('font-size', 11);
       });
 
     var colorOf = function (r) { return r === 'eliminated' ? '#F08A7A' : (r === 'retained' ? '#F3701E' : '#9AA6B2'); };
@@ -2124,7 +2094,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
     rows.append('text')
       .attr('x', m.l - 12).attr('y', function (d) { return y(d.id) + y.bandwidth() / 2 + 4; })
-      .attr('text-anchor', 'end').attr('fill', '#C3CAD3').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11)
+      .attr('text-anchor', 'end').attr('fill', '#C3CAD3').style('font-family', 'var(--mono)').attr('font-size', 11)
       .text(function (d) { return d.id; });
 
     rows.append('rect')
@@ -2137,14 +2107,14 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         showTip(ev, d.id, ['Exec time: ' + d.exec + ' s', 'Shuffle write: ' + d.shuf + ' MB', d.tasks, d.detail]);
       })
       .on('mouseleave', hideTip)
-      .transition().duration(550).ease(d3.easeCubicOut)
+      .transition().duration(REDUCED ? 0 : 550).ease(d3.easeCubicOut)
       .attr('width', function (d) { return Math.max(3, x(d[metricKey]) - m.l); });
 
     rows.append('text')
       .attr('x', function (d) { return Math.max(m.l + 8, x(d[metricKey]) + 8); })
       .attr('y', function (d) { return y(d.id) + y.bandwidth() / 2 + 4; })
       .attr('fill', function (d) { return colorOf(d.role); })
-      .attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11).attr('font-weight', 600)
+      .style('font-family', 'var(--mono)').attr('font-size', 11).attr('font-weight', 600)
       .text(function (d) { return metricKey === 'exec' ? d.exec + ' s' : d.shuf + ' MB'; });
   }
   renderAutopsy('exec');
@@ -2225,13 +2195,13 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       .call(function (g) {
         g.select('.domain').remove();
         g.selectAll('line').attr('stroke', 'rgba(255,255,255,0.07)').attr('stroke-dasharray', '3 4');
-        g.selectAll('text').attr('fill', '#9AA6B2').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11);
+        g.selectAll('text').attr('fill', '#9AA6B2').style('font-family', 'var(--mono)').attr('font-size', 11);
       });
 
     var gRows = svg.selectAll('.mrow').data(spec.rows).join('g').attr('class', 'mrow');
     gRows.append('text')
       .attr('x', m.l - 12).attr('y', function (d) { return y(d.k) + y.bandwidth() / 2 + 4; })
-      .attr('text-anchor', 'end').attr('fill', '#EDEFF2').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11)
+      .attr('text-anchor', 'end').attr('fill', '#EDEFF2').style('font-family', 'var(--mono)').attr('font-size', 11)
       .text(function (d) { return d.k; });
 
     gRows.append('rect')
@@ -2244,14 +2214,14 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         showTip(ev, d.k, [d.raw, 'Exec: ' + d.exec, 'Shuffle: ' + d.shuf, 'SHA-256: ' + d.sha]);
       })
       .on('mouseleave', hideTip)
-      .transition().duration(600).ease(d3.easeCubicOut)
+      .transition().duration(REDUCED ? 0 : 600).ease(d3.easeCubicOut)
       .attr('width', function (d) { return Math.max(4, x(d.v) - m.l); });
 
     gRows.append('text')
       .attr('x', function (d) { return Math.max(m.l + 8, x(d.v) + 10); })
       .attr('y', function (d) { return y(d.k) + y.bandwidth() / 2 + 4; })
       .attr('fill', function (d) { return d.c === '#646E7A' || d.c === '#9AA6B2' ? '#C3CAD3' : d.c; })
-      .attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11).attr('font-weight', 600)
+      .style('font-family', 'var(--mono)').attr('font-size', 11).attr('font-weight', 600)
       .text(function (d) { return d.raw; });
   }
   renderMega('wall');
@@ -2361,7 +2331,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     gNodes.append('text')
       .attr('x', nw / 2).attr('y', 19).attr('text-anchor', 'middle')
       .attr('fill', function (d) { return d.role === 'drop' ? '#F08A7A' : (d.role === 'swap' && mode !== 'stock' ? '#8FC1A0' : '#ffffff'); })
-      .attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 10.5).attr('font-weight', 600)
+      .style('font-family', 'var(--mono)').attr('font-size', 10.5).attr('font-weight', 600)
       .attr('text-decoration', function (d) { return (d.role === 'drop' && mode !== 'stock') ? 'line-through' : null; })
       .text(function (d) {
         if (mode !== 'stock' && d.id === 'join18') return 'BroadcastHashJoin (18)';
@@ -2371,7 +2341,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
     gNodes.append('text')
       .attr('x', nw / 2).attr('y', 35).attr('text-anchor', 'middle')
-      .attr('fill', '#C3CAD3').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 9.5)
+      .attr('fill', '#C3CAD3').style('font-family', 'var(--mono)').attr('font-size', 9.5)
       .text(function (d) {
         if (mode !== 'stock' && d.id === 'join18') return '0 MB left shuffle';
         if (mode !== 'stock' && d.id === 'sort17') return 'Shared in StageCache';
@@ -2409,12 +2379,12 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       .call(function (g) {
         g.select('.domain').remove();
         g.selectAll('line').remove();
-        g.selectAll('text').attr('fill', '#9AA6B2').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 10.5);
+        g.selectAll('text').attr('fill', '#9AA6B2').style('font-family', 'var(--mono)').attr('font-size', 10.5);
       });
 
     svg.selectAll('.ylbl').data(yPickups).join('text')
       .attr('x', m.l - 10).attr('y', function (d) { return y(d.label) + y.bandwidth() / 2 + 4; })
-      .attr('text-anchor', 'end').attr('fill', '#EDEFF2').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 10.5)
+      .attr('text-anchor', 'end').attr('fill', '#EDEFF2').style('font-family', 'var(--mono)').attr('font-size', 10.5)
       .text(function (d) { return d.label; });
 
     var cells = [];
@@ -2436,7 +2406,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         }
       })
       .on('mouseleave', hideTip)
-      .transition().duration(450).delay(function (d) { return d.hr * 12; })
+      .transition().duration(REDUCED ? 0 : 450).delay(function (d) { return d.hr * 12; })
       .attr('fill', function (d) {
         if (mode === 'stock') return '#F08A7A';
         return d.match ? '#8FC1A0' : '#20232E';
@@ -2449,7 +2419,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     svg.append('text')
       .attr('x', m.l).attr('y', 14)
       .attr('fill', mode === 'stock' ? '#F08A7A' : '#8FC1A0')
-      .attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11)
+      .style('font-family', 'var(--mono)').attr('font-size', 11)
       .text(mode === 'stock'
         ? 'BroadcastNestedLoopJoin: checks all 24 weather bins for every taxi pickup (O(N x M), 857.3s)'
         : 'RangeBucketRule: hash lookup checks only [bkt - 1, bkt + 1] enclosing bins (3.14s, 272.9x faster)');
@@ -2490,13 +2460,13 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       .call(function (g) {
         g.select('.domain').remove();
         g.selectAll('line').attr('stroke', 'rgba(255,255,255,0.07)').attr('stroke-dasharray', '3 4');
-        g.selectAll('text').attr('fill', '#9AA6B2').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11);
+        g.selectAll('text').attr('fill', '#9AA6B2').style('font-family', 'var(--mono)').attr('font-size', 11);
       });
 
     var rows = svg.selectAll('.rrow').data(rangeRows).join('g').attr('class', 'rrow');
     rows.append('text')
       .attr('x', m.l - 12).attr('y', function (d) { return y(d.k) + y.bandwidth() / 2 + 4; })
-      .attr('text-anchor', 'end').attr('fill', '#EDEFF2').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11)
+      .attr('text-anchor', 'end').attr('fill', '#EDEFF2').style('font-family', 'var(--mono)').attr('font-size', 11)
       .text(function (d) { return d.k; });
 
     rows.append('rect')
@@ -2509,14 +2479,14 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         showTip(ev, d.k, [d.lbl_wall, d.lbl_cpu, 'Shuffle: ' + d.shuf, 'SHA-256: b7e9caa1de73 (48 rows)']);
       })
       .on('mouseleave', hideTip)
-      .transition().duration(600).ease(d3.easeCubicOut)
+      .transition().duration(REDUCED ? 0 : 600).ease(d3.easeCubicOut)
       .attr('width', function (d) { return Math.max(4, x(valOf(d)) - m.l); });
 
     rows.append('text')
       .attr('x', function (d) { return Math.max(m.l + 8, x(valOf(d)) + 10); })
       .attr('y', function (d) { return y(d.k) + y.bandwidth() / 2 + 4; })
       .attr('fill', function (d) { return d.c; })
-      .attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11).attr('font-weight', 600)
+      .style('font-family', 'var(--mono)').attr('font-size', 11).attr('font-weight', 600)
       .text(function (d) { return isCpu ? d.lbl_cpu : d.lbl_wall; });
   }
   renderRange('linear');
@@ -2544,7 +2514,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     var rows = svg.selectAll('.trow').data(telMetrics).join('g').attr('class', 'trow');
     rows.append('text')
       .attr('x', m.l - 12).attr('y', function (d) { return y(d.name) + y.bandwidth() / 2 + 4; })
-      .attr('text-anchor', 'end').attr('fill', '#EDEFF2').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11)
+      .attr('text-anchor', 'end').attr('fill', '#EDEFF2').style('font-family', 'var(--mono)').attr('font-size', 11)
       .text(function (d) { return d.name; });
 
     rows.append('rect')
@@ -2562,13 +2532,13 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         showTip(ev, d.name, ['Run 1 (Cold): ' + d.r1, 'Run 2 (Auto-Armed): ' + d.r2, d.drop, d.note]);
       })
       .on('mouseleave', hideTip)
-      .transition().duration(800).delay(150).ease(d3.easeCubicOut)
+      .transition().duration(REDUCED ? 0 : 800).delay(150).ease(d3.easeCubicOut)
       .attr('width', function (d) { return Math.max(5, x(d.pct) - m.l); });
 
     rows.append('text')
       .attr('x', x(100) + 12)
       .attr('y', function (d) { return y(d.name) + y.bandwidth() / 2 + 4; })
-      .attr('fill', '#F3701E').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11).attr('font-weight', 600)
+      .attr('fill', '#F3701E').style('font-family', 'var(--mono)').attr('font-size', 11).attr('font-weight', 600)
       .text(function (d) { return d.short; });
   })();
 
@@ -2615,7 +2585,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       .call(function (g) {
         g.select('.domain').attr('stroke', 'rgba(255,255,255,0.12)');
         g.selectAll('line').attr('stroke', 'rgba(255,255,255,0.07)');
-        g.selectAll('text').attr('fill', '#9AA6B2').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11);
+        g.selectAll('text').attr('fill', '#9AA6B2').style('font-family', 'var(--mono)').attr('font-size', 11);
       });
 
     svg.append('g').attr('transform', 'translate(' + m.l + ',0)')
@@ -2623,7 +2593,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       .call(function (g) {
         g.select('.domain').remove();
         g.selectAll('line').attr('stroke', 'rgba(255,255,255,0.07)').attr('stroke-dasharray', '3 4');
-        g.selectAll('text').attr('fill', '#9AA6B2').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11);
+        g.selectAll('text').attr('fill', '#9AA6B2').style('font-family', 'var(--mono)').attr('font-size', 11);
       });
 
     var area = d3.area().x(function (d) { return x(d.r); }).y0(function (d) { return y(d.comet); }).y1(function (d) { return y(d.stock); });
@@ -2755,12 +2725,12 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         .attr('stroke-dasharray', p === 0 ? null : '3 4');
       var lbl = p === 0 ? '1.0x Parity' : (p < 0 ? 'SF ' + Math.pow(2, -p) + 'x' : Math.pow(2, p) + 'x');
       svg.append('text').attr('x', x(p)).attr('y', h - 10).attr('text-anchor', 'middle')
-        .attr('fill', p === 0 ? '#EDEFF2' : '#9AA6B2').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 10.5)
+        .attr('fill', p === 0 ? '#EDEFF2' : '#9AA6B2').style('font-family', 'var(--mono)').attr('font-size', 10.5)
         .text(lbl);
     });
 
-    svg.append('text').attr('x', zeroX - 10).attr('y', 13).attr('text-anchor', 'end').attr('fill', '#E3B95E').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 10.5).text('\u2190 SF NVMe SSD');
-    svg.append('text').attr('x', zeroX + 10).attr('y', 13).attr('text-anchor', 'start').attr('fill', '#8FC1A0').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 10.5).text('FLASHPOINT LEADS \u2192');
+    svg.append('text').attr('x', zeroX - 10).attr('y', 13).attr('text-anchor', 'end').attr('fill', '#E3B95E').style('font-family', 'var(--mono)').attr('font-size', 10.5).text('\u2190 SF NVMe SSD');
+    svg.append('text').attr('x', zeroX + 10).attr('y', 13).attr('text-anchor', 'start').attr('fill', '#8FC1A0').style('font-family', 'var(--mono)').attr('font-size', 10.5).text('FLASHPOINT LEADS \u2192');
 
     rows.forEach(function (d, idx) {
       var cy = m.t + idx * 32 + 6;
@@ -2776,10 +2746,10 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         .attr('stroke', d.c).attr('stroke-opacity', 0.48).attr('stroke-width', 1).attr('width', 0)
         .on('mousemove', function (ev) { showTip(ev, d.k, [d.txt, d.tip]); })
         .on('mouseleave', hideTip);
-      r.transition().duration(550).ease(d3.easeCubicOut).attr('x', bx).attr('width', bw);
+      r.transition().duration(REDUCED ? 0 : 550).ease(d3.easeCubicOut).attr('x', bx).attr('width', bw);
 
       svg.append('text').attr('x', lv >= 0 ? bx + bw + 8 : zeroX + 8).attr('y', cy + 12.5)
-        .attr('fill', d.c).attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 10.5).attr('font-weight', 600)
+        .attr('fill', d.c).style('font-family', 'var(--mono)').attr('font-size', 10.5).attr('font-weight', 600)
         .text(d.txt);
     });
   }
@@ -2806,7 +2776,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       .call(function (g) {
         g.select('.domain').remove();
         g.selectAll('line').attr('stroke', 'rgba(255,255,255,0.07)').attr('stroke-dasharray', '3 4');
-        g.selectAll('text').attr('fill', '#9AA6B2').attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 11);
+        g.selectAll('text').attr('fill', '#9AA6B2').style('font-family', 'var(--mono)').attr('font-size', 11);
       });
 
     var yPos = m.t;
@@ -2826,12 +2796,12 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
           .attr('stroke', b.c).attr('stroke-opacity', 0.45).attr('stroke-width', 1).attr('width', 0)
           .on('mousemove', function (ev) { showTip(ev, grp.k + ' · ' + b.l, [b.t]); })
           .on('mouseleave', hideTip);
-        r.transition().duration(550).ease(d3.easeCubicOut).attr('width', Math.max(4, x(b.v) - m.l));
+        r.transition().duration(REDUCED ? 0 : 550).ease(d3.easeCubicOut).attr('width', Math.max(4, x(b.v) - m.l));
 
         svg.append('text')
           .attr('x', Math.max(m.l + 8, x(b.v) + 8)).attr('y', yPos + 12)
           .attr('fill', b.c === '#76828E' ? '#C3CAD3' : b.c)
-          .attr('font-family', 'ui-monospace,Menlo,monospace').attr('font-size', 10.5).attr('font-weight', 600)
+          .style('font-family', 'var(--mono)').attr('font-size', 10.5).attr('font-weight', 600)
           .text(b.l + ': ' + b.t);
         yPos += 22;
       });
@@ -3023,15 +2993,15 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         hero.querySelector('.ch-hero').appendChild(fig);
       }
       var CALLOUTS = {
-        story: ['100%', 'SHA-256 parity — identical results or the rule never ships'],
-        setup: ['$0.33/hr', '16-vCPU Spot cluster · 1 driver + 3 workers'],
-        problem: ['5.26 GB', 'shuffled by stock Spark on one join'],
-        benchmarks: ['40.5s', '280M cold join — $0.0037 of Spot compute'],
-        range: ['272×', 'faster than stock Spark, same SQL text'],
-        telemetry: ['1 flag', 'from stock Spark to self-tuning runs'],
-        data: ['32.3×', 'best cold speedup vs Snowflake Small'],
-        platform: ['$0.21/hr', 'XS warehouse · $0 while suspended'],
-        cta: ['MIT', 'Open source — deploy in your own account']
+        story: ['0', 'SQL edits required — ever'],
+        setup: ['4', 'VMs total — 1 driver + 3 Spot workers'],
+        problem: ['15×', 'less shuffle after the hook — 232 MB with Comet'],
+        benchmarks: ['34×', 'cheaper per cold run vs Snowflake Small'],
+        range: ['857s', 'stock nested loop — before the rule'],
+        telemetry: ['100%', 'of pins SHA-verified before rollout'],
+        data: ['6', 'workloads measured — cold, warm, and cost'],
+        platform: ['$0', 'while suspended — every night, every weekend'],
+        cta: ['2', 'clouds — AWS Fargate Spot & GCP Spot']
       };
       var DONUTS = {
         benchmarks: [93, '<b>93% less shuffle</b> on the 280M join — 5.26 GB down to 349 MB.'],
@@ -3043,7 +3013,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         var co = document.createElement('div');
         co.className = 'ch-callout';
         co.innerHTML = '<b>' + CALLOUTS[c.id][0] + '</b><span>' + CALLOUTS[c.id][1] + '</span>';
-        heroBox.appendChild(co);
+        heroBox.classList.add('has-callout'); heroBox.appendChild(co);
       }
       if (DONUTS[c.id]) {
         var dw = document.createElement('div');

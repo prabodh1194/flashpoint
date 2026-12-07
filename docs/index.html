@@ -21,12 +21,6 @@
 {"@context":"https://schema.org","@type":"SoftwareApplication","name":"Flashpoint DB","applicationCategory":"DeveloperApplication","operatingSystem":"Cloud (AWS, GCP)","url":"https://flashpointdb.com/","description":"Snowflake-equivalent SQL warehouse on Apache Spark over Spot workers and S3/GCS Iceberg storage inside your VPC.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
 </script>
 <style>
-  .hero-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 48px; align-items: center; }
-  @media (max-width: 900px) { .hero-grid { grid-template-columns: minmax(0, 1fr); } }
-  .hero-ring { width: min(420px, 80vw); margin: 0 auto; }
-  .shot-flat { border: 1px solid var(--hairline-strong); border-radius: var(--r-lg); overflow: hidden; background: var(--surface); margin-top: 40px; }
-  .shot-flat img { width: 100%; }
-  .shot-flat figcaption { border-top: 1px solid var(--line-soft); padding: 12px 18px; font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
   .strike { text-decoration: line-through; text-decoration-thickness: .07em; opacity: .64; color: var(--slate); }
   .steps3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin-top: 36px; }
   .step-tile { border: 1px solid var(--hairline-strong); border-radius: var(--r-lg); padding: 24px; }
@@ -36,28 +30,25 @@
   .step-tile h3 { margin: 12px 0 6px; font-size: 18px; }
   .step-tile p { margin: 0; font-size: 14.5px; }
   .step-tile:nth-child(1) { background: #F3701E; border-color: transparent; color: #16181D; }
-  .step-tile:nth-child(2) { background: #FF9E6B; border-color: transparent; color: #16181D; }
-  .step-tile:nth-child(3) { background: #E8D8C9; border-color: transparent; color: #16181D; }
+  .step-tile:nth-child(2) { background: #E8D8C9; border-color: transparent; color: #16181D; }
+  .step-tile:nth-child(3) { background: #87A878; border-color: transparent; color: #16181D; }
   .step-tile:nth-child(1) .n, .step-tile:nth-child(2) .n, .step-tile:nth-child(3) .n { color: #16181D; }
   .step-tile:nth-child(1) h3, .step-tile:nth-child(2) h3, .step-tile:nth-child(3) h3 { color: #16181D; }
   .step-tile:nth-child(1) p, .step-tile:nth-child(2) p, .step-tile:nth-child(3) p { color: #2A211C; }
   .tile-stat { font-family: var(--display); font-size: clamp(26px, 2.6vw, 36px); line-height: 1.05; margin: 16px 0 2px; color: #16181D; }
   .tile-byok { font-size: 12.5px !important; margin-top: 10px !important; opacity: .85; }
+  /* staircase ascent on desktop (Business Growth reference) */
+  @media (min-width: 900px) {
+    .steps3 .step-tile:nth-child(2) { margin-top: -18px; }
+    .steps3 .step-tile:nth-child(3) { margin-top: -36px; }
+  }
   .mini-table { width: 100%; border-collapse: collapse; margin-top: 28px; font-size: 14px; }
   .mini-table th, .mini-table td { padding: 12px 14px; border-bottom: 1px solid var(--line-soft); text-align: left; }
-  .mini-table th { font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+  .mini-table th { font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; background: var(--terracotta); color: #FFFFFF; }
   .slide-paper .mini-table th { color: var(--paper-dim); }
   .slide-paper .mini-table td { border-bottom-color: var(--paper-line); color: #45403A; }
   .mini-table td.num { font-family: var(--mono); color: var(--brand-text); }
   .slide-paper .mini-table td.num { color: var(--brand-on-paper); }
-  .price-hero { font-family: var(--display); font-size: clamp(64px, 11vw, 150px); line-height: .95; }
-  .split-shot { display: grid; grid-template-columns: 58% 42%; margin-top: 40px; }
-  .split-shot img { width: 100%; height: 100%; min-height: 300px; object-fit: cover; object-position: left top; }
-  .split-shot figcaption { background: var(--terracotta); color: #FFFFFF; border: 0; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: clamp(24px, 3.5vw, 44px); }
-  .split-shot .ss-k { font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: #FFE3D1; }
-  .split-shot .ss-t { font-family: var(--display); font-size: clamp(32px, 4.2vw, 56px); line-height: .95; text-transform: uppercase; }
-  .split-shot .ss-s { font-size: 14px; line-height: 1.55; color: #FFE3D1; max-width: 30ch; }
-  @media (max-width: 760px) { .split-shot { grid-template-columns: minmax(0, 1fr); } .split-shot img { min-height: 210px; } }
   @media (max-width: 900px) { .sc-title { font-size: clamp(36px, 10.5vw, 54px); } }
   /* [07] Yours — palette blocks on Black Kite (Morning Snow/Aqua/Toxic/Garnet poster) */
   #security { background: #351E1C; }
@@ -200,7 +191,7 @@
   <section class="slide slide-ember" id="cost">
     <div class="wrap">
       <div class="poster-meta"><span>Cost</span><span class="slide-num">[03]</span><span>Per cold query · compute only</span></div>
-      <div class="giant-num">37&cent; &rarr; 0.14&cent;</div>
+      <div class="giant-num"><span class="g-was"><s>37&cent;</s><i>Snowflake Small · cold</i></span><span class="g-arrow" aria-hidden="true">&rarr;</span><span>0.14&cent;</span></div>
       <p class="giant-lab" style="font-weight:700;font-size:22px">Same query. Same answer.</p>
       <div class="tile-grid cost-tiles">
         <div class="tile"><span class="mult-badge">50× cheaper</span><span>100M-row web scan · cold</span><div class="cmp"><b>0.37&cent;</b><span class="sf"><s>18.29&cent;</s><i>Snowflake Small</i></span></div></div>
@@ -287,7 +278,7 @@
     <div class="wrap">
       <div class="poster-meta"><span>Questions</span><span class="slide-num">[08]</span><span>Straight answers</span></div>
       <div class="faq-list">
-        <details class="faq"><summary>Is Spark really faster than Snowflake?</summary><p>Sometimes — and we show when. On cold, uncached scan/join queries, tuned Spark/Spot is 2.8–32× faster in our runs. Warm, the engines are close and Snowflake leads one workload. Every table, including the losses, is in the <a href="case-study.html">case study</a>.</p></details>
+        <details class="faq"><summary>Is Spark really faster than Snowflake?</summary><p>Sometimes — and we show when. On cold, uncached scan/join queries, tuned Spark/Spot is faster cold in our runs (280M join: 40.5s vs 112.6s; flights range: 10.3s vs 333s). Warm, the engines are close and Snowflake leads one workload. Every table, including the losses, is in the <a href="case-study.html">case study</a>.</p></details>
         <details class="faq"><summary>Why are there three hourly prices?</summary><p>Three warehouse sizes. $0.21/hr is the everyday AWS XS default; $0.33 and $0.49/hr are the larger GCP clusters used for the biggest benchmarks. Start small; scale the warehouse, not the bill.</p></details>
         <details class="faq"><summary>Do we migrate data or rewrite SQL?</summary><p>No. Tables stay where they are in open Iceberg/Parquet, SQL and notebooks run unchanged over Spark Connect (<code>:15002</code>) or REST.</p></details>
         <details class="faq"><summary>What if a tuning rule changes results?</summary><p>It never ships. Each rule must produce byte-identical output to stock Spark (SHA-256 parity) before it is pinned.</p></details>
