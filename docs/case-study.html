@@ -517,6 +517,8 @@ body[data-theme="dark"] #cover .chapter-head { background: #F3701E; }
   .ch-hero.has-callout .ch-hero-t, .ch-hero.has-callout .ch-hero-sub { max-width: none; }
   section.chapter { scroll-margin-top: 112px; }
 }
+.chart-detail { font-family: var(--mono); font-size: 12px; line-height: 1.55; color: #C3CAD3; background: #0A0C12; border: 1px solid var(--pline); border-radius: 8px; padding: 10px 14px; margin-top: 10px; }
+.chart-detail strong { color: #FF9E6B; }
 </style>
 </head>
 <body>
@@ -881,6 +883,7 @@ body[data-theme="dark"] #cover .chapter-head { background: #F3701E; }
           </div>
         </div>
         <div class="chart-svg" id="chart-mega-matrix"></div>
+        <div class="chart-detail" id="mega-detail" role="status"><strong>280.64M Join (Warm Memory)</strong> · 34,485.7 ms ($0.0032) · Exec 355.5s · Shuffle 232.26 MB · SHA-256 fda85eadf412 — tap or focus a bar for its numbers</div>
         <div class="chart-legend">
           <span><i style="background:#646E7A"></i>Baseline / Comet Alone</span>
           <span><i style="background:#DB5227"></i>Flashpoint &middot; Plain Spark (Cold)</span>
@@ -1209,6 +1212,7 @@ body[data-theme="dark"] #cover .chapter-head { background: #F3701E; }
           </div>
         </div>
         <div class="chart-svg" id="chart-snowflake"></div>
+        <div class="chart-detail" id="winloss-detail" role="status"><strong>280M Warm (pre-NVMe)</strong> · SF Small 1.38x (25.0s vs 34.5s RAM) — the loss we still show; tap or focus a bar for its numbers</div>
         <div class="chart-legend" id="sf-chart-legend">
           <span><i style="background:#4B607F"></i>Snowflake Warm SSD Lead (&lt;1.0x)</span>
           <span><i style="background:#76828E"></i>Snowflake X-Small ($2.00/hr list)</span>
@@ -1796,6 +1800,7 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
     tip.style.top = y + 'px';
   }
   function hideTip() { tip.style.opacity = '0'; }
+  function setDetail(id, title, lines) { var el = document.getElementById(id); if (el) el.innerHTML = '<strong>' + title + '</strong> · ' + lines.join(' · '); }
 
   /* 1. Stage Autopsy */
   var stageData = [
@@ -1947,13 +1952,16 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
       .attr('tabindex', '0')
       .on('mousemove', function (ev, d) {
         showTip(ev, d.k, [d.raw, 'Exec: ' + d.exec, 'Shuffle: ' + d.shuf, 'SHA-256: ' + d.sha]);
+        setDetail('mega-detail', d.k, [d.raw, 'Exec: ' + d.exec, 'Shuffle: ' + d.shuf, 'SHA-256: ' + d.sha]);
       })
       .on('click', function (ev, d) {
         showTip(ev, d.k, [d.raw, 'Exec: ' + d.exec, 'Shuffle: ' + d.shuf, 'SHA-256: ' + d.sha]);
+        setDetail('mega-detail', d.k, [d.raw, 'Exec: ' + d.exec, 'Shuffle: ' + d.shuf, 'SHA-256: ' + d.sha]);
       })
       .on('focus', function (ev, d) {
         var r = this.getBoundingClientRect();
         showTip({ clientX: r.left + r.width / 2, clientY: r.top }, d.k, [d.raw, 'Exec: ' + d.exec, 'Shuffle: ' + d.shuf, 'SHA-256: ' + d.sha]);
+        setDetail('mega-detail', d.k, [d.raw, 'Exec: ' + d.exec, 'Shuffle: ' + d.shuf, 'SHA-256: ' + d.sha]);
       })
       .on('mouseleave', hideTip)
       .transition().duration(REDUCED ? 0 : 600).ease(d3.easeCubicOut)
@@ -2487,9 +2495,10 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
         .attr('fill', gradFill(svg, d.c, lv < 0))
         .attr('stroke', d.c).attr('stroke-opacity', 0.48).attr('stroke-width', 1).attr('width', 0)
         .attr('tabindex', '0')
-        .on('mousemove', function (ev) { showTip(ev, d.k, [d.txt, d.tip]); })
-        .on('click', function (ev) { showTip(ev, d.k, [d.txt, d.tip]); })
-        .on('focus', function () { var r = this.getBoundingClientRect(); showTip({ clientX: r.left + r.width / 2, clientY: r.top }, d.k, [d.txt, d.tip]); })
+        .on('mousemove', function (ev) { showTip(ev, d.k, [d.txt, d.tip]); setDetail('winloss-detail', d.k, [d.txt, d.tip]); })
+        .on('click', function (ev) { showTip(ev, d.k, [d.txt, d.tip]); setDetail('winloss-detail', d.k, [d.txt, d.tip]); })
+        .on('focus', function () { var r = this.getBoundingClientRect(); showTip({ clientX: r.left + r.width / 2, clientY: r.top }, d.k, [d.txt, d.tip]);
+        setDetail('winloss-detail', d.k, [d.txt, d.tip]); })
         .on('mouseleave', hideTip);
       r.transition().duration(REDUCED ? 0 : 550).ease(d3.easeCubicOut).attr('x', bx).attr('width', bw);
 

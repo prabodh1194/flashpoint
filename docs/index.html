@@ -65,6 +65,19 @@
   }
   .mini-table { width: 100%; border-collapse: collapse; margin-top: 28px; font-size: 14px; }
   .table-scroll .mini-table { min-width: 560px; }
+  .calc { background: var(--surface); border: 1px solid var(--hairline-strong); border-top: 3px solid var(--brand); border-radius: 16px; padding: 22px 24px; margin-top: 26px; }
+  .calc-k { font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--brand-text); display: block; margin-bottom: 14px; }
+  .calc-row { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  .calc-row input[type=range] { flex: 1 1 220px; accent-color: var(--brand); }
+  .calc-hrs-out { font-family: var(--display); font-size: 28px; color: #EDEFF2; min-width: 86px; }
+  .calc-row select { background: var(--raised); color: #EDEFF2; border: 1px solid var(--hairline-strong); border-radius: 8px; padding: 9px 12px; font-family: var(--mono); font-size: 12px; }
+  .calc-out { display: flex; align-items: flex-end; gap: 18px; flex-wrap: wrap; margin-top: 16px; }
+  .calc-out i { display: block; font-style: normal; font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 4px; }
+  .calc-fp b { font-family: var(--display); font-weight: 400; font-size: clamp(36px, 4vw, 54px); line-height: 1; color: #F3701E; }
+  .calc-sf s { font-family: var(--display); font-weight: 400; font-size: clamp(28px, 3vw, 42px); line-height: 1; color: rgba(237,239,242,.55); text-decoration-color: var(--terracotta); text-decoration-thickness: .09em; }
+  .calc-vs { font-family: var(--mono); font-size: 12px; color: var(--ink-2); padding-bottom: 10px; }
+  .calc-badge { position: static; margin-bottom: 8px; }
+  .calc-note { font-size: 12.5px; color: var(--ink-2); margin: 14px 0 0; max-width: 72ch; }
   .mini-table th, .mini-table td { padding: 12px 14px; border-bottom: 1px solid var(--line-soft); text-align: left; }
   .mini-table th { font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; background: var(--terracotta); color: #FFFFFF; }
   .slide-paper .mini-table th { color: var(--paper-dim); }
@@ -247,6 +260,25 @@
       <h2 class="poster-title" style="font-size:clamp(40px,6vw,84px)">Pay for seconds.<br><em>Not for sitting idle.</em></h2>
       <p class="lede" style="margin-top:20px">Start with the XS warehouse at <strong>$0.21/hr Spot estimate while it runs — $0.00 idle compute when it doesn&rsquo;t</strong> (per-second metering caps at the $0.2797/hr on-demand rate). There is no Flashpoint license fee: you pay AWS or GCP directly for Spot compute and your own bucket storage, billed by the second. The worksheet, query profile, and cost center come with every warehouse.</p>
 
+      <div class="calc" aria-label="Monthly cost calculator">
+        <span class="calc-k">Do your own math — active hours / month</span>
+        <div class="calc-row">
+          <input type="range" id="calc-hrs" min="10" max="400" step="10" value="100" aria-label="Active warehouse hours per month">
+          <span class="calc-hrs-out" id="calc-hrs-out">100 h</span>
+          <select id="calc-sf" aria-label="Snowflake warehouse size">
+            <option value="2" selected>Snowflake X-Small · $2.00/hr list</option>
+            <option value="4">Snowflake Small · $4.00/hr list</option>
+          </select>
+        </div>
+        <div class="calc-out">
+          <span class="calc-fp"><i>Flashpoint XS · Spot est.</i><b id="calc-fp">$21</b></span>
+          <span class="calc-vs">vs</span>
+          <span class="calc-sf"><i id="calc-sf-lbl">Snowflake X-Small</i><s id="calc-sf-val">~$200</s></span>
+          <span class="mult-badge calc-badge" id="calc-save">90% less</span>
+        </div>
+        <p class="calc-note">XS at $0.21/hr Spot estimate (metering caps at $0.2797/hr on-demand) vs Snowflake Standard list, before its 60-second minimum per resume. On a negotiated Snowflake rate, swap your number in — the gap is the rate ratio.</p>
+      </div>
+
       <div class="tile-grid" style="margin-top:8px">
         <div class="tile h-gold"><span>100 active hours on XS</span><div class="cmp"><b>~$21/mo</b><span class="sf"><s>~$200/mo</s><i>Snowflake X-Small list · before 60s minimums</i></span></div></div>
         <div class="tile h-aqua"><b>$0 idle</b><span>Suspend the warehouse and compute billing stops. Storage stays on your S3/GCS bill either way</span></div>
@@ -292,7 +324,7 @@
         <details class="faq"><summary>Is Spark really faster than Snowflake?</summary><p>Sometimes — and we show when. On cold, uncached scan/join queries, tuned Spark/Spot is faster cold in our runs (280M join: 40.5s vs 112.6s; flights range: 10.3s vs 333s). Warm, engines are close: Snowflake Small leads the pre-NVMe 280M repeat (25.0s vs 34.5s) and edges 560M/burst, while Flashpoint NVMe leads ClickBench and range warm. Every table, including the losses, is in the <a href="case-study.html">case study</a>.</p></details>
         <details class="faq"><summary>Why are there three hourly prices?</summary><p>Three warehouse sizes. $0.21/hr Spot estimate (metered cap $0.2797/hr) is the everyday AWS XS default; $0.33 and $0.49/hr are the larger GCP clusters used for the biggest benchmarks. Start small; scale the warehouse, not the bill.</p></details>
         <details class="faq"><summary>Do we migrate data or rewrite SQL?</summary><p>No. Tables stay where they are in open Iceberg/Parquet, SQL and notebooks run unchanged over Spark Connect (<code>:15002</code>) or REST.</p></details>
-        <details class="faq"><summary>What if a tuning rule changes results?</summary><p>It never ships. Each rule must produce byte-identical output to stock Spark (SHA-256 parity) before it is pinned.</p></details>
+        <details class="faq"><summary>What if a tuning rule changes results?</summary><p>It never ships. Each rule must match stock Spark's 16-char SHA-256 tag over collected columns+rows before it is pinned.</p></details>
         <details class="faq"><summary>Do I need an LLM API key?</summary><p>No — it&rsquo;s BYOK if you want bespoke rules: set <code>FLASHPOINT_LLM_API_KEY</code>, <code>DEEPSEEK_API_KEY</code>, or <code>OPENAI_API_KEY</code> (DeepSeek default; any OpenAI-compatible endpoint via <code>FLASHPOINT_LLM_BASE_URL</code>) and rules are drafted with your key, off the query path. Without a key, built-in rules and auto-telemetry still catch slow loop joins and big sort-merges, and nothing pins without SHA-256 parity.</p></details>
         <details class="faq"><summary>Where does our data live?</summary><p>Inside your AWS/GCP account: your VPC, your bucket, your IAM roles. Nothing is copied to Flashpoint infrastructure.</p></details>
       </div>
@@ -338,6 +370,27 @@
     entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
   }, { threshold: 0.15, rootMargin: '0px 0px -8% 0px' });
   els.forEach(function (e) { io.observe(e); });
+})();
+</script>
+<script>
+(function () {
+  var hrs = document.getElementById('calc-hrs'); if (!hrs) return;
+  var out = document.getElementById('calc-hrs-out'), fp = document.getElementById('calc-fp'),
+      sfv = document.getElementById('calc-sf-val'), sfl = document.getElementById('calc-sf-lbl'),
+      save = document.getElementById('calc-save'), sel = document.getElementById('calc-sf');
+  var R = (window.FP_FACTS && window.FP_FACTS.rates) || {};
+  var xs = parseFloat(((R.aws_xs || {}).spot_hr || '$0.21/hr').replace(/[^0-9.]/g, '')) || 0.21;
+  function fmt(v) { return '$' + (v >= 100 ? Math.round(v).toLocaleString('en-US') : v >= 10 ? Math.round(v) : v.toFixed(2)); }
+  function upd() {
+    var h = parseInt(hrs.value, 10), srate = parseFloat(sel.value) || 2;
+    var f = h * xs, s = h * srate;
+    out.textContent = h + ' h';
+    fp.textContent = fmt(f);
+    sfv.textContent = '~' + fmt(s);
+    sfl.textContent = sel.value === '4' ? 'Snowflake Small' : 'Snowflake X-Small';
+    save.textContent = Math.round((1 - f / s) * 100) + '% less';
+  }
+  hrs.addEventListener('input', upd); sel.addEventListener('change', upd); upd();
 })();
 </script>
 <script defer src="/funnel.js"></script>
