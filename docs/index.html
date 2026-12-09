@@ -70,6 +70,39 @@
   .mini-tile.center { background: #16181D; border-color: transparent; align-items: center; justify-content: center; text-align: center; gap: 10px; }
   .mini-tile.center span { color: #F2E9DC; }
   @media (max-width: 640px) { .mini-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  /* mix-up: ledger rows instead of card grids */
+  .cmp-rows { margin-top: 30px; border-top: 2px solid #16181D; }
+  .cmp-row { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; padding: 16px 4px; border-bottom: 1px solid rgba(22,24,29,.35); }
+  .cmp-lab { font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #16181D; min-width: 190px; }
+  .cmp-fp { font-family: var(--display); font-size: clamp(30px, 4vw, 46px); line-height: 1; color: #16181D; }
+  .cmp-sf s { font-family: var(--display); font-weight: 400; font-size: clamp(22px, 3vw, 34px); line-height: 1; color: rgba(22,24,29,.55); text-decoration-color: #16181D; text-decoration-thickness: .09em; }
+  .cmp-sf i { display: block; font-style: normal; font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: rgba(22,24,29,.72); margin-top: 3px; }
+  .cmp-badge { position: static; }
+  .cmp-note { font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: rgba(22,24,29,.75); }
+  @media (max-width: 640px) { .cmp-lab { min-width: 0; flex: 1 1 100%; } }
+  .ledger-rows { margin-top: 20px; border-top: 2px solid var(--hairline-strong); }
+  .ledger-row { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; padding: 16px 4px; border-bottom: 1px solid var(--hairline); }
+  .ledger-lab { font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); min-width: 190px; }
+  .ledger-val { font-family: var(--display); font-size: clamp(28px, 3.6vw, 44px); line-height: 1; color: #E8C86A; }
+  .ledger-row:nth-child(2) .ledger-val { color: #A0C9CB; }
+  .ledger-row:nth-child(3) .ledger-val { color: #FF9E6B; }
+  .ledger-row:nth-child(4) .ledger-val { color: #93A9BC; }
+  .ledger-sf s { font-family: var(--display); font-weight: 400; font-size: clamp(20px, 2.6vw, 32px); line-height: 1; color: rgba(237,239,242,.5); text-decoration-color: var(--terracotta); text-decoration-thickness: .09em; }
+  .ledger-sf i, .ledger-note { display: block; font-style: normal; font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); margin-top: 3px; }
+  @media (max-width: 640px) { .ledger-lab { min-width: 0; flex: 1 1 100%; } }
+  /* mini-grid as typographic ledger cells (no card fills) */
+  .mini-grid { gap: 0; border-top: 2px solid var(--paper-ink); border-bottom: 1px solid var(--paper-line); }
+  .mini-tile { background: transparent; border: 0; border-bottom: 1px solid var(--paper-line); border-radius: 0; min-height: 104px; }
+  .mini-tile:nth-child(n) { background: transparent; border-color: transparent; border-bottom-color: var(--paper-line); }
+  .mini-tile span { color: #6E6455; }
+  .mini-tile:nth-child(1) b { color: var(--terracotta); }
+  .mini-tile:nth-child(3) b { color: #3E7A5C; }
+  .mini-tile:nth-child(4) b { color: #4B607F; }
+  .mini-tile:nth-child(6) b { color: var(--ember-deep); }
+  .mini-tile:nth-child(7) b { color: #8A3A14; }
+  .mini-tile:nth-child(8) b { color: var(--blue-dark); }
+  .mini-tile:nth-child(9) b { color: var(--garnet); }
+  .mini-tile.center span { color: #16181D; }
   @media (min-width: 760px) {
     .cost-tiles { align-items: end; }
     .cost-tiles .tile:nth-child(1) { min-height: 150px; }
@@ -222,11 +255,11 @@
       <img class="cost-ring" src="art/ring-fire.svg" alt="" aria-hidden="true">
       <div class="giant-num"><span class="g-was"><s>37&cent;</s><i>Snowflake Small · cold</i></span><span class="g-arrow" aria-hidden="true">&rarr;</span><span class="g-now">0.14&cent;<i>flights14m · cheapest cold query</i></span></div>
       <p class="giant-lab">Same query. Same answer.</p>
-      <div class="tile-grid cost-tiles">
-        <div class="tile"><span class="mult-badge">50× cheaper</span><span>100M-row web scan · cold</span><div class="cmp"><b>0.366&cent;</b><span class="sf"><s>18.29&cent;</s><i>Snowflake Small</i></span></div></div>
-        <div class="tile"><span class="mult-badge">240× cheaper</span><span>41M-row range join · cold</span><div class="cmp"><b>0.029&cent;</b><span class="sf"><s>6.96&cent;</s><i>Snowflake Small</i></span></div></div>
-        <div class="tile"><span class="mult-badge">26× cheaper</span><span>560M-row join · cold</span><div class="cmp"><b>0.53&cent;</b><span class="sf"><s>13.56&cent;</s><i>Snowflake Small</i></span></div></div>
-        <div class="tile"><b>Your cloud bill</b><span>AWS/GCP direct · no license markup</span></div>
+      <div class="cmp-rows">
+        <div class="cmp-row"><span class="cmp-lab">100M-row web scan · cold</span><span class="cmp-fp">0.366&cent;</span><span class="cmp-sf"><s>18.29&cent;</s><i>Snowflake Small</i></span><span class="mult-badge cmp-badge">50× cheaper</span></div>
+        <div class="cmp-row"><span class="cmp-lab">41M-row range join · cold</span><span class="cmp-fp">0.029&cent;</span><span class="cmp-sf"><s>6.96&cent;</s><i>Snowflake Small</i></span><span class="mult-badge cmp-badge">240× cheaper</span></div>
+        <div class="cmp-row"><span class="cmp-lab">560M-row join · cold</span><span class="cmp-fp">0.53&cent;</span><span class="cmp-sf"><s>13.56&cent;</s><i>Snowflake Small</i></span><span class="mult-badge cmp-badge">26× cheaper</span></div>
+        <div class="cmp-row"><span class="cmp-lab">Your cloud bill</span><span class="cmp-fp">AWS/GCP direct</span><span class="cmp-note">no license markup</span></div>
       </div>
       <p class="foot-note" style="color:#16181D">Cold runs, one each · Snowflake Small $4.00/hr list · <a href="case-study.html#snowflake-iceberg" style="color:#16181D;font-weight:700;text-decoration:underline">Method &amp; warm tables →</a></p>
     </div>
@@ -298,11 +331,11 @@
         <p class="calc-note">XS at $0.21/hr Spot estimate (metering caps at $0.2797/hr on-demand) vs Snowflake Standard list, before its 60-second minimum per resume. On a negotiated Snowflake rate, swap your number in — the gap is the rate ratio.</p>
       </div>
 
-      <div class="tile-grid" style="margin-top:8px">
-        <div class="tile h-gold"><span>100 active hours on XS</span><div class="cmp"><b>~$21/mo</b><span class="sf"><s>~$200/mo</s><i>Snowflake X-Small list · before 60s minimums</i></span></div></div>
-        <div class="tile h-aqua"><b>$0 idle</b><span>Suspend the warehouse and compute billing stops. Storage stays on your S3/GCS bill either way</span></div>
-        <div class="tile h-ember"><b>No license</b><span>MIT-licensed and self-hosted in your account. No per-seat fee hiding in the price</span></div>
-        <div class="tile h-gallery"><b>Per-second</b><span>Every query shows its own cost in the profile — budgets per team, not one mystery invoice</span></div>
+      <div class="ledger-rows">
+        <div class="ledger-row"><span class="ledger-lab">100 active hours on XS</span><span class="ledger-val">~$21/mo</span><span class="ledger-sf"><s>~$200/mo</s><i>Snowflake X-Small list · before 60s minimums</i></span></div>
+        <div class="ledger-row"><span class="ledger-lab">Suspend the warehouse</span><span class="ledger-val">$0 idle</span><span class="ledger-note">compute billing stops · storage stays on your bill</span></div>
+        <div class="ledger-row"><span class="ledger-lab">License</span><span class="ledger-val">No license</span><span class="ledger-note">MIT · self-hosted · no per-seat fee</span></div>
+        <div class="ledger-row"><span class="ledger-lab">Metering</span><span class="ledger-val">Per-second</span><span class="ledger-note">every query shows its own cost in the profile</span></div>
       </div>
       <figure class="diagram"><img src="art/v3/energy-tiles.svg" alt="Three energy tiles labeled Running, Suspended, and Verified." loading="lazy"><figcaption>Warehouse states: running draws power, suspended recedes to $0 idle compute, verified rules stay pinned.</figcaption></figure>
 
