@@ -773,3 +773,4 @@ figure.diagram, figure.shot { overflow-x: auto; }
 @media (max-width: 640px) { .table-scroll { -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent); mask-image: linear-gradient(90deg, #000 82%, transparent); } }
 nav.links a.m-only { text-transform: uppercase; font-weight: 600; letter-spacing: .09em; }
 header.nav .btn { text-transform: uppercase; }
+.cost-tiles .tile:nth-child(1) { border-color: #16181D; }

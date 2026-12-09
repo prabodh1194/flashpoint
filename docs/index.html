@@ -31,6 +31,25 @@
   .step-tile p { margin: 0; font-size: 15px; }
   .tile-stat { font-family: var(--display); font-size: clamp(26px, 2.6vw, 36px); line-height: 1.05; margin: 16px 0 2px; color: #16181D; }
   .tile-byok { font-size: 15px; margin-top: 10px !important; opacity: .85; }
+  .thread-steps { position: relative; margin-top: 36px; display: grid; gap: 30px; }
+  .thread-steps::before { content: ""; position: absolute; left: 31px; top: 34px; bottom: 34px; width: 2px; background: rgba(237,239,242,.25); }
+  .ts-step { position: relative; display: flex; gap: 22px; align-items: flex-start; }
+  .ts-num { flex: none; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-family: var(--display); font-size: 26px; background: #4B607F; color: #EDEFF2; }
+  .ts-step:nth-child(2) .ts-num { background: #F3701E; color: #16181D; }
+  .ts-step:nth-child(3) .ts-num { background: #87A878; color: #16181D; }
+  .ts-step h3 { margin: 6px 0 6px; font-size: 22px; color: #FFFFFF; }
+  .ts-step p { margin: 0; color: #C3CAD3; font-size: 15.5px; line-height: 1.55; max-width: 62ch; }
+  .ts-stat { font-family: var(--display); font-size: clamp(24px, 3vw, 36px); color: #FF9E6B; margin: 10px 0 2px; }
+  @media (max-width: 640px) { .ts-num { width: 52px; height: 52px; font-size: 22px; } .thread-steps::before { left: 25px; } }
+  .surf-rows { margin-top: 30px; border-top: 2px solid var(--paper-ink); }
+  .surf-row { display: flex; gap: 22px; align-items: center; padding: 24px 6px; border-bottom: 1px solid var(--paper-line); text-decoration: none; color: inherit; }
+  .surf-num { font-family: var(--display); font-size: clamp(38px, 5vw, 58px); line-height: 1; flex: none; min-width: 92px; }
+  .surf-fire { color: var(--terracotta); } .surf-gallery { color: var(--blue-deep); } .surf-gold { color: var(--ember-deep); }
+  .surf-row h3 { margin: 0 0 4px; font-size: 20px; }
+  .surf-row p { margin: 0; color: #45403A; font-size: 15.5px; line-height: 1.5; max-width: 58ch; }
+  .surf-row .more { margin-left: auto; flex: none; font-weight: 700; color: var(--brand-on-paper); text-decoration: underline; text-underline-offset: 3px; }
+  .surf-row:hover { background: rgba(22,24,29,.04); }
+  @media (max-width: 640px) { .surf-row { flex-wrap: wrap; } .surf-row .more { margin-left: 114px; } }
   .cost-ring { position: absolute; right: 24px; top: 84px; width: min(340px, 36vw); opacity: .55; pointer-events: none; }
   .strata-band { margin: 0; }
   #security { background: #3F3A42; } #security .poster-title { color: #F2E9DC; } .strata-band img { width: 100%; height: 190px; object-fit: cover; object-position: center 70%; display: block; }
@@ -220,10 +239,10 @@
     <div class="wrap">
       <div class="poster-meta"><span>How Spark wins</span><span class="slide-num">[04]</span><span>Your VPC · Your tables</span></div>
       <h2 class="poster-title" style="font-size:clamp(40px,6vw,84px)">Cheap VMs don&rsquo;t beat Snowflake.<br><em>Tuned plans do.</em></h2>
-      <div class="steps3">
-        <div class="step-tile"><div class="n">01</div><h3>Your SQL runs unchanged</h3><p>Spark Connect or REST. Same notebooks, same SQL.</p></div>
-        <div class="step-tile"><div class="n">02</div><h3>Slow query? It gets its own tuning rule</h3><p>Written from the real execution plan — just for that shape.</p><div class="tile-stat">5.26 GB → 349 MB</div><p class="tile-byok">shuffle on one benchmark · drafted by an LLM with <strong>your own API key</strong> (DeepSeek default; built-ins without one)</p></div>
-        <div class="step-tile"><div class="n">03</div><h3>Kept only if results are identical</h3><p>SHA-256 parity with stock Spark — or it never ships.</p></div>
+      <div class="thread-steps">
+        <div class="ts-step"><span class="ts-num">01</span><div><h3>Your SQL runs unchanged</h3><p>Spark Connect or REST. Same notebooks, same SQL.</p></div></div>
+        <div class="ts-step"><span class="ts-num">02</span><div><h3>Slow query? It gets its own tuning rule</h3><p>Written from the real execution plan — just for that shape.</p><div class="ts-stat">5.26 GB → 349 MB</div><p>shuffle on one benchmark · drafted by an LLM with <strong>your own API key</strong> (DeepSeek default; built-ins without one)</p></div></div>
+        <div class="ts-step"><span class="ts-num">03</span><div><h3>Kept only if results are identical</h3><p>SHA-256 parity with stock Spark — or it never ships.</p></div></div>
       </div>
       <p class="foot-note">Drivers, Spot workers and Iceberg/Parquet tables stay in your AWS/GCP account under your IAM roles.</p>
     </div>
@@ -234,10 +253,10 @@
     <div class="wrap">
       <div class="poster-meta"><span>Product</span><span class="slide-num">[05]</span><span>The warehouse Spark was missing</span></div>
       <h2 class="poster-title" style="font-size:clamp(40px,6vw,84px)">Write SQL.<br>See the cost.</h2>
-      <div class="steps3">
-        <a class="card h-fire" href="worksheet.html" style="text-decoration:none"><span class="ic">Surface 01</span><h3>Worksheet</h3><p>Run SQL on a warehouse that starts on demand — history, exports, no permanent cluster.</p><span class="more">Explore →</span></a>
-        <a class="card h-gallery" href="query-profile.html" style="text-decoration:none"><span class="ic">Surface 02</span><h3>Query Profile</h3><p>See which step of your query is slow — and what that step cost, with a shareable per-run URL.</p><span class="more">Explore →</span></a>
-        <a class="card h-gold" href="cost-center.html" style="text-decoration:none"><span class="ic">Surface 03</span><h3>Cost Center</h3><p>Per-second warehouse meters beside your daily cloud spend. Budgets per team, not one mystery invoice.</p><span class="more">Explore →</span></a>
+      <div class="surf-rows">
+        <a class="surf-row" href="worksheet.html"><span class="surf-num surf-fire">01</span><span><h3>Worksheet</h3><p>Run SQL on a warehouse that starts on demand — history, exports, no permanent cluster.</p></span><span class="more">Explore →</span></a>
+        <a class="surf-row" href="query-profile.html"><span class="surf-num surf-gallery">02</span><span><h3>Query Profile</h3><p>See which step of your query is slow — and what that step cost, with a shareable per-run URL.</p></span><span class="more">Explore →</span></a>
+        <a class="surf-row" href="cost-center.html"><span class="surf-num surf-gold">03</span><span><h3>Cost Center</h3><p>Per-second warehouse meters beside your daily cloud spend. Budgets per team, not one mystery invoice.</p></span><span class="more">Explore →</span></a>
       </div>
       <div class="mini-grid" aria-label="Platform capabilities at a glance">
         <div class="mini-tile"><span>Spark Connect</span><b>:15002</b></div>
@@ -306,12 +325,10 @@
       <div class="poster-meta"><span>Yours</span><span class="slide-num">[07]</span><span>Exit costs nothing</span></div>
       <h2 class="poster-title" style="font-size:clamp(40px,6vw,84px)">Your data never leaves your account.</h2>
       <p class="lede" style="margin-top:20px">Tables live in <strong>your</strong> S3/GCS bucket as open Iceberg/Parquet. Catalogs (Glue on AWS; on GCP, BigLake Metastore — a serverless Iceberg REST catalog at <code>biglake.googleapis.com/iceberg/v1/restcatalog</code> that syncs to BigQuery), IAM, workers — all inside your VPC. Leaving means pointing another engine at the same tables.</p>
-      <div class="tile-grid">
-        <div class="tile h-snow"><b>Your VPC</b><span>gateway, driver, Spot workers</span></div>
-        <div class="tile h-aqua"><b>Your bucket</b><span>Iceberg + Parquet, readable by any engine</span></div>
-        <div class="tile h-toxic"><b>Your IAM</b><span>your roles, your audit trail</span></div>
-        <div class="tile h-garnet"><b>MIT</b><span>open code — no lock-in to exit</span></div>
-      </div>
+      <figure class="diagram" style="background:#3F3A42;border-color:#3F3A42">
+        <img src="art/v3/security-vault.svg" width="1200" height="800" alt="Layered vault strata inside a dashed VPC boundary: your bucket, your IAM, Spot workers, with MIT exit-free and SHA-256 parity tiles." loading="lazy">
+        <figcaption>Your bucket · your IAM · your workers — inside one boundary. Leaving means pointing another engine at the same tables.</figcaption>
+      </figure>
       <div class="cta"><a class="btn" href="for/security.html">For security teams →</a><a class="btn" href="for/cost.html">For cost control →</a><a class="btn" href="for/platform-engineers.html">For Spark teams →</a></div>
     </div>
   </section>
