@@ -92,6 +92,10 @@
       <div class="card"><b class="warn">7,200s</b><span>WAREHOUSE_TTL_S idle limit</span></div>
       <div class="card"><b class="fail">$3.00</b><span>default SPARK_BUDGET_USD</span></div>
     </div>
+    <figure class="diagram">
+      <img src="art/v3/warehouse-scale.svg" alt="Three warehouse slabs to scale: XS at $0.21/hr Spot estimate with one worker cube, 16-vCPU at $0.33/hr with three, 28-vCPU at $0.49/hr with three." loading="lazy">
+      <figcaption>Pick a size, pay per second while it runs — XS $0.21/hr Spot estimate (metering caps at $0.2797/hr on-demand), $0 idle compute when suspended.</figcaption>
+    </figure>
     <div class="budget-plate" aria-label="Default budget ledger">
       <div class="bp-row"><span>Default daily budget</span><b>$3.<span class="bp-dim">00</span></b></div>
       <div class="bp-bar" role="img" aria-label="Suspended warehouses burn nothing: the bar stays flat while idle."></div>
