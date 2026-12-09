@@ -74,7 +74,6 @@ header.nav .btn.primary { background: var(--terracotta); border-color: var(--ter
 .crumb { font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #8A8175; }
 .crumb a { color: var(--terracotta); font-weight: 700; }
 /* book has a TOC — the old breadcrumb strip is discarded here */
-.cs-
 /* ---------- TOC: fixed paper, upgraded, adapts to focused chapter ---------- */
 .book-toc {
   grid-column: 2; grid-row: 2 / -1; align-self: start; position: sticky; top: 58px;
@@ -148,11 +147,6 @@ header.nav .btn.primary { background: var(--terracotta); border-color: var(--ter
 .ch-callout { position: absolute; top: 24px; right: 24px; max-width: 220px; border: 2px solid var(--paper-ink); border-radius: 12px; padding: 14px 16px; color: var(--paper-ink); }
 .ch-callout b { display: block; font-family: var(--display); font-weight: 400; font-size: 30px; line-height: 1; color: var(--terracotta); }
 .ch-callout span { display: block; font-size: 12px; line-height: 1.45; color: #45403A; margin-top: 6px; }
-.ch-donutwrap { display: flex; align-items: center; gap: 20px; margin-top: 22px; flex-wrap: wrap; }
-.ch-donut { position: relative; width: 150px; height: 150px; flex: none; }
-.ch-donut .ring { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(var(--terracotta) calc(var(--p) * 1%), var(--paper-2) 0); -webkit-mask: radial-gradient(circle, transparent 57%, #000 58%); mask: radial-gradient(circle, transparent 57%, #000 58%); }
-.ch-donut .c { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--display); font-size: 30px; color: var(--paper-ink); }
-.ch-donutwrap p { margin: 0; font-size: 14px; line-height: 1.55; color: #45403A; max-width: 34ch; }
 .ch-timeline { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 22px; }
 .ch-tl-step { border-top: 3px solid var(--terracotta); padding-top: 12px; position: relative; }
 .ch-tl-step::before { content: ""; position: absolute; top: -8px; left: 0; width: 13px; height: 13px; border-radius: 50%; background: var(--terracotta); }
@@ -296,7 +290,7 @@ figure.diagram img { cursor: zoom-in; }
 .mtrack i { display: block; height: 100%; border-radius: 6px; width: var(--w); }
 .mtrack i.old { background: var(--slate); }
 .mtrack i.new { background: var(--terracotta); }
-.mtrack i.ok { background: #5E9C7F; }
+.mtrack i.ok { background: #FF9E6B; }
 .mval { text-align: right; font-family: var(--mono); font-size: 12px; color: #45403A; font-variant-numeric: tabular-nums; }
 .mval.hot { color: var(--terracotta); font-weight: 700; }
 .mval.ok { color: #3E7A5C; font-weight: 700; }
@@ -335,6 +329,7 @@ body[data-theme="dark"] .codeblk .dimc { color: #C3CAD3; }
 .cs-table-wrap, .mode-matrix { overflow-x: auto; margin: 18px 0 0; border: 1px solid var(--pline); border-radius: 14px; background: var(--card); }
 .cs-table-wrap table, .mode-matrix table { margin: 0; font-size: 13.5px; }
 .cs-table-wrap th, .cs-table-wrap td, .mode-matrix th, .mode-matrix td { white-space: nowrap; }
+@media (max-width: 1200px) { .cs-table-wrap td, .mode-matrix td { white-space: normal; } }
 .mode-matrix td:first-child { color: var(--paper-ink); font-weight: 700; }
 .hook-row-dashed td { background: #FBEADD; }
 
@@ -356,28 +351,7 @@ body[data-theme="dark"] .codeblk .dimc { color: #C3CAD3; }
 .slider-row input[type=range] { flex: 1 1 220px; accent-color: var(--terracotta); cursor: pointer; }
 
 /* keynote bars (JS-generated, inside dark chart boxes) */
-.keynote-grid { display: grid; gap: 18px; margin-top: 14px; }
-.keynote-row { display: grid; grid-template-columns: 210px minmax(0, 1fr) 118px; gap: 18px; align-items: center; }
-.keynote-name strong { display: block; font-family: var(--display); font-weight: 400; font-size: 17px; text-transform: uppercase; color: #FFFFFF; line-height: 1.15; }
-.keynote-name span { display: block; font-family: var(--mono); font-size: 10.5px; color: #C3CAD3; margin-top: 4px; }
-.keynote-tracks { display: grid; gap: 7px; min-width: 0; }
-.keynote-line { display: grid; grid-template-columns: minmax(0, 1fr) 74px; gap: 10px; align-items: center; }
-.keynote-track { height: 22px; border-radius: 6px; background: rgba(255,255,255,.07); overflow: hidden; }
-.keynote-fill { display: block; height: 100%; width: 0; border-radius: 6px; transition: width .7s cubic-bezier(.16,1,.3,1); font-family: var(--mono); font-size: 9.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; padding: 5px 8px; white-space: nowrap; overflow: hidden; }
-.keynote-fill.sf { background: var(--slate); color: #EDEFF2; }
-.keynote-fill.fp { background: var(--terracotta); color: #FFFFFF; }
-.keynote-fill.win { background: #5E9C7F; color: #16181D; }
-.keynote-fill.muted { background: #646E7A; color: #EDEFF2; }
-.keynote-val { font-family: var(--mono); font-size: 12.5px; color: #C3CAD3; font-variant-numeric: tabular-nums; text-align: right; }
-.keynote-val.hot { color: #FF9E6B; font-weight: 700; }
-.keynote-val.win { color: #8FC1A0; font-weight: 700; }
-.keynote-val.muted { color: #C3CAD3; }
-.keynote-mult { justify-self: end; font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; background: var(--terracotta); color: #FFFFFF; border-radius: 8px; padding: 6px 11px; font-variant-numeric: tabular-nums; }
-.keynote-mult.win { background: #3E7A5C; color: #FFFFFF; }
-.keynote-mult.muted { background: #646E7A; color: #FFFFFF; font-size: 11px; }
-@media (max-width: 760px) { .keynote-row { grid-template-columns: minmax(0, 1fr); gap: 8px; } .keynote-mult { justify-self: start; } }
-
-/* stage 3d */
+/* (stage3d WebGL retired 2026-12 — replaced by static shuffle poster) */
 
 /* ---------- details, notes, misc ---------- */
 details.cs-acc { margin: 18px 0 0; background: var(--card); border: 1px solid var(--pline); border-top: 4px solid var(--terracotta); border-radius: 14px; padding: 0 18px; }
@@ -421,7 +395,9 @@ footer a { color: #45403A; }
 .fv-stage.grabbing { cursor: grabbing; }
 .fv-img { max-width: 94vw; max-height: calc(100vh - 96px); transform-origin: center center; user-select: none; -webkit-user-drag: none; }
 @media print {
-  .book-toc, .chapter-pager, .chapter-head, header.nav { display: none !important; }
+  .book-toc, .chapter-pager, .chapter-head, header.nav, .chart-controls { display: none !important; }
+  .cs-table-wrap, .mode-matrix { overflow: visible !important; }
+  .ch-hero { break-inside: avoid; }
   .cs-main { display: block; }
   .cs-main > section.chapter[hidden] { display: block !important; }
 }
@@ -478,7 +454,7 @@ body[data-theme="dark"] .theme-toggle { background: var(--terracotta); border-co
 .cs-card:nth-child(7n+7), .thesis-card:nth-child(7n+7), .econ-tier:nth-child(7n+7) { background: #E8C86A; border-color: transparent; color: #16181D; }
 .cs-card:nth-child(7n+6) p, .cs-card:nth-child(7n+7) p, .thesis-card:nth-child(7n+6) span, .thesis-card:nth-child(7n+7) span, .econ-tier:nth-child(7n+6) li, .econ-tier:nth-child(7n+7) li { color: #2A211C; }
 .cs-card b, .thesis-num, .econ-rate { color: #16181D; }
-.ch-hero.has-callout { padding-right: 280px; }
+.ch-hero.has-callout .ch-hero-t, .ch-hero.has-callout .ch-hero-sub { max-width: calc(100% - 280px); }
 @media (max-width: 760px) { .ch-hero.has-callout { padding-right: inherit; } }
 .cs-main .cs-card, .cs-main .thesis-card, .cs-main .econ-tier { border-top: 3px solid #16181D; }
 .cs-card { display: flex; flex-direction: column; }
@@ -492,10 +468,6 @@ body[data-theme="dark"] .theme-toggle { background: var(--terracotta); border-co
 .exp-card:nth-child(7n+5), .rig-pill:nth-child(7n+5), .pipe-step:nth-child(7n+5), .lnote-card:nth-child(7n+5) { background: #FFFDF8; border-color: transparent; color: #16181D; }
 .exp-card:nth-child(7n+6), .rig-pill:nth-child(7n+6), .pipe-step:nth-child(7n+6), .lnote-card:nth-child(7n+6) { background: #FF9E6B; border-color: transparent; color: #16181D; }
 .exp-card:nth-child(7n+7), .rig-pill:nth-child(7n+7), .pipe-step:nth-child(7n+7), .lnote-card:nth-child(7n+7) { background: #E8C86A; border-color: transparent; color: #16181D; }
-.ch-funnel { display: grid; gap: 8px; margin-top: 22px; }
-.fn-band { width: var(--w); margin: 0 auto; background: var(--c); border-radius: 8px; padding: 12px 18px; display: flex; justify-content: space-between; align-items: baseline; gap: 14px; }
-.fn-band span { font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
-.fn-band b { font-family: var(--display); font-weight: 400; font-size: clamp(18px, 2.2vw, 26px); white-space: nowrap; }
 
 /* audit fixes: Ink text on orange fills, paper eyebrows, frame borders, mobile TOC */
 body[data-theme="dark"] .btn.primary { color: #16181D; }
@@ -522,6 +494,29 @@ figure.diagram { border-color: var(--pline); }
 
 @media (max-width: 760px) { .cs-main > section.chapter::before { display: none; } }
 body[data-theme="dark"] .cs-main > section.chapter::before { -webkit-text-stroke-color: rgba(255,138,61,.35); }
+
+/* audit fixes 2: Ink mosaic text re-asserted, Ink fills, mobile TOC strip */
+body[data-theme="dark"] .cs-card:nth-child(7n+1) p, body[data-theme="dark"] .cs-card:nth-child(7n+2) p,
+body[data-theme="dark"] .cs-card:nth-child(7n+3) p, body[data-theme="dark"] .cs-card:nth-child(7n+4) p,
+body[data-theme="dark"] .thesis-card:nth-child(7n+1) p, body[data-theme="dark"] .thesis-card:nth-child(7n+2) p,
+body[data-theme="dark"] .thesis-card:nth-child(7n+3) p, body[data-theme="dark"] .thesis-card:nth-child(7n+4) p,
+body[data-theme="dark"] .econ-tier:nth-child(7n+1) li, body[data-theme="dark"] .econ-tier:nth-child(7n+2) li,
+body[data-theme="dark"] .econ-tier:nth-child(7n+3) li, body[data-theme="dark"] .econ-tier:nth-child(7n+4) li,
+body[data-theme="dark"] .exp-card:nth-child(7n+1) p, body[data-theme="dark"] .exp-card:nth-child(7n+2) p,
+body[data-theme="dark"] .exp-card:nth-child(7n+3) p, body[data-theme="dark"] .exp-card:nth-child(7n+4) p { color: #2A211C; }
+body[data-theme="dark"] .cs-card:nth-child(7n+1) h3, body[data-theme="dark"] .cs-card:nth-child(7n+2) h3,
+body[data-theme="dark"] .cs-card:nth-child(7n+3) h3, body[data-theme="dark"] .cs-card:nth-child(7n+4) h3,
+body[data-theme="dark"] .thesis-card:nth-child(7n+1) h3, body[data-theme="dark"] .thesis-card:nth-child(7n+2) h3,
+body[data-theme="dark"] .thesis-card:nth-child(7n+3) h3, body[data-theme="dark"] .thesis-card:nth-child(7n+4) h3 { color: #16181D; }
+body[data-theme="dark"] .btn.primary, body[data-theme="dark"] .theme-toggle { background: #F3701E; }
+body[data-theme="dark"] .toc-list a[aria-current="page"] { background: #F3701E; }
+body[data-theme="dark"] #cover .chapter-head { background: #F3701E; }
+@media (max-width: 900px) {
+  .book-toc { flex-wrap: nowrap; }
+  .toc-list { flex: 1; min-width: 0; }
+  .ch-hero.has-callout .ch-hero-t, .ch-hero.has-callout .ch-hero-sub { max-width: none; }
+  section.chapter { scroll-margin-top: 112px; }
+}
 </style>
 </head>
 <body>
@@ -1215,11 +1210,10 @@ body[data-theme="dark"] .cs-main > section.chapter::before { -webkit-text-stroke
         </div>
         <div class="chart-svg" id="chart-snowflake"></div>
         <div class="chart-legend" id="sf-chart-legend">
-          <span><i style="background:#E3B95E"></i>Snowflake Warm SSD Lead (&lt;1.0x)</span>
+          <span><i style="background:#4B607F"></i>Snowflake Warm SSD Lead (&lt;1.0x)</span>
           <span><i style="background:#76828E"></i>Snowflake X-Small ($2.00/hr list)</span>
           <span><i style="background:#9AA6B2"></i>Snowflake Small ($4.00/hr list)</span>
-          <span><i style="background:#F3701E"></i>Flashpoint Spot Cold / Comet</span>
-          <span><i style="background:#F3701E"></i>Range Rule Win / Cost Leader</span>
+          <span><i style="background:#F3701E"></i>Flashpoint Spot (cold / warm / range)</span>
         </div>
         <p class="chart-caption" style="margin-top:8px">Methodology: 1 cold run (USE_CACHED_RESULT=FALSE + warehouse suspend), 1 warm run, and 8-client burst per mode; 16-vCPU 4&times; n2d-standard-4 ($0.33/hr Spot est.) or 28-vCPU Spot ($0.49/hr est.) vs Snowflake Standard list (60s minimum on &lt;60s starts).</p>
       </div>
@@ -1950,8 +1944,16 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
       .attr('stroke', function (d) { return d.c; })
       .attr('stroke-opacity', 0.48).attr('stroke-width', 1)
       .attr('width', 0)
+      .attr('tabindex', '0')
       .on('mousemove', function (ev, d) {
         showTip(ev, d.k, [d.raw, 'Exec: ' + d.exec, 'Shuffle: ' + d.shuf, 'SHA-256: ' + d.sha]);
+      })
+      .on('click', function (ev, d) {
+        showTip(ev, d.k, [d.raw, 'Exec: ' + d.exec, 'Shuffle: ' + d.shuf, 'SHA-256: ' + d.sha]);
+      })
+      .on('focus', function (ev, d) {
+        var r = this.getBoundingClientRect();
+        showTip({ clientX: r.left + r.width / 2, clientY: r.top }, d.k, [d.raw, 'Exec: ' + d.exec, 'Shuffle: ' + d.shuf, 'SHA-256: ' + d.sha]);
       })
       .on('mouseleave', hideTip)
       .transition().duration(REDUCED ? 0 : 600).ease(d3.easeCubicOut)
@@ -2449,9 +2451,9 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
       { k: '560M Cold', ratio: wf.taxi560m.sf_sm_cold_s / wf.taxi560m.fp_cold_s, win: true, c: '#F3701E', txt: '3.16x faster (' + wf.taxi560m.fp_cold_s + 's vs 122.1s)', tip: wf.taxi560m.detail_cold },
       { k: '280.64M Cold', ratio: wf.taxi280m.sf_sm_cold_s / wf.taxi280m.fp_cold_s, win: true, c: '#F3701E', txt: '2.78x faster (40.5s vs 112.6s)', tip: 'Flashpoint + Comet 40.5s ($0.0037) vs Snowflake Small 112.6s ($0.1251)' },
       { k: 'ClickBench Warm NVMe', ratio: wf.clickbench.sf_sm_warm_s / wf.clickbench.fp_warm_s, win: true, c: '#F3701E', txt: '1.77x faster warm (' + wf.clickbench.fp_warm_s + 's vs 31.7s)', tip: wf.clickbench.detail_warm },
-      { k: '8-Client BI Burst', ratio: wf.burst8.sf_sm_wall_s / wf.burst8.fp_wall_s, win: true, c: '#C3CAD3', txt: '53.3s vs 52.3s wall \u00b7 $0.0049 vs $0.067 (13.7x cheaper)', tip: 'Flashpoint 53.3s ($0.0049) vs Snowflake Small warm 52.3s ($0.067 min)' },
-      { k: '560M Warm NVMe', ratio: wf.taxi560m.sf_sm_warm_s / wf.taxi560m.fp_warm_s, win: false, c: '#C3CAD3', txt: '0.97x speed (31.6s vs 30.6s · 8.2x cheaper/hr)', tip: wf.taxi560m.detail_warm },
-      { k: '280M Warm (pre-NVMe)', ratio: wf.taxi280m.sf_sm_warm_s / wf.taxi280m.fp_warm_s, win: false, c: '#E3B95E', txt: 'SF Small 1.38x (25.0s vs 34.5s RAM)', tip: 'Pre-NVMe RAM baseline: Snowflake Small warm (97.2% SSD) 25.0s vs Spark RAM 34.5s' }
+      { k: '8-Client BI Burst', ratio: wf.burst8.sf_sm_wall_s / wf.burst8.fp_wall_s, win: true, c: '#F3701E', txt: '53.3s vs 52.3s wall \u00b7 $0.0049 vs $0.067 (13.7x cheaper)', tip: 'Flashpoint 53.3s ($0.0049) vs Snowflake Small warm 52.3s ($0.067 min)' },
+      { k: '560M Warm NVMe', ratio: wf.taxi560m.sf_sm_warm_s / wf.taxi560m.fp_warm_s, win: false, c: '#4B607F', txt: '0.97x speed (31.6s vs 30.6s · 8.2x cheaper/hr)', tip: wf.taxi560m.detail_warm },
+      { k: '280M Warm (pre-NVMe)', ratio: wf.taxi280m.sf_sm_warm_s / wf.taxi280m.fp_warm_s, win: false, c: '#4B607F', txt: 'SF Small 1.38x (25.0s vs 34.5s RAM)', tip: 'Pre-NVMe RAM baseline: Snowflake Small warm (97.2% SSD) 25.0s vs Spark RAM 34.5s' }
     ];
 
     var w = 840, h = rows.length * 32 + 54, m = { t: 22, r: 225, b: 30, l: 175 };
@@ -2469,7 +2471,7 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
         .text(lbl);
     });
 
-    svg.append('text').attr('x', zeroX - 10).attr('y', 13).attr('text-anchor', 'end').attr('fill', '#E3B95E').style('font-family', 'var(--mono)').attr('font-size', 11).text('\u2190 SF NVMe SSD');
+    svg.append('text').attr('x', zeroX - 10).attr('y', 13).attr('text-anchor', 'end').attr('fill', '#93A9BC').style('font-family', 'var(--mono)').attr('font-size', 11).text('\u2190 SF NVMe SSD');
     svg.append('text').attr('x', zeroX + 10).attr('y', 13).attr('text-anchor', 'start').attr('fill', '#FF9E6B').style('font-family', 'var(--mono)').attr('font-size', 11).text('FLASHPOINT LEADS \u2192');
 
     rows.forEach(function (d, idx) {
@@ -2484,7 +2486,10 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
       var r = svg.append('rect').attr('x', zeroX).attr('y', cy).attr('height', 16).attr('rx', 5)
         .attr('fill', gradFill(svg, d.c, lv < 0))
         .attr('stroke', d.c).attr('stroke-opacity', 0.48).attr('stroke-width', 1).attr('width', 0)
+        .attr('tabindex', '0')
         .on('mousemove', function (ev) { showTip(ev, d.k, [d.txt, d.tip]); })
+        .on('click', function (ev) { showTip(ev, d.k, [d.txt, d.tip]); })
+        .on('focus', function () { var r = this.getBoundingClientRect(); showTip({ clientX: r.left + r.width / 2, clientY: r.top }, d.k, [d.txt, d.tip]); })
         .on('mouseleave', hideTip);
       r.transition().duration(REDUCED ? 0 : 550).ease(d3.easeCubicOut).attr('x', bx).attr('width', bw);
 
@@ -2556,61 +2561,6 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
     });
   });
 
-  function renderKeynoteBars(mode) {
-    var host = document.getElementById('cs-keynote-bars');
-    if (!host) return;
-    var items = [];
-    if (mode === 'cold') {
-      items = [
-        { k: wf.clickbench.name, m: '28 vCPU Spot · NVMe', sf: wf.clickbench.sf_sm_cold_s, fp: wf.clickbench.fp_cold_s, u: 's', sfLbl: 'Snowflake Small', fpLbl: 'Flashpoint Spot', cls: 'fp', mult: '6.12× faster' },
-        { k: wf.taxi560m.name, m: '28 vCPU Spot · NVMe', sf: wf.taxi560m.sf_sm_cold_s, fp: wf.taxi560m.fp_cold_s, u: 's', sfLbl: 'Snowflake Small', fpLbl: 'Flashpoint Spot', cls: 'fp', mult: '3.16× faster' },
-        { k: wf.taxi280m.name, m: '16 vCPU Spot', sf: wf.taxi280m.sf_sm_cold_s, fp: wf.taxi280m.fp_cold_s, u: 's', sfLbl: 'Snowflake Small', fpLbl: 'Flashpoint Spot', cls: 'fp', mult: '2.78× faster' },
-        { k: wf.range41m.name, m: 'RangeBucket Rule', sf: wf.range41m.sf_sm_cold_s, fp: wf.range41m.fp_cold_s, u: 's', sfLbl: 'Snowflake Small', fpLbl: 'Flashpoint Range', cls: 'win', mult: '19.9× faster' },
-        { k: wf.flights14m.name, m: 'RangeBucket Rule', sf: wf.flights14m.sf_sm_cold_s, fp: wf.flights14m.fp_cold_s, u: 's', sfLbl: 'Snowflake Small', fpLbl: 'Flashpoint Range', cls: 'win', mult: '32.3× faster' }
-      ];
-    } else if (mode === 'warm') {
-      items = [
-        { k: 'ClickBench 100M Warm', m: 'Local NVMe vs SSD Cache', sf: wf.clickbench.sf_sm_warm_s, fp: wf.clickbench.fp_warm_s, u: 's', sfLbl: 'SF Small SSD', fpLbl: 'Flashpoint NVMe', cls: 'win', mult: '1.77× faster' },
-        { k: 'ClickBench vs X-Small', m: 'Local NVMe vs 99.3% SSD', sf: wf.clickbench.sf_xs_warm_s, fp: wf.clickbench.fp_warm_s, u: 's', sfLbl: 'SF X-Small SSD', fpLbl: 'Flashpoint NVMe', cls: 'win', mult: '1.26× faster' },
-        { k: '560M Taxi vs X-Small', m: 'Local NVMe vs 98.2% SSD', sf: wf.taxi560m.sf_xs_warm_s, fp: wf.taxi560m.fp_warm_s, u: 's', sfLbl: 'SF X-Small SSD', fpLbl: 'Flashpoint NVMe', cls: 'win', mult: '1.25× faster' },
-        { k: '560M Taxi vs Small', m: 'Local NVMe vs $4/hr Small', sf: wf.taxi560m.sf_sm_warm_s, fp: wf.taxi560m.fp_warm_s, u: 's', sfLbl: 'SF Small SSD', fpLbl: 'Flashpoint NVMe', cls: 'muted', mult: '0.97× speed · 8.2× cheaper' },
-        { k: '41M Range Warm', m: 'RangeBucket vs SSD', sf: wf.range41m.sf_sm_warm_s, fp: wf.range41m.fp_warm_s, u: 's', sfLbl: 'SF Small SSD', fpLbl: 'Range Rule', cls: 'win', mult: '13.6× faster' }
-      ];
-    } else {
-      items = [
-        { k: wf.clickbench.name, m: 'Per cold query (USD ¢)', sf: wf.clickbench.sf_sm_cold_cents, fp: wf.clickbench.fp_cold_cents, u: 'c', sfLbl: 'Snowflake Small', fpLbl: 'Flashpoint Spot', cls: 'win', mult: '50× cheaper' },
-        { k: wf.taxi560m.name, m: 'Per cold query (USD ¢)', sf: wf.taxi560m.sf_sm_cold_cents, fp: wf.taxi560m.fp_cold_cents, u: 'c', sfLbl: 'Snowflake Small', fpLbl: 'Flashpoint Spot', cls: 'win', mult: '26× cheaper' },
-        { k: wf.taxi280m.name, m: 'Per cold query (USD ¢)', sf: wf.taxi280m.sf_sm_cold_cents, fp: wf.taxi280m.fp_cold_cents, u: 'c', sfLbl: 'Snowflake Small', fpLbl: 'Flashpoint Spot', cls: 'win', mult: '34× cheaper' },
-        { k: wf.range41m.name, m: 'Per cold query (USD ¢)', sf: wf.range41m.sf_sm_cold_cents, fp: wf.range41m.fp_cold_cents, u: 'c', sfLbl: 'Snowflake Small', fpLbl: 'Range Rule', cls: 'win', mult: '240× cheaper' },
-        { k: wf.flights14m.name, m: 'Per cold query (USD ¢)', sf: wf.flights14m.sf_sm_cold_cents, fp: wf.flights14m.fp_cold_cents, u: 'c', sfLbl: 'Snowflake Small', fpLbl: 'Range Rule', cls: 'win', mult: '264× cheaper' }
-      ];
-    }
-    host.innerHTML = items.map(function (it) {
-      var mx = Math.max(it.sf, it.fp) || 1;
-      var sfw = Math.max(8, (it.sf / mx) * 100).toFixed(1);
-      var fpw = Math.max(6, (it.fp / mx) * 100).toFixed(1);
-      var f = function (v) { return it.u === 'c' ? v.toFixed(2) + '¢' : v.toFixed(1) + 's'; };
-      var vcls = it.cls === 'win' ? 'win' : (it.cls === 'muted' ? 'muted' : 'hot');
-      return '<div class="keynote-row">'
-        + '<div class="keynote-name"><strong>' + it.k + '</strong><span>' + it.m + '</span></div>'
-        + '<div class="keynote-tracks">'
-        + '<div class="keynote-line"><div class="keynote-track"><i class="keynote-fill sf" data-w="' + sfw + '%">' + (parseFloat(sfw) > 18 ? it.sfLbl : '') + '</i></div><span class="keynote-val">' + f(it.sf) + '</span></div>'
-        + '<div class="keynote-line"><div class="keynote-track"><i class="keynote-fill ' + it.cls + '" data-w="' + fpw + '%">' + (parseFloat(fpw) > 18 ? it.fpLbl : '') + '</i></div><span class="keynote-val ' + vcls + '">' + f(it.fp) + '</span></div>'
-        + '</div>'
-        + '<span class="keynote-mult ' + (it.cls === 'win' ? 'win' : (it.cls === 'muted' ? 'muted' : '')) + '">' + it.mult + '</span>'
-        + '</div>';
-    }).join('');
-    requestAnimationFrame(function () {
-      host.querySelectorAll('.keynote-fill').forEach(function (el) { el.style.width = el.getAttribute('data-w'); });
-    });
-  }
-  renderKeynoteBars('cold');
-  document.querySelectorAll('[data-kn]').forEach(function (b) {
-    b.addEventListener('click', function () {
-      document.querySelectorAll('[data-kn]').forEach(function (x) { x.classList.toggle('on', x === b); });
-      renderKeynoteBars(b.getAttribute('data-kn'));
-    });
-  });
 })();
 </script>
 <script>
@@ -2777,7 +2727,7 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
         heroBox.insertBefore(bento, foot);
       }
       el.insertBefore(hero, head.nextSibling);
-      var PULL = { benchmarks: '#chart-stage-autopsy', telemetry: '#chart-telemetry-slope', platform: '#chart-payback' };
+      var PULL = { telemetry: '#chart-telemetry-slope', platform: '#chart-payback' };
       if (PULL[c.id]) {
         var chartEl = el.querySelector(PULL[c.id]);
         var chartBox = chartEl ? chartEl.closest('.chart-box') : null;
@@ -2870,7 +2820,7 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
   var viewer = document.createElement('div');
   viewer.className = 'fig-viewer';
   viewer.setAttribute('role', 'dialog'); viewer.setAttribute('aria-modal', 'true'); viewer.setAttribute('aria-label', 'Diagram viewer');
-  viewer.innerHTML = '<div class="fv-bar"><div class="fv-title"></div><button class="fv-btn" data-act="out" type="button" aria-label="Zoom out">\u2212</button><span class="fv-pct">100%</span><button class="fv-btn" data-act="in" type="button" aria-label="Zoom in">+</button><button class="fv-btn" data-act="reset" type="button">Reset</button><button class="fv-btn" data-act="close" type="button">Close \u2715</button></div><div class="fv-stage"><img class="fv-img" alt=""></div>';
+  viewer.innerHTML = '<div class="fv-bar"><div class="fv-title"></div><button class="fv-btn" data-act="out" type="button" aria-label="Zoom out">\u2212</button><span class="fv-pct">100%</span><button class="fv-btn" data-act="in" type="button" aria-label="Zoom in">+</button><button class="fv-btn" data-act="reset" type="button">Reset</button><button class="fv-btn" data-act="copy" type="button">Copy link</button><button class="fv-btn" data-act="close" type="button">Close \u2715</button></div><div class="fv-stage"><img class="fv-img" alt=""></div>';
   document.body.appendChild(viewer);
   var stage = viewer.querySelector('.fv-stage'), img = viewer.querySelector('.fv-img'),
       title = viewer.querySelector('.fv-title'), pct = viewer.querySelector('.fv-pct');
@@ -2888,7 +2838,8 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
   viewer.querySelectorAll('.fv-btn').forEach(function (b) {
     b.addEventListener('click', function () {
       var a = b.getAttribute('data-act');
-      if (a === 'close') close(); else if (a === 'reset') reset(); else zoom(a === 'in' ? 1.25 : 1 / 1.25);
+      if (a === 'copy') { if (navigator.clipboard) navigator.clipboard.writeText(location.href).catch(function () {}); b.textContent = 'Copied \u2713'; setTimeout(function () { b.textContent = 'Copy link'; }, 1600); }
+      else if (a === 'close') close(); else if (a === 'reset') reset(); else zoom(a === 'in' ? 1.25 : 1 / 1.25);
     });
   });
   stage.addEventListener('wheel', function (e) { e.preventDefault(); zoom(e.deltaY < 0 ? 1.12 : 1 / 1.12); }, { passive: false });
@@ -2924,9 +2875,9 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
     var fig = el.closest('figure'), cap = fig ? fig.querySelector('figcaption') : null;
     if (cap && !cap.dataset.zoomHint) {
       cap.dataset.zoomHint = '1';
-      cap.innerHTML = cap.innerHTML + ' <span style="color:#DB5227;font-weight:700">\u00b7 Click to zoom</span>';
+      cap.innerHTML = cap.innerHTML + ' <span style="color:#DB5227;font-weight:700">\u00b7 Tap or click to zoom</span>';
     }
-    el.addEventListener('click', function () { open(el.currentSrc || el.src, el.alt, cap ? cap.textContent.replace(/\s*\u00b7 Click to zoom$/, '').trim() : ''); });
+    el.addEventListener('click', function () { open(el.currentSrc || el.src, el.alt, cap ? cap.textContent.replace(/\s*\u00b7 Tap or click to zoom$/, '').trim() : ''); });
     el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } });
   }
   function scan() { document.querySelectorAll('.ch-fig img, figure.diagram img').forEach(bind); }

@@ -153,7 +153,7 @@
     <div class="wrap">
       <div class="poster-meta"><span>Proof</span><span class="slide-num">[02]</span><span>Cold runs · GCP us-central1</span></div>
       <h2 class="poster-title" style="font-size:clamp(40px,6vw,84px);line-height:1.08">Same SQL.<br><span class="strike">14.3&nbsp;min</span> <em>3.1&nbsp;sec.</em></h2>
-      <p style="font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#FFE3D1;margin-top:14px">41M range join · stock Spark nested loop → RangeBucket rule · cold</p>
+      <p style="font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--brand-on-paper);margin-top:14px">41M range join · stock Spark nested loop → RangeBucket rule · cold</p>
       <p class="lede" style="margin-top:20px">Same SQL on a complex analytical range join, before and after its tuning rule, with output verified byte-for-byte identical. And cold against Snowflake Small:</p>
 
       <div class="race reveal" aria-label="Cold query times on a shared 0 to 350 second scale, Flashpoint Spot versus Snowflake Small">

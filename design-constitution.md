@@ -153,8 +153,7 @@ Case-study navbar is the same bar (paper), above the book.
   No dark glass slabs, no thick spines, radius ≤8px.
 - **Charts:** flat bars (slate = before/them, terracotta/fire = us,
   sage = verified). One common scale per chart, axis labelled, values
-  at bar ends, caveat footnote in-chart. Donuts/bentos allowed; 3D only
-  in the case-study shuffle visualizer (existing).
+  at bar ends, caveat footnote in-chart. Donuts/bentos allowed; the shuffle visualizer is a static v4 poster (WebGL retired 2026-12).
 - **Tables:** accent header row, hairline row rules, mono numerals.
 - **Fire rings:** SVG ember-ramp strokes; the only glow in the system.
 - **Images:** product screenshots in-palette, flat 1px frame, no shadow.

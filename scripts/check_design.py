@@ -45,6 +45,7 @@ GRADIENT_ALLOW = [
     "conic-gradient(var(--brand)",  # donut (dark heroes)
     "radial-gradient(120% 90% at 85% 0%",  # ember wave highlight
     "radial-gradient(95% 130% at 8% 115%",  # ember wave depth
+    "linear-gradient(90deg, #000 82%, transparent)",  # table-scroll mask affordance (not a colour gradient)
 ]
 
 violations = []
