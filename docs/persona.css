@@ -461,3 +461,11 @@ header.nav .btn { text-transform: uppercase; letter-spacing: .09em; }
 nav.links a.m-only { text-transform: uppercase; font-weight: 600; letter-spacing: .09em; }
 .ba-col h3 { font-size: 11px; font-weight: 700; }
 .ba-col li { font-size: 15px; line-height: 1.55; }
+/* editorial rows for persona feature grids */
+.grid2 .card { display: flex; gap: 22px; align-items: baseline; border-radius: 0; padding: 22px 6px; }
+.grid2 .card h3 { flex: 0 0 200px; margin: 0; }
+.grid2 .card p { margin: 0; }
+@media (max-width: 760px) {
+  .grid2 .card { flex-direction: column; gap: 6px; }
+  .grid2 .card h3 { flex: none; }
+}

@@ -519,6 +519,7 @@ body[data-theme="dark"] #cover .chapter-head { background: #F3701E; }
 }
 .chart-detail { font-family: var(--mono); font-size: 12px; line-height: 1.55; color: #C3CAD3; background: #0A0C12; border: 1px solid var(--pline); border-radius: 8px; padding: 10px 14px; margin-top: 10px; }
 .chart-detail strong { color: #FF9E6B; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 </style>
 </head>
 <body>
@@ -2569,6 +2570,48 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
       renderSnowflake(b.getAttribute('data-sf'));
     });
   });
+
+  /* Screen-reader mirrors: data tables from the same specs (progressive enhancement) */
+  (function () {
+    function tbl(id, caption, heads, rows) {
+      var tb = document.createElement('table'); tb.className = 'sr-only'; tb.id = id;
+      var c = document.createElement('caption'); c.textContent = caption; tb.appendChild(c);
+      var th = document.createElement('thead'), tr = document.createElement('tr');
+      heads.forEach(function (h) { var x = document.createElement('th'); x.textContent = h; x.setAttribute('scope', 'col'); tr.appendChild(x); });
+      th.appendChild(tr); tb.appendChild(th);
+      var body = document.createElement('tbody');
+      rows.forEach(function (r) {
+        var tr2 = document.createElement('tr');
+        r.forEach(function (v) { var td = document.createElement('td'); td.textContent = v; tr2.appendChild(td); });
+        body.appendChild(tr2);
+      });
+      tb.appendChild(body); return tb;
+    }
+    function mount(chartId, table, label) {
+      var host = document.getElementById(chartId); if (!host || !host.parentNode) return;
+      host.parentNode.insertBefore(table, host.nextSibling);
+      host.setAttribute('aria-describedby', table.id);
+      if (label) host.setAttribute('aria-label', label);
+    }
+    try {
+      if (typeof megaSets !== 'undefined' && megaSets.wall) {
+        mount('chart-mega-matrix', tbl('mega-table', '280M corridor join, wall time mode: plan, wall time and cost, cluster exec time, shuffle, SHA-256 parity tag.',
+          ['Plan', 'Wall time', 'Exec', 'Shuffle', 'SHA-256'],
+          megaSets.wall.rows.map(function (r) { return [r.k, r.raw, r.exec, r.shuf, r.sha]; })), '280M join wall-time chart');
+      }
+      if (typeof sfModes !== 'undefined' && sfModes.cold) {
+        var rows = [];
+        sfModes.cold.groups.forEach(function (g) { g.bars.forEach(function (b) { rows.push([g.k, b.l, b.t]); }); });
+        mount('chart-snowflake', tbl('sf-table', 'Cold scans: workload, engine, seconds and cost per query.',
+          ['Workload', 'Engine', 'Seconds and cost'], rows), 'Snowflake comparison chart');
+      }
+      if (typeof dagNodes !== 'undefined') {
+        mount('chart-dag-diff', tbl('dag-table', 'Physical operator plan nodes: operator, detail, stage, role (keep, drop, or swap under the tuning rule).',
+          ['Operator', 'Detail', 'Stage', 'Role'],
+          dagNodes.map(function (n) { return [n.label, n.sub, n.stage, n.role]; })), 'Operator plan diff chart');
+      }
+    } catch (e) { /* mirrors are progressive enhancement */ }
+  })();
 
 })();
 </script>

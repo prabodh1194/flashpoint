@@ -774,3 +774,11 @@ figure.diagram, figure.shot { overflow-x: auto; }
 nav.links a.m-only { text-transform: uppercase; font-weight: 600; letter-spacing: .09em; }
 header.nav .btn { text-transform: uppercase; }
 .cost-tiles .tile:nth-child(1) { border-color: #16181D; }
+/* editorial rows for feature grids (outcome stat cards keep canonical card form) */
+.grid .card, .grid3 .card { display: flex; gap: 22px; align-items: baseline; border-radius: 0; padding: 22px 6px; }
+.grid .card h3, .grid3 .card h3 { flex: 0 0 215px; margin: 0; }
+.grid .card p, .grid3 .card p { margin: 0; }
+@media (max-width: 760px) {
+  .grid .card, .grid3 .card { flex-direction: column; gap: 6px; }
+  .grid .card h3, .grid3 .card h3 { flex: none; }
+}
