@@ -118,7 +118,11 @@
         <div class="ledger-row"><span class="ledger-lab">02 · Price — per-second rate</span><span class="ledger-val">sec × $</span><p class="ledger-note">Multiplies active hours by <code>REAL_HOURLY_RATE[size]</code> and adds both seconds and dollars to that warehouse&rsquo;s day row.</p></div>
         <div class="ledger-row"><span class="ledger-lab">03 · Flush — on suspend / stop</span><span class="ledger-val">Final slice</span><p class="ledger-note">Heartbeats fire every 60 seconds while active; suspending or stopping flushes the last slice before containers shut down.</p></div>
       </div>
-<pre data-label="State-store table · meters">Table: flashpoint-dev-meters (gateway/application/meters.py)
+      <figure class="diagram">
+        <img src="art/v4/metering-flow.svg" width="1200" height="800" alt="Threaded flow: 60 second tick, seconds times rate, day row dollars in the state store, flush on suspend." loading="lazy">
+        <figcaption>Every 60 seconds, a tick — atomic adds into the day row, flushed on suspend.</figcaption>
+      </figure>
+      <pre data-label="State-store table · meters">Table: flashpoint-dev-meters (gateway/application/meters.py)
 Key:   pk = "wh:&lt;name&gt;"   sk = "day:YYYY-MM-DD"
 Op:    ADD compute_seconds :s, cost_usd :c</pre>
     </section>
@@ -132,6 +136,10 @@ Op:    ADD compute_seconds :s, cost_usd :c</pre>
         <div class="ledger-row"><span class="ledger-lab">XS warehouse — Spot</span><span class="ledger-val">$0.21/hr est.</span><p class="ledger-note">Spot estimate; <code>REAL_HOURLY_RATE</code> caps metering at the $0.2797/hr on-demand ceiling so budget guards stay safe.</p></div>
         <div class="ledger-row"><span class="ledger-lab">GCP — 4× n2d-standard-4</span><span class="ledger-val">$0.33/hr</span><p class="ledger-note">One driver + three Spot workers, per-second while running.</p></div>
       </div>
+            <figure class="diagram" style="background:#023661;border-color:#023661">
+        <img src="art/v4/rates-formula.svg" width="1200" height="800" alt="Isometric slabs: 4 vCPU times $0.03238 plus 16 GB times $0.00356 equals a $0.18648 per hour driver; executor $0.09324 per hour." loading="lazy">
+        <figcaption>Driver math: vCPU-hours + GB-hours = the on-demand ceiling metering caps at.</figcaption>
+      </figure>
       <div class="table-scroll"><table>
         <thead><tr><th>size</th><th>executors</th><th>total compute</th><th>on-demand ceiling</th></tr></thead>
         <tbody>
@@ -153,6 +161,10 @@ Op:    ADD compute_seconds :s, cost_usd :c</pre>
         <div class="ledger-row"><span class="ledger-lab">03 · Auto-suspend — hard stops</span><span class="ledger-val">7,200s · $2.90</span><p class="ledger-note">Warehouses shut down automatically at the 2-hour age cap or session cap. At <code>$2.90</code> of the <code>$3.00</code> try-it ceiling, a durable <code>kill_switch</code> row in the state store halts all active warehouses.</p></div>
       </div>
       <p>You can trace queries in the <a href="worksheet.html">Worksheet</a> or inspect slow stages in the <a href="query-profile.html">Query profile</a>.</p>
+          <figure class="diagram">
+        <img src="art/v4/suspend-gauge.svg" width="1200" height="800" alt="Budget gauge to scale from $0 to $3.00 with a tripwire marker at $2.90, and a 7,200 second age-cap timer ring." loading="lazy">
+        <figcaption>Two hard stops: the 7,200s age cap, and the $2.90 kill switch on the $3.00 try-it ceiling.</figcaption>
+      </figure>
     </section>
   </div>
 </main>

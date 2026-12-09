@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" role="img" aria-label="Per-second metering in four steps threaded left to right: every 60 seconds accrue_session counts the delta since the last tick, seconds are multiplied by REAL_HOURLY_RATE for the warehouse size, the amount is added atomically to the state-store day row keyed wh:name and day:YYYY-MM-DD, and suspending flushes the final slice before shutdown. DynamoDB on AWS, Firestore on GCP, restarts lose nothing.">
+<title>Every 60 seconds, a tick — metering flow</title>
+<rect width="1200" height="800" fill="#F2E9DC"/>
+<text x="48" y="56" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" letter-spacing="2" fill="#8A3A14">01 / METERING · STATE-STORE LEDGER</text>
+<text x="48" y="108" font-family="Anton,'Arial Narrow',sans-serif" font-size="48" fill="#16181D">EVERY 60 SECONDS, A TICK.</text>
+<text x="48" y="140" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" letter-spacing="1" fill="#5C554B">ACCRUE · PRICE · STORE · FLUSH — NOTHING LIVES IN MEMORY</text>
+
+<!-- one thin ink thread snaking through the four nodes -->
+<path d="M 35 365 C 95 365 125 365 185 365 C 270 365 340 450 465 450 C 560 450 650 365 745 365 C 840 365 920 450 1015 450 C 1090 450 1125 450 1165 450" fill="none" stroke="#16181D" stroke-width="3"/>
+
+<!-- node 1 · slate -->
+<circle cx="185" cy="365" r="110" fill="#4B607F"/>
+<text x="185" y="360" text-anchor="middle" font-family="Anton,'Arial Narrow',sans-serif" font-size="34" fill="#F2E9DC">60s TICK</text>
+<text x="185" y="392" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" letter-spacing="2" fill="#F2E9DC">ACCRUE</text>
+
+<!-- node 2 · gallery -->
+<circle cx="465" cy="450" r="110" fill="#0B369A"/>
+<text x="465" y="412" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" letter-spacing="2" fill="#F2E9DC">PRICE</text>
+<text x="465" y="450" text-anchor="middle" font-family="Anton,'Arial Narrow',sans-serif" font-size="34" fill="#F2E9DC">SECONDS</text>
+<text x="465" y="488" text-anchor="middle" font-family="Anton,'Arial Narrow',sans-serif" font-size="34" fill="#F2E9DC">× RATE</text>
+
+<!-- node 3 · fire, with state-store slab inside -->
+<circle cx="745" cy="365" r="130" fill="#F3701E"/>
+<text x="745" y="352" text-anchor="middle" font-family="Anton,'Arial Narrow',sans-serif" font-size="34" fill="#16181D">DAY ROW $</text>
+<rect x="673" y="375" width="144" height="62" rx="8" fill="#F2E9DC" stroke="#16181D" stroke-width="2.5"/>
+<text x="745" y="401" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#16181D">wh:&lt;name&gt;</text>
+<text x="745" y="425" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#16181D">day:YYYY-MM-DD</text>
+
+<!-- node 4 · sage = flushed / safe -->
+<circle cx="1015" cy="450" r="110" fill="#87A878"/>
+<text x="1015" y="412" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" letter-spacing="2" fill="#16181D">SAFE</text>
+<text x="1015" y="450" text-anchor="middle" font-family="Anton,'Arial Narrow',sans-serif" font-size="34" fill="#16181D">FLUSH ON</text>
+<text x="1015" y="488" text-anchor="middle" font-family="Anton,'Arial Narrow',sans-serif" font-size="34" fill="#16181D">SUSPEND</text>
+
+<!-- mono captions under each node -->
+<text x="185" y="515" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#16181D">01 · accrue_session</text>
+<text x="185" y="540" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" letter-spacing="1" fill="#5C554B">DELTA SINCE LAST TICK</text>
+
+<text x="465" y="600" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#16181D">02 · REAL_HOURLY_RATE[size]</text>
+<text x="465" y="625" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" letter-spacing="1" fill="#4B607F">× SECONDS ELAPSED</text>
+
+<text x="745" y="535" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#16181D">03 · STATE STORE SLAB</text>
+<text x="745" y="560" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" letter-spacing="1" fill="#8A3A14">ADD SEC + $ · ATOMIC</text>
+
+<text x="1015" y="600" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#16181D">04 · FINAL FLUSH</text>
+<text x="1015" y="625" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" letter-spacing="1" fill="#5C554B">BEFORE SHUTDOWN — SAFE</text>
+
+<rect x="48" y="692" width="1104" height="56" rx="12" fill="#16181D"/>
+<text x="600" y="727" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" letter-spacing="1.5" fill="#F2E9DC">DYNAMODB ON AWS · FIRESTORE ON GCP · RESTARTS LOSE NOTHING</text>
+</svg>

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" role="img" aria-label="AWS US-East-1 ARM Fargate driver rate built from two stacked slabs: the slate-blue bottom slab is 4 vCPU at $0.03238 per vCPU-hour adding $0.12952 per hour, the gallery-blue side slab on top is 16 GB at $0.00356 per GB-hour adding $0.05696 per hour, and together they equal the gold driver slab at $0.18648 per hour using REAL_HOURLY_RATE. Beside the driver, a smaller fire executor slab for 2 vCPU and 8 GB costs $0.09324 per hour. The XS warehouse is estimated at $0.21 per hour on Spot with metering capped at the $0.2797 per hour on-demand ceiling.">
+<title>Two parts make the driver — Fargate ARM rate formula</title>
+<rect width="1200" height="800" fill="#023661"/>
+<text x="48" y="56" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" letter-spacing="2" fill="#A0C9CB">02 / CLOUD RATES · AWS US-EAST-1 ARM FARGATE</text>
+<text x="48" y="108" font-family="Anton,'Arial Narrow',sans-serif" font-size="46" fill="#F2E9DC">TWO PARTS MAKE THE <tspan fill="#E8C86A">DRIVER.</tspan></text>
+<text x="48" y="140" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" letter-spacing="1" fill="#A0C9CB">ON-DEMAND FARGATE · $ PER vCPU-HR + $ PER GB-HR</text>
+
+<!-- stacked components: bottom slate slab (vCPU), side gallery slab (memory) on top. Dimetric 2:1 depth (56,-28); top lightest, front mid, right darkest. -->
+<polygon points="80,370 460,370 516,342 136,342" fill="#93A9BC" stroke="#16181D" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="460,370 516,342 516,474 460,502" fill="#023661" stroke="#16181D" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="80,370 460,370 460,502 80,502" fill="#4B607F" stroke="#16181D" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="80,238 460,238 516,210 136,210" fill="#A9C6E8" stroke="#16181D" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="460,238 516,210 516,342 460,370" fill="#023661" stroke="#16181D" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="80,238 460,238 460,370 80,370" fill="#0B369A" stroke="#16181D" stroke-width="2.5" stroke-linejoin="round"/>
+<text x="108" y="278" font-family="ui-monospace,Menlo,monospace" font-size="15" font-weight="700" letter-spacing="1" fill="#F2E9DC">16 GB × $0.00356</text>
+<text x="108" y="330" font-family="Anton,'Arial Narrow',sans-serif" font-size="36" fill="#F2E9DC">= $0.05696/HR</text>
+<text x="432" y="340" text-anchor="end" font-family="Anton,'Arial Narrow',sans-serif" font-size="40" fill="#F2E9DC">+</text>
+<text x="108" y="410" font-family="ui-monospace,Menlo,monospace" font-size="15" font-weight="700" letter-spacing="1" fill="#F2E9DC">4 vCPU × $0.03238</text>
+<text x="108" y="462" font-family="Anton,'Arial Narrow',sans-serif" font-size="36" fill="#F2E9DC">= $0.12952/HR</text>
+
+<text x="578" y="400" text-anchor="middle" font-family="Anton,'Arial Narrow',sans-serif" font-size="64" fill="#F2E9DC">=</text>
+
+<!-- equals slab: gold driver, same combined height as the two stacked parts -->
+<polygon points="640,238 1040,238 1096,210 696,210" fill="#E8C86A" stroke="#16181D" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="1040,238 1096,210 1096,474 1040,502" fill="#DB5227" stroke="#16181D" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="640,238 1040,238 1040,502 640,502" fill="#E3B95E" stroke="#16181D" stroke-width="2.5" stroke-linejoin="round"/>
+<text x="668" y="284" font-family="ui-monospace,Menlo,monospace" font-size="15" font-weight="700" letter-spacing="1" fill="#16181D">DRIVER · 4 vCPU · 16 GB</text>
+<text x="668" y="372" font-family="Anton,'Arial Narrow',sans-serif" font-size="62" fill="#16181D">$0.18648/hr</text>
+<text x="668" y="412" font-family="ui-monospace,Menlo,monospace" font-size="15" font-weight="700" letter-spacing="1" fill="#16181D">4 × $0.03238 + 16 × $0.00356</text>
+<text x="668" y="464" font-family="ui-monospace,Menlo,monospace" font-size="15" font-weight="700" letter-spacing="1" fill="#16181D">REAL_HOURLY_RATE[size]</text>
+
+<!-- smaller fire executor slab beside the driver -->
+<polygon points="640,540 1040,540 1096,512 696,512" fill="#FF9E6B" stroke="#16181D" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="1040,540 1096,512 1096,630 1040,658" fill="#C34811" stroke="#16181D" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="640,540 1040,540 1040,658 640,658" fill="#F3701E" stroke="#16181D" stroke-width="2.5" stroke-linejoin="round"/>
+<text x="668" y="580" font-family="ui-monospace,Menlo,monospace" font-size="15" font-weight="700" letter-spacing="1" fill="#16181D">EXECUTOR · 2 vCPU · 8 GB →</text>
+<text x="668" y="632" font-family="Anton,'Arial Narrow',sans-serif" font-size="40" fill="#16181D">$0.09324/hr</text>
+
+<!-- XS spot pill -->
+<rect x="80" y="565" width="436" height="68" rx="34" fill="#E8C86A" stroke="#16181D" stroke-width="2.5"/>
+<text x="298" y="604" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" letter-spacing="0.8" fill="#16181D">XS SPOT EST. $0.21/HR · CAP $0.2797/HR</text>
+<text x="298" y="668" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" letter-spacing="1" fill="#A0C9CB">XS = DRIVER + 1 EXECUTOR · SPOT EST.</text>
+
+<text x="600" y="752" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" letter-spacing="1.5" fill="#A0C9CB">SLATE = vCPU · GALLERY = MEMORY · GOLD = DRIVER SUM · FIRE = EXECUTOR</text>
+</svg>

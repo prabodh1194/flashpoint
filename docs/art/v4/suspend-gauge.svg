@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" role="img" aria-label="Suspend gauge with two hard stops. A horizontal budget meter runs from $0 to the $3.00 daily ceiling, to scale: slate up to $2.00, fire from $2.00 to the $2.90 tripwire, and a short garnet alarm segment from $2.90 to $3.00. At $2.90 a durable kill_switch state-store row halts all warehouses. Beside it, a timer ring shows the 7,200 second warehouse age cap, with a session-cap tick at the top of the ring where auto-suspend fires.">
+<title>Two hard stops — budget tripwire and age cap</title>
+<rect width="1200" height="800" fill="#14161D"/>
+<text x="48" y="52" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" letter-spacing="2" fill="#FF9E6B">03 / ENDPOINTS &amp; GUARDS · AUTO-SUSPEND</text>
+<text x="48" y="102" font-family="Anton,'Arial Narrow',sans-serif" font-size="44" fill="#EDEFF2">TWO HARD STOPS. <tspan fill="#F3701E">NO RUNAWAY BILLS.</tspan></text>
+<text x="48" y="134" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" letter-spacing="1" fill="#9AA6B2">BUDGET CEILING + AGE CAP · ENFORCED FROM THE STATE STORE</text>
+
+<!-- budget meter header: ceiling left, tripwire giant right -->
+<text x="80" y="192" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" letter-spacing="1.5" fill="#C3CAD3">DAILY BUDGET · SPARK_BUDGET_USD</text>
+<text x="80" y="244" font-family="Anton,'Arial Narrow',sans-serif" font-size="44" fill="#EDEFF2">$3.00</text>
+<text x="80" y="276" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" letter-spacing="1" fill="#9AA6B2">DEFAULT CEILING</text>
+<text x="1120" y="244" text-anchor="end" font-family="Anton,'Arial Narrow',sans-serif" font-size="72" fill="#F3701E">$2.90</text>
+<text x="1120" y="276" text-anchor="end" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" letter-spacing="1" fill="#FF9E6B">KILL-SWITCH TRIP · $2.90 OF $3.00</text>
+<polygon points="1073,286 1097,286 1085,310" fill="#EDEFF2"/>
+
+<!-- meter bar to scale $0-$3.00: slate $0-$2.00, fire $2.00-$2.90, garnet tripwire zone $2.90-$3.00 -->
+<clipPath id="barClip"><rect x="80" y="312" width="1040" height="48" rx="24"/></clipPath>
+<g clip-path="url(#barClip)">
+<rect x="80" y="312" width="693" height="48" fill="#4B607F"/>
+<rect x="773" y="312" width="312" height="48" fill="#F3701E"/>
+<rect x="1085" y="312" width="35" height="48" fill="#733635"/>
+</g>
+<rect x="80" y="312" width="1040" height="48" rx="24" fill="none" stroke="#76828E" stroke-width="2.5"/>
+<line x1="80" y1="360" x2="80" y2="370" stroke="#76828E" stroke-width="3"/>
+<line x1="427" y1="360" x2="427" y2="370" stroke="#76828E" stroke-width="3"/>
+<line x1="773" y1="360" x2="773" y2="370" stroke="#76828E" stroke-width="3"/>
+<line x1="1085" y1="360" x2="1085" y2="378" stroke="#EDEFF2" stroke-width="4"/>
+<line x1="1120" y1="360" x2="1120" y2="370" stroke="#76828E" stroke-width="3"/>
+<text x="80" y="396" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#C3CAD3">$0</text>
+<text x="427" y="396" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#C3CAD3">$1.00</text>
+<text x="773" y="396" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#C3CAD3">$2.00</text>
+<text x="1120" y="396" text-anchor="end" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#C3CAD3">$3.00</text>
+
+<!-- kill-switch slab -->
+<rect x="80" y="450" width="640" height="200" rx="16" fill="#20232E" stroke="#3A3F4E" stroke-width="2.5"/>
+<text x="108" y="482" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" letter-spacing="2" fill="#FF9E6B">BUDGET TRIPWIRE</text>
+<polygon points="120,515 270,515 300,500 150,500" fill="#93A9BC" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="270,515 300,500 300,562 270,577" fill="#023661" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="120,515 270,515 270,577 120,577" fill="#4B607F" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="242" cy="546" r="16" fill="#733635" stroke="#EDEFF2" stroke-width="2.5"/>
+<line x1="235" y1="539" x2="249" y2="553" stroke="#EDEFF2" stroke-width="3.5"/>
+<line x1="249" y1="539" x2="235" y2="553" stroke="#EDEFF2" stroke-width="3.5"/>
+<text x="320" y="522" font-family="ui-monospace,Menlo,monospace" font-size="15" font-weight="700" letter-spacing="1" fill="#EDEFF2">KILL_SWITCH ROW →</text>
+<text x="320" y="558" font-family="Anton,'Arial Narrow',sans-serif" font-size="24" fill="#EDEFF2">ALL WAREHOUSES HALT</text>
+<text x="320" y="590" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#9AA6B2">DURABLE STATE-STORE ROW</text>
+<text x="320" y="614" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#9AA6B2">CHECKED BEFORE A WAREHOUSE STARTS</text>
+
+<!-- timer ring: age fills to the session-cap tick at top -->
+<circle cx="920" cy="550" r="102" fill="none" stroke="#2A2D38" stroke-width="26"/>
+<path d="M 946 452 A 102 102 0 1 1 848 478" fill="none" stroke="#76828E" stroke-width="26"/>
+<path d="M 848 478 A 102 102 0 0 1 894 452" fill="none" stroke="#F3701E" stroke-width="26"/>
+<line x1="920" y1="428" x2="920" y2="468" stroke="#EDEFF2" stroke-width="6"/>
+<text x="920" y="510" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" letter-spacing="0.5" fill="#9AA6B2">WAREHOUSE_TTL_S</text>
+<text x="920" y="562" text-anchor="middle" font-family="Anton,'Arial Narrow',sans-serif" font-size="50" fill="#EDEFF2">7,200s</text>
+<text x="920" y="592" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="15" font-weight="700" letter-spacing="2" fill="#FF9E6B">AGE CAP</text>
+<text x="920" y="692" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" letter-spacing="1" fill="#9AA6B2">SESSION-CAP TICK AT TOP · AUTO-SUSPEND</text>
+
+<text x="600" y="756" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" letter-spacing="1.5" fill="#9AA6B2">BAR TO SCALE $0–$3.00 · GARNET = TRIPWIRE ALARM ONLY · SUSPENDED BURN $0</text>
+</svg>
