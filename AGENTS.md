@@ -92,7 +92,7 @@ is the end-to-end verification path.
 ## Docs
 
 `docs/code-flow.md` traces a request end to end. `docs/adr-*.md` record resolved
-decisions. `docs/quickstart.html` and `docs/deploy.html` are the local-run and AWS deploy
-guides. Update docs when a decision or flow changes. IP working notes (`docs/ip-*.md`) stay
-uncommitted and gitignored: this repo is public, and publishing a mechanism before a filing
-decision is self-disclosed prior art.
+decisions. `docs/ip-candidates.md` documents the adaptive planner (Track A) and durable
+shuffle fusion (Track B) designs openly in git. `docs/quickstart.html` and
+`docs/deploy.html` are the local-run and AWS deploy guides. Update docs when a decision
+or flow changes.
