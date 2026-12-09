@@ -78,10 +78,11 @@ donut rings, and the budget barcode.
 
 ## 5. Navbar (single spec, all pages)
 
-Paper bar, 58px, 2px ink bottom border. Left: terracotta square mark +
+Paper bar, 58px, 2px ink bottom border. Left: sunburst-ring mark +
 Anton `FLASHPOINT`. Links: Worksheet / Query Profile / Cost Center /
 Case Study (Inter 600, uppercase, `.09em`). Right: GitHub + terracotta
-`Join the waitlist` terracotta button. Mobile: links hide, mark + CTA remain.
+`Join the waitlist` terracotta button. Mobile (≤820px): burger (44px,
+checkbox toggle, no JS) opens the link panel incl. GitHub; mark + CTA remain.
 Case-study navbar is the same bar (paper), above the book.
 
 ## 6. Components

@@ -280,7 +280,7 @@ figure.diagram img { cursor: zoom-in; }
 .cs-kpi + .cs-kpi { padding-left: 22px; border-left: 1px solid var(--pline); }
 .cs-kpi b { display: block; font-family: var(--display); font-weight: 400; font-size: clamp(23px, 2.6vw, 32px); line-height: 1.05; color: var(--paper-ink); font-variant-numeric: tabular-nums; }
 .cs-kpi b .hot { color: var(--terracotta); }
-.cs-kpi span { display: block; margin-top: 8px; font-size: 13px; line-height: 1.5; color: #45403A; }
+.cs-kpi > span { display: block; margin-top: 8px; font-size: 13px; line-height: 1.5; color: #45403A; }
 @media (max-width: 680px) { .cs-kpis { grid-template-columns: minmax(0, 1fr); } .cs-kpi + .cs-kpi { padding-left: 0; border-left: 0; border-top: 1px solid var(--pline); } }
 
 /* ---------- story rail & meters ---------- */
@@ -455,12 +455,16 @@ body[data-theme="dark"] .hero .sub, body[data-theme="dark"] .sub, body[data-them
 body[data-theme="dark"] .cs-card p, body[data-theme="dark"] .exp-line, body[data-theme="dark"] .lnote-card p,
 body[data-theme="dark"] .cs-main table td, body[data-theme="dark"] details.cs-acc .cs-acc-body,
 body[data-theme="dark"] .econ-foot, .cs-main > section.theme-paper details.cs-acc .cs-acc-body,
-body[data-theme="dark"] .story-body p, body[data-theme="dark"] .cs-kpi span,
+body[data-theme="dark"] .story-body p, body[data-theme="dark"] .cs-kpi > span,
 body[data-theme="dark"] .ch-hero-sub, body[data-theme="dark"] .ch-stat span,
 body[data-theme="dark"] .ch-bullets li, body[data-theme="dark"] .ch-tl-step span,
 body[data-theme="dark"] .ch-donutwrap p, body[data-theme="dark"] .toc-sub,
 body[data-theme="dark"] .toc-progress, body[data-theme="dark"] footer,
 body[data-theme="dark"] .crumb, body[data-theme="dark"] .econ-tier li { color: var(--ink-2); }
+.cs-main .hero .sub { color: #45403A; }
+.cs-main .hero .eyebrow, .cs-main .hero .kicker, .cs-main section.hero h1 em { color: #C34811; }
+body[data-theme="dark"] .cs-main .hero .eyebrow, body[data-theme="dark"] .cs-main .hero .kicker, body[data-theme="dark"] .cs-main section.hero h1 em { color: #FF9E6B; }
+body[data-theme="dark"] .cs-main .hero .sub { color: var(--ink-2); }
 body[data-theme="dark"] .ch-bar .bl, body[data-theme="dark"] .ch-callout span { color: var(--ink-2); }
 .ch-blue .ch-bar .bl, .ch-blue .ch-callout span { color: #C3CAD3; }
 .ch-gallery .ch-bar .bl, .ch-gallery .ch-callout span { color: #DCE6F5; }
@@ -569,13 +573,13 @@ body[data-theme="dark"] .theme-toggle { background: var(--terracotta); border-co
 
 <header class="nav">
   <div class="wrap nav-in">
-    <a class="logo" href="/"><img class="logo-mark" src="/art/sunburst-ring.svg" alt="">Flashpoint</a>
+    <a class="logo" href="/"><img class="logo-mark" src="/art/sunburst-ring.svg" alt="">Flashpoint</a><input type="checkbox" class="nav-check" id="nav-toggle" aria-label="Toggle navigation menu"><label class="nav-burger" for="nav-toggle" aria-hidden="true"><span></span><span></span><span></span></label>
     <nav class="links" aria-label="Site">
       <a href="/worksheet.html">Worksheet</a>
       <a href="/query-profile.html">Query Profile</a>
       <a href="/cost-center.html">Cost Center</a>
       <a href="/case-study.html">Case Study</a>
-    </nav>
+    <a class="m-only" href="https://github.com/prabodh1194/flashpoint">GitHub</a><a class="m-only join" href="/#waitlist">Join the waitlist</a></nav>
     <div class="nav-right">
       <a href="https://github.com/prabodh1194/flashpoint">GitHub</a>
       <a class="btn primary" href="/#waitlist">Join the waitlist</a>
