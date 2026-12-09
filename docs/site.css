@@ -660,3 +660,38 @@ body > header.wrap .sub { color: #FFE3D1; }
 
 .logo-mark { width: 24px; height: 24px; flex: none; }
 body > nav .logo::before, header.nav .logo::before { display: none; }
+
+/* ==== canonical card type system — one voice per role, site-wide ====
+   Energy discipline: neutrals carry the card; fire/ember/gold is reserved
+   for the stat moment. Labels are quiet mono ink, never rust-on-tile. */
+.card .ic, .card h3 span, .outcome .card > span {
+  font-family: var(--mono); font-size: 11px; font-weight: 700;
+  letter-spacing: .14em; text-transform: uppercase; line-height: 1.4; color: inherit;
+}
+.cost-tiles .tile > span {
+  font-family: var(--mono); font-size: 11px; font-weight: 700;
+  letter-spacing: .14em; text-transform: uppercase; line-height: 1.4;
+}
+.card h3 { font-family: var(--ui); font-size: 18px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }
+.outcome .card > b { font-family: var(--display); font-weight: 400; font-size: clamp(28px, 3.2vw, 42px); letter-spacing: .01em; line-height: 1; }
+.slide-paper .card p { color: #2A211C; }
+.card .more { font-family: var(--ui); font-size: 15px; font-weight: 700; line-height: 1.5; color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px; }
+.tile b { text-transform: none; }
+.slide-dark .tile > span, .slide-gallery .tile > span { text-transform: none; font-family: var(--ui); font-size: 14px; font-weight: 400; letter-spacing: 0; line-height: 1.55; opacity: 1; }
+/* ==== dominant-hue utilities — one hue, one job, reused everywhere ====
+   gallery=query/engine · gold=cost · petrol=foundation · aqua=transport/
+   suspended · garnet=security-deep · toxic=security-signal · snow=paper */
+.card.h-gallery.h-gallery, .tile.h-gallery.h-gallery { background: #0B369A; color: #EDEFF2; border-color: transparent; }
+.card.h-petrol.h-petrol, .tile.h-petrol.h-petrol { background: #023661; color: #EDEFF2; border-color: transparent; }
+.card.h-gold.h-gold, .tile.h-gold.h-gold { background: #E8C86A; color: #16181D; border-color: transparent; }
+.card.h-aqua.h-aqua, .tile.h-aqua.h-aqua { background: #A0C9CB; color: #16181D; border-color: transparent; }
+.card.h-garnet.h-garnet, .tile.h-garnet.h-garnet { background: #733635; color: #F5F4ED; border-color: transparent; }
+.card.h-ember.h-ember, .tile.h-ember.h-ember { background: #FF9E6B; color: #16181D; border-color: transparent; }
+.card.h-toxic.h-toxic, .tile.h-toxic.h-toxic { background: #E4570B; color: #16181D; border-color: transparent; }
+.card.h-snow.h-snow, .tile.h-snow.h-snow { background: #F5F4ED; color: #16181D; border-color: transparent; }
+.card.h-gallery > b, .card.h-petrol > b, .card.h-garnet > b, .tile.h-gallery > b, .tile.h-petrol > b { color: #EDEFF2 !important; }
+.card.h-garnet > b { color: #F5F4ED !important; }
+.tile.h-gallery.h-gallery > span, .tile.h-petrol.h-petrol > span { color: #EDEFF2; }
+.tile.h-garnet.h-garnet > span { color: #F5F4ED; }
+.tile.h-gold.h-gold > span, .tile.h-aqua.h-aqua > span, .tile.h-ember.h-ember > span, .tile.h-toxic.h-toxic > span, .tile.h-snow.h-snow > span { color: #2A211C; }
+.slide-paper .card .ic, .slide-paper .card h3 span { color: inherit; }

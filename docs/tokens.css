@@ -43,6 +43,8 @@
   --terracotta:#C34811;          /* deep end of orange ramp — large fields */
 
   /* ---- brand: fire orange ---- */
+  /* energy ramp (state semantics): receded petrol/slate -> warming
+     terracotta -> running fire -> surging ember -> gold; sage = verified */
   --brand:#F3701E;               /* fill on dark; dark text on it 6.7:1 */
   --brand-hover:#FF8A3D;
   --brand-text:#FF9E6B;          /*  9.6:1 on bg — body-size ember text */

@@ -142,7 +142,7 @@ header.nav .btn.primary { background: var(--terracotta); border-color: var(--ter
 .ch-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
 .ch-stat { border-top: 3px solid var(--terracotta); padding-top: 12px; display: flex; flex-direction: column; min-height: 132px; }
 .ch-stat b { display: block; margin-top: auto; font-family: var(--display); font-weight: 400; font-size: clamp(34px, 4vw, 54px); line-height: 1; color: var(--terracotta); font-variant-numeric: tabular-nums; }
-.ch-stat span { display: block; order: -1; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; line-height: 1.45; color: #45403A; max-width: 26ch; }
+.ch-stat span { display: block; order: -1; font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; line-height: 1.45; color: #45403A; max-width: 26ch; }
 .ch-bars { margin-top: 24px; display: grid; gap: 8px; }
 .ch-bar { display: grid; grid-template-columns: 168px minmax(0, 1fr) 88px; gap: 12px; align-items: center; font-size: 12px; }
 .ch-bar .bl { font-family: var(--mono); letter-spacing: .04em; text-transform: uppercase; color: #45403A; }
@@ -182,12 +182,12 @@ figure.diagram img { cursor: zoom-in; }
 /* bento percentage tile wall */
 .ch-bento { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 20px; }
 .bn-tile { border-radius: 16px; padding: 18px; min-height: 150px; display: flex; flex-direction: column; border: 1px solid var(--pline); background: var(--card); }
-.bn-tile span { font-size: 12px; font-weight: 700; line-height: 1.4; color: #45403A; }
+.bn-tile span { font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; line-height: 1.4; color: #45403A; }
 .bn-tile b { display: block; margin-top: auto; font-family: var(--display); font-weight: 400; font-size: clamp(34px, 4vw, 52px); line-height: 1; color: var(--paper-ink); font-variant-numeric: tabular-nums; }
 .bn-tile.t1 { background: #F3701E; border-color: transparent; } .bn-tile.t1 b, .bn-tile.t1 span { color: #16181D; }
 .bn-tile.t2 { background: #FF9E6B; border-color: transparent; } .bn-tile.t2 b, .bn-tile.t2 span { color: #16181D; }
 .bn-tile.t3 { background: #E8D8C9; } .bn-tile.t3 b { color: var(--terracotta); }
-.bn-tile.t4 { background: var(--card); } .bn-tile.t4 b { color: var(--terracotta); }
+.bn-tile.t4 { background: #B9B4C8; } .bn-tile.t4 b, .bn-tile.t4 span { color: #16181D; }
 .bn-tile { position: relative; }
 .bn-mult { position: absolute; top: 14px; right: 14px; background: #16181D; color: #F2E9DC; font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; padding: 5px 10px; border-radius: 8px; }
 .bn-sf { display: block; font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .06em; color: rgba(22,24,29,.45); text-decoration: line-through; text-decoration-color: var(--terracotta); text-decoration-thickness: 2px; margin-top: 6px; }
@@ -201,6 +201,7 @@ figure.diagram img { cursor: zoom-in; }
 .thesis-card:nth-child(7n+1) span, .thesis-card:nth-child(7n+2) span, .thesis-card:nth-child(7n+3) span, .thesis-card:nth-child(7n+4) span,
 .econ-tier:nth-child(7n+1) li, .econ-tier:nth-child(7n+2) li, .econ-tier:nth-child(7n+3) li, .econ-tier:nth-child(7n+4) li { color: #2A211C; }
 .cs-card:nth-child(7n+1) h3, .cs-card:nth-child(7n+2) h3, .cs-card:nth-child(7n+3) h3, .cs-card:nth-child(7n+4) h3 { color: #16181D; }
+.cs-card .cs-card-k, .thesis-card .thesis-k, .econ-tier .econ-k { color: inherit; }
 .bn-tile.t1 .bn-mult, .bn-tile.t2 .bn-mult { color: #F2E9DC; }
 .bn-tile.t1 .bn-sf, .bn-tile.t2 .bn-sf { color: rgba(22,24,29,.62); text-decoration-color: #16181D; }
 @media (max-width: 760px) { .ch-bento { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -891,7 +892,7 @@ body[data-theme="dark"] .theme-toggle { background: var(--terracotta); border-co
         <div class="chart-legend">
           <span><i style="background:#F08A7A"></i>Eliminated shuffle &amp; sort stages</span>
           <span><i style="background:#F3701E"></i>Retained stages</span>
-          <span><i style="background:#9AA6B2"></i>Metadata &amp; CSV lookup</span>
+          <span><i style="background:#C4A3B8"></i>Metadata &amp; CSV lookup</span>
         </div>
       </div>
     </div>
@@ -2122,7 +2123,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         g.selectAll('text').attr('fill', '#C3CAD3').style('font-family', 'var(--mono)').attr('font-size', 11);
       });
 
-    var colorOf = function (r) { return r === 'eliminated' ? '#F08A7A' : (r === 'retained' ? '#F3701E' : '#93A9BC'); };
+    var colorOf = function (r) { return r === 'eliminated' ? '#F08A7A' : (r === 'retained' ? '#F3701E' : '#C4A3B8'); };
     var rows = svg.selectAll('.srow').data(stageData).join('g').attr('class', 'srow');
 
     rows.append('text')

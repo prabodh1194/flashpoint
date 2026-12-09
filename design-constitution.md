@@ -39,8 +39,10 @@ donut rings, and the budget barcode.
 - Body/UI: **Inter** (local), 14–17px, 1.55–1.6 line-height
   (14px allowed for card/table/accordion text).
 - Mono: system mono for eyebrows, meta labels, data, code.
-- Eyebrows/meta: mono or Inter 700, 10.5–12px, letter-spacing .14–.2em,
-  uppercase. Terracotta on cream, ember-amber on dark.
+- Eyebrows/meta: **mono only** (one voice site-wide), 11px, weight 700,
+  letter-spacing .14em, uppercase. Colour: tile ink on coloured tiles,
+  terracotta on open paper, ember-amber on dark fields. Never a second
+  sans eyebrow style (the old Inter-700 label variant is retired).
 - Giant numbers: Anton, tabular-nums, the hero of any proof moment.
 
 ## 3. Grid & alignment (the non-negotiables)
@@ -95,7 +97,36 @@ Case-study navbar is the same bar (paper), above the book.
   (gallery → mid-blue → pale → deep petrol → slate → silver) with
   light text on the deep steps.
   Accent top-rule (3px) on principle cards. Label on top, giant Anton
-  number anchored bottom. Budget plates (cost page) use the sage
+  number anchored bottom. **Card type (canonical, no variants):** label =
+  mono 11px/.14em tile-ink; title = Inter 700 18px/1.2/-.02em; body =
+  Inter 15px/1.55 `#2A211C` on light tiles; stat = Anton 400 anchored
+  bottom; card links = Inter 700 tile-ink, offset underline. Book cards
+  keep Anton titles (chapter system) under the same mono labels.
+- **Energy discipline** (AI-era principle, poster translation): energy =
+  compute, and it is the site's single metaphor. Neutrals (paper/ink/
+  slate) carry ~90% of every surface; fire→ember→gold appears only at
+  activation moments — running warehouse, landing number, primary CTA,
+  verified saving. **State ramp:** suspended/idle/competitor = receded
+  petrol-slate → warming terracotta `#C34811` → running fire `#F3701E` →
+  surging ember `#FF9E6B` → gold `#E8C86A` → verified sage. Cool ramp
+  (petrol→gallery→pale blue) hue-shifts the same way for data/trust
+  fields. Ramp intersections (strata overlaps, sunburst) sit at seams
+  and hero moments only — never behind text. Motion signals state only:
+  pulse while running, recede when done, removed under
+  `prefers-reduced-motion`.
+- **Colour distribution (reuse is semantic):** every hue has a named
+  job and keeps it on every page — petrol `#023661` = foundation/
+  mechanism, gallery `#0B369A` = query engine, aqua `#A0C9CB` =
+  transport/your-data/suspended, gold `#E8C86A` = cost, garnet
+  `#733635` = security-deep, toxic `#E4570B` = security-signal, plum
+  `#3F3A42` = vault field, dusty plum `#C4A3B8` = metadata series,
+  lilac `#B9B4C8` = warm repeat, sage = verified, ember = surge.
+  Adjacent grids **offset** the 7-step cycle (never restart
+  fire→cream→sage back-to-back) so the ramp's back half —
+  ember/gold/lilac/aqua — actually appears. Product surfaces carry
+  one dominant hue (Worksheet fire, Query Profile gallery, Cost
+  Center gold) in their card and on their subpage's first stat tile;
+  stat grids keep the mosaic cycle. Budget plates (cost page) use the sage
   ledger treatment: hairline rows, barcode ticks, muted trailing digits.
 - **Comparative stats (mandatory):** never show one number alone.
   Every benchmark/stat tile pairs Flashpoint (huge) with the

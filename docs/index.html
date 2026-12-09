@@ -27,7 +27,7 @@
   .slide-paper .step-tile { border-color: var(--paper-line); }
   .step-tile .n { font-family: var(--display); font-size: 44px; line-height: 1; color: var(--brand); }
   .slide-paper .step-tile .n { color: var(--terracotta); }
-  .step-tile h3 { margin: 12px 0 6px; font-size: 18px; }
+  .step-tile h3 { margin: 12px 0 6px; font-family: var(--ui); font-size: 18px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }
   .step-tile p { margin: 0; font-size: 14.5px; }
   .step-tile:nth-child(1) { background: #F3701E; border-color: transparent; color: #16181D; }
   .step-tile:nth-child(2) { background: #E8D8C9; border-color: transparent; color: #16181D; }
@@ -38,10 +38,11 @@
   .tile-stat { font-family: var(--display); font-size: clamp(26px, 2.6vw, 36px); line-height: 1.05; margin: 16px 0 2px; color: #16181D; }
   .tile-byok { font-size: 12.5px !important; margin-top: 10px !important; opacity: .85; }
   .cost-ring { position: absolute; right: 24px; top: 84px; width: min(340px, 36vw); opacity: .55; pointer-events: none; }
-  .strata-band { margin: 0; } .strata-band img { width: 100%; height: 190px; object-fit: cover; display: block; }
+  .strata-band { margin: 0; }
+  #security { background: #3F3A42; } #security .poster-title { color: #F2E9DC; } .strata-band img { width: 100%; height: 190px; object-fit: cover; display: block; }
   .mini-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
   .mini-tile { border-radius: 14px; padding: 18px; min-height: 128px; display: flex; flex-direction: column; background: #FFFDF8; border: 1px solid var(--paper-line); }
-  .mini-tile span { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #2A211C; }
+  .mini-tile span { font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #2A211C; }
   .mini-tile b { margin-top: auto; font-family: var(--display); font-weight: 400; font-size: clamp(26px, 3vw, 40px); line-height: 1; color: #16181D; }
   .mini-tile:nth-child(1) { background: #F3701E; border-color: transparent; }
   .mini-tile:nth-child(2) { background: #E8D8C9; }
@@ -253,9 +254,9 @@
       <div class="poster-meta"><span>Product</span><span class="slide-num">[05]</span><span>The warehouse Spark was missing</span></div>
       <h2 class="poster-title" style="font-size:clamp(40px,6vw,84px)">Write SQL.<br>See the cost.</h2>
       <div class="steps3">
-        <a class="card" href="worksheet.html" style="text-decoration:none"><span class="ic">Surface 01</span><h3>Worksheet</h3><p>Run SQL on a warehouse that starts on demand — history, exports, no permanent cluster.</p><span class="more" style="color:var(--brand-on-paper);font-weight:700">Explore →</span></a>
-        <a class="card" href="query-profile.html" style="text-decoration:none"><span class="ic">Surface 02</span><h3>Query Profile</h3><p>See which step of your query is slow — and what that step cost, with a shareable per-run URL.</p><span class="more" style="color:var(--brand-on-paper);font-weight:700">Explore →</span></a>
-        <a class="card" href="cost-center.html" style="text-decoration:none"><span class="ic">Surface 03</span><h3>Cost Center</h3><p>Per-second warehouse meters beside your daily cloud spend. Budgets per team, not one mystery invoice.</p><span class="more" style="color:var(--brand-on-paper);font-weight:700">Explore →</span></a>
+        <a class="card" href="worksheet.html" style="text-decoration:none"><span class="ic">Surface 01</span><h3>Worksheet</h3><p>Run SQL on a warehouse that starts on demand — history, exports, no permanent cluster.</p><span class="more">Explore →</span></a>
+        <a class="card h-gallery" href="query-profile.html" style="text-decoration:none"><span class="ic">Surface 02</span><h3>Query Profile</h3><p>See which step of your query is slow — and what that step cost, with a shareable per-run URL.</p><span class="more">Explore →</span></a>
+        <a class="card h-gold" href="cost-center.html" style="text-decoration:none"><span class="ic">Surface 03</span><h3>Cost Center</h3><p>Per-second warehouse meters beside your daily cloud spend. Budgets per team, not one mystery invoice.</p><span class="more">Explore →</span></a>
       </div>
       <div class="mini-grid" aria-label="Platform capabilities at a glance">
         <div class="mini-tile"><span>Spark Connect</span><b>:15002</b></div>
@@ -279,10 +280,10 @@
       <p class="lede" style="margin-top:20px">Start with the XS warehouse at <strong>$0.21/hr while it runs — $0.00 when it doesn&rsquo;t.</strong> There is no Flashpoint license fee: you pay AWS or GCP directly for Spot compute and your own bucket storage, billed by the second. The worksheet, query profile, and cost center come with every warehouse.</p>
 
       <div class="tile-grid" style="margin-top:8px">
-        <div class="tile"><b>~$21/mo</b><span>100 active hours on XS — vs ~$200/mo for Snowflake X-Small list, before its 60-second minimums</span></div>
-        <div class="tile"><b>$0 idle</b><span>Suspend the warehouse and compute billing stops. Storage stays on your S3/GCS bill either way</span></div>
-        <div class="tile"><b>No license</b><span>MIT-licensed and self-hosted in your account. No per-seat fee hiding in the price</span></div>
-        <div class="tile"><b>Per-second</b><span>Every query shows its own cost in the profile — budgets per team, not one mystery invoice</span></div>
+        <div class="tile h-gold"><b>~$21/mo</b><span>100 active hours on XS — vs ~$200/mo for Snowflake X-Small list, before its 60-second minimums</span></div>
+        <div class="tile h-aqua"><b>$0 idle</b><span>Suspend the warehouse and compute billing stops. Storage stays on your S3/GCS bill either way</span></div>
+        <div class="tile h-ember"><b>No license</b><span>MIT-licensed and self-hosted in your account. No per-seat fee hiding in the price</span></div>
+        <div class="tile h-gallery"><b>Per-second</b><span>Every query shows its own cost in the profile — budgets per team, not one mystery invoice</span></div>
       </div>
 
       <h3 style="margin-top:44px">Which warehouse should you start with?</h3>
@@ -305,10 +306,10 @@
       <h2 class="poster-title" style="font-size:clamp(40px,6vw,84px)">Your data never leaves your account.</h2>
       <p class="lede" style="margin-top:20px">Tables live in <strong>your</strong> S3/GCS bucket as open Iceberg/Parquet. Catalogs (Glue on AWS; on GCP, BigLake Metastore — a serverless Iceberg REST catalog at <code>biglake.googleapis.com/iceberg/v1/restcatalog</code> that syncs to BigQuery), IAM, workers — all inside your VPC. Leaving means pointing another engine at the same tables.</p>
       <div class="tile-grid">
-        <div class="tile"><b>Your VPC</b><span>gateway, driver, Spot workers</span></div>
-        <div class="tile"><b>Your bucket</b><span>Iceberg + Parquet, readable by any engine</span></div>
-        <div class="tile"><b>Your IAM</b><span>your roles, your audit trail</span></div>
-        <div class="tile"><b>MIT</b><span>open code — no lock-in to exit</span></div>
+        <div class="tile h-aqua"><b>Your VPC</b><span>gateway, driver, Spot workers</span></div>
+        <div class="tile h-garnet"><b>Your bucket</b><span>Iceberg + Parquet, readable by any engine</span></div>
+        <div class="tile h-toxic"><b>Your IAM</b><span>your roles, your audit trail</span></div>
+        <div class="tile h-snow"><b>MIT</b><span>open code — no lock-in to exit</span></div>
       </div>
       <div class="cta"><a class="btn" href="for/security.html">For security teams →</a><a class="btn" href="for/cost.html">For cost control →</a><a class="btn" href="for/platform-engineers.html">For Spark teams →</a></div>
     </div>
