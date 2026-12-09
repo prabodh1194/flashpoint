@@ -29,9 +29,10 @@ prefix `flashpoint-dev` (`locals.tf`).
 - `gateway-init.sh` clones from GitHub at boot — the branch must exist on origin.
 - Teardown: `scripts/teardown.sh` stops tasks, destroys the stack, and verifies zero
   remaining Flashpoint resources.
+- **Cloud Spend Freeze ($0 Policy):** NEVER run `tofu apply` without explicit user unlock in the current turn (`tofu validate` / `tofu plan` only).
 
 ## Commands
 
     tofu init
     tofu plan  -var-file=dev.tfvars
-    tofu apply -var-file=dev.tfvars
+    # FROZEN ($0 policy): tofu apply -var-file=dev.tfvars

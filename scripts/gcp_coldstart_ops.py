@@ -8,6 +8,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from cloud_guard import require_cloud_spend
 from demo_net import CONNECT_TIMEOUT_S
 
 GCP_PROJECT = 'gen-lang-client-0006564151'
@@ -140,6 +141,7 @@ def _guarded_bench(script_path: str, probe_fn: Callable[[str], float]) -> GceBen
 
 def run_gcp_coldstart_ladder(probe_fn: Callable[[str], float]) -> GceBenchTimings:
     """Provision ephemeral Tier C + baked Tier B Spot VMs, measure 1st/warm SQL, and destroy."""
+    require_cloud_spend('GCP cold-start benchmark')
     with tempfile.NamedTemporaryFile('w', suffix='.sh', delete=False) as tf:
         tf.write(_STARTUP_SCRIPT)
         script_path = tf.name

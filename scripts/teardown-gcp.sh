@@ -35,6 +35,12 @@ check "GCE disks ($PREFIX)" \
   "$(gcloud compute disks list --project="$GCP_PROJECT" --account="$GCP_ACCOUNT" --filter="name~^${PREFIX}" --format="value(name)" 2>/dev/null || true)"
 check "GCS buckets ($PREFIX)" \
   "$(gcloud storage buckets list --project="$GCP_PROJECT" --account="$GCP_ACCOUNT" --filter="name~^${PREFIX}" --format="value(name)" 2>/dev/null || true)"
+check "GCE custom images (fp-bench)" \
+  "$(gcloud compute images list --no-standard-images --project="$GCP_PROJECT" --account="$GCP_ACCOUNT" --filter="name~^fp-bench" --format="value(name)" 2>/dev/null || true)"
+check "Firewall rules (fp-bench)" \
+  "$(gcloud compute firewall-rules list --project="$GCP_PROJECT" --account="$GCP_ACCOUNT" --filter="name~^fp-bench" --format="value(name)" 2>/dev/null || true)"
+check "Firestore databases" \
+  "$(gcloud firestore databases list --project="$GCP_PROJECT" --account="$GCP_ACCOUNT" --format="value(name)" 2>/dev/null || true)"
 
 if [ "$FAIL" = "1" ]; then
   echo "   teardown incomplete — investigate the FAIL lines above"

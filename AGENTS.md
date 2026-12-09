@@ -70,6 +70,17 @@ gRPC endpoint (`sc://<driver-ip>:15002`); the REST gateway is the control plane 
 - Money paths (metering, rates, budget, cost series) have one source of truth:
   `gateway/config.py` and `gateway/cost_data.py`.
 
+## Hard Rule — Cloud Spend Freeze ($0 / ₹0 Policy)
+
+- **ZERO cloud spend is active.** Do **not** provision, start, upload to, or run benchmarks
+  against live GCP, AWS, or Snowflake infrastructure without explicit user approval in the
+  current session AND `FLASHPOINT_ALLOW_CLOUD_SPEND=1`.
+- Never run `tofu apply`, `gcloud compute instances create`, `gcloud run deploy`,
+  `gcloud storage cp`, `scripts/snowflake_bench.py`, `scripts/verify_tenant_isolation.py`,
+  or `--cloud gcp-live` / `gs://` targets unprompted.
+- All development and benchmarking MUST run locally (`$0`) via `scripts/e2e_demo.py`,
+  `scripts/shuffle_cost_bench.py`, `scripts/coldstart_bench.py --cloud local`, and local DuckDB/Spark.
+
 ## Coding standard
 
 Clean Code: meaningful names; small single-responsibility functions; few arguments; no

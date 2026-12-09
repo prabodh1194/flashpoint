@@ -6,6 +6,7 @@ import json
 import subprocess
 import urllib.parse
 
+from cloud_guard import require_cloud_spend
 from demo_net import expect_status, http_json, ok
 
 DEFAULT_BUCKET = 'flashpoint-dev-query-results-gen-lang-client-0006564151'
@@ -75,6 +76,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description='Verify cross-tenant GCS IAM isolation (#15).')
     parser.add_argument('--bucket', default=DEFAULT_BUCKET)
     args = parser.parse_args()
+    require_cloud_spend('GCP STS tenant isolation test')
     _verify_bucket_isolation(args.bucket)
     ok(f'GCP STS tenant isolation verified on gs://{args.bucket} (alpha=200, beta=403)')
 

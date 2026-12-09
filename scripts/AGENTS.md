@@ -3,8 +3,13 @@
 | Script | Role |
 |---|---|
 | `e2e_demo.py` | full local demo: venv → local Spark Connect (`:15002`) → seed 1M customers × 10M orders to `/tmp/spark-data` → gateway via `local_dev.py` (`:8080`) → create warehouse → register views → join/group-by → print profile summary |
-| `snowflake_bench.py` | Snowflake GCP `us-central1` comparison harness (`COPY INTO`, `USE_CACHED_RESULT=FALSE`, `QUERY_HISTORY()`, SHA-256 parity) |
-| `teardown.sh` | stop Fargate tasks → `tofu destroy` → verify zero remaining resources |
+| `snowflake_bench.py` | Snowflake GCP `us-central1` comparison harness (`COPY INTO`, `USE_CACHED_RESULT=FALSE`, `QUERY_HISTORY()`, SHA-256 parity; **frozen unless `FLASHPOINT_ALLOW_CLOUD_SPEND=1`**) |
+| `teardown.sh` | stop Fargate tasks → `tofu destroy` → verify zero remaining AWS resources |
+| `teardown-gcp.sh` | run GCP `tofu destroy` → verify zero remaining GCE/GCS/image/firewall resources |
+
+## Cloud Spend Freeze ($0 Policy)
+
+All scripts that provision GCP/Snowflake compute or storage refuse to run unless `FLASHPOINT_ALLOW_CLOUD_SPEND=1` is exported after explicit user confirmation. Local `$0` scripts (`e2e_demo.py`, `shuffle_cost_bench.py`, `coldstart_bench.py --cloud local`, `verify_iceberg.py` on `/tmp`) remain unrestricted.
 
 ## e2e_demo.py
 

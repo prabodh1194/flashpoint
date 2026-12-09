@@ -6,6 +6,7 @@ import os
 import shutil
 from dataclasses import dataclass
 
+from cloud_guard import require_cloud_spend
 from pyspark.sql import SparkSession
 
 ICEBERG_VERSION = '1.10.0'
@@ -131,6 +132,8 @@ def _parse_config() -> VerifyConfig:
 
 def main() -> None:
     cfg = _parse_config()
+    if cfg.warehouse.startswith(('gs://', 'bl://')) or cfg.catalog_type == 'rest':
+        require_cloud_spend('GCS/BigLake Iceberg verify')
     if not cfg.remote_url and os.path.isdir(cfg.warehouse):
         shutil.rmtree(cfg.warehouse)
     s1 = _build_session('iceberg-verify-session1', cfg)

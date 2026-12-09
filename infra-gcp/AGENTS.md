@@ -18,6 +18,11 @@ OpenTofu translation of the AWS stack onto Google Cloud Platform (`hashicorp/goo
 | IAM `sts:TagSession` Prefix Policy | Per-tenant SA + GCS CEL prefix condition (`tenants/<tenant>/`) | `iam.tf` |
 | Cold-start Tier Ladder (`C`/`B`/`A`) | Cold GCE boot vs AppCDS + golden image (`coldstart_tier`) | `spark-init.sh` |
 
+## Hard Rule — Cloud Spend Freeze ($0 / ₹0 Policy)
+
+- **GCP credits are exhausted (`₹0.00`).** NEVER run `tofu apply` or create GCE/GCS/Firestore/Artifact Registry resources without explicit user unlock in the current turn.
+- Keep `scripts/teardown-gcp.sh` verified clean (`0` instances, disks, buckets, custom images, firewall rules).
+
 ## Commands
 
 ```bash
@@ -26,8 +31,8 @@ cp dev.tfvars.example dev.tfvars
 tofu init
 tofu validate
 tofu plan -var-file=dev.tfvars
-# Provision (creates GCP resources against active billing):
+# FROZEN ($0 policy — requires explicit user approval):
 # tofu apply -var-file=dev.tfvars
 # Zero-spend teardown:
-# tofu destroy -var-file=dev.tfvars
+# ../scripts/teardown-gcp.sh dev.tfvars
 ```

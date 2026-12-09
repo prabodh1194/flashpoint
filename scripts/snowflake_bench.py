@@ -12,6 +12,8 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing, suppress
 
+from cloud_guard import require_cloud_spend
+
 GCS_BASE_DEFAULT = 'gs://flashpoint-dev-query-results-gen-lang-client-0006564151'
 MIB_BYTES = 1048576.0
 BURST_DAY_MOD = 12
@@ -245,6 +247,7 @@ def main() -> None:
     parser.add_argument('--sizes', default='XSMALL,SMALL', help='Comma-separated sizes')
     parser.add_argument('--out', default='snowflake_bench.json')
     args = parser.parse_args()
+    require_cloud_spend('Snowflake cloud benchmark')
     if args.load:
         _load_tables(args.warehouse, args.stage)
     results = _collect_benchmarks(args.warehouse, args.sizes.split(','))
