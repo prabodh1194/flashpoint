@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" role="img" aria-label="Four ascending circles threaded by one ink line: step 1 clone, step 2 local demo mocked, step 3 seed 11 million rows, step 4 run SQL in 2 to 3 seconds. The top circle reads 0 cloud dollars.">
+  <title>Clone to SQL in four steps</title>
+  <rect width="1200" height="800" fill="#D9D1CA"/>
+  <text x="48" y="52" font-family="ui-monospace,'SF Mono',Menlo,monospace" font-size="11" letter-spacing="2" fill="#C34811">QUICKSTART · LAPTOP TO FIRST QUERY</text>
+  <text x="48" y="112" font-family="Anton,'Arial Narrow',sans-serif" font-size="60" fill="#16181D">CLONE TO SQL. <tspan fill="#C34811">FOUR STEPS.</tspan></text>
+  <text x="48" y="148" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="16" fill="#4B607F">From clone to first query — without a cloud bill.</text>
+
+  <!-- ONE INK LINE THREADING THE ASCENDING CIRCLES -->
+  <path d="M64,602 C140,558 165,545 200,540 C245,532 320,502 420,460 C475,438 555,418 640,375 C700,345 800,308 870,280 C950,252 1025,238 1090,222" fill="none" stroke="#16181D" stroke-width="3"/>
+
+  <!-- ASCENDING STEP CIRCLES: DIAMETERS GROW WITH STEP ORDER -->
+  <circle cx="200" cy="540" r="70" fill="#F3701E"/>
+  <circle cx="420" cy="460" r="90" fill="#FF9E6B"/>
+  <circle cx="640" cy="375" r="110" fill="#E8C86A"/>
+  <circle cx="870" cy="280" r="130" fill="#87A878"/>
+
+  <!-- LINE PASSES OVER CIRCLES 1 AND 3, UNDER 2 AND 4 -->
+  <line x1="134" y1="564" x2="266" y2="516" stroke="#16181D" stroke-width="3" stroke-linecap="round"/>
+  <line x1="539" y1="418" x2="741" y2="332" stroke="#16181D" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- GIANT NUMBER INSIDE THE TOP CIRCLE -->
+  <text x="870" y="292" text-anchor="middle" font-family="Anton,'Arial Narrow',sans-serif" font-size="40" fill="#16181D">0 CLOUD $</text>
+  <text x="870" y="324" text-anchor="middle" font-family="ui-monospace,'SF Mono',Menlo,monospace" font-size="11" letter-spacing="1.5" fill="#16181D">FIRST QUERY</text>
+
+  <!-- BOLD LABELS IN THE NEGATIVE SPACE BELOW EACH CIRCLE -->
+  <g font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="15" font-weight="700" letter-spacing="0.5" fill="#16181D" text-anchor="middle">
+    <text x="200" y="645">1 · CLONE</text>
+    <text x="420" y="585">2 · LOCAL DEMO (MOCKED)</text>
+    <text x="640" y="520">3 · SEED 11M ROWS</text>
+    <text x="870" y="445">4 · RUN SQL — 2–3s</text>
+  </g>
+
+  <text x="600" y="705" text-anchor="middle" font-family="ui-monospace,'SF Mono',Menlo,monospace" font-size="11" letter-spacing="2" fill="#4B607F">CLONE → DEMO → SEED → SQL</text>
+</svg>

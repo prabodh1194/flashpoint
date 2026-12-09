@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" role="img" aria-labelledby="t d">
+<title id="t">5,264.7 MB → 232.3 MB — shuffle volume</title>
+<desc id="d">Stock shuffle 5,264.7 MB against tuned shuffle 232.3 MB with Comet. A tall cool-ramp slate slab stands beside a short true-scale heat-ramp fire slab (gold top, fire front, terracotta right) under a hairline top guide, with a small sage verified SHA-256 badge slab at right; the shared baseline is the bottom trend line. 22.7× less shuffle with Comet.</desc>
+<rect width="1200" height="800" fill="#0A0C12"/>
+<text x="48" y="48" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="14" fill="#A0C9CB" letter-spacing="3">FLASHPOINT · RANGE JOIN SHUFFLE</text>
+<text x="48" y="104" font-family="Anton,'Arial Narrow',Impact,sans-serif" font-size="60" fill="#F2E9DC"><tspan fill="#F2E9DC">SHUFFLE </tspan><tspan fill="#FF9E6B">VOLUME</tspan></text>
+<line x1="48" y1="625" x2="1152" y2="625" stroke="#76828E" stroke-width="2.5"/>
+
+<line x1="48" y1="178" x2="1152" y2="178" stroke="#76828E" stroke-width="1.5"/>
+<polygon points="72,205 344,205 398,178 126,178" fill="#76828E" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="344,205 398,178 398,598 344,625" fill="#023661" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="72,625 344,625 344,205 72,205" fill="#4B607F" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="468,606 700,606 736,588 504,588" fill="#E8C86A" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="700,606 736,588 736,607 700,625" fill="#C34811" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="468,625 700,625 700,606 468,606" fill="#F3701E" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="812,547 1064,547 1114,522 862,522" fill="#A0C9CB" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="1064,547 1114,522 1114,600 1064,625" fill="#023661" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="812,625 1064,625 1064,547 812,547" fill="#87A878" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
+<text x="208" y="335" text-anchor="middle" font-family="Anton,'Arial Narrow',Impact,sans-serif" font-size="50" fill="#F2E9DC">5,264.7 MB</text>
+<text x="584" y="512" text-anchor="middle" font-family="Anton,'Arial Narrow',Impact,sans-serif" font-size="68" fill="#FF9E6B">232.3 MB</text>
+<line x1="584" y1="606" x2="584" y2="534" stroke="#FF9E6B" stroke-width="2.5"/>
+<circle cx="584" cy="606" r="5" fill="#FF9E6B" stroke="#16181D" stroke-width="1.5"/>
+<text x="208" y="662" text-anchor="middle" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="15" fill="#B9B4C8" letter-spacing="1">STOCK SPARK</text>
+<text x="584" y="662" text-anchor="middle" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="15" fill="#FF9E6B" letter-spacing="1">TUNED · COMET</text>
+<text x="938" y="592" text-anchor="middle" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="15" fill="#16181D" letter-spacing="1" font-weight="700">VERIFIED · SHA-256</text>
+<rect x="0" y="700" width="1200" height="100" fill="#F3701E"/>
+<text x="48" y="762" text-anchor="start" font-family="Anton,'Arial Narrow',Impact,sans-serif" font-size="50" fill="#16181D">22.7× LESS SHUFFLE · WITH COMET</text>
+<text x="1152" y="762" text-anchor="end" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="11" fill="#16181D" letter-spacing="0">bars to scale · nub = min visible</text>
+</svg>

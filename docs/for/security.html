@@ -5,17 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0A0C12">
 <title>A SQL warehouse that never sees your data | Flashpoint DB</title>
-<meta name="description" content="A warehouse control plane that runs entirely on Spot compute and bucket storage in your AWS or GCP VPC: your IAM, your S3 or GCS bucket, MIT licensed. No data egress and no third-party data processor.">
+<meta name="description" content="A warehouse control plane that runs entirely on Spot compute and bucket storage in your AWS or GCP VPC: your IAM, your S3 or GCS bucket, MIT licensed. Query data and results stay in your account; the optional BYOK LLM drafting sends SQL and plan text only to the provider you choose — unset the key and nothing leaves.">
 <link rel="canonical" href="https://flashpointdb.com/for/security.html">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Flashpoint DB">
 <meta property="og:title" content="A SQL warehouse that never sees your data | Flashpoint DB">
-<meta property="og:description" content="A warehouse control plane that runs entirely in your AWS or GCP VPC: your IAM, your Spot workers, your S3 or GCS bucket, MIT licensed. No data egress.">
+<meta property="og:description" content="A warehouse control plane in your AWS or GCP VPC: your IAM, your Spot workers, your S3 or GCS bucket, MIT licensed. Optional BYOK LLM drafting is the only external call — off by default without a key.">
 <meta property="og:url" content="https://flashpointdb.com/for/security.html">
 <meta property="og:image" content="https://flashpointdb.com/mock-worksheet.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="A SQL warehouse that never sees your data | Flashpoint DB">
-<meta name="twitter:description" content="No third-party data processor, no data egress: gateway, Spot compute and bucket results stay inside your AWS or GCP VPC.">
+<meta name="twitter:description" content="Gateway, Spot compute and bucket results stay inside your AWS or GCP VPC. Optional BYOK LLM drafting (your key, your provider) is the only external call.">
 <meta name="twitter:image" content="https://flashpointdb.com/mock-worksheet.png">
 <meta name="robots" content="index, follow">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -45,14 +45,15 @@
 <header class="wrap">
   <p class="kicker">For security and compliance</p>
   <h1>Your data never leaves <em>your account.</em></h1>
-  <p class="sub">There's no third-party data processor and no export path outside your cloud because the gateway and compute stay inside your VPC with the query results.</p>
+  <p class="sub">Gateway, compute and query results stay inside your VPC — no hosted data processor. The one optional external call is BYOK LLM drafting: SQL + plan text to the provider behind your own key. Unset the key and built-in rules run fully offline.</p>
   <div class="cta">
     <a class="btn" href="#waitlist">Join the waitlist</a>
     <a class="alt" href="/quickstart.html">or run it locally</a>
   </div>
 </header>
 
-<section class="slide-paper">
+<figure class="diagram"><img src="../art/v3/security-vault.svg" alt="Layered vault strata inside a dashed VPC boundary: bucket, IAM, Spot workers, with MIT exit-free and SHA-256 parity tiles." loading="lazy"><figcaption>Your bucket, your IAM, your workers — inside one boundary. Leaving is pointing another engine at the same tables.</figcaption></figure>
+  <section class="slide-paper">
   <div class="wrap">
     <h2><span>01 / the problem</span>A SaaS data platform adds third-party risk</h2>
     <p class="lede">Every hosted warehouse puts another data processor on your vendor register and opens an egress path you have to review for residency compliance. For many teams, that security review costs more in time and overhead than running the platform itself.</p>

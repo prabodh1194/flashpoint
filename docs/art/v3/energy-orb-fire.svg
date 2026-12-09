@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800" role="img" aria-labelledby="t d">
+<title id="t">Energy orb — fire</title>
+<desc id="d">A single rounded-square energy orb on a transparent ground. A smooth diagonal ramp runs from deep plum held at the top-left through lilac and dusty plum to terracotta, burnt orange and fire, then ember and incandescent gold toward the bottom edge, with a soft flat gold glow disc rising from the bottom-left.</desc>
+<defs>
+<linearGradient id="fireDiag" x1="0.08" y1="0" x2="0.48" y2="1">
+<stop offset="0" stop-color="#3F3A42"/>
+<stop offset="0.16" stop-color="#3F3A42"/>
+<stop offset="0.28" stop-color="#B9B4C8"/>
+<stop offset="0.40" stop-color="#C4A3B8"/>
+<stop offset="0.52" stop-color="#C34811"/>
+<stop offset="0.62" stop-color="#DB5227"/>
+<stop offset="0.72" stop-color="#F3701E"/>
+<stop offset="0.84" stop-color="#FF9E6B"/>
+<stop offset="0.92" stop-color="#FFB25E"/>
+<stop offset="1" stop-color="#E8C86A"/>
+</linearGradient>
+<radialGradient id="coreGlow" cx="0.5" cy="0.5" r="0.5">
+<stop offset="0" stop-color="#F7C59F" stop-opacity="0.55"/>
+<stop offset="0.45" stop-color="#FF9E6B" stop-opacity="0.28"/>
+<stop offset="1" stop-color="#FF9E6B" stop-opacity="0"/>
+</radialGradient>
+<clipPath id="orbClip"><rect x="120" y="120" width="560" height="560" rx="180"/></clipPath>
+</defs>
+<rect x="120" y="120" width="560" height="560" rx="180" fill="url(#fireDiag)"/>
+<circle cx="285" cy="545" r="265" fill="url(#coreGlow)" clip-path="url(#orbClip)"/>
+</svg>

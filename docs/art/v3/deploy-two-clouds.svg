@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" role="img" aria-label="Two cloud stacks flanking one stateless gateway slab. Left, AWS on Fargate Spot with an S3 bucket slab. Right, GCP on GCE Spot with three spot slabs and a GCS slab. Opentofu deploys in about 15 minutes and teardown returns spend to zero.">
+  <title>Pick your cloud. Same gateway.</title>
+  <defs>
+    <marker id="arrI" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#16181D"/></marker>
+  </defs>
+  <rect width="1200" height="800" fill="#F2E9DC"/>
+  <text x="48" y="64" font-family="ui-monospace,'SF Mono',Menlo,monospace" font-size="11" letter-spacing="2" fill="#C34811">DEPLOY · TWO CLOUDS, ONE GATEWAY</text>
+  <text x="48" y="124" font-family="Anton,'Arial Narrow',sans-serif" font-size="60" fill="#16181D">PICK YOUR CLOUD. <tspan fill="#C34811">SAME GATEWAY.</tspan></text>
+  <text x="48" y="162" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="16" fill="#4B607F">Same gateway slab in the middle — your cloud account on either side.</text>
+  <text x="600" y="224" text-anchor="middle" font-family="ui-monospace,'SF Mono',Menlo,monospace" font-size="11" letter-spacing="2" fill="#4B607F">ONE GATEWAY · EITHER SIDE</text>
+
+  <text x="95" y="272" font-family="Anton,'Arial Narrow',sans-serif" font-size="28" fill="#023661">AWS · FARGATE SPOT</text>
+  <text x="805" y="272" font-family="Anton,'Arial Narrow',sans-serif" font-size="28" fill="#0B369A">GCP · GCE SPOT</text>
+
+  <!-- LEFT STACK: AWS (DRIVER / SPOT WORKERS / S3 BUCKET) -->
+  <rect x="95" y="304" width="300" height="70" rx="10" fill="#4B607F" stroke="#16181D" stroke-width="2.5"/>
+  <rect x="111" y="318" width="200" height="8" rx="4" fill="#F2E9DC" opacity="0.4"/>
+  <text x="121" y="352" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="17" font-weight="700" fill="#EDEFF2">FARGATE DRIVER</text>
+  <circle cx="344" cy="340" r="6" fill="#F3701E"/><circle cx="366" cy="340" r="6" fill="#F2E9DC"/>
+
+  <rect x="95" y="396" width="300" height="70" rx="10" fill="#0B369A" stroke="#16181D" stroke-width="2.5"/>
+  <rect x="111" y="410" width="200" height="8" rx="4" fill="#F2E9DC" opacity="0.4"/>
+  <text x="121" y="444" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="17" font-weight="700" fill="#EDEFF2">SPOT WORKERS</text>
+  <circle cx="344" cy="432" r="6" fill="#F3701E"/><circle cx="366" cy="432" r="6" fill="#F2E9DC"/>
+
+  <rect x="95" y="488" width="300" height="70" rx="10" fill="#023661" stroke="#16181D" stroke-width="2.5"/>
+  <rect x="111" y="502" width="200" height="8" rx="4" fill="#F2E9DC" opacity="0.4"/>
+  <text x="121" y="536" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="17" font-weight="700" fill="#EDEFF2">S3 BUCKET</text>
+  <circle cx="344" cy="524" r="6" fill="#A0C9CB"/><circle cx="366" cy="524" r="6" fill="#F2E9DC"/>
+
+  <!-- RIGHT STACK: GCP (GCE DRIVER / 3 SPOT SLABS / GCS) -->
+  <rect x="805" y="304" width="300" height="70" rx="10" fill="#4B607F" stroke="#16181D" stroke-width="2.5"/>
+  <rect x="821" y="318" width="200" height="8" rx="4" fill="#F2E9DC" opacity="0.4"/>
+  <text x="831" y="352" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="17" font-weight="700" fill="#EDEFF2">GCE DRIVER</text>
+  <circle cx="1054" cy="340" r="6" fill="#F3701E"/><circle cx="1076" cy="340" r="6" fill="#F2E9DC"/>
+
+  <rect x="805" y="396" width="92" height="70" rx="10" fill="#0B369A" stroke="#16181D" stroke-width="2.5"/>
+  <rect x="909" y="396" width="92" height="70" rx="10" fill="#0B369A" stroke="#16181D" stroke-width="2.5"/>
+  <rect x="1013" y="396" width="92" height="70" rx="10" fill="#0B369A" stroke="#16181D" stroke-width="2.5"/>
+  <g font-family="ui-monospace,'SF Mono',Menlo,monospace" font-size="11" letter-spacing="1" fill="#EDEFF2" text-anchor="middle">
+    <text x="851" y="428">SPOT 1</text>
+    <text x="955" y="428">SPOT 2</text>
+    <text x="1059" y="428">SPOT 3</text>
+  </g>
+  <circle cx="851" cy="446" r="5" fill="#F3701E"/>
+  <circle cx="955" cy="446" r="5" fill="#F3701E"/>
+  <circle cx="1059" cy="446" r="5" fill="#F3701E"/>
+
+  <rect x="805" y="488" width="300" height="70" rx="10" fill="#023661" stroke="#16181D" stroke-width="2.5"/>
+  <rect x="821" y="502" width="200" height="8" rx="4" fill="#F2E9DC" opacity="0.4"/>
+  <text x="831" y="536" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="17" font-weight="700" fill="#EDEFF2">GCS BUCKET</text>
+  <circle cx="1054" cy="524" r="6" fill="#A0C9CB"/><circle cx="1076" cy="524" r="6" fill="#F2E9DC"/>
+
+  <!-- CENTER: STATELESS GATEWAY -->
+  <rect x="460" y="304" width="280" height="254" rx="14" fill="#F5F4ED" stroke="#16181D" stroke-width="3.5"/>
+  <text x="488" y="348" font-family="ui-monospace,'SF Mono',Menlo,monospace" font-size="11" letter-spacing="2" fill="#C34811">CONTROL PLANE</text>
+  <text x="488" y="398" font-family="Anton,'Arial Narrow',sans-serif" font-size="34" fill="#16181D">STATELESS</text>
+  <text x="488" y="440" font-family="Anton,'Arial Narrow',sans-serif" font-size="34" fill="#C34811">GATEWAY</text>
+  <text x="488" y="476" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="14" fill="#16181D">Lifecycle · dispatch</text>
+  <text x="488" y="498" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="14" fill="#16181D">metering · profiles</text>
+  <circle cx="494" cy="530" r="6" fill="#F3701E"/><circle cx="522" cy="530" r="6" fill="#C34811"/><circle cx="550" cy="530" r="6" fill="#E8C86A"/>
+
+  <!-- CONNECTORS -->
+  <line x1="395" y1="431" x2="452" y2="431" stroke="#16181D" stroke-width="3" marker-end="url(#arrI)"/>
+  <line x1="740" y1="431" x2="797" y2="431" stroke="#16181D" stroke-width="3" marker-end="url(#arrI)"/>
+
+  <text x="95" y="592" font-family="ui-monospace,'SF Mono',Menlo,monospace" font-size="11" letter-spacing="1.5" fill="#4B607F">OBJECT STORE · ICEBERG</text>
+  <text x="1105" y="592" text-anchor="end" font-family="ui-monospace,'SF Mono',Menlo,monospace" font-size="11" letter-spacing="1.5" fill="#4B607F">OBJECT STORE · ICEBERG</text>
+
+  <!-- BOTTOM MONO STRIP -->
+  <rect x="48" y="632" width="1104" height="44" rx="12" fill="#16181D"/>
+  <text x="600" y="660" text-anchor="middle" font-family="ui-monospace,'SF Mono',Menlo,monospace" font-size="11" letter-spacing="3" fill="#EDEFF2">OPENTOFU · ~15 MIN · TEARDOWN → $0</text>
+  <text x="48" y="724" font-family="ui-monospace,'SF Mono',Menlo,monospace" font-size="11" letter-spacing="1.5" fill="#4B607F">AWS · infra/</text>
+  <text x="1152" y="724" text-anchor="end" font-family="ui-monospace,'SF Mono',Menlo,monospace" font-size="11" letter-spacing="1.5" fill="#4B607F">GCP · infra-gcp/</text>
+</svg>

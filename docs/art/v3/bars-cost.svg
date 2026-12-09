@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" role="img" aria-labelledby="t d">
+<title id="t">37¢ → 0.14¢ — cold query cost</title>
+<desc id="d">Snowflake Small cold cost 37¢ per query against a Flashpoint cold cost of 0.14¢ per query. Two rounded tile columns on a shared baseline: a tall cool-ramp stacked tile column (slate to petrol) carries its struck label top-left and 37¢ bottom-left inside; a minimum-visible fire pill carries a leader-labelled 0.14¢. Column heights are proportional except the nub. 264× cheaper.</desc>
+<rect width="1200" height="800" fill="#0A0C12"/>
+<text x="48" y="48" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="14" fill="#A0C9CB" letter-spacing="3">FLASHPOINT · COLD QUERY</text>
+<text x="48" y="104" font-family="Anton,'Arial Narrow',Impact,sans-serif" font-size="60" fill="#F2E9DC"><tspan fill="#F2E9DC">COST PER QUERY</tspan></text>
+<line x1="48" y1="625" x2="1152" y2="625" stroke="#76828E" stroke-width="2.5"/>
+
+<line x1="48" y1="205" x2="1152" y2="205" stroke="#76828E" stroke-width="1.5"/>
+<rect x="140" y="205" width="300" height="99" rx="14" fill="#76828E" stroke="#16181D" stroke-width="2"/>
+<rect x="140" y="312" width="300" height="99" rx="14" fill="#4B607F" stroke="#16181D" stroke-width="2"/>
+<rect x="140" y="419" width="300" height="99" rx="14" fill="#0B369A" stroke="#16181D" stroke-width="2"/>
+<rect x="140" y="526" width="300" height="99" rx="14" fill="#023661" stroke="#16181D" stroke-width="2"/>
+<rect x="780" y="597" width="220" height="28" rx="14" fill="#F3701E" stroke="#16181D" stroke-width="2"/>
+<text x="164" y="248" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="15" fill="#16181D" letter-spacing="1">SNOWFLAKE SMALL · COLD</text>
+<line x1="164" y1="242" x2="382" y2="242" stroke="#DB5227" stroke-width="3"/>
+<text x="164" y="598" text-anchor="start" font-family="Anton,'Arial Narrow',Impact,sans-serif" font-size="92" fill="#F2E9DC">37¢</text>
+<text x="890" y="530" text-anchor="middle" font-family="Anton,'Arial Narrow',Impact,sans-serif" font-size="92" fill="#FF9E6B">0.14¢</text>
+<line x1="890" y1="597" x2="890" y2="552" stroke="#FF9E6B" stroke-width="2.5"/>
+<circle cx="890" cy="597" r="5" fill="#FF9E6B" stroke="#16181D" stroke-width="1.5"/>
+<text x="890" y="662" text-anchor="middle" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="15" fill="#FF9E6B" letter-spacing="1">FLASHPOINT · COLD</text>
+<rect x="0" y="700" width="1200" height="100" fill="#F3701E"/>
+<text x="48" y="762" text-anchor="start" font-family="Anton,'Arial Narrow',Impact,sans-serif" font-size="64" fill="#16181D">264× CHEAPER</text>
+<text x="1152" y="762" text-anchor="end" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="11" fill="#16181D" letter-spacing="0">bars to scale · nub = min visible</text>
+</svg>

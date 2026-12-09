@@ -51,6 +51,11 @@
   --brand-wash:rgba(243,112,30,.14);
   --brand-on-paper:#8A3A14;      /*  5.6:1 on cream */
   --fire-hi:#F7C59F;             /* white-hot ring core (graphics only) */
+  --cover-deep:#A83E0E;          /* cover gradient end stop */
+  --toxic:#E4570B;              /* security-signal */
+  --snow:#F5F4ED;               /* morning snow */
+  --aqua:#A0C9CB;               /* transport / your-data */
+  --garnet:#733635;             /* security-deep */
 
   /* ---- semantics, muted to blend ---- */
   --pass:#8FC1A0;

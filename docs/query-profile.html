@@ -22,7 +22,7 @@
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="site.css">
 <style>
-  nav a[aria-current="page"] { color: var(--ink-1); font-weight: 500; }
+  nav a[aria-current="page"] { color: var(--terracotta); font-weight: 700; }
   .brand-note { color: var(--brand-text); }
   .card b.pass { color: var(--pass); }
   .card b.warn { color: var(--warn); }
@@ -62,7 +62,7 @@
     <a class="logo" href="/"><img class="logo-mark" src="/art/sunburst-ring.svg" alt="">Flashpoint</a><input type="checkbox" class="nav-check" id="nav-toggle" aria-label="Toggle navigation menu"><label class="nav-burger" for="nav-toggle" aria-hidden="true"><span></span><span></span><span></span></label>
     <nav class="links" aria-label="Site">
       <a href="/worksheet.html">Worksheet</a>
-      <a href="/query-profile.html">Query Profile</a>
+      <a href="/query-profile.html" aria-current="page">Query Profile</a>
       <a href="/cost-center.html">Cost Center</a>
       <a href="/case-study.html">Case Study</a>
     <a class="m-only" href="https://github.com/prabodh1194/flashpoint">GitHub</a><a class="m-only join" href="/#waitlist">Join the waitlist</a></nav>
@@ -77,7 +77,7 @@
   <div class="wrap"><p class="crumb"><a href="/">flashpoint</a> / query-profile</p></div>
 
   <header class="wrap">
-    <p class="kicker">Query Profile &middot; Spark UI :4040 &middot; WholeStageCodegen &middot; TelemetrySnapshot</p>
+    <p class="kicker">Query profile &middot; Spark UI :4040 &middot; whole-stage codegen &middot; telemetry snapshots</p>
     <h1>See every operator. <em>Arm hooks from stage telemetry.</em></h1>
     <p class="sub">Flashpoint pulls completed SQL DAGs from port 4040 on the Spark driver, maps fused WholeStageCodegen treatments back to operator nodes, and captures bottleneck telemetry inside the JVM.</p>
     <div class="badge-row" aria-label="Operator states">

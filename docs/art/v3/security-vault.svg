@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" role="img" aria-label="Layered vault strata inside a dashed VPC boundary: spot workers on top, your IAM, your bucket with Iceberg, garnet foundation. Nothing leaves the VPC. Side tiles read MIT exit free and SHA-256 parity.">
+  <title>Your cloud, your boundary</title>
+  <rect width="1200" height="800" fill="#3F3A42"/>
+  <text x="48" y="52" font-family="ui-monospace,'SF Mono',Menlo,monospace" font-size="11" letter-spacing="2" fill="#A0C9CB">SECURITY · YOUR CLOUD, YOUR RULES</text>
+  <text x="48" y="112" font-family="Anton,'Arial Narrow',sans-serif" font-size="58" fill="#EDEFF2">NOTHING LEAVES <tspan fill="#A0C9CB">THE VPC.</tspan></text>
+  <text x="48" y="146" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="16" fill="#EDEFF2">Data, identity and workers stay inside your boundary.</text>
+
+  <!-- SIDE TILE: MIT -->
+  <rect x="48" y="330" width="270" height="230" rx="16" fill="#F5F4ED"/>
+  <text x="76" y="374" font-family="ui-monospace,'SF Mono',Menlo,monospace" font-size="11" letter-spacing="2" fill="#16181D">OPEN SOURCE</text>
+  <text x="76" y="442" font-family="Anton,'Arial Narrow',sans-serif" font-size="64" fill="#16181D">MIT</text>
+  <text x="76" y="484" font-family="Anton,'Arial Narrow',sans-serif" font-size="26" fill="#C34811">EXIT FREE</text>
+  <text x="76" y="514" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="13" fill="#16181D">Your data stays</text>
+  <text x="76" y="534" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="13" fill="#16181D">readable by any engine.</text>
+
+  <!-- SIDE TILE: SHA-256 -->
+  <rect x="942" y="330" width="210" height="230" rx="16" fill="#E4570B"/>
+  <text x="970" y="374" font-family="ui-monospace,'SF Mono',Menlo,monospace" font-size="11" letter-spacing="1.5" fill="#16181D">PLAN INTEGRITY</text>
+  <text x="970" y="430" font-family="Anton,'Arial Narrow',sans-serif" font-size="36" fill="#16181D">SHA-256</text>
+  <text x="970" y="474" font-family="Anton,'Arial Narrow',sans-serif" font-size="36" fill="#16181D">PARITY</text>
+  <text x="970" y="510" font-family="ui-monospace,'SF Mono',Menlo,monospace" font-size="11" letter-spacing="1.5" fill="#16181D">VERIFIED PLANS</text>
+  <rect x="970" y="528" width="12" height="12" fill="#16181D"/>
+  <rect x="990" y="528" width="12" height="12" fill="#16181D"/>
+  <rect x="1010" y="528" width="12" height="12" fill="#16181D"/>
+
+  <!-- VPC BOUNDARY -->
+  <rect x="350" y="272" width="564" height="392" rx="20" fill="none" stroke="#E8C86A" stroke-width="3" stroke-dasharray="12 9"/>
+  <rect x="502" y="257" width="260" height="30" rx="15" fill="#E8C86A"/>
+  <text x="632" y="276" text-anchor="middle" font-family="ui-monospace,'SF Mono',Menlo,monospace" font-size="11" letter-spacing="1.5" fill="#16181D">YOUR VPC — NOTHING LEAVES</text>
+
+  <!-- VAULT STRATA, BOTTOM TO TOP (DIMETRIC 2:1, DX 64 / DY -32) -->
+  <!-- GARNET BASE -->
+  <polygon points="380,568 444,536 884,536 820,568" fill="#C34811" stroke="#3F3A42" stroke-width="2.5" stroke-linejoin="round"/>
+  <polygon points="820,568 884,536 884,604 820,636" fill="#16181D" stroke="#3F3A42" stroke-width="2.5" stroke-linejoin="round"/>
+  <rect x="380" y="568" width="440" height="68" fill="#733635" stroke="#3F3A42" stroke-width="2.5"/>
+  <circle cx="408" cy="602" r="5" fill="#F5F4ED"/><circle cx="430" cy="602" r="5" fill="#E8C86A"/><circle cx="452" cy="602" r="5" fill="#F5F4ED"/>
+  <text x="474" y="607" font-family="ui-monospace,'SF Mono',Menlo,monospace" font-size="11" letter-spacing="2" fill="#F5F4ED">FOUNDATION</text>
+
+  <!-- PETROL: YOUR BUCKET · ICEBERG -->
+  <polygon points="400,492 464,460 864,460 800,492" fill="#0B369A" stroke="#3F3A42" stroke-width="2.5" stroke-linejoin="round"/>
+  <polygon points="800,492 864,460 864,528 800,560" fill="#0A0C12" stroke="#3F3A42" stroke-width="2.5" stroke-linejoin="round"/>
+  <rect x="400" y="492" width="400" height="68" fill="#023661" stroke="#3F3A42" stroke-width="2.5"/>
+  <polygon points="428,520 452,520 448,544 432,544" fill="none" stroke="#F5F4ED" stroke-width="2.5" stroke-linejoin="round"/>
+  <line x1="426" y1="516" x2="454" y2="516" stroke="#F5F4ED" stroke-width="2.5"/>
+  <text x="474" y="534" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="17" font-weight="600" fill="#F5F4ED">YOUR BUCKET · ICEBERG</text>
+
+  <!-- GALLERY: YOUR IAM -->
+  <polygon points="420,416 484,384 844,384 780,416" fill="#4B607F" stroke="#3F3A42" stroke-width="2.5" stroke-linejoin="round"/>
+  <polygon points="780,416 844,384 844,452 780,484" fill="#023661" stroke="#3F3A42" stroke-width="2.5" stroke-linejoin="round"/>
+  <rect x="420" y="416" width="360" height="68" fill="#0B369A" stroke="#3F3A42" stroke-width="2.5"/>
+  <circle cx="452" cy="442" r="8" fill="none" stroke="#F5F4ED" stroke-width="2.5"/>
+  <rect x="458" y="439" width="20" height="5" fill="#F5F4ED"/>
+  <rect x="472" y="444" width="5" height="10" fill="#F5F4ED"/>
+  <text x="494" y="458" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="17" font-weight="600" fill="#F5F4ED">YOUR IAM</text>
+
+  <!-- AQUA TOP: SPOT WORKERS -->
+  <polygon points="440,340 504,308 824,308 760,340" fill="#F5F4ED" stroke="#3F3A42" stroke-width="2.5" stroke-linejoin="round"/>
+  <polygon points="760,340 824,308 824,376 760,408" fill="#76828E" stroke="#3F3A42" stroke-width="2.5" stroke-linejoin="round"/>
+  <rect x="440" y="340" width="320" height="68" fill="#A0C9CB" stroke="#3F3A42" stroke-width="2.5"/>
+  <rect x="458" y="366" width="12" height="12" fill="#16181D"/>
+  <rect x="476" y="366" width="12" height="12" fill="#16181D"/>
+  <rect x="494" y="366" width="12" height="12" fill="#16181D"/>
+  <text x="522" y="382" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="17" font-weight="600" fill="#16181D">SPOT WORKERS</text>
+
+  <text x="600" y="712" text-anchor="middle" font-family="ui-monospace,'SF Mono',Menlo,monospace" font-size="11" letter-spacing="2" fill="#A0C9CB">YOUR BUCKET · YOUR IAM · YOUR WORKERS</text>
+</svg>

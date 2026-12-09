@@ -22,7 +22,7 @@
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="site.css">
 <style>
-  nav a[aria-current="page"] { color: var(--ink-1); font-weight: 500; }
+  nav a[aria-current="page"] { color: var(--terracotta); font-weight: 700; }
   .brand-note { color: var(--brand-text); }
   .pill-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
   .pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 980px; border: 1px solid var(--hairline-strong); background: var(--surface); font-family: var(--mono); font-size: 12px; color: var(--ink-2); }
@@ -64,7 +64,7 @@
   <div class="wrap nav-in">
     <a class="logo" href="/"><img class="logo-mark" src="/art/sunburst-ring.svg" alt="">Flashpoint</a><input type="checkbox" class="nav-check" id="nav-toggle" aria-label="Toggle navigation menu"><label class="nav-burger" for="nav-toggle" aria-hidden="true"><span></span><span></span><span></span></label>
     <nav class="links" aria-label="Site">
-      <a href="/worksheet.html">Worksheet</a>
+      <a href="/worksheet.html" aria-current="page">Worksheet</a>
       <a href="/query-profile.html">Query Profile</a>
       <a href="/cost-center.html">Cost Center</a>
       <a href="/case-study.html">Case Study</a>
@@ -80,7 +80,7 @@
   <div class="wrap"><p class="crumb"><a href="/">flashpoint</a> / worksheet</p></div>
 
   <header class="wrap">
-    <p class="kicker">SQL Worksheet &middot; Spark Connect gRPC &middot; Plan pinning</p>
+    <p class="kicker">SQL worksheet &middot; plan pinning</p>
     <h1>Write SQL once. <em>Verify every plan change.</em></h1>
     <p class="sub">Run queries in the browser over REST or point notebooks straight at Spark Connect on port 15002. Slow queries get an optional rewrite that must match output hashes before it ever gets pinned.</p>
     <div class="pill-row" aria-label="Execution states">

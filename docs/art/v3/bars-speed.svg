@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" role="img" aria-labelledby="t d">
+<title id="t">333.0s → 10.3s — cold range join time</title>
+<desc id="d">Snowflake Small cold range join 333.0s against Flashpoint cold range join 10.3s. A tall cool-ramp slate isometric slab stands beside a tiny heat-ramp fire slab (gold top, fire front, terracotta right) at true proportional height, under a hairline top guide; the shared baseline is the bottom trend line. 32.3× faster.</desc>
+<rect width="1200" height="800" fill="#0A0C12"/>
+<text x="48" y="48" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="14" fill="#A0C9CB" letter-spacing="3">FLASHPOINT · RANGE JOIN</text>
+<text x="48" y="104" font-family="Anton,'Arial Narrow',Impact,sans-serif" font-size="60" fill="#F2E9DC"><tspan fill="#F2E9DC">RANGE JOIN TIME</tspan></text>
+<line x1="48" y1="625" x2="1152" y2="625" stroke="#76828E" stroke-width="2.5"/>
+
+<line x1="48" y1="175" x2="1152" y2="175" stroke="#76828E" stroke-width="1.5"/>
+<polygon points="140,205 440,205 500,175 200,175" fill="#76828E" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="440,205 500,175 500,595 440,625" fill="#023661" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="140,625 440,625 440,205 140,205" fill="#4B607F" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="780,611 1000,611 1032,595 812,595" fill="#E8C86A" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="1000,611 1032,595 1032,609 1000,625" fill="#C34811" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="780,625 1000,625 1000,611 780,611" fill="#F3701E" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
+<text x="290" y="335" text-anchor="middle" font-family="Anton,'Arial Narrow',Impact,sans-serif" font-size="80" fill="#F2E9DC">333.0s</text>
+<text x="890" y="530" text-anchor="middle" font-family="Anton,'Arial Narrow',Impact,sans-serif" font-size="92" fill="#FF9E6B">10.3s</text>
+<line x1="890" y1="611" x2="890" y2="552" stroke="#FF9E6B" stroke-width="2.5"/>
+<circle cx="890" cy="611" r="5" fill="#FF9E6B" stroke="#16181D" stroke-width="1.5"/>
+<text x="290" y="662" text-anchor="middle" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="15" fill="#B9B4C8" letter-spacing="1">SNOWFLAKE SMALL · COLD</text>
+<line x1="175" y1="656" x2="405" y2="656" stroke="#DB5227" stroke-width="3"/>
+<text x="890" y="662" text-anchor="middle" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="15" fill="#FF9E6B" letter-spacing="1">FLASHPOINT · COLD</text>
+<rect x="0" y="700" width="1200" height="100" fill="#F3701E"/>
+<text x="48" y="762" text-anchor="start" font-family="Anton,'Arial Narrow',Impact,sans-serif" font-size="64" fill="#16181D">32.3× FASTER</text>
+<text x="1152" y="762" text-anchor="end" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="11" fill="#16181D" letter-spacing="0">bars to scale · nub = min visible</text>
+</svg>

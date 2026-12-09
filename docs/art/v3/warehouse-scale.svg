@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" role="img" aria-labelledby="t d">
+<title id="t">Warehouse scale — XS, 16-vCPU and 28-vCPU</title>
+<desc id="d">Three ascending isometric warehouse slabs on dark ground: XS at $0.21/hr Spot with one worker cube, 16-vCPU at $0.33/hr with three worker cubes, and 28-vCPU at $0.49/hr with three worker cubes. Hue progresses left to right from the XS heat ramp (gold top, fire front, terracotta right) into the cool petrol ramp (gallery, then petrol fronts), under a hairline top guide at the tallest slab. Slab heights are proportional to dollars per hour.</desc>
+<rect width="1200" height="800" fill="#0A0C12"/>
+<text x="48" y="48" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="14" fill="#A0C9CB" letter-spacing="3">FLASHPOINT WAREHOUSES</text>
+<text x="48" y="104" font-family="Anton,'Arial Narrow',Impact,sans-serif" font-size="60" fill="#F2E9DC"><tspan fill="#F2E9DC">PICK YOUR SIZE</tspan></text>
+<line x1="48" y1="625" x2="1152" y2="625" stroke="#76828E" stroke-width="2.5"/>
+
+<line x1="48" y1="180" x2="1152" y2="180" stroke="#76828E" stroke-width="1.5"/>
+<polygon points="105,445 355,445 405,420 155,420" fill="#E8C86A" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="355,445 405,420 405,600 355,625" fill="#C34811" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="105,625 355,625 355,445 105,445" fill="#F3701E" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="455,342 705,342 755,317 505,317" fill="#4B607F" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="705,342 755,317 755,600 705,625" fill="#023661" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="455,625 705,625 705,342 455,342" fill="#0B369A" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="805,205 1055,205 1105,180 855,180" fill="#0B369A" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="1055,205 1105,180 1105,600 1055,625" fill="#16181D" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="805,625 1055,625 1055,205 805,205" fill="#023661" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="213,411 247,411 265,402 231,402" fill="#F2E9DC" stroke="#16181D" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="247,411 265,402 265,436 247,445" fill="#76828E" stroke="#16181D" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="213,445 247,445 247,411 213,411" fill="#B9B4C8" stroke="#16181D" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="230" y="358" text-anchor="middle" font-family="Anton,'Arial Narrow',Impact,sans-serif" font-size="56" fill="#FF9E6B">XS</text>
+<text x="230" y="533" text-anchor="middle" font-family="Anton,'Arial Narrow',Impact,sans-serif" font-size="46" fill="#16181D">$0.21/hr</text>
+<text x="230" y="662" text-anchor="middle" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="14" fill="#F2E9DC" letter-spacing="1">XS · 1 WORKER CUBE</text>
+<polygon points="488,308 522,308 540,299 506,299" fill="#F2E9DC" stroke="#16181D" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="522,308 540,299 540,333 522,342" fill="#76828E" stroke="#16181D" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="488,342 522,342 522,308 488,308" fill="#B9B4C8" stroke="#16181D" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="563,308 597,308 615,299 581,299" fill="#F2E9DC" stroke="#16181D" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="597,308 615,299 615,333 597,342" fill="#76828E" stroke="#16181D" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="563,342 597,342 597,308 563,308" fill="#B9B4C8" stroke="#16181D" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="638,308 672,308 690,299 656,299" fill="#F2E9DC" stroke="#16181D" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="672,308 690,299 690,333 672,342" fill="#76828E" stroke="#16181D" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="638,342 672,342 672,308 638,308" fill="#B9B4C8" stroke="#16181D" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="580" y="255" text-anchor="middle" font-family="Anton,'Arial Narrow',Impact,sans-serif" font-size="56" fill="#F2E9DC">16-vCPU</text>
+<text x="580" y="430" text-anchor="middle" font-family="Anton,'Arial Narrow',Impact,sans-serif" font-size="46" fill="#F2E9DC">$0.33/hr</text>
+<text x="580" y="662" text-anchor="middle" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="14" fill="#F2E9DC" letter-spacing="1">16-vCPU · 3 WORKER CUBES</text>
+<polygon points="838,171 872,171 890,162 856,162" fill="#F2E9DC" stroke="#16181D" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="872,171 890,162 890,196 872,205" fill="#76828E" stroke="#16181D" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="838,205 872,205 872,171 838,171" fill="#B9B4C8" stroke="#16181D" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="913,171 947,171 965,162 931,162" fill="#F2E9DC" stroke="#16181D" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="947,171 965,162 965,196 947,205" fill="#76828E" stroke="#16181D" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="913,205 947,205 947,171 913,171" fill="#B9B4C8" stroke="#16181D" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="988,171 1022,171 1040,162 1006,162" fill="#F2E9DC" stroke="#16181D" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="1022,171 1040,162 1040,196 1022,205" fill="#76828E" stroke="#16181D" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="988,205 1022,205 1022,171 988,171" fill="#B9B4C8" stroke="#16181D" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="930" y="118" text-anchor="middle" font-family="Anton,'Arial Narrow',Impact,sans-serif" font-size="56" fill="#F2E9DC">28-vCPU</text>
+<text x="930" y="293" text-anchor="middle" font-family="Anton,'Arial Narrow',Impact,sans-serif" font-size="46" fill="#F2E9DC">$0.49/hr</text>
+<text x="930" y="662" text-anchor="middle" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="14" fill="#F2E9DC" letter-spacing="1">28-vCPU · 3 WORKER CUBES</text>
+<rect x="0" y="700" width="1200" height="100" fill="#F3701E"/>
+<text x="48" y="758" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="30" fill="#16181D" letter-spacing="2" font-weight="700">SPOT · PER-SECOND · $0 IDLE</text>
+<text x="1152" y="758" text-anchor="end" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="11" fill="#16181D" letter-spacing="0">HEIGHTS TO $/HR SCALE · CUBES = WORKERS</text>
+</svg>

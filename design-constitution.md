@@ -22,18 +22,21 @@ document, the component loses. Source of truth: `docs/tokens.css`,
 | Fire orange | `#F3701E` | `--brand` | Buttons/fills on dark, fire-ring strokes |
 | Ember text | `#FF9E6B` | `--brand-text` | Orange text on dark only (never on cream) |
 | On-paper ember | `#8A3A14` | `--brand-on-paper` | Orange text on cream |
+| Security set | `#F5F4ED` / `#A0C9CB` / `#E4570B` / `#733635` | `--snow`/`--aqua`/`--toxic`/`--garnet` | Security section tiles (Morning Snow / Aqua Mist / Toxic Orange / Garnet) |
+| Cover deep | `#A83E0E` | `--cover-deep` | End stop of cover/ember gradient fields |
 
 Rules: orange is a *ramp* (terracotta → burnt → fire), never neon-on-black.
 Text on cream is always `#16181D` / `#45403A`. Text on dark is
 `#EDEFF2` / `#C3CAD3` / `#9AA6B2`. Green `#8FC1A0` means verified/win only.
 No gradients in chrome (flat fields); gradients allowed only in
-ember wave fields (cover + cost band), fire-ring/sunburst artwork,
-donut rings, and the budget barcode.
+ember wave fields (cover + cost band), fire-ring/sunburst and
+`docs/art/v3/` energy-orb artwork, donut rings, and the budget barcode.
 
 ## 2. Type
 
-- Display: **Anton** (local `@font-face`), uppercase, tight leading
-  (0.9–1.08). Used for H1/H2, poster titles, giant numbers, TOC numbers.
+- Display: **Anton** (local `@font-face`), tight leading (0.9–1.08).
+  Uppercase on poster/cover titles; subpage H1/H2 are sentence-case.
+  Used for H1/H2, poster titles, giant numbers, TOC numbers.
 - Serif accent: **Fraunces** italic for emphasised headline words (`em`)
   — the sans/serif contrast from the poster references. Never for body.
 - Body/UI: **Inter** (local), 14–17px, 1.55–1.6 line-height
@@ -47,19 +50,22 @@ donut rings, and the budget barcode.
 
 ## 3. Grid & alignment (the non-negotiables)
 
-- Content grid: **1080px** site-wide (`1040` legacy persona pages align to
-  the same left edge at ≥1128px viewports via the same calc).
+- Content grid: **1080px** site-wide (persona pages share it; legacy
+  `1040` clauses are retired). **Book exemption:** the case-study stage
+  is wider by design — 1560px stage, 300px TOC column on the right,
+  1160px content wrap — so flowcharts render larger.
 - One left edge: nav logo, hero eyebrow, H1, body copy, and section
   headings all start at the grid edge. Nothing hugs the viewport edge,
   nothing centers unless the whole block is centered by design.
 - Full-bleed bands break out to `100vw` but keep content padding:
-  `padding-inline: max(24px, calc((100vw - 1080px) / 2))`.
+  `padding-inline: max(24px, calc((100vw - 1080px) / 2 + 24px))` (the
+  `+24px` matches `.wrap`'s inner padding so band text shares the nav edge).
 - Heroes are left-aligned posters. Centered heroes are retired.
 - Eyebrows never wrap alone: full-width measure, short text.
 
 ## 4. Page structure
 
-- Every page: **paper navbar** → **terracotta wave cover** → alternating
+- Every page: **paper navbar** → **terracotta gradient cover** (token stops) → alternating
   full-bleed bands (paper / blue / dark / gallery / ember) → footer.
   Covers are always the terracotta wave field (homepage split cover,
   subpage petrol covers retired to mid-page bands only).
@@ -82,13 +88,15 @@ Paper bar, 58px, 2px ink bottom border. Left: sunburst-ring mark +
 Anton `FLASHPOINT`. Links: Worksheet / Query Profile / Cost Center /
 Case Study (Inter 600, uppercase, `.09em`). Right: GitHub + terracotta
 `Join the waitlist` terracotta button. Mobile (≤820px): burger (44px,
-checkbox toggle, no JS) opens the link panel incl. GitHub; mark + CTA remain.
+checkbox toggle, no JS) opens the link panel incl. GitHub;
+at ≤640px the header CTA moves into the panel (bar = mark + burger).
 Case-study navbar is the same bar (paper), above the book.
 
 ## 6. Components
 
 - **Buttons:** flat rectangles (radius 8–10px), 2px border. Primary =
-  terracotta fill, white text. Ghost = transparent, ink border.
+  fire fill, ink text (terracotta/white in the nav bar and on paper;
+  ink-on-fire on the terracotta cover). Ghost = transparent, ink border.
 - **Cards/tiles:** flat solid surface, 1px hairline border, radius
   14–16px, **no shadows, no glow, no blur**. **Mosaic palette:** every
   card grid cycles 7 steps — fire `#F3701E` → cream `#E8D8C9` → sage
@@ -129,6 +137,9 @@ Case-study navbar is the same bar (paper), above the book.
   Center gold) in their card and on their subpage's first stat tile;
   stat grids keep the mosaic cycle. Budget plates (cost page) use the sage
   ledger treatment: hairline rows, barcode ticks, muted trailing digits.
+  Cover KPI strips (case-study cover) are number-first by design —
+  Anton number, description below — the one documented exception to
+  label-on-top.
 - **Comparative stats (mandatory):** never show one number alone.
   Every benchmark/stat tile pairs Flashpoint (huge) with the
   competitor number beside it — struck through, labelled

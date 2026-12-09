@@ -5,17 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0A0C12">
 <title>303M Rows on Four VMs for Half a Cent | Flashpoint DB</title>
-<meta name="description" content="Open-source Spark workspace on your own cloud Spot VMs ($0.33/hr): cuts cold 280M-row joins to $0.0037 (40.5s), slashes cluster shuffle 15x-23x, and speeds 14.3-minute temporal range joins up to 272x.">
+<meta name="description" content="Open-source Spark workspace on your own cloud Spot VMs ($0.33/hr): cold 280M-row join 40.5s / $0.0037 vs Snowflake Small 112.6s / $0.1251; 41M range join 857.3s stock Spark nested loop → 3.1s tuned (Snowflake Small cold: 62.6s).">
 <link rel="canonical" href="https://flashpointdb.com/case-study.html">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Flashpoint DB">
 <meta property="og:title" content="303M Rows on Four VMs for Half a Cent | Flashpoint DB">
-<meta property="og:description" content="Open-source Spark workspace on $0.33/hr VMs: 272x faster range joins, 15x-23x less shuffle, and real EXPLAIN diffs.">
+<meta property="og:description" content="Open-source Spark workspace on $0.33/hr Spot VMs: 280M join cold 40.5s vs Snowflake Small 112.6s; shuffle 5,264.7 MB → 232.3 MB with Comet; real EXPLAIN diffs.">
 <meta property="og:url" content="https://flashpointdb.com/case-study.html">
 <meta property="og:image" content="https://flashpointdb.com/mock-worksheet.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="303M Rows on Four VMs for Half a Cent | Flashpoint DB">
-<meta name="twitter:description" content="Open-source Spark workspace on $0.33/hr VMs: $0.0037 cold 280M-row joins, 272x faster range joins, zero SQL changes.">
+<meta name="twitter:description" content="Open-source Spark workspace on $0.33/hr VMs: cold 280M join $0.0037 vs $0.1251 Snowflake Small; range join 3.1s tuned vs 857.3s stock; zero SQL changes.">
 <meta name="twitter:image" content="https://flashpointdb.com/mock-worksheet.png">
 <meta name="robots" content="index, follow">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -59,7 +59,7 @@
    Paper poster system: cream page, terracotta accent, Anton display,
    flat cards, dark chart/code insets. Old design discarded entirely.
    ============================================================ */
-:root { --acc: #C34811; --acc-ink: #8A3A14; --card: #FFFDF8; --card-2: #F2E9DC; --pline: rgba(22,24,29,.16); }
+:root { --card: #FFFDF8; --card-2: #F2E9DC; --pline: rgba(22,24,29,.16); }
 * { box-sizing: border-box; }
 body { background: var(--paper); color: var(--paper-ink); }
 body > header.nav, header.nav { background: var(--paper); border-bottom: 2px solid var(--paper-ink); }
@@ -186,7 +186,7 @@ figure.diagram img { cursor: zoom-in; }
 .bn-tile b { display: block; margin-top: auto; font-family: var(--display); font-weight: 400; font-size: clamp(34px, 4vw, 52px); line-height: 1; color: var(--paper-ink); font-variant-numeric: tabular-nums; }
 .bn-tile.t1 { background: #F3701E; border-color: transparent; } .bn-tile.t1 b, .bn-tile.t1 span { color: #16181D; }
 .bn-tile.t2 { background: #FF9E6B; border-color: transparent; } .bn-tile.t2 b, .bn-tile.t2 span { color: #16181D; }
-.bn-tile.t3 { background: #E8D8C9; } .bn-tile.t3 b { color: var(--terracotta); }
+.bn-tile.t3 { background: #E8D8C9; } .bn-tile.t3 b { color: #C34811; }
 .bn-tile.t4 { background: #B9B4C8; } .bn-tile.t4 b, .bn-tile.t4 span { color: #16181D; }
 .bn-tile { position: relative; }
 .bn-mult { position: absolute; top: 14px; right: 14px; background: #16181D; color: #F2E9DC; font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; padding: 5px 10px; border-radius: 8px; }
@@ -318,10 +318,10 @@ figure.diagram img { cursor: zoom-in; }
   background: var(--card); color: var(--paper-ink); border: 1px solid var(--pline);
   border-radius: 8px; padding: 16px 18px; font-family: var(--mono); font-size: 12.5px; line-height: 1.65; overflow-x: auto; white-space: pre;
 }
-.codeblk .good { color: #8FC1A0; }
-.codeblk .hi { color: var(--terracotta); font-weight: 700; }
-.codeblk .bad { color: #F08A7A; }
-.codeblk .dimc { color: #8A8175; }
+.codeblk .good { color: #3E7A5C; }
+.codeblk .hi { color: #8A3A14; font-weight: 700; }
+.codeblk .bad { color: #B3261E; }
+.codeblk .dimc { color: #6E6455; }
 body[data-theme="dark"] .codeblk, body[data-theme="dark"] pre, body[data-theme="dark"] .cs-diff pre {
   background: #14161D; color: #EDEFF2; border-color: #2A2D38;
 }
@@ -410,7 +410,7 @@ details.cs-acc .cs-acc-body strong { color: var(--paper-ink); }
 .ctrl-bar strong { color: var(--terracotta); text-transform: uppercase; letter-spacing: .07em; font-size: 10.5px; }
 figure.diagram { margin: 22px 0 0; padding: 18px; background: #0A0C12; border: 1px solid #0A0C12; border-radius: 14px; }
 figure.diagram img { width: 100%; height: auto; border-radius: 8px; }
-figure.diagram figcaption { font-size: 12.5px; color: var(--paper-dim); padding-top: 12px; border: 0; }
+figure.diagram figcaption { font-size: 12.5px; color: #C3CAD3; padding-top: 12px; border: 0; }
 .ui-frame { background: #14161D; border: 2px solid var(--terracotta); border-radius: 16px; padding: 16px; }
 .ui-scroll { max-height: 520px; overflow-y: auto; border-radius: 10px; border: 1px solid #3A3F4E; background: #FFFFFF; }
 .ui-frame img { border-radius: 10px; width: 100%; height: auto; display: block; }
@@ -454,7 +454,7 @@ body[data-theme="dark"] .cs-prose p, body[data-theme="dark"] .cs-main p,
 body[data-theme="dark"] .hero .sub, body[data-theme="dark"] .sub, body[data-theme="dark"] .lede,
 body[data-theme="dark"] .cs-card p, body[data-theme="dark"] .exp-line, body[data-theme="dark"] .lnote-card p,
 body[data-theme="dark"] .cs-main table td, body[data-theme="dark"] details.cs-acc .cs-acc-body,
-body[data-theme="dark"] .econ-foot, .cs-main > section.theme-paper details.cs-acc .cs-acc-body,
+body[data-theme="dark"] .econ-foot,
 body[data-theme="dark"] .story-body p, body[data-theme="dark"] .cs-kpi > span,
 body[data-theme="dark"] .ch-hero-sub, body[data-theme="dark"] .ch-stat span,
 body[data-theme="dark"] .ch-bullets li, body[data-theme="dark"] .ch-tl-step span,
@@ -466,22 +466,10 @@ body[data-theme="dark"] .crumb, body[data-theme="dark"] .econ-tier li { color: v
 body[data-theme="dark"] .cs-main .hero .eyebrow, body[data-theme="dark"] .cs-main .hero .kicker, body[data-theme="dark"] .cs-main section.hero h1 em { color: #FF9E6B; }
 body[data-theme="dark"] .cs-main .hero .sub { color: var(--ink-2); }
 body[data-theme="dark"] .ch-bar .bl, body[data-theme="dark"] .ch-callout span { color: var(--ink-2); }
-.ch-blue .ch-bar .bl, .ch-blue .ch-callout span { color: #C3CAD3; }
-.ch-gallery .ch-bar .bl, .ch-gallery .ch-callout span { color: #DCE6F5; }
-.ch-dark .ch-bar .bl, .ch-dark .ch-callout span { color: var(--ink-2); }
-.ch-ember .ch-bar .bl, .ch-ember .ch-callout span { color: #16181D; }
 body[data-theme="dark"] .book-toc { border-left-color: #2A2D38; }
 body[data-theme="dark"] .ch-foot, body[data-theme="dark"] .mbox-top span, body[data-theme="dark"] .ui-cap,
 body[data-theme="dark"] .econ-head span, body[data-theme="dark"] figure.diagram figcaption,
 body[data-theme="dark"] .chart-caption { color: var(--ink-2); }
-.cs-main > section:not(.theme-paper) .ch-foot, .cs-main > section:not(.theme-paper) .mbox-top span,
-.cs-main > section:not(.theme-paper) .ui-cap, .cs-main > section:not(.theme-paper) .econ-head span,
-.cs-main > section:not(.theme-paper) figure.diagram figcaption,
-.cs-main > section:not(.theme-paper) .chart-caption { color: var(--ink-2); }
-.cs-main > section.theme-ember .ch-foot, .cs-main > section.theme-ember .mbox-top span,
-.cs-main > section.theme-ember .ui-cap, .cs-main > section.theme-ember .econ-head span,
-.cs-main > section.theme-ember figure.diagram figcaption,
-.cs-main > section.theme-ember .chart-caption { color: #16181D; }
 body[data-theme="dark"] .toc-bar { background: #20232E; }
 body[data-theme="dark"] header.nav a { color: var(--ink-2); }
 body[data-theme="dark"] header.nav .logo { color: var(--paper-ink); }
@@ -498,48 +486,7 @@ body[data-theme="dark"] .cs-table-wrap, body[data-theme="dark"] .mode-matrix { b
 .theme-toggle:hover { border-color: var(--terracotta); color: var(--terracotta); }
 body[data-theme="dark"] .theme-toggle { background: var(--terracotta); border-color: var(--terracotta); color: #16181D; }
 
-/* ---------- deck fields (unified with main page) + adaptive TOC ---------- */
-.cs-main > section.theme-blue { background: var(--blue-dark); }
-.cs-main > section.theme-gallery { background: var(--blue-deep); }
-.cs-main > section.theme-ember { background: var(--terracotta); }
-.cs-main > section.theme-dark { background: var(--bg); }
-.cs-main > section:not(.theme-paper) .chapter-head .ch-t { color: #FFFFFF; }
-.cs-main > section.theme-ember .chapter-head .ch-t { color: #16181D; }
-.cs-main > section:not(.theme-paper) .chapter-head .ch-n { color: #FFB25E; }
-.cs-main > section.theme-ember .chapter-head .ch-n { color: #16181D; }
-.cs-main > section:not(.theme-paper) h1, .cs-main > section:not(.theme-paper) h2 { color: #FFFFFF; }
-.cs-main > section.theme-ember h1, .cs-main > section.theme-ember h2 { color: #16181D; }
-.cs-main > section:not(.theme-paper) h1 em { color: #FFB25E; }
-.cs-main > section.theme-ember h1 em { color: #FFFFFF; }
-.cs-main > section:not(.theme-paper) .sub, .cs-main > section:not(.theme-paper) .lede { color: var(--ink-2); }
-.cs-main > section.theme-ember .sub, .cs-main > section.theme-ember .lede { color: #2A211C; }
-.cs-main > section:not(.theme-paper) .crumb { color: var(--ink-3); }
 
-/* hero variants */
-.ch-blue .ch-hero-t { color: #FFFFFF; }
-.ch-blue .ch-hero-sub, .ch-blue .ch-stat span, .ch-blue .ch-bullets li, .ch-blue .ch-donutwrap p { color: #C3CAD3; }
-.ch-blue .ch-stat b, .ch-blue .ch-bullets li::before, .ch-blue .ch-hero-k { color: #FFB25E; }
-.ch-blue .ch-bullets b, .ch-blue .ch-donut .c { color: #FFFFFF; }
-.ch-blue .ch-callout { border-color: #FFFFFF; color: #FFFFFF; }
-.ch-blue .ch-callout b { color: #FFB25E; } .ch-blue .ch-callout span { color: #C3CAD3; }
-.ch-blue .ch-callout span, .ch-blue .ch-stat span { opacity: 1; }
-.ch-gallery .ch-hero-t { color: #FFFFFF; }
-.ch-gallery .ch-hero-sub, .ch-gallery .ch-stat span, .ch-gallery .ch-bullets li, .ch-gallery .ch-donutwrap p { color: #DCE6F5; }
-.ch-gallery .ch-stat b, .ch-gallery .ch-bullets li::before, .ch-gallery .ch-hero-k { color: #F7C59F; }
-.ch-gallery .ch-bullets b, .ch-gallery .ch-donut .c { color: #FFFFFF; }
-.ch-gallery .ch-callout { border-color: #FFFFFF; color: #FFFFFF; }
-.ch-gallery .ch-callout b { color: #F7C59F; } .ch-gallery .ch-callout span { color: #DCE6F5; }
-.ch-ember .ch-hero-t { color: #FFFFFF; }
-.ch-ember .ch-hero-sub, .ch-ember .ch-stat span, .ch-ember .ch-bullets li, .ch-ember .ch-donutwrap p { color: #FFE3D1; }
-.ch-ember .ch-stat b, .ch-ember .ch-bullets li::before, .ch-ember .ch-hero-k, .ch-ember .ch-bullets b, .ch-ember .ch-donut .c { color: #FFFFFF; }
-.ch-ember .ch-callout { border-color: #FFFFFF; color: #FFFFFF; }
-.ch-ember .ch-callout b { color: #FFFFFF; } .ch-ember .ch-callout span { color: #FFE3D1; }
-.ch-dark .ch-hero-t { color: var(--ink-1); }
-.ch-dark .ch-hero-sub, .ch-dark .ch-stat span, .ch-dark .ch-bullets li { color: var(--ink-2); }
-.ch-dark .ch-stat b, .ch-dark .ch-bullets li::before, .ch-dark .ch-hero-k { color: var(--brand-text); }
-.ch-dark .ch-bullets b, .ch-dark .ch-donut .c { color: var(--ink-1); }
-.ch-dark .ch-callout { border-color: var(--ink-1); color: var(--ink-1); }
-.ch-dark .ch-callout b { color: var(--brand-text); } .ch-dark .ch-callout span { color: var(--ink-2); }
 
 /* TOC adapts to focused chapter field */
 @media (max-width: 900px) { .theme-toggle { margin: 0 0 0 10px; white-space: nowrap; } }
@@ -566,6 +513,24 @@ body[data-theme="dark"] .theme-toggle { background: var(--terracotta); border-co
 .fn-band { width: var(--w); margin: 0 auto; background: var(--c); border-radius: 8px; padding: 12px 18px; display: flex; justify-content: space-between; align-items: baseline; gap: 14px; }
 .fn-band span { font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
 .fn-band b { font-family: var(--display); font-weight: 400; font-size: clamp(18px, 2.2vw, 26px); white-space: nowrap; }
+
+/* audit fixes: Ink text on orange fills, paper eyebrows, frame borders, mobile TOC */
+body[data-theme="dark"] .btn.primary { color: #16181D; }
+body[data-theme="dark"] .toc-list a[aria-current="page"] { color: #16181D; }
+body[data-theme="dark"] .toc-list a[aria-current="page"] .toc-n { color: #16181D; }
+body[data-theme="dark"] .toc-list a[aria-current="page"] .toc-name { color: #16181D; }
+body[data-theme="dark"] .toc-list a[aria-current="page"] .toc-sub { color: #16181D; }
+body[data-theme="dark"] #cover .chapter-head { color: #16181D; }
+body[data-theme="dark"] #cover .chapter-head .ch-n { color: #16181D; }
+.cs-main .eyebrow, .cs-main .kicker { color: var(--brand-on-paper); }
+.ch-hero-k { color: var(--brand-on-paper); }
+body[data-theme="dark"] .ch-hero-k { color: var(--brand-text); }
+.ch-fig { border: 1px solid var(--pline); }
+figure.diagram { border-color: var(--pline); }
+@media (max-width: 900px) {
+  .toc-progress { display: none !important; }
+  .theme-toggle { flex: none; margin: 0; }
+}
 </style>
 </head>
 <body>
@@ -696,13 +661,13 @@ body[data-theme="dark"] .theme-toggle { background: var(--terracotta); border-co
           <div class="step-n">06</div>
           <div class="story-body">
             <span class="story-state">Verified &middot; Pin &amp; guard</span>
-            <h3>Pin in DynamoDB and revert automatically on drift</h3>
-            <p>Verified speedups stay pinned in DynamoDB under the normalized SQL key. Any schema drift or future runtime exception marks the pin <code>rolled_back</code> so stock Spark takes over right away with no broken dashboard queries.</p>
+            <h3>Pin in the state store and revert automatically on drift</h3>
+            <p>Verified speedups stay pinned in the state store (DynamoDB on AWS · Firestore on GCP) under the normalized SQL key. Any schema drift or future runtime exception marks the pin <code>rolled_back</code> so stock Spark takes over right away with no broken dashboard queries.</p>
             <div class="hook-proof">
               <span class="status-pill">0.0 MB spill &middot; sha fda85eadf412 verified &middot; rollback guard armed</span>
             </div>
             <div class="limit-notes">
-              <div class="lnote-card"><b>Where Spark + hooks still lose</b> Cold GCS scans beat Snowflake Iceberg here, yet once data warms in Snowflake's local NVMe cache above 96%, Snowflake finishes repeat queries faster on Small and X-Small.</div>
+              <div class="lnote-card"><b>Where Spark + hooks still lose</b> Cold GCS scans beat Snowflake Iceberg here; on the pre-NVMe 280M repeat Snowflake's local NVMe cache finishes faster, but NVMe warm flips ClickBench and range to Flashpoint.</div>
               <div class="lnote-card"><b>Where unit pricing diverges</b> The <code>$0.21/hr</code> AWS XS baseline uses 6 Fargate Spot vCPUs; these GCP Spot benches used 16 vCPU (<code>$0.33/hr</code>) and 28 vCPU (<code>~$0.49/hr</code>).</div>
             </div>
           </div>
@@ -964,7 +929,7 @@ body[data-theme="dark"] .theme-toggle { background: var(--terracotta); border-co
       <details class="cs-acc">
         <summary><span>Why 14.94M rows broadcast even with <code>runtimeBroadcastMb=128</code>, plus OOM rollback</span></summary>
         <div class="cs-acc-body">
-          <code>DirectBroadcastRule</code> matches structurally whenever a <code>HashAggregateExec</code> sits under a <code>SortMergeJoinExec</code>. That leaves <code>runtimeBroadcastMb=128</code> to gate the size-based AQE fallback (<code>RuntimeAqeBroadcastSwitchRule</code>) and telemetry auto-cache. Stage 15 writes 252.7 MB of compressed shuffle, estimated at 684 MiB by AQE, so it fits comfortably inside 10 GiB Spot executors as one shared handle across all 8 burst clients. To keep larger multi-GB aggregates from triggering executor OOM in production, <code>gateway/api/plans.py</code> pins <code>directBroadcastJoin</code> only after SHA-256 verification. If a run drifts or fails, the gateway marks the plan <code>rolled_back</code> in DynamoDB and restores baseline Catalyst defaults.
+          <code>DirectBroadcastRule</code> matches structurally whenever a <code>HashAggregateExec</code> sits under a <code>SortMergeJoinExec</code>. That leaves <code>runtimeBroadcastMb=128</code> to gate the size-based AQE fallback (<code>RuntimeAqeBroadcastSwitchRule</code>) and telemetry auto-cache. Stage 15 writes 252.7 MB of compressed shuffle, estimated at 684 MiB by AQE, so it fits comfortably inside 10 GiB Spot executors as one shared handle across all 8 burst clients. To keep larger multi-GB aggregates from triggering executor OOM in production, <code>gateway/api/plans.py</code> pins <code>directBroadcastJoin</code> only after SHA-256 verification. If a run drifts or fails, the gateway marks the plan <code>rolled_back</code> in the state store and restores baseline Catalyst defaults.
         </div>
       </details>
     </div>
@@ -1156,7 +1121,7 @@ body[data-theme="dark"] .theme-toggle { background: var(--terracotta); border-co
               <td class="mono">160,831.2 ms cold<br>153,970.8 ms warm</td>
               <td class="mono" style="color:var(--green)">76,497.0 ms cold<br>64,660.7 ms warm (v2: 45.3s*)</td>
               <td class="mono" style="color:var(--green)">61,943.5 ms cold<br>54,012.3 ms warm @ 12g</td>
-              <td style="font-size:12.5px"><code>512 MB</code> <code>BroadcastStageCache</code> and <code>ShuffleQueryStageExec</code> unwrap restored <code>[FP-SWAP-HIT]</code> on both engines: Comet cut shuffle <code>8,330.0 &rarr; 528.9 MB</code> (0 MB spill vs 9,737.8 MB JVM SMJ), while plain JVM hit <code>689.9 MB</code> shuffle (an earlier <code>v2</code> slice ran 45.3s* warm at 181.9 MB shuf).</td>
+              <td style="font-size:12.5px">Earlier run (pre-NVMe, older Comet) — Comet 1.2.0 + NVMe lands 38.6s cold in the Snowflake table below. <code>512 MB</code> <code>BroadcastStageCache</code> and <code>ShuffleQueryStageExec</code> unwrap restored <code>[FP-SWAP-HIT]</code> on both engines: Comet cut shuffle <code>8,330.0 &rarr; 528.9 MB</code> (0 MB spill vs 9,737.8 MB JVM SMJ), while plain JVM hit <code>689.9 MB</code> shuffle (an earlier <code>v2</code> slice ran 45.3s* warm at 181.9 MB shuf).</td>
             </tr>
             <tr>
               <td><strong>ClickBench (99.997M &times; 105 cols)</strong><br><span style="color:var(--ink-3);font-size:12px">14.8 GB hits.parquet &middot; sha dfd27c2250eb</span></td>
@@ -1164,7 +1129,7 @@ body[data-theme="dark"] .theme-toggle { background: var(--terracotta); border-co
               <td class="mono">48,796.8 ms cold<br>36,935.0 ms warm</td>
               <td class="mono">51,439.0 ms cold<br><span style="color:var(--green)">40,321.1 ms warm</span></td>
               <td class="mono" style="color:var(--green)">49,600.7 ms cold<br>35,591.4 ms warm</td>
-              <td style="font-size:12.5px">Async <code>/dev/shm</code> caching in <code>FlashpointCachedGcsFS</code> plus <code>readVectored</code> cut JVM ClickBench to 51.4s / 40.3s, ahead of stock. Comet + Hooks ran 49.6s / 35.6s warm to beat Comet alone at 36.9s warm; an earlier bespoke JVM <code>BroadcastStageCache</code> hit 31.2s* warm.</td>
+              <td style="font-size:12.5px">Earlier run (pre-NVMe) — Comet 1.2.0 + NVMe lands 26.9s cold in the Snowflake table below. Async <code>/dev/shm</code> caching in <code>FlashpointCachedGcsFS</code> plus <code>readVectored</code> cut JVM ClickBench to 51.4s / 40.3s, ahead of stock. Comet + Hooks ran 49.6s / 35.6s warm to beat Comet alone at 36.9s warm; an earlier bespoke JVM <code>BroadcastStageCache</code> hit 31.2s* warm.</td>
             </tr>
             <tr>
               <td><strong>FineWeb 10BT (28.5 GB, ~15.7M pages)</strong><br><span style="color:var(--ink-3);font-size:12px">15 Parquet shards &middot; sha 74c45458ec89</span></td>
@@ -1252,7 +1217,7 @@ body[data-theme="dark"] .theme-toggle { background: var(--terracotta); border-co
         <div class="chart-head">
           <div>
             <h3>Latency &amp; Cost Comparison &middot; Spot NVMe vs Snowflake Iceberg</h3>
-            <p class="chart-caption" id="cs-kn-cap">Side-by-side latency and per-query compute cost across verified GCS datasets (plus FineWeb 87.8s cold / 80.3s warm, and clean mid-query recovery across 38.31M rows when a Spot worker is killed).</p>
+            <p class="chart-caption" id="cs-kn-cap">Side-by-side latency and per-query compute cost across verified GCS datasets (plus FineWeb: Flashpoint+Comet 54.7s cold / 47.5s warm, and mid-query Spot-kill recovery runs).</p>
           </div>
           <div class="chart-controls" aria-label="Keynote bar study selector">
             <button class="chart-btn on" type="button" data-kn="cold">Cold Scans</button>
@@ -1296,7 +1261,7 @@ body[data-theme="dark"] .theme-toggle { background: var(--terracotta); border-co
         </div>
       </details>
 
-      <p style="font-size:13.5px;color:var(--ink-2);margin:14px 0 0;max-width:74ch">Cold GCS scans favor Flashpoint across every join and range test above, and Flashpoint's bucket rewrite holds a 13.5&times; to 156.8&times; lead on warm range queries too. Repeat warm non-range scans finish faster once Snowflake caches data on local NVMe SSD above 96%. <a href="https://github.com/prabodh1194/flashpoint/blob/main/docs/adr-0002-nvme-warm-cache.md" target="_blank" rel="noopener">See ADR-0002</a> for the consistent-hash NVMe columnar cache design targeting that warm gap.</p>
+      <p style="font-size:13.5px;color:var(--ink-2);margin:14px 0 0;max-width:74ch">Cold GCS scans favor Flashpoint across every join and range test above, and Flashpoint's bucket rewrite holds a 13.5&times; to 156.8&times; lead on warm range queries too. Repeat warm non-range scans: Snowflake Small still leads the pre-NVMe 280M repeat (25.0s vs 34.5s); with NVMe, Flashpoint warm leads ClickBench (17.9s vs 31.7s). <a href="https://github.com/prabodh1194/flashpoint/blob/main/docs/adr-0002-nvme-warm-cache.md" target="_blank" rel="noopener">See ADR-0002</a> for the consistent-hash NVMe columnar cache design targeting that warm gap.</p>
 
       <div class="econ-callout" id="unit-economics">
         <div class="econ-head">
@@ -1646,8 +1611,8 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
       </div>
 
       <figure class="diagram">
-        <img src="art/v2/verifier-loop-v2.svg" width="1200" height="800" loading="lazy" alt="Closed-loop plan synthesis, SHA-256 verification gate, DynamoDB pinning, and rollback.">
-        <figcaption>DynamoDB pins verified plans in <code>gateway/api/plan_llm.py</code> and <code>plans.py</code> and restores baseline settings if a run drifts.</figcaption>
+        <img src="art/v2/verifier-loop-v2.svg" width="1200" height="800" loading="lazy" alt="Closed-loop plan synthesis, SHA-256 verification gate, state-store pinning, and rollback.">
+        <figcaption>Verified plans pin in the state store (DynamoDB on AWS · Firestore on GCP) via <code>gateway/api/plan_llm.py</code> and <code>plans.py</code> and restore baseline settings if a run drifts.</figcaption>
       </figure>
 
       <div class="chart-box">
@@ -2747,7 +2712,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       { k: '560M Cold', ratio: wf.taxi560m.sf_sm_cold_s / wf.taxi560m.fp_cold_s, win: true, c: '#F3701E', txt: '3.16x faster (' + wf.taxi560m.fp_cold_s + 's vs 122.1s)', tip: wf.taxi560m.detail_cold },
       { k: '280.64M Cold', ratio: wf.taxi280m.sf_sm_cold_s / wf.taxi280m.fp_cold_s, win: true, c: '#F3701E', txt: '2.78x faster (40.5s vs 112.6s)', tip: 'Flashpoint + Comet 40.5s ($0.0037) vs Snowflake Small 112.6s ($0.1251)' },
       { k: 'ClickBench Warm NVMe', ratio: wf.clickbench.sf_sm_warm_s / wf.clickbench.fp_warm_s, win: true, c: '#8FC1A0', txt: '1.77x faster warm (' + wf.clickbench.fp_warm_s + 's vs 31.7s)', tip: wf.clickbench.detail_warm },
-      { k: '8-Client BI Burst', ratio: wf.burst8.sf_sm_wall_s / wf.burst8.fp_wall_s, win: true, c: '#C3CAD3', txt: '1.0x wall tie \u00b7 12x cheaper', tip: 'Flashpoint 53.3s ($0.0049) vs Snowflake Small warm 52.3s ($0.067 min)' },
+      { k: '8-Client BI Burst', ratio: wf.burst8.sf_sm_wall_s / wf.burst8.fp_wall_s, win: true, c: '#C3CAD3', txt: '53.3s vs 52.3s wall \u00b7 $0.0049 vs $0.067 (13.7x cheaper)', tip: 'Flashpoint 53.3s ($0.0049) vs Snowflake Small warm 52.3s ($0.067 min)' },
       { k: '560M Warm NVMe', ratio: wf.taxi560m.sf_sm_warm_s / wf.taxi560m.fp_warm_s, win: false, c: '#C3CAD3', txt: '0.97x speed (31.6s vs 30.6s · 8.2x cheaper/hr)', tip: wf.taxi560m.detail_warm },
       { k: '280M Warm (pre-NVMe)', ratio: wf.taxi280m.sf_sm_warm_s / wf.taxi280m.fp_warm_s, win: false, c: '#E3B95E', txt: 'SF Small 1.38x (25.0s vs 34.5s RAM)', tip: 'Pre-NVMe RAM baseline: Snowflake Small warm (97.2% SSD) 25.0s vs Spark RAM 34.5s' }
     ];
@@ -2887,7 +2852,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       var mx = Math.max(it.sf, it.fp) || 1;
       var sfw = Math.max(8, (it.sf / mx) * 100).toFixed(1);
       var fpw = Math.max(6, (it.fp / mx) * 100).toFixed(1);
-      var f = function (v) { return it.u === 'c' ? (v < 1 ? v.toFixed(2) : v.toFixed(1)) + '¢' : v.toFixed(1) + 's'; };
+      var f = function (v) { return it.u === 'c' ? v.toFixed(2) + '¢' : v.toFixed(1) + 's'; };
       var vcls = it.cls === 'win' ? 'win' : (it.cls === 'muted' ? 'muted' : 'hot');
       return '<div class="keynote-row">'
         + '<div class="keynote-name"><strong>' + it.k + '</strong><span>' + it.m + '</span></div>'
@@ -2918,54 +2883,54 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
   var CHAPTERS = [
     { id: 'cover', n: '00', t: 'Cover', sub: '303M rows for under half a cent' },
     { id: 'story', n: '01', t: 'A plan of its own', sub: 'How unedited SQL gets its own physical plan',
-      hero: { acc: 'blue', kick: 'The mechanism', title: 'Unedited SQL.<br>Its own plan.',
+      hero: { kick: 'The mechanism', title: 'Unedited SQL.<br>Its own plan.',
         sub: 'Flashpoint reads the real execution plan, writes one small tuning rule for that exact query shape, and pins it only if the results are byte-identical.',
         stats: [['0', 'SQL changes — your query text never moves'], ['100%', 'SHA-256 output parity required before pinning'], ['272×', 'range join speedup after its rule (14.3 min → 3.1s)']],
         bullets: [['Inspect —', 'raw EXPLAIN plan plus stage and shuffle telemetry. <a class="cite" href="#ref-leap">[LEAP]</a>'], ['Write the hook —', 'a targeted Scala planner rule, drafted offline by an LLM with your own key (DeepSeek by default; built-in rules with none).'], ['Verify —', 'byte-for-byte identical results, or it never ships.']] } },
     { id: 'setup', n: '02', t: 'The rig', sub: 'Cluster, data, and ground rules',
-      hero: { acc: 'paper', kick: 'The rig', title: 'Four VMs.<br>303M rows.',
+      hero: { kick: 'The rig', title: 'Four VMs.<br>303M rows.',
         sub: 'One on-demand driver plus three Spot workers in GCP us-central1, reading NYC taxi and weather tables from a GCS bucket.',
         stats: [['4', 'nodes — 1 driver + 3 Spot workers'], ['$0.33/hr', '16-vCPU Spot cluster, compute only'], ['303M', 'rows — 280.64M taxi + 22.28M weather']],
         bullets: [['Same SQL, three ways —', 'stock Spark, Comet, and hooked plans on identical queries.'], ['Cold means cold —', 'result cache off, warehouse freshly suspended.'], ['Every run priced —', 'Spot cost per query, not just wall time.']] } },
     { id: 'problem', n: '03', t: 'The 4 GB shuffle storm', sub: 'Native execution was not enough',
-      hero: { acc: 'ember', kick: 'The bottleneck', title: 'Fast CPU.<br>Slow network.',
+      hero: { kick: 'The bottleneck', title: 'Fast CPU.<br>Slow network.',
         sub: 'Comet made the math faster. The 4 GB sort-merge exchange across nodes stayed exactly where it was.',
         stats: [['124.8s', 'stock Spark on the 280M join'], ['75.6s', 'Comet alone — faster, same shuffle'], ['5.26 GB', 'shuffled across nodes by stock Spark']],
         bullets: [['The exchange is the wall —', '200 partitions sorted and shipped node-to-node. <a class="cite" href="#ref-vuppalapati">[Vuppalapati NSDI ’20]</a>'], ['Native execution helps compute —', 'it cannot fix a plan that moves too much data.'], ['The fix —', 'change the exchange itself, verified identical.']] } },
     { id: 'benchmarks', n: '04', t: 'First run drops the shuffle', sub: 'Repeat queries share the broadcast',
-      hero: { acc: 'gallery', kick: '280M join & BI burst', title: 'First run drops<br>the shuffle.',
+      hero: { kick: '280M join & BI burst', title: 'First run drops<br>the shuffle.',
         sub: 'Rewriting the join removes the cross-node sort entirely — then repeat queries share one broadcast across dashboard threads.',
         stats: [['40.5s', '280M cold join with Comet + hook'], ['349 MB', 'shuffle on plain Spark — from 5.26 GB'], ['232 MB', 'shuffle with Comet — 15–23× less overall']],
         bullets: [['Broadcast replaces sort-merge —', 'the small side travels once, not per partition.'], ['Warm runs reuse it —', '8-client burst shares a single broadcast table.'], ['Cost follows time —', '$0.0037 per cold run at Spot prices.']] } },
     { id: 'range', n: '05', t: '14.3 min → 3.1 seconds', sub: 'Cutting the range join',
-      hero: { acc: 'paper', kick: 'Range join', title: '14.3 minutes.<br>3.1 seconds.',
+      hero: { kick: 'Range join', title: '14.3 minutes.<br>3.1 seconds.',
         sub: 'The range join fell into an 857-second nested loop. One verified rule replaces it with a bucketed range plan.',
         stats: [['272×', 'faster than stock Spark, same SQL'], ['0.05 MB', 'shuffle after the RangeBucket rule'], ['$0.0003', 'compute cost of the tuned run']],
         bullets: [['Same query text —', 'only the physical plan underneath changes.'], ['Verified identical —', 'SHA-256 parity against stock output.'], ['Snowflake context —', '62.6s cold on Small once tuned Spark runs in 3.1s.']] } },
     { id: 'telemetry', n: '06', t: 'Run #1 learns', sub: 'Run #2 tunes itself from one flag',
-      hero: { acc: 'blue', kick: 'Self-tuning', title: 'Run #1 learns.<br>Run #2 tunes itself.',
+      hero: { kick: 'Self-tuning', title: 'Run #1 learns.<br>Run #2 tunes itself.',
         sub: 'A telemetry hook watches stage durations and shuffle — the next run can apply what the first one learned.',
         stats: [['1 flag', 'turns on auto-tuning for the warehouse'], ['2 runs', 'learn, then apply — no manual rewrite'], ['Auto-rollback', 'schema drift returns stock Spark instantly']],
-        bullets: [['Pins by normalized SQL —', 'verified speedups stored in DynamoDB.'], ['Drift triggers rollback —', 'no broken dashboards, ever.'], ['Offline synthesis —', 'rules are drafted and verified away from production.']] } },
+        bullets: [['Pins by normalized SQL —', 'verified speedups stored in the state store (DynamoDB/Firestore).'], ['Drift triggers rollback —', 'no broken dashboards, ever.'], ['Offline synthesis —', 'rules are drafted and verified away from production.']] } },
     { id: 'data', n: '07', t: 'Raw timings & EXPLAIN diffs', sub: 'Every number, including the losses',
-      hero: { acc: 'dark', kick: 'Raw data', title: 'Every number.<br>Including the losses.',
+      hero: { kick: 'Raw data', title: 'Every number.<br>Including the losses.',
         sub: 'Cold, warm, and cost tabs for six workloads against Snowflake — the appendix bears the burden of proof.',
-        stats: [['32.3×', 'best cold speedup vs Snowflake Small'], ['1.77×', 'ClickBench warm NVMe speedup vs Small'], ['264×', 'cheapest cold cost gap per query']],
-        bullets: [['Cold —', 'cache off, warehouse just resumed: Flashpoint’s strongest axis. <a class="cite" href="#ref-anyblob">[AnyBlob]</a>'], ['Warm —', 'repeat queries are close; Snowflake leads one workload, shown below.'], ['Cost —', 'fractions of a cent vs dimes at list prices.']] } },
+        stats: [['32.3×', 'fastest cold speedup — 10.3s vs 333.0s Snowflake Small'], ['1.77×', 'ClickBench warm — 17.9s vs 31.7s Small'], ['264×', 'cheapest cold query — $0.0014 vs $0.3700']],
+        bullets: [['Cold —', 'cache off, warehouse just resumed: Flashpoint’s strongest axis. <a class="cite" href="#ref-anyblob">[AnyBlob]</a>'], ['Warm —', 'repeat queries are close; Snowflake Small leads the pre-NVMe 280M repeat, NVMe warm leads ClickBench + range.'], ['Cost —', 'fractions of a cent vs dimes at list prices.']] } },
     { id: 'platform', n: '08', t: 'Worksheet, DAG, payback', sub: 'The product around the engine',
-      hero: { acc: 'gallery', kick: 'The product', title: 'Worksheet. Profile.<br>Payback.',
+      hero: { kick: 'The product', title: 'Worksheet. Profile.<br>Payback.',
         sub: 'The warehouse surface Spark always lacked — built on the same Spot engine the benchmarks ran on.',
-        stats: [['3', 'surfaces — worksheet, DAG profile, cost center'], ['$0.21/hr', 'XS warehouse, the everyday default'], ['$0', 'while suspended — no idle warehouse bill']],
+        stats: [['3', 'surfaces — worksheet, DAG profile, cost center'], ['$0.21/hr', 'XS Spot est. — everyday default (cap $0.2797/hr)'], ['$0', 'while suspended — no idle warehouse bill']],
         bullets: [['Worksheet —', 'SQL on demand, history and exports, no permanent cluster.'], ['Query profile —', 'see the expensive step, with a shareable per-run URL.'], ['Cost center —', 'per-second meters next to your cloud bill.']] } },
     { id: 'biblio', n: '09', t: 'Bibliography', sub: 'The research this work stands on',
-      hero: { acc: 'paper', kick: 'References', title: 'Built on<br>published shoulders.',
+      hero: { kick: 'References', title: 'Built on<br>published shoulders.',
         sub: 'Twenty-eight papers and systems screened while designing the verification-gated planner — grouped by the question each one answers.',
         stats: [['28', 'papers & systems screened'], ['4', 'research groups — optimization, storage, shuffle, governance'], ['2017–26', 'span of the literature, Self-Driving DBMS to OBELISK']],
         bullets: [['Start with Bao, LEAP, and Vuppalapati (NSDI ’20) —', 'the three load-bearing references.'], ['Learned optimizers steer; Flashpoint authors —', 'that distinction is the whole thesis.'], ['Storage papers explain the NVMe gap —', 'disaggregation made local disks a first-class tier.']] } },
     { id: 'cta', n: '10', t: 'Run it yourself', sub: 'Deploy, or join the waitlist',
-      hero: { acc: 'ember', kick: 'Your turn', title: 'Run it on<br>your VMs.',
+      hero: { kick: 'Your turn', title: 'Run it on<br>your VMs.',
         sub: 'MIT-licensed, deployed into your AWS or GCP account with OpenTofu. Your tables stay in your bucket.',
-        stats: [['MIT', 'open source — no license fee'], ['$0.21/hr', 'start on XS Spot, $0 when idle'], ['0', 'data migration — Iceberg reads in place']],
+        stats: [['MIT', 'open source — no license fee'], ['$0.21/hr', 'start on XS Spot est., $0 idle compute'], ['0', 'data migration — Iceberg reads in place']],
         bullets: [['Deploy on AWS or GCP —', 'Fargate/GCE Spot workers in your VPC.'], ['Try it locally first —', 'the e2e demo runs the whole loop mocked.'], ['Or join the waitlist —', 'one email when your batch opens.']] } }
   ];
   var main = document.querySelector('.cs-main');
@@ -2980,7 +2945,6 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     sections[c.id] = el;
     el.classList.add('chapter');
     el.classList.add('theme-paper');
-    el.setAttribute('data-acc', 'paper');
     el.setAttribute('data-n', c.n);
     var head = document.createElement('div');
     head.className = 'wrap chapter-head';
@@ -3007,7 +2971,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
           return '<div class="ch-bar"><span class="bl">' + b[0] + '</span><span class="ch-track"><span class="ch-fill ' + b[3] + '" style="width:' + b[2] + '%"></span></span><span class="bv">' + b[1] + '</span></div>';
         }).join('') + '</div>';
       }
-      hero.innerHTML = '<div class="ch-hero ch-paper">' +
+      hero.innerHTML = '<div class="ch-hero">' +
         '<div class="ch-hero-k">Chapter ' + c.n + ' — ' + h.kick + '</div>' +
         '<h3 class="ch-hero-t">' + h.title + '</h3>' +
         '<p class="ch-hero-sub">' + h.sub + '</p>' +
@@ -3018,11 +2982,11 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       var FIGS = {
         story: [['art/v2/plan-tree-v2.svg', 'The plan tree — where the shuffle storm is born, and where the hook rewrites it.'], ['art/loop-cycle.svg', 'Inspect → draft → verify → pin → rollback: the loop every rule must survive.']],
         setup: [['art/v2/gcp-cluster-v2.svg', 'The rig: one driver, three Spot workers, tables in your GCS bucket.'], ['art/cutaway-stack.svg', 'Exploded cutaway: catalog → driver → executors → storage, one gap per handoff.']],
-        problem: [['art/v2/decomposition-v2.svg', 'Where the time goes: the exchange dominates, the math does not.'], ['art/stack-layers.svg', 'Scan → shuffle → join → aggregate → limit: five slabs, one exploding exchange.']],
-        benchmarks: ['art/v2/weather-v2.svg', 'The join shape: broadcast the small side instead of sort-merging everything.'],
+        problem: [['art/v2/decomposition-v2.svg', 'Where the time goes: the exchange dominates, the math does not.'], ['art/stack-layers.svg', 'Scan → shuffle → join → aggregate → limit: five slabs, one exploding exchange.'], ['art/v3/bars-shuffle.svg', 'Shuffle slabs to scale: 5,264.7 MB stock vs 232.3 MB tuned with Comet — 22.7× less.']],
+        benchmarks: [['art/v2/weather-v2.svg', 'The join shape: broadcast the small side instead of sort-merging everything.'], ['art/v3/burst-fanin.svg', 'Eight clients, one shared broadcast: 53.3s / $0.0049 vs Snowflake Small 52.3s / $0.067 at the 60s minimum.']],
         range: ['art/v2/range-join-v2.svg', 'The range plan before and after its verified rule.'],
-        telemetry: ['art/v2/verifier-loop-v2.svg', 'Synthesize offline → SHA-256 gate → pin in DynamoDB → rollback on drift.'],
-        data: [['art/v2/economics-v2.svg', 'Per-query economics: Spot fractions of a cent vs Snowflake dimes.'], ['art/funnel-stages.svg', 'From $4.00/hr list to fractions of a cent per query.']],
+        telemetry: ['art/v2/verifier-loop-v2.svg', 'Synthesize off-path → SHA-256 gate → pin in state store → rollback on drift.'],
+        data: [['art/v2/economics-v2.svg', 'Per-query economics: Spot fractions of a cent vs Snowflake dimes.'], ['art/funnel-stages.svg', 'From $4.00/hr list to fractions of a cent per query.'], ['art/v3/bars-cost.svg', 'Per-cold-query cost slabs: Snowflake Small 37¢ vs Flashpoint 0.14¢ (264× cheaper, both numbers shown).'], ['art/v3/bars-speed.svg', 'Range-join speed slabs: Snowflake Small 333.0s vs Flashpoint 10.3s cold (32.3× faster).'], ['art/v3/payback-curve.svg', 'Verify once (~$0.015), save every run: $1.14 stock vs $0.35 tuned at 100 runs — pays back by run #2.']],
         platform: ['art/slab-steps.svg', 'Payback climbs step by step — each verified rule is a step the next query inherits.']
       };
       if (FIGS[c.id]) {
@@ -3030,15 +2994,15 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         figList.forEach(function (f) {
           var fig = document.createElement('figure');
           fig.className = 'ch-fig';
-          fig.innerHTML = '<img src="' + f[0] + '" alt="" loading="lazy"><figcaption>' + f[1] + '</figcaption>';
+          fig.innerHTML = '<img src="' + f[0] + '" alt="' + String(f[1]).replace(/<[^>]*>/g, '') + '" loading="lazy"><figcaption>' + f[1] + '</figcaption>';
           hero.querySelector('.ch-hero').appendChild(fig);
         });
       }
       var CALLOUTS = {
         story: ['0', 'SQL edits required — ever'],
         setup: ['4', 'VMs total — 1 driver + 3 Spot workers'],
-        problem: ['15×', 'less shuffle after the hook — 232 MB with Comet'],
-        benchmarks: ['34×', 'cheaper per cold run vs Snowflake Small'],
+        problem: ['22.7×', 'less shuffle — 5,264.7 MB → 232.3 MB with Comet'],
+        benchmarks: ['34×', 'cheaper per cold run — $0.0037 vs $0.1251 Snowflake Small'],
         range: ['857s', 'stock nested loop — before the rule'],
         telemetry: ['100%', 'of pins SHA-verified before rollout'],
         data: ['6', 'workloads measured — cold, warm, and cost'],
@@ -3077,8 +3041,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       heroBox.appendChild(foot);
       var BENTO = {
         benchmarks: [['97%', 'lower cost per cold run', 't1', '$0.1251', '34× cheaper'], ['93%', 'less shuffle — 5.26 GB → 349 MB', 't3'], ['64%', 'less wall time — 112.6s → 40.5s vs Snowflake Small', 't2'], ['1', 'shared broadcast for 8 dashboard clients', 't4']],
-        range: [['99%', 'less time — 857.3s → 3.1s, same SQL', 't1', '857.3s stock', '272× faster'], ['272×', 'faster than stock Spark nested loop', 't3'], ['19.9×', 'faster than Snowflake Small cold', 't2'], ['0.05 MB', 'shuffle after the RangeBucket rule', 't4']],
-        data: [['97%', 'lower cost per cold query — 280M join', 't1', '$0.1251', '34× cheaper'], ['99%', 'lower cost — ClickBench 100M scan', 't2'], ['93%', 'less shuffle on the corridor join', 't3'], ['32.3×', 'best cold speedup vs Snowflake Small', 't4']],
+        range: [['99%', 'less time — 857.3s → 3.1s, same SQL', 't1', '857.3s stock', '272× faster'], ['272×', 'faster than stock Spark nested loop', 't3'], ['19.9×', 'faster than Snowflake Small cold — 3.1s vs 62.6s', 't2'], ['0.05 MB', 'shuffle after the RangeBucket rule', 't4']],
+        data: [['97%', 'lower cost per cold query — $0.0037 vs $0.1251 (280M join)', 't1', '$0.1251', '34× cheaper'], ['99%', 'lower cost — ClickBench 100M scan', 't2'], ['93%', 'less shuffle on the corridor join', 't3'], ['32.3×', 'best cold speedup vs Snowflake Small', 't4']],
         platform: [['$0', 'while suspended — no idle warehouse bill', 't1'], ['$0.21', 'per hour XS Spot to start', 't3'], ['3', 'surfaces — worksheet, profile, cost center', 't2'], ['100%', 'in your VPC, your bucket, your IAM', 't4']]
       };
       if (BENTO[c.id]) {
@@ -3145,6 +3109,12 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     if (prog) prog.textContent = 'Chapter ' + c.n + ' of ' + (CHAPTERS.length - 1) + ' · ' + c.t;
     var barFill = document.getElementById('toc-bar-fill');
     if (barFill) barFill.style.width = (((idx + 1) / CHAPTERS.length) * 100) + '%';
+    var actToc = toc.querySelector('a[data-ch="' + id + '"]');
+    if (actToc) {
+      var tr = toc.getBoundingClientRect(), ar = actToc.getBoundingClientRect();
+      if (ar.top < tr.top || ar.bottom > tr.bottom) toc.scrollTop += (ar.top - tr.top) - (tr.height - ar.height) / 2;
+      if (ar.left < tr.left || ar.right > tr.right) toc.scrollLeft += (ar.left - tr.left) - (tr.width - ar.width) / 2;
+    }
     document.body.setAttribute('data-chapter', id);
     toc.setAttribute('data-theme', document.body.getAttribute('data-theme') || 'paper');
     current = id;
@@ -3239,7 +3209,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
   });
   function bind(el) {
     if (el.dataset.zoomBound) return; el.dataset.zoomBound = '1';
-    el.setAttribute('tabindex', '0'); el.setAttribute('role', 'button'); el.setAttribute('aria-label', 'Zoom diagram');
+    el.setAttribute('tabindex', '0'); el.setAttribute('role', 'button'); el.setAttribute('aria-label', (el.alt ? el.alt + ' — ' : '') + 'Zoom diagram');
     var fig = el.closest('figure'), cap = fig ? fig.querySelector('figcaption') : null;
     if (cap && !cap.dataset.zoomHint) {
       cap.dataset.zoomHint = '1';

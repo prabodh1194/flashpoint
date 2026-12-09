@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800" role="img" aria-labelledby="t d">
+<title id="t">Energy orb — gold heat core</title>
+<desc id="d">A single rounded-square energy orb on a transparent ground. A centred radial heat-core ramp runs from a white-hot centre through incandescent gold and ember orange to fire and terracotta, cooling to a deep garnet rim at every edge and corner.</desc>
+<defs>
+<radialGradient id="goldCore" cx="0.50" cy="0.50" r="0.66" fx="0.48" fy="0.52">
+<stop offset="0" stop-color="#F7C59F"/>
+<stop offset="0.15" stop-color="#E8C86A"/>
+<stop offset="0.30" stop-color="#FFB25E"/>
+<stop offset="0.44" stop-color="#FF9E6B"/>
+<stop offset="0.57" stop-color="#F3701E"/>
+<stop offset="0.68" stop-color="#DB5227"/>
+<stop offset="0.76" stop-color="#C34811"/>
+<stop offset="0.88" stop-color="#733635"/>
+</radialGradient>
+</defs>
+<rect x="120" y="120" width="560" height="560" rx="180" fill="url(#goldCore)"/>
+</svg>
