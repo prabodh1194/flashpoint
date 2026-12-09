@@ -165,9 +165,9 @@ Case-study navbar is the same bar (paper), above the book.
   case originals live in `docs/art/legacy/`. Integrate by placement,
   never as wallpaper behind text blocks.
   Diagrams keep dark insets on light pages (framed cards).
-  Case-study flowcharts live in `docs/art/v2/` (1200×800 poster redraws:
-  Anton heads, fire-vs-slate, same data/topology as the legacy
-  originals, archived untouched in `docs/art/legacy/` (not shipped).
+  Case-study flowcharts live in `docs/art/v4/` (1200×800 poster redraws in the v3 grammar:
+  Anton heads, fire-vs-slate; v2 batch deleted after the 2026-12
+  reconciliation, legacy originals archived in `docs/art/legacy/`).
   `docs/art/v3/` energy artwork may use hue-shift gradients inside
   the artwork only; retired batch-1 motifs were deleted in the
   2026-12 reconciliation (one strata band, one sunburst mark).

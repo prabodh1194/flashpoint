@@ -16,7 +16,7 @@ brief says so). The main agent integrates placements.
    come from tokens.css values or `EXTRA_HEX` in
    `scripts/check_design.py`. List any exception in your report.
 3. Reference artwork (the current standard — match these, don't
-   invent a new voice): `docs/art/v2/` (case flowcharts: Anton heads,
+   invent a new voice): `docs/art/v4/` (case flowcharts: Anton heads,
    fire-vs-slate, mono labels, `#14161D`/cream grounds) and
    `docs/art/v3/` (energy orbs, isometric bars, component posters).
 
@@ -78,7 +78,7 @@ never downgrade the standard to match it.
   replacement). Prefer scriptable hex/ground swaps over redraws.
 - Never overwrite a shipped file in place unless the brief says
   "reconcile in place" — new batches go in `docs/art/v<N>/`.
-  Legacy originals (`docs/case-study-*.svg`) stay as source records.
+  Legacy originals (`docs/art/legacy/case-study-*.svg`) stay as source records, unshipped.
 - Validate every file: XML parses (python xml.etree); palette grep
   — every hex in tokens.css ∪ EXTRA_HEX, zero exceptions unreported;
   viewBox as briefed; no filter/shadow elements.

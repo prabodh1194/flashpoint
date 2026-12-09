@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" role="img" aria-label="Static comparison of four cold runs of the 280.64M corridor join on the same 1-driver plus 3-worker cluster: stock Spark shuffles 5.26 GB in 124.8s with a dense worker mesh, Comet alone shuffles 3.95 GB in 75.6s with a thinner mesh, Flashpoint plain Spark shuffles 349 MB in 48.2s with local reads and one broadcast, and Flashpoint plus Comet shuffles 232 MB in 40.5s. Same cluster, less movement.">
+<title>Same cluster, less movement — shuffle visualizer</title>
+<rect width="1200" height="800" fill="#14161D"/>
+<text x="48" y="48" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" letter-spacing="1.5" fill="#9AA6B2">280.64M CORRIDOR JOIN · COLD RUNS · 1 DRIVER + 3 SPOT WORKERS · GCS PARQUET</text>
+<text x="48" y="92" font-family="Anton,'Arial Narrow',sans-serif" font-size="44" fill="#EDEFF2">ONE CLUSTER. <tspan fill="#FF9E6B">FOUR RUNS.</tspan></text>
+<rect x="48" y="118" width="264" height="560" rx="16" fill="#20232E" stroke="#4B607F" stroke-width="2.5"/>
+<text x="72" y="157" font-family="Anton,'Arial Narrow',sans-serif" font-size="20" fill="#EDEFF2">STOCK</text>
+<text x="72" y="180" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#9AA6B2">BASELINE SPARK · COLD</text>
+<line x1="72" y1="194" x2="288" y2="194" stroke="#2A2D38" stroke-width="2"/>
+<rect x="328" y="118" width="264" height="560" rx="16" fill="#20232E" stroke="#4B607F" stroke-width="2.5"/>
+<text x="352" y="157" font-family="Anton,'Arial Narrow',sans-serif" font-size="20" fill="#EDEFF2">COMET ALONE</text>
+<text x="352" y="180" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#9AA6B2">NATIVE ENGINE ONLY · COLD</text>
+<line x1="352" y1="194" x2="568" y2="194" stroke="#2A2D38" stroke-width="2"/>
+<rect x="608" y="118" width="264" height="560" rx="16" fill="#20232E" stroke="#F3701E" stroke-width="2.5"/>
+<text x="632" y="157" font-family="Anton,'Arial Narrow',sans-serif" font-size="20" fill="#EDEFF2">FLASHPOINT PLAIN</text>
+<text x="632" y="180" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#9AA6B2">PLAIN SPARK + HOOKS · COLD</text>
+<line x1="632" y1="194" x2="848" y2="194" stroke="#2A2D38" stroke-width="2"/>
+<rect x="888" y="118" width="264" height="560" rx="16" fill="#20232E" stroke="#E8C86A" stroke-width="2.5"/>
+<text x="912" y="157" font-family="Anton,'Arial Narrow',sans-serif" font-size="20" fill="#EDEFF2">FLASHPOINT+COMET</text>
+<text x="912" y="180" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#9AA6B2">HOOKS + COMET · COLD</text>
+<line x1="912" y1="194" x2="1128" y2="194" stroke="#2A2D38" stroke-width="2"/>
+<line x1="48" y1="420" x2="1152" y2="420" stroke="#3A3F4E" stroke-width="3"/>
+<path d="M 100 368 Q 140.0 320 180 368" fill="none" stroke="#93A9BC" stroke-width="2.4"/>
+<path d="M 100 368 Q 140.0 304 180 368" fill="none" stroke="#93A9BC" stroke-width="2.4"/>
+<path d="M 100 368 Q 140.0 288 180 368" fill="none" stroke="#93A9BC" stroke-width="2.4"/>
+<path d="M 100 368 Q 140.0 272 180 368" fill="none" stroke="#93A9BC" stroke-width="2.4"/>
+<path d="M 100 368 Q 140.0 256 180 368" fill="none" stroke="#93A9BC" stroke-width="2.4"/>
+<path d="M 100 368 Q 140.0 240 180 368" fill="none" stroke="#93A9BC" stroke-width="2.4"/>
+<path d="M 100 368 Q 140.0 224 180 368" fill="none" stroke="#93A9BC" stroke-width="2.4"/>
+<path d="M 180 368 Q 220.0 320 260 368" fill="none" stroke="#93A9BC" stroke-width="2.4"/>
+<path d="M 180 368 Q 220.0 304 260 368" fill="none" stroke="#93A9BC" stroke-width="2.4"/>
+<path d="M 180 368 Q 220.0 288 260 368" fill="none" stroke="#93A9BC" stroke-width="2.4"/>
+<path d="M 180 368 Q 220.0 272 260 368" fill="none" stroke="#93A9BC" stroke-width="2.4"/>
+<path d="M 180 368 Q 220.0 256 260 368" fill="none" stroke="#93A9BC" stroke-width="2.4"/>
+<path d="M 180 368 Q 220.0 240 260 368" fill="none" stroke="#93A9BC" stroke-width="2.4"/>
+<path d="M 180 368 Q 220.0 224 260 368" fill="none" stroke="#93A9BC" stroke-width="2.4"/>
+<path d="M 100 368 Q 180.0 216 260 368" fill="none" stroke="#93A9BC" stroke-width="2.4"/>
+<path d="M 100 368 Q 180.0 202 260 368" fill="none" stroke="#93A9BC" stroke-width="2.4"/>
+<path d="M 100 368 Q 180.0 188 260 368" fill="none" stroke="#93A9BC" stroke-width="2.4"/>
+<path d="M 100 368 Q 180.0 174 260 368" fill="none" stroke="#93A9BC" stroke-width="2.4"/>
+<path d="M 100 368 Q 180.0 160 260 368" fill="none" stroke="#93A9BC" stroke-width="2.4"/>
+<path d="M 100 368 Q 180.0 146 260 368" fill="none" stroke="#93A9BC" stroke-width="2.4"/>
+<path d="M 100 368 Q 180.0 132 260 368" fill="none" stroke="#93A9BC" stroke-width="2.4"/>
+<rect x="120" y="208" width="120" height="36" rx="8" fill="#2A2D38" stroke="#4B607F" stroke-width="2"/>
+<text x="180" y="231" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#EDEFF2">DRIVER</text>
+<rect x="72" y="368" width="56" height="52" rx="8" fill="#14161D" stroke="#76828E" stroke-width="2"/>
+<text x="100" y="402" text-anchor="middle" font-family="Anton,'Arial Narrow',sans-serif" font-size="20" fill="#EDEFF2">W1</text>
+<rect x="152" y="368" width="56" height="52" rx="8" fill="#14161D" stroke="#76828E" stroke-width="2"/>
+<text x="180" y="402" text-anchor="middle" font-family="Anton,'Arial Narrow',sans-serif" font-size="20" fill="#EDEFF2">W2</text>
+<rect x="232" y="368" width="56" height="52" rx="8" fill="#14161D" stroke="#76828E" stroke-width="2"/>
+<text x="260" y="402" text-anchor="middle" font-family="Anton,'Arial Narrow',sans-serif" font-size="20" fill="#EDEFF2">W3</text>
+<text x="180" y="452" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#C3CAD3">21 MESH LINES · SHUFFLE</text>
+<line x1="72" y1="470" x2="288" y2="470" stroke="#2A2D38" stroke-width="2"/>
+<text x="72" y="500" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#9AA6B2">SHUFFLE · COLD</text>
+<text x="72" y="548" font-family="Anton,'Arial Narrow',sans-serif" font-size="46" fill="#93A9BC">5.26 GB</text>
+<text x="72" y="578" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#9AA6B2">WALL TIME · COLD</text>
+<text x="72" y="620" font-family="Anton,'Arial Narrow',sans-serif" font-size="36" fill="#EDEFF2">124.8s</text>
+<text x="72" y="648" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#E8C86A">$0.0114 · $0.33/HR</text>
+<path d="M 380 368 Q 420.0 320 460 368" fill="none" stroke="#93A9BC" stroke-width="1.5"/>
+<path d="M 380 368 Q 420.0 296 460 368" fill="none" stroke="#93A9BC" stroke-width="1.5"/>
+<path d="M 380 368 Q 420.0 272 460 368" fill="none" stroke="#93A9BC" stroke-width="1.5"/>
+<path d="M 380 368 Q 420.0 248 460 368" fill="none" stroke="#93A9BC" stroke-width="1.5"/>
+<path d="M 380 368 Q 420.0 224 460 368" fill="none" stroke="#93A9BC" stroke-width="1.5"/>
+<path d="M 460 368 Q 500.0 320 540 368" fill="none" stroke="#93A9BC" stroke-width="1.5"/>
+<path d="M 460 368 Q 500.0 296 540 368" fill="none" stroke="#93A9BC" stroke-width="1.5"/>
+<path d="M 460 368 Q 500.0 272 540 368" fill="none" stroke="#93A9BC" stroke-width="1.5"/>
+<path d="M 460 368 Q 500.0 248 540 368" fill="none" stroke="#93A9BC" stroke-width="1.5"/>
+<path d="M 460 368 Q 500.0 224 540 368" fill="none" stroke="#93A9BC" stroke-width="1.5"/>
+<path d="M 380 368 Q 460.0 216 540 368" fill="none" stroke="#93A9BC" stroke-width="1.5"/>
+<path d="M 380 368 Q 460.0 200 540 368" fill="none" stroke="#93A9BC" stroke-width="1.5"/>
+<path d="M 380 368 Q 460.0 184 540 368" fill="none" stroke="#93A9BC" stroke-width="1.5"/>
+<path d="M 380 368 Q 460.0 168 540 368" fill="none" stroke="#93A9BC" stroke-width="1.5"/>
+<path d="M 380 368 Q 460.0 152 540 368" fill="none" stroke="#93A9BC" stroke-width="1.5"/>
+<path d="M 380 368 Q 460.0 136 540 368" fill="none" stroke="#93A9BC" stroke-width="1.5"/>
+<rect x="400" y="208" width="120" height="36" rx="8" fill="#2A2D38" stroke="#4B607F" stroke-width="2"/>
+<text x="460" y="231" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#EDEFF2">DRIVER</text>
+<rect x="352" y="368" width="56" height="52" rx="8" fill="#14161D" stroke="#76828E" stroke-width="2"/>
+<text x="380" y="402" text-anchor="middle" font-family="Anton,'Arial Narrow',sans-serif" font-size="20" fill="#EDEFF2">W1</text>
+<rect x="432" y="368" width="56" height="52" rx="8" fill="#14161D" stroke="#76828E" stroke-width="2"/>
+<text x="460" y="402" text-anchor="middle" font-family="Anton,'Arial Narrow',sans-serif" font-size="20" fill="#EDEFF2">W2</text>
+<rect x="512" y="368" width="56" height="52" rx="8" fill="#14161D" stroke="#76828E" stroke-width="2"/>
+<text x="540" y="402" text-anchor="middle" font-family="Anton,'Arial Narrow',sans-serif" font-size="20" fill="#EDEFF2">W3</text>
+<text x="460" y="452" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#C3CAD3">16 MESH LINES · SHUFFLE</text>
+<line x1="352" y1="470" x2="568" y2="470" stroke="#2A2D38" stroke-width="2"/>
+<text x="352" y="500" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#9AA6B2">SHUFFLE · COLD</text>
+<text x="352" y="548" font-family="Anton,'Arial Narrow',sans-serif" font-size="46" fill="#93A9BC">3.95 GB</text>
+<text x="352" y="578" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#9AA6B2">WALL TIME · COLD</text>
+<text x="352" y="620" font-family="Anton,'Arial Narrow',sans-serif" font-size="36" fill="#EDEFF2">75.6s</text>
+<text x="352" y="648" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#E8C86A">$0.0069 · $0.33/HR</text>
+<line x1="740" y1="244" x2="660" y2="368" stroke="#F3701E" stroke-width="3.5"/>
+<line x1="740" y1="244" x2="740" y2="368" stroke="#F3701E" stroke-width="3.5"/>
+<line x1="740" y1="244" x2="820" y2="368" stroke="#F3701E" stroke-width="3.5"/>
+<path d="M 700 306 Q 740 346 780 306" fill="none" stroke="#F3701E" stroke-width="3"/>
+<rect x="680" y="208" width="120" height="36" rx="8" fill="#2A2D38" stroke="#F3701E" stroke-width="2"/>
+<text x="740" y="231" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#EDEFF2">DRIVER</text>
+<rect x="632" y="368" width="56" height="52" rx="8" fill="#14161D" stroke="#76828E" stroke-width="2"/>
+<text x="660" y="402" text-anchor="middle" font-family="Anton,'Arial Narrow',sans-serif" font-size="20" fill="#EDEFF2">W1</text>
+<rect x="712" y="368" width="56" height="52" rx="8" fill="#14161D" stroke="#76828E" stroke-width="2"/>
+<text x="740" y="402" text-anchor="middle" font-family="Anton,'Arial Narrow',sans-serif" font-size="20" fill="#EDEFF2">W2</text>
+<rect x="792" y="368" width="56" height="52" rx="8" fill="#14161D" stroke="#76828E" stroke-width="2"/>
+<text x="820" y="402" text-anchor="middle" font-family="Anton,'Arial Narrow',sans-serif" font-size="20" fill="#EDEFF2">W3</text>
+<line x1="632" y1="420" x2="688" y2="420" stroke="#A0C9CB" stroke-width="5"/>
+<line x1="712" y1="420" x2="768" y2="420" stroke="#A0C9CB" stroke-width="5"/>
+<line x1="792" y1="420" x2="848" y2="420" stroke="#A0C9CB" stroke-width="5"/>
+<text x="740" y="452" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#C3CAD3">LOCAL READS · 1 BROADCAST</text>
+<line x1="632" y1="470" x2="848" y2="470" stroke="#2A2D38" stroke-width="2"/>
+<text x="632" y="500" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#9AA6B2">SHUFFLE · COLD</text>
+<text x="632" y="548" font-family="Anton,'Arial Narrow',sans-serif" font-size="46" fill="#FF9E6B">349 MB</text>
+<text x="632" y="578" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#9AA6B2">WALL TIME · COLD</text>
+<text x="632" y="620" font-family="Anton,'Arial Narrow',sans-serif" font-size="36" fill="#EDEFF2">48.2s</text>
+<text x="632" y="648" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#E8C86A">$0.0044 · $0.33/HR</text>
+<line x1="1020" y1="244" x2="940" y2="368" stroke="#E8C86A" stroke-width="3.5"/>
+<line x1="1020" y1="244" x2="1020" y2="368" stroke="#E8C86A" stroke-width="3.5"/>
+<line x1="1020" y1="244" x2="1100" y2="368" stroke="#E8C86A" stroke-width="3.5"/>
+<path d="M 980 306 Q 1020 346 1060 306" fill="none" stroke="#E8C86A" stroke-width="3"/>
+<rect x="960" y="208" width="120" height="36" rx="8" fill="#2A2D38" stroke="#E8C86A" stroke-width="2"/>
+<text x="1020" y="231" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#EDEFF2">DRIVER</text>
+<rect x="912" y="368" width="56" height="52" rx="8" fill="#14161D" stroke="#76828E" stroke-width="2"/>
+<text x="940" y="402" text-anchor="middle" font-family="Anton,'Arial Narrow',sans-serif" font-size="20" fill="#EDEFF2">W1</text>
+<rect x="992" y="368" width="56" height="52" rx="8" fill="#14161D" stroke="#76828E" stroke-width="2"/>
+<text x="1020" y="402" text-anchor="middle" font-family="Anton,'Arial Narrow',sans-serif" font-size="20" fill="#EDEFF2">W2</text>
+<rect x="1072" y="368" width="56" height="52" rx="8" fill="#14161D" stroke="#76828E" stroke-width="2"/>
+<text x="1100" y="402" text-anchor="middle" font-family="Anton,'Arial Narrow',sans-serif" font-size="20" fill="#EDEFF2">W3</text>
+<line x1="912" y1="420" x2="968" y2="420" stroke="#A0C9CB" stroke-width="5"/>
+<line x1="992" y1="420" x2="1048" y2="420" stroke="#A0C9CB" stroke-width="5"/>
+<line x1="1072" y1="420" x2="1128" y2="420" stroke="#A0C9CB" stroke-width="5"/>
+<text x="1020" y="452" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#C3CAD3">LOCAL READS · 1 BROADCAST</text>
+<line x1="912" y1="470" x2="1128" y2="470" stroke="#2A2D38" stroke-width="2"/>
+<text x="912" y="500" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#9AA6B2">SHUFFLE · COLD</text>
+<text x="912" y="548" font-family="Anton,'Arial Narrow',sans-serif" font-size="46" fill="#E8C86A">232 MB</text>
+<text x="912" y="578" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#9AA6B2">WALL TIME · COLD</text>
+<text x="912" y="620" font-family="Anton,'Arial Narrow',sans-serif" font-size="36" fill="#EDEFF2">40.5s</text>
+<text x="912" y="648" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#E8C86A">$0.0037 · $0.33/HR</text>
+<text x="600" y="702" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#9AA6B2">MESH LINES TRACK SHUFFLE VOLUME · 21 TO 16 TO 0 · AQUA SEGMENT = LOCAL READ</text>
+<rect x="48" y="716" width="1104" height="52" rx="12" fill="#F3701E"/>
+<text x="600" y="751" text-anchor="middle" font-family="Anton,'Arial Narrow',sans-serif" font-size="30" fill="#16181D">SAME CLUSTER. LESS MOVEMENT.</text>
+</svg>

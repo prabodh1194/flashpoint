@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" role="img" aria-label="SparkSessionExtensions execution pipeline showing how DirectBroadcastRule and ReuseBroadcastSwapRule mutate the physical plan at QueryStagePrep, and ReuseBroadcastCaptureRule caches the HashedRelation at QueryStageOptimizer. Warm run 124.8s to 36.6s (3.41x); cold headline 40.5s with Comet.">
+  <title>Unmodified SQL, intercepted at planning, learned for next time</title>
+  <defs>
+    <marker id="a-org" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#F3701E"/></marker>
+    <marker id="a-cream" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#EDEFF2"/></marker>
+    <marker id="a-sage" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#87A878"/></marker>
+  </defs>
+  <rect width="1200" height="800" fill="#14161D"/>
+  <text x="48" y="52" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" letter-spacing="2" fill="#9AA6B2">YOUR SQL UNCHANGED · TUNING RULE INTERCEPTS THE PLAN</text>
+  <text x="48" y="98" font-family="Anton,'Arial Narrow',sans-serif" font-size="42" fill="#EDEFF2">SAME SQL. <tspan fill="#F3701E">BETTER PLAN.</tspan></text>
+
+  <line x1="298" y1="300" x2="338" y2="300" stroke="#EDEFF2" stroke-width="3.5" marker-end="url(#a-cream)"/>
+  <line x1="598" y1="300" x2="638" y2="300" stroke="#F3701E" stroke-width="3.5" marker-end="url(#a-org)"/>
+  <line x1="898" y1="300" x2="938" y2="300" stroke="#F3701E" stroke-width="3.5" marker-end="url(#a-org)"/>
+
+  <!-- 1 -->
+  <g font-family="Inter,-apple-system,'Segoe UI',sans-serif">
+    <rect x="48" y="200" width="250" height="200" rx="14" fill="#0A0C12" stroke="#76828E" stroke-width="3"/>
+    <circle cx="92" cy="242" r="24" fill="#4B607F"/>
+    <text x="92" y="252" text-anchor="middle" font-family="Anton,'Arial Narrow',sans-serif" font-size="24" fill="#EDEFF2">1</text>
+    <text x="173" y="306" text-anchor="middle" font-size="22" font-weight="700" fill="#EDEFF2">Unmodified SQL</text>
+    <text x="173" y="338" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#C3CAD3">no hints added</text>
+    <text x="173" y="364" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#9AA6B2">Spark Connect gRPC</text>
+  </g>
+
+  <!-- 2 -->
+  <g font-family="Inter,-apple-system,'Segoe UI',sans-serif">
+    <rect x="340" y="200" width="258" height="200" rx="14" fill="#0A0C12" stroke="#76828E" stroke-width="3"/>
+    <circle cx="384" cy="242" r="24" fill="#4B607F"/>
+    <text x="384" y="252" text-anchor="middle" font-family="Anton,'Arial Narrow',sans-serif" font-size="24" fill="#EDEFF2">2</text>
+    <text x="469" y="306" text-anchor="middle" font-size="22" font-weight="700" fill="#EDEFF2">Catalyst planner</text>
+    <text x="469" y="338" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#C3CAD3">picks SortMergeJoin</text>
+    <text x="469" y="364" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#9AA6B2">dim &gt; 10 MiB threshold</text>
+  </g>
+
+  <!-- 3 tuning rule (fire = us) -->
+  <g font-family="Inter,-apple-system,'Segoe UI',sans-serif">
+    <rect x="640" y="182" width="258" height="236" rx="14" fill="#C34811" stroke="#F3701E" stroke-width="3.5"/>
+    <circle cx="684" cy="224" r="24" fill="#F2E9DC"/>
+    <text x="684" y="234" text-anchor="middle" font-family="Anton,'Arial Narrow',sans-serif" font-size="24" fill="#C34811">3</text>
+    <text x="769" y="282" text-anchor="middle" font-family="Anton,'Arial Narrow',sans-serif" font-size="34" fill="#F2E9DC">TUNING RULE</text>
+    <text x="769" y="314" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#F2E9DC">DirectBroadcastRule</text>
+    <text x="769" y="340" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#FF9E6B">+ ReuseBroadcastSwapRule</text>
+    <text x="769" y="368" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#F2E9DC">removes left shuffle + sort</text>
+    <text x="769" y="396" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" letter-spacing="1" fill="#F2E9DC">INJECT · QUERYSTAGEPREP</text>
+  </g>
+
+  <!-- 4 (sage = verified outcome: exact SHA) -->
+  <g font-family="Inter,-apple-system,'Segoe UI',sans-serif">
+    <rect x="940" y="200" width="212" height="200" rx="14" fill="#20232E" stroke="#87A878" stroke-width="3"/>
+    <circle cx="984" cy="242" r="24" fill="#87A878"/>
+    <text x="984" y="252" text-anchor="middle" font-family="Anton,'Arial Narrow',sans-serif" font-size="24" fill="#14161D">4</text>
+    <text x="1046" y="306" text-anchor="middle" font-family="Anton,'Arial Narrow',sans-serif" font-size="20" fill="#EDEFF2">BROADCAST JOIN</text>
+    <text x="1046" y="338" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#C3CAD3">BroadcastHashJoinExec</text>
+    <text x="1046" y="364" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#87A878">zero left shuffle · exact SHA</text>
+  </g>
+
+  <!-- learn + cache bottom box -->
+  <line x1="1046" y1="400" x2="1046" y2="452" stroke="#F3701E" stroke-width="3" marker-end="url(#a-org)"/>
+  <rect x="340" y="458" width="812" height="196" rx="14" fill="#0A0C12" stroke="#F3701E" stroke-width="3"/>
+  <g font-family="Inter,-apple-system,'Segoe UI',sans-serif">
+    <text x="376" y="500" font-family="Anton,'Arial Narrow',sans-serif" font-size="28" fill="#F3701E">LEARN, THEN CACHE</text>
+    <text x="376" y="526" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" letter-spacing="1" fill="#9AA6B2">QUERYSTAGEOPTIMIZER RULE + TELEMETRY HOOK</text>
+    <text x="376" y="556" font-size="18" fill="#EDEFF2">Captures materialized broadcasts. Auto-arms rules from live telemetry.</text>
+    <text x="376" y="592" font-family="Anton,'Arial Narrow',sans-serif" font-size="26" fill="#FF9E6B">[FP-SWAP-HIT] 124.8s → 36.6s (3.41×)</text>
+    <text x="376" y="618" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" letter-spacing="1" fill="#EDEFF2">36.6S = WARM RUN</text>
+    <text x="640" y="618" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#9AA6B2">280.64M runs · sort_ms 732.9s → 7ms</text>
+  </g>
+
+  <!-- feedback loop (sage = verified cache hit) -->
+  <path d="M340 556 H220 V420 H640" fill="none" stroke="#87A878" stroke-width="3" stroke-dasharray="7 6" marker-end="url(#a-sage)"/>
+  <rect x="96" y="462" width="196" height="72" rx="12" fill="#20232E" stroke="#87A878" stroke-width="2.5"/>
+  <text x="194" y="494" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#C3CAD3">cache hit on</text>
+  <text x="194" y="518" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#EDEFF2">next query</text>
+
+  <!-- footer strip: cold headline with both raw numbers -->
+  <rect x="48" y="678" width="1104" height="64" rx="12" fill="#20232E" stroke="#4B607F" stroke-width="2.5"/>
+  <text x="76" y="705" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" letter-spacing="1" fill="#EDEFF2">COLD HEADLINE: 40.5S (+COMET) / 48.2S (PLAIN)</text>
+  <text x="76" y="729" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#9AA6B2">SPARKSESSIONEXTENSIONS · ReuseBroadcastCaptureRule CACHES THE HASHEDRELATION — SEE CASE TABLES</text>
+  <text x="1124" y="705" text-anchor="end" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#FF9E6B">WARM 124.8S → 36.6S</text>
+</svg>

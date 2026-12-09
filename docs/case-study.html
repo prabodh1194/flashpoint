@@ -22,14 +22,6 @@
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="site.css">
 <script src="facts.js"></script>
-<script type="importmap">
-{
-  "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-  }
-}
-</script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -386,14 +378,6 @@ body[data-theme="dark"] .codeblk .dimc { color: #C3CAD3; }
 @media (max-width: 760px) { .keynote-row { grid-template-columns: minmax(0, 1fr); gap: 8px; } .keynote-mult { justify-self: start; } }
 
 /* stage 3d */
-.stage3d-wrap { position: relative; height: 360px; border-radius: 14px; border: 2px solid var(--terracotta); background: #05060B; overflow: hidden; margin-top: 18px; }
-.stage3d-wrap canvas { display: block; width: 100%; height: 100%; cursor: grab; }
-.stage3d-wrap canvas:active { cursor: grabbing; }
-.stage3d-labels { position: absolute; inset: 0; pointer-events: none; }
-.stage3d-tag { position: absolute; transform: translate(-50%, -100%); font-family: var(--mono); font-size: 10.5px; padding: 3px 7px; border-radius: 6px; background: rgba(10,12,18,.88); border: 1px solid rgba(255,255,255,.16); color: #EDEFF2; white-space: nowrap; }
-.stage3d-hud { position: absolute; left: 14px; bottom: 12px; pointer-events: none; font-family: var(--mono); font-size: 11px; color: #C3CAD3; background: rgba(10,12,18,.88); border: 1px solid #3A3F4E; border-radius: 8px; padding: 7px 10px; }
-.stage3d-hud strong { color: #FF9E6B; }
-.stage3d-hint { position: absolute; right: 14px; bottom: 12px; pointer-events: none; font-family: var(--mono); font-size: 10.5px; color: #C3CAD3; }
 
 /* ---------- details, notes, misc ---------- */
 details.cs-acc { margin: 18px 0 0; background: var(--card); border: 1px solid var(--pline); border-top: 4px solid var(--terracotta); border-radius: 14px; padding: 0 18px; }
@@ -447,7 +431,7 @@ footer a { color: #45403A; }
 body[data-theme="dark"] {
   --paper: #0A0C12; --paper-2: #20232E; --paper-ink: #EDEFF2;
   --card: #14161D; --card-2: #1B1E27; --pline: rgba(237,239,242,.14);
-  --terracotta: #FF8A3D; --acc-ink: #FFB25E;
+  --terracotta: #DB5227; --acc-ink: #FFB25E;
 }
 body[data-theme="dark"] .cs-prose p, body[data-theme="dark"] .cs-main p,
 body[data-theme="dark"] .hero .sub, body[data-theme="dark"] .sub, body[data-theme="dark"] .lede,
@@ -526,6 +510,9 @@ body[data-theme="dark"] #cover .chapter-head .ch-n { color: #16181D; }
 body[data-theme="dark"] .ch-hero-k { color: var(--brand-text); }
 .ch-fig { border: 1px solid var(--pline); }
 figure.diagram { border-color: var(--pline); }
+@media (max-width: 760px) {
+  .chart-svg { overflow-x: auto; } .chart-svg svg { min-width: 840px; }
+}
 @media (max-width: 900px) {
   figure.diagram { overflow-x: auto; } figure.diagram img { width: 900px; max-width: none; }
   .toc-progress { display: none !important; }
@@ -827,22 +814,15 @@ figure.diagram { border-color: var(--pline); }
       <div class="chart-box">
         <div class="chart-head">
           <div>
-            <h3>Interactive Spot Cluster Shuffle Visualizer</h3>
-            <p class="chart-caption">Switch between Baseline, Comet Alone, plain Spark with Flashpoint, or Flashpoint + Comet to compare worker-to-worker shuffle against local reads.</p>
-          </div>
-          <div class="chart-controls" aria-label="Cluster plan visualizer selector">
-            <button class="chart-btn on" type="button" data-cluster="stock">Baseline &middot; Stock (5.26 GB &middot; 124.8s)</button>
-            <button class="chart-btn" type="button" data-cluster="comet_only">Comet Alone (3.95 GB &middot; 75.6s)</button>
-            <button class="chart-btn" type="button" data-cluster="jvm">Flashpoint &middot; Plain Spark (349 MB &middot; 48.2s)</button>
-            <button class="chart-btn" type="button" data-cluster="comet">Flashpoint + Comet (232 MB &middot; 40.5s)</button>
+            <h3>Spot Cluster Shuffle Visualizer</h3>
+            <p class="chart-caption">Same 4-node cluster, four plans: stock shuffles 5,264.7 MB worker-to-worker; tuned plans read locally and broadcast once (349 MB plain Spark · 232.3 MB with Comet).</p>
           </div>
         </div>
-        <div class="stage3d-wrap" id="stage3d-wrap">
-          <canvas id="stage3d-canvas"></canvas>
-          <div class="stage3d-labels" id="stage3d-labels"></div>
-          <div class="stage3d-hud" id="stage3d-hud"></div>
-          <div class="stage3d-hint">Drag to orbit &middot; Scroll safe</div>
-        </div>
+        <figure class="diagram" style="margin-top:18px">
+          <img src="art/v4/shuffle-visualizer-v4.svg" alt="Four cluster panels to scale: stock mesh shuffle 5.26 GB, Comet alone 3.95 GB, Flashpoint plain local reads 349 MB, Flashpoint+Comet local reads 232 MB." loading="lazy" width="1200" height="800">
+          <figcaption>Mesh density encodes shuffle volume — same cluster, less movement.</figcaption>
+        </figure>
+      </div>
       </div>
 
       <div class="chart-box">
@@ -858,7 +838,7 @@ figure.diagram { border-color: var(--pline); }
         </div>
         <div class="chart-svg" id="chart-stage-autopsy"></div>
         <div class="chart-legend">
-          <span><i style="background:#F08A7A"></i>Eliminated shuffle &amp; sort stages</span>
+          <span><i style="background:#4B607F"></i>Eliminated shuffle &amp; sort stages</span>
           <span><i style="background:#F3701E"></i>Retained stages</span>
           <span><i style="background:#C4A3B8"></i>Metadata &amp; CSV lookup</span>
         </div>
@@ -904,9 +884,9 @@ figure.diagram { border-color: var(--pline); }
         <div class="chart-svg" id="chart-mega-matrix"></div>
         <div class="chart-legend">
           <span><i style="background:#646E7A"></i>Baseline / Comet Alone</span>
-          <span><i style="background:#FF8A3D"></i>Flashpoint &middot; Plain Spark (Cold)</span>
+          <span><i style="background:#DB5227"></i>Flashpoint &middot; Plain Spark (Cold)</span>
           <span><i style="background:#F3701E"></i>Flashpoint &middot; Plain Spark (Warm)</span>
-          <span><i style="background:#8FC1A0"></i>Flashpoint + Comet (Warm)</span>
+          <span><i style="background:#F3701E"></i>Flashpoint + Comet (Warm)</span>
         </div>
       </div>
 
@@ -1012,7 +992,7 @@ figure.diagram { border-color: var(--pline); }
       </details>
 
       <figure class="diagram">
-        <img src="art/v2/hooks-v2.svg" width="1200" height="800" loading="lazy" alt="SparkSessionExtensions pipeline and FlashpointTelemetryHook feedback loop.">
+        <img src="art/v4/hooks-v4.svg" width="1200" height="800" loading="lazy" alt="SparkSessionExtensions pipeline and FlashpointTelemetryHook feedback loop.">
         <figcaption>Rules move from Catalyst logical planning into AQE stages and post-run telemetry feedback.</figcaption>
       </figure>
     </div>
@@ -1212,20 +1192,7 @@ figure.diagram { border-color: var(--pline); }
         </table>
       </div>
 
-      <div class="chart-box" style="margin-top:18px">
-        <div class="chart-head">
-          <div>
-            <h3>Latency &amp; Cost Comparison &middot; Spot NVMe vs Snowflake Iceberg</h3>
-            <p class="chart-caption" id="cs-kn-cap">Side-by-side latency and per-query compute cost across verified GCS datasets (plus FineWeb: Flashpoint+Comet 54.7s cold / 47.5s warm, and mid-query Spot-kill recovery runs).</p>
-          </div>
-          <div class="chart-controls" aria-label="Keynote bar study selector">
-            <button class="chart-btn on" type="button" data-kn="cold">Cold Scans</button>
-            <button class="chart-btn" type="button" data-kn="warm">Warm NVMe</button>
-            <button class="chart-btn" type="button" data-kn="cost">Cost (USD &cent;/query)</button>
-          </div>
-        </div>
-        <div class="keynote-grid" id="cs-keynote-bars"></div>
-      </div>
+      
 
       <div class="chart-box" style="margin-top:18px">
         <div class="chart-head">
@@ -1248,7 +1215,7 @@ figure.diagram { border-color: var(--pline); }
           <span><i style="background:#76828E"></i>Snowflake X-Small ($2.00/hr list)</span>
           <span><i style="background:#9AA6B2"></i>Snowflake Small ($4.00/hr list)</span>
           <span><i style="background:#F3701E"></i>Flashpoint Spot Cold / Comet</span>
-          <span><i style="background:#8FC1A0"></i>Range Rule Win / Cost Leader</span>
+          <span><i style="background:#F3701E"></i>Range Rule Win / Cost Leader</span>
         </div>
         <p class="chart-caption" style="margin-top:8px">Methodology: 1 cold run (USE_CACHED_RESULT=FALSE + warehouse suspend), 1 warm run, and 8-client burst per mode; 16-vCPU 4&times; n2d-standard-4 ($0.33/hr Spot est.) or 28-vCPU Spot ($0.49/hr est.) vs Snowflake Standard list (60s minimum on &lt;60s starts).</p>
       </div>
@@ -1282,7 +1249,7 @@ figure.diagram { border-color: var(--pline); }
             <div class="econ-rate"><span data-fact="rates.gcp_16.hr">$0.33/hr</span> (16 vCPU) &middot; <span data-fact="rates.gcp_28.hr">$0.49/hr</span> (28 vCPU)</div>
             <ul>
               <li>280.64M cold: <strong>$0.0037 / query</strong> (40.5s @ $0.33/hr)</li>
-              <li>560M cold: <strong>~$0.0084 / query</strong> (61.9s @ ~$0.49/hr)</li>
+              <li>560M cold: <strong>$0.0053 / query</strong> (38.6s @ $0.49/hr, Comet 1.2.0 + NVMe)</li>
               <li>41M / 14M range: <strong>$0.0003</strong> / <strong>~$0.0014</strong></li>
             </ul>
           </div>
@@ -1610,7 +1577,7 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
       </div>
 
       <figure class="diagram">
-        <img src="art/v2/verifier-loop-v2.svg" width="1200" height="800" loading="lazy" alt="Closed-loop plan synthesis, SHA-256 verification gate, state-store pinning, and rollback.">
+        <img src="art/v4/verifier-loop-v4.svg" width="1200" height="800" loading="lazy" alt="Closed-loop plan synthesis, SHA-256 verification gate, state-store pinning, and rollback.">
         <figcaption>Verified plans pin in the state store (DynamoDB on AWS · Firestore on GCP) via <code>gateway/api/plan_llm.py</code> and <code>plans.py</code> and restore baseline settings if a run drifts.</figcaption>
       </figure>
 
@@ -1637,9 +1604,9 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
         </div>
         <div class="chart-svg" id="chart-payback"></div>
         <div class="chart-legend">
-          <span><i style="background:#F08A7A"></i>Baseline &middot; Stock Spark (124.8s / run)</span>
+          <span><i style="background:#4B607F"></i>Baseline &middot; Stock Spark (124.8s / run)</span>
           <span><i style="background:#F3701E"></i>Flashpoint Auto-Tune (Run 1: 129.5s, Run 2+: 49.0s)</span>
-          <span><i style="background:#8FC1A0"></i>Flashpoint + Comet Warm (34.5s / run)</span>
+          <span><i style="background:#DB5227"></i>Flashpoint + Comet Warm (34.5s / run)</span>
         </div>
       </div>
 
@@ -1789,239 +1756,6 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
 
 <div class="chart-tip" id="chart-tip" role="status" aria-live="polite"></div>
 
-<script type="module">
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-
-(function initCluster3D() {
-  var wrap = document.getElementById('stage3d-wrap');
-  var canvas = document.getElementById('stage3d-canvas');
-  var labelsEl = document.getElementById('stage3d-labels');
-  var hudEl = document.getElementById('stage3d-hud');
-  if (!wrap || !canvas) return;
-
-  var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var renderer;
-  try {
-    renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
-  } catch (e) {
-    wrap.innerHTML = '<div style="padding:24px;font-family:var(--mono);font-size:12px;color:var(--ink-2)">3D preview unavailable in this browser; see stage breakdown below.</div>';
-    return;
-  }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-
-  var scene = new THREE.Scene();
-  var camera = new THREE.PerspectiveCamera(40, wrap.clientWidth / wrap.clientHeight, 0.1, 100);
-  camera.position.set(0, 5.2, 7.2);
-
-  var controls = new OrbitControls(camera, canvas);
-  controls.enableDamping = true;
-  controls.dampingFactor = 0.08;
-  controls.enableZoom = false;
-  controls.enablePan = false;
-  controls.minPolarAngle = 0.35;
-  controls.maxPolarAngle = Math.PI * 0.44;
-  controls.target.set(0, 0.3, 0.1);
-
-  var grid = new THREE.GridHelper(10, 14, 0x2a2a32, 0x16161b);
-  grid.position.y = -0.6;
-  scene.add(grid);
-
-  function wireNode(pos, size, colorHex, title) {
-    var g = new THREE.BoxGeometry(size[0], size[1], size[2]);
-    var edges = new THREE.EdgesGeometry(g);
-    var mat = new THREE.LineBasicMaterial({ color: colorHex });
-    var wire = new THREE.LineSegments(edges, mat);
-    wire.position.set(pos[0], pos[1], pos[2]);
-    var fillMat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.12 });
-    var mesh = new THREE.Mesh(g, fillMat);
-    wire.add(mesh);
-    scene.add(wire);
-
-    var tag = document.createElement('div');
-    tag.className = 'stage3d-tag';
-    tag.textContent = title;
-    labelsEl.appendChild(tag);
-    return { pos: new THREE.Vector3(pos[0], pos[1] + size[1] * 0.65, pos[2]), tag: tag, wire: wire, mat: mat };
-  }
-
-  var gcsNode = wireNode([0, 2.0, -0.4], [2.2, 0.45, 0.9], 0x93A9BC, 'GCS Parquet (us-central1)');
-  var driverNode = wireNode([0, 0.45, -1.6], [1.4, 0.55, 0.9], 0xF3701E, 'Driver (on-demand · 12G)');
-  var wCoords = [[-2.4, 0.1, 1.3], [0, 0.1, 1.3], [2.4, 0.1, 1.3]];
-  var workers = wCoords.map(function (c, i) {
-    return wireNode(c, [1.25, 0.55, 0.9], 0xe4e4e7, 'Spot Worker ' + (i + 1));
-  });
-  var labelNodes = [gcsNode, driverNode].concat(workers);
-
-  // Sort-pressure pulse rings around workers (shown in Stock mode)
-  var sortRings = wCoords.map(function (c) {
-    var rg = new THREE.RingGeometry(0.75, 0.88, 32);
-    var rm = new THREE.MeshBasicMaterial({ color: 0xF08A7A, side: THREE.DoubleSide, transparent: true, opacity: 0.6 });
-    var rMesh = new THREE.Mesh(rg, rm);
-    rMesh.rotation.x = -Math.PI / 2;
-    rMesh.position.set(c[0], -0.48, c[2]);
-    scene.add(rMesh);
-    return rMesh;
-  });
-
-  // Expanding broadcast wave ring from Driver (shown in Hooked modes)
-  var bcRing = new THREE.Mesh(
-    new THREE.RingGeometry(0.4, 0.52, 48),
-    new THREE.MeshBasicMaterial({ color: 0xF3701E, side: THREE.DoubleSide, transparent: true, opacity: 0.7 })
-  );
-  bcRing.rotation.x = -Math.PI / 2;
-  bcRing.position.set(0, -0.45, -1.2);
-  scene.add(bcRing);
-
-  function addEdge(a, b, col, op) {
-    var geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(a[0], a[1], a[2]), new THREE.Vector3(b[0], b[1], b[2])]);
-    var line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: op }));
-    scene.add(line);
-    return line;
-  }
-
-  // GCS -> Worker scan lines
-  var scanLines = wCoords.map(function (c) { return addEdge([0, 1.8, -0.4], [c[0], 0.35, c[2]], 0x76828E, 0.45); });
-  // Cross-worker shuffle mesh edges (Stock only)
-  var shufPairs = [[0, 1], [1, 2], [0, 2]];
-  var shufLines = shufPairs.map(function (p) {
-    var a = wCoords[p[0]], b = wCoords[p[1]];
-    return addEdge([a[0], 0.1, a[2]], [b[0], 0.1, b[2]], 0xF08A7A, 0.55);
-  });
-  // Driver -> Worker broadcast lines (Hooked modes)
-  var bcLines = wCoords.map(function (c) { return addEdge([0, 0.45, -1.2], [c[0], 0.35, c[2]], 0xF3701E, 0.65); });
-
-  // Moving particles along active edges
-  var shufCount = 90;
-  var shufPos = new Float32Array(shufCount * 3);
-  var shufGeo = new THREE.BufferGeometry();
-  shufGeo.setAttribute('position', new THREE.BufferAttribute(shufPos, 3));
-  var shufPts = new THREE.Points(shufGeo, new THREE.PointsMaterial({ color: 0xF08A7A, size: 0.13 }));
-  scene.add(shufPts);
-
-  var scanCount = 45;
-  var scanPos = new Float32Array(scanCount * 3);
-  var scanGeo = new THREE.BufferGeometry();
-  scanGeo.setAttribute('position', new THREE.BufferAttribute(scanPos, 3));
-  var scanPts = new THREE.Points(scanGeo, new THREE.PointsMaterial({ color: 0x8FC1A0, size: 0.11 }));
-  scene.add(scanPts);
-
-  var currentMode = 'stock';
-  var modeMeta = {
-    stock: { wall: '124.8s ($0.0114)', shuf: '5,264.7 MB shuffle', note: 'Baseline: Stage 14 shuffles 4.15 GB FHVHV + Stage 18 sorts 11.7m CPU', col: 0xF08A7A, hasShuffle: true },
-    comet_only: { wall: '75.6s ($0.0069)', shuf: '3,950.7 MB shuffle', note: 'Comet Alone: Native SIMD speeds CPU math, yet still shuffles 3.95 GB across workers', col: 0xE3B95E, hasShuffle: true },
-    jvm: { wall: '48.2s ($0.0044)', shuf: '349.0 MB shuffle', note: 'Flashpoint (Plain Spark): Broadcast once from Driver · Zero cross-node shuffle', col: 0xF3701E, hasShuffle: false },
-    comet: { wall: '40.5s ($0.0037)', shuf: '232.3 MB shuffle', note: 'Flashpoint + Comet: Local native scans + single broadcast wave · 22.7x less shuffle', col: 0x8FC1A0, hasShuffle: false }
-  };
-
-  function applyMode(mode) {
-    currentMode = mode;
-    var meta = modeMeta[mode];
-    var hasShuf = meta.hasShuffle;
-    shufLines.forEach(function (l) { l.visible = hasShuf; l.material.color.setHex(meta.col); });
-    sortRings.forEach(function (r) { r.visible = hasShuf; r.material.color.setHex(meta.col); });
-    shufPts.visible = hasShuf;
-    shufPts.material.color.setHex(meta.col);
-    bcLines.forEach(function (l) { l.visible = !hasShuf; l.material.color.setHex(meta.col); });
-    bcRing.visible = !hasShuf;
-    bcRing.material.color.setHex(meta.col);
-    scanPts.material.color.setHex(mode === 'stock' ? 0xa1a1aa : (mode === 'comet_only' ? 0x8FC1A0 : meta.col));
-    workers.forEach(function (w) { w.mat.color.setHex(meta.col); });
-    hudEl.innerHTML = '<strong>' + meta.wall + '</strong> &middot; ' + meta.shuf + '<br>' + meta.note;
-  }
-  applyMode('stock');
-
-  document.querySelectorAll('[data-cluster]').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      document.querySelectorAll('[data-cluster]').forEach(function (b) { b.classList.toggle('on', b === btn); });
-      applyMode(btn.getAttribute('data-cluster'));
-      renderOnce(0.5);
-    });
-  });
-
-  function resize() {
-    var w = wrap.clientWidth, h = wrap.clientHeight;
-    if (!w || !h) return;
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-    renderer.setSize(w, h, false);
-  }
-  resize();
-  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(wrap);
-
-  function projectLabels() {
-    var w = wrap.clientWidth, h = wrap.clientHeight;
-    var v = new THREE.Vector3();
-    labelNodes.forEach(function (item) {
-      v.copy(item.pos).project(camera);
-      item.tag.style.left = ((v.x * 0.5 + 0.5) * w) + 'px';
-      item.tag.style.top = ((-v.y * 0.5 + 0.5) * h) + 'px';
-    });
-  }
-
-  function updateParticles(t) {
-    var spd = currentMode === 'comet_only' ? 1.45 : 0.75;
-    for (var i = 0; i < scanCount; i++) {
-      var wi = i % 3;
-      var p = (t * spd + i * 0.07) % 1;
-      var dest = wCoords[wi];
-      scanPos[i * 3] = dest[0] * p;
-      scanPos[i * 3 + 1] = 1.8 * (1 - p) + 0.35 * p;
-      scanPos[i * 3 + 2] = -0.4 * (1 - p) + dest[2] * p;
-    }
-    scanGeo.attributes.position.needsUpdate = true;
-
-    if (modeMeta[currentMode].hasShuffle) {
-      for (var j = 0; j < shufCount; j++) {
-        var pair = shufPairs[j % 3];
-        var a = wCoords[pair[0]], b = wCoords[pair[1]];
-        var s = (t * 1.1 + j * 0.043) % 1;
-        if (j % 2 === 1) s = 1 - s;
-        shufPos[j * 3] = a[0] + (b[0] - a[0]) * s;
-        shufPos[j * 3 + 1] = 0.1 + Math.sin(s * Math.PI) * 0.35;
-        shufPos[j * 3 + 2] = a[2] + (b[2] - a[2]) * s;
-      }
-      shufGeo.attributes.position.needsUpdate = true;
-      var pulse = 1 + Math.sin(t * 4) * 0.12;
-      sortRings.forEach(function (r) { r.scale.set(pulse, pulse, 1); });
-    } else {
-      var wave = (t * 0.55) % 1;
-      var sc = 1 + wave * 6.5;
-      bcRing.scale.set(sc, sc, 1);
-      bcRing.material.opacity = (1 - wave) * 0.65;
-    }
-  }
-
-  function renderOnce(t) {
-    updateParticles(t);
-    controls.update();
-    projectLabels();
-    renderer.render(scene, camera);
-  }
-
-  var visible = true;
-  var rafId = null;
-  var startMs = performance.now();
-  function loop(now) {
-    if (!visible) { rafId = null; return; }
-    renderOnce((now - startMs) * 0.001);
-    rafId = requestAnimationFrame(loop);
-  }
-
-  if (reducedMotion) {
-    renderOnce(0.4);
-  } else {
-    if (typeof IntersectionObserver !== 'undefined') {
-      new IntersectionObserver(function (entries) {
-        visible = entries[0].isIntersecting;
-        if (visible && !rafId) rafId = requestAnimationFrame(loop);
-      }, { threshold: 0.05 }).observe(wrap);
-    }
-    rafId = requestAnimationFrame(loop);
-  }
-})();
-
-</script>
 
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script>
@@ -2091,7 +1825,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         g.selectAll('text').attr('fill', '#C3CAD3').style('font-family', 'var(--mono)').attr('font-size', 11);
       });
 
-    var colorOf = function (r) { return r === 'eliminated' ? '#F08A7A' : (r === 'retained' ? '#F3701E' : '#C4A3B8'); };
+    var colorOf = function (r) { return r === 'eliminated' ? '#4B607F' : (r === 'retained' ? '#F3701E' : '#C4A3B8'); };
     var rows = svg.selectAll('.srow').data(stageData).join('g').attr('class', 'srow');
 
     rows.append('text')
@@ -2132,52 +1866,52 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     wall: {
       unit: 's',
       rows: [
-        { k: 'Baseline · Stock (21 stg)', v: 124.80, raw: '124,797.1 ms ($0.0114)', c: '#646E7A', exec: '1,411.3s', shuf: '5,264.69 MB', sha: 'fda85eadf412' },
-        { k: 'Comet Alone (off-shelf)', v: 75.64, raw: '75,640.9 ms ($0.0069)', c: '#9AA6B2', exec: '825.6s', shuf: '3,950.69 MB', sha: '10a99ebdf4ad (200-part Float AVG)' },
-        { k: 'Flashpoint (Plain Spark · Cold)', v: 48.21, raw: '48,206.4 ms ($0.0044)', c: '#FF8A3D', exec: '432.5s', shuf: '348.95 MB', sha: 'fda85eadf412' },
-        { k: 'Flashpoint + Comet (Cold)', v: 40.47, raw: '40,465.8 ms ($0.0037)', c: '#8FC1A0', exec: '393.8s', shuf: '232.26 MB', sha: 'fda85eadf412' },
+        { k: 'Baseline · Stock (21 stg)', v: 124.80, raw: '124,797.1 ms ($0.0114)', c: '#4B607F', exec: '1,411.3s', shuf: '5,264.69 MB', sha: 'fda85eadf412' },
+        { k: 'Comet Alone (off-shelf)', v: 75.64, raw: '75,640.9 ms ($0.0069)', c: '#93A9BC', exec: '825.6s', shuf: '3,950.69 MB', sha: '10a99ebdf4ad (200-part Float AVG)' },
+        { k: 'Flashpoint (Plain Spark · Cold)', v: 48.21, raw: '48,206.4 ms ($0.0044)', c: '#DB5227', exec: '432.5s', shuf: '348.95 MB', sha: 'fda85eadf412' },
+        { k: 'Flashpoint + Comet (Cold)', v: 40.47, raw: '40,465.8 ms ($0.0037)', c: '#F3701E', exec: '393.8s', shuf: '232.26 MB', sha: 'fda85eadf412' },
         { k: 'Flashpoint (Plain Spark · Warm)', v: 36.62, raw: '36,619.6 ms ($0.0034)', c: '#F3701E', exec: '338.7s', shuf: '348.95 MB', sha: 'fda85eadf412' },
-        { k: 'Flashpoint + Comet (Warm)', v: 34.49, raw: '34,485.7 ms ($0.0032)', c: '#8FC1A0', exec: '355.5s', shuf: '232.26 MB', sha: 'fda85eadf412' }
+        { k: 'Flashpoint + Comet (Warm)', v: 34.49, raw: '34,485.7 ms ($0.0032)', c: '#F3701E', exec: '355.5s', shuf: '232.26 MB', sha: 'fda85eadf412' }
       ]
     },
     exec: {
       unit: 's',
       rows: [
-        { k: 'Baseline · Stock (21 stg)', v: 1411.3, raw: '1,411.3s exec', c: '#646E7A', exec: '1,411.3s', shuf: '5,264.69 MB', sha: 'fda85eadf412' },
-        { k: 'Comet Alone (off-shelf)', v: 825.6, raw: '825.6s exec (1.71x)', c: '#9AA6B2', exec: '825.6s', shuf: '3,950.69 MB', sha: '10a99ebdf4ad (200-part Float AVG)' },
-        { k: 'Flashpoint (Plain Spark · Cold)', v: 432.5, raw: '432.5s exec (3.26x)', c: '#FF8A3D', exec: '432.5s', shuf: '348.95 MB', sha: 'fda85eadf412' },
-        { k: 'Flashpoint + Comet (Cold)', v: 393.8, raw: '393.8s exec (3.58x)', c: '#8FC1A0', exec: '393.8s', shuf: '232.26 MB', sha: 'fda85eadf412' },
+        { k: 'Baseline · Stock (21 stg)', v: 1411.3, raw: '1,411.3s exec', c: '#4B607F', exec: '1,411.3s', shuf: '5,264.69 MB', sha: 'fda85eadf412' },
+        { k: 'Comet Alone (off-shelf)', v: 825.6, raw: '825.6s exec (1.71x)', c: '#93A9BC', exec: '825.6s', shuf: '3,950.69 MB', sha: '10a99ebdf4ad (200-part Float AVG)' },
+        { k: 'Flashpoint (Plain Spark · Cold)', v: 432.5, raw: '432.5s exec (3.26x)', c: '#DB5227', exec: '432.5s', shuf: '348.95 MB', sha: 'fda85eadf412' },
+        { k: 'Flashpoint + Comet (Cold)', v: 393.8, raw: '393.8s exec (3.58x)', c: '#F3701E', exec: '393.8s', shuf: '232.26 MB', sha: 'fda85eadf412' },
         { k: 'Flashpoint (Plain Spark · Warm)', v: 338.7, raw: '338.7s exec (4.17x)', c: '#F3701E', exec: '338.7s', shuf: '348.95 MB', sha: 'fda85eadf412' },
-        { k: 'Flashpoint + Comet (Warm)', v: 355.5, raw: '355.5s exec (3.97x)', c: '#8FC1A0', exec: '355.5s', shuf: '232.26 MB', sha: 'fda85eadf412' }
+        { k: 'Flashpoint + Comet (Warm)', v: 355.5, raw: '355.5s exec (3.97x)', c: '#F3701E', exec: '355.5s', shuf: '232.26 MB', sha: 'fda85eadf412' }
       ]
     },
     shuf: {
       unit: 'MB',
       rows: [
-        { k: 'Baseline · Stock (21 stg)', v: 5264.69, raw: '5,264.69 MB', c: '#F08A7A', exec: '1,411.3s', shuf: '5,264.69 MB', sha: 'fda85eadf412' },
-        { k: 'Comet Alone (off-shelf)', v: 3950.69, raw: '3,950.69 MB (1.33x)', c: '#9AA6B2', exec: '825.6s', shuf: '3,950.69 MB', sha: '10a99ebdf4ad (200-part Float AVG)' },
-        { k: 'Flashpoint (Plain Spark · Cold)', v: 348.95, raw: '348.95 MB (15.1x drop)', c: '#FF8A3D', exec: '432.5s', shuf: '348.95 MB', sha: 'fda85eadf412' },
-        { k: 'Flashpoint + Comet (Cold)', v: 232.26, raw: '232.26 MB (22.7x drop)', c: '#8FC1A0', exec: '393.8s', shuf: '232.26 MB', sha: 'fda85eadf412' },
+        { k: 'Baseline · Stock (21 stg)', v: 5264.69, raw: '5,264.69 MB', c: '#4B607F', exec: '1,411.3s', shuf: '5,264.69 MB', sha: 'fda85eadf412' },
+        { k: 'Comet Alone (off-shelf)', v: 3950.69, raw: '3,950.69 MB (1.33x)', c: '#93A9BC', exec: '825.6s', shuf: '3,950.69 MB', sha: '10a99ebdf4ad (200-part Float AVG)' },
+        { k: 'Flashpoint (Plain Spark · Cold)', v: 348.95, raw: '348.95 MB (15.1x drop)', c: '#DB5227', exec: '432.5s', shuf: '348.95 MB', sha: 'fda85eadf412' },
+        { k: 'Flashpoint + Comet (Cold)', v: 232.26, raw: '232.26 MB (22.7x drop)', c: '#F3701E', exec: '393.8s', shuf: '232.26 MB', sha: 'fda85eadf412' },
         { k: 'Flashpoint (Plain Spark · Warm)', v: 348.95, raw: '348.95 MB (15.1x drop)', c: '#F3701E', exec: '338.7s', shuf: '348.95 MB', sha: 'fda85eadf412' },
-        { k: 'Flashpoint + Comet (Warm)', v: 232.26, raw: '232.26 MB (22.7x drop)', c: '#8FC1A0', exec: '355.5s', shuf: '232.26 MB', sha: 'fda85eadf412' }
+        { k: 'Flashpoint + Comet (Warm)', v: 232.26, raw: '232.26 MB (22.7x drop)', c: '#F3701E', exec: '355.5s', shuf: '232.26 MB', sha: 'fda85eadf412' }
       ]
     },
     burst_wall: {
       unit: 's',
       rows: [
-        { k: 'Baseline Burst (144 stg)', v: 133.34, raw: '133,335.1 ms ($0.0122)', c: '#646E7A', exec: '144 stages', shuf: '3,860.06 MB', sha: '97ea.. / 1920.. per shard' },
-        { k: 'Comet Alone Burst (144 stg)', v: 79.73, raw: '79,734.4 ms ($0.0073)', c: '#9AA6B2', exec: '144 stages', shuf: '3,879.81 MB', sha: '97ea.. / 1920.. per shard' },
+        { k: 'Baseline Burst (144 stg)', v: 133.34, raw: '133,335.1 ms ($0.0122)', c: '#4B607F', exec: '144 stages', shuf: '3,860.06 MB', sha: '97ea.. / 1920.. per shard' },
+        { k: 'Comet Alone Burst (144 stg)', v: 79.73, raw: '79,734.4 ms ($0.0073)', c: '#93A9BC', exec: '144 stages', shuf: '3,879.81 MB', sha: '97ea.. / 1920.. per shard' },
         { k: 'Flashpoint (Plain Spark · 72 stg)', v: 75.97, raw: '75,971.1 ms ($0.0070)', c: '#F3701E', exec: '72 stages', shuf: '318.53 MB', sha: 'abb4.. / 9b86.. (Float order)' },
-        { k: 'Flashpoint + Comet (88 stg)', v: 53.32, raw: '53,321.2 ms ($0.0049)', c: '#8FC1A0', exec: '88 stages', shuf: '203.93 MB', sha: '97ea.. / 1920.. per shard' }
+        { k: 'Flashpoint + Comet (88 stg)', v: 53.32, raw: '53,321.2 ms ($0.0049)', c: '#F3701E', exec: '88 stages', shuf: '203.93 MB', sha: '97ea.. / 1920.. per shard' }
       ]
     },
     burst_shuf: {
       unit: 'MB',
       rows: [
-        { k: 'Baseline Burst (144 stg)', v: 3860.06, raw: '3,860.06 MB', c: '#F08A7A', exec: '133.3s wall', shuf: '3,860.06 MB', sha: '144 stages' },
-        { k: 'Comet Alone Burst (144 stg)', v: 3879.81, raw: '3,879.81 MB', c: '#9AA6B2', exec: '79.7s wall', shuf: '3,879.81 MB', sha: '144 stages' },
+        { k: 'Baseline Burst (144 stg)', v: 3860.06, raw: '3,860.06 MB', c: '#4B607F', exec: '133.3s wall', shuf: '3,860.06 MB', sha: '144 stages' },
+        { k: 'Comet Alone Burst (144 stg)', v: 3879.81, raw: '3,879.81 MB', c: '#93A9BC', exec: '79.7s wall', shuf: '3,879.81 MB', sha: '144 stages' },
         { k: 'Flashpoint (Plain Spark · 72 stg)', v: 318.53, raw: '318.53 MB (12.1x drop)', c: '#F3701E', exec: '76.0s wall', shuf: '318.53 MB', sha: '72 stages' },
-        { k: 'Flashpoint + Comet (88 stg)', v: 203.93, raw: '203.93 MB (18.9x drop)', c: '#8FC1A0', exec: '53.3s wall', shuf: '203.93 MB', sha: '88 stages' }
+        { k: 'Flashpoint + Comet (88 stg)', v: 203.93, raw: '203.93 MB (18.9x drop)', c: '#F3701E', exec: '53.3s wall', shuf: '203.93 MB', sha: '88 stages' }
       ]
     }
   };
@@ -2266,13 +2000,13 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       ['agg30', 'top25', '#F3701E', false]
     ];
     var afterEdges = [
-      ['fhvhv', 'join18', '#8FC1A0', true],
+      ['fhvhv', 'join18', '#F3701E', true],
       ['yellow', 'agg16', '#93A9BC', false],
       ['agg16', 'sort17', '#F3701E', false],
       ['sort17', 'join18', '#F3701E', true],
       ['zones', 'agg30', '#93A9BC', false],
-      ['join18', 'agg30', '#87A878', false],
-      ['agg30', 'top25', '#87A878', false]
+      ['join18', 'agg30', '#F3701E', false],
+      ['agg30', 'top25', '#F3701E', false]
     ];
 
     var byId = {};
@@ -2300,7 +2034,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         var isCut = e[0] === 'fhvhv' && e[1] === 'ex4' || e[0] === 'ex4' || e[0] === 'sort7';
         drawEdge(e[0], e[1], e[2], isCut, isCut ? 0.45 : 0.75);
       });
-      drawEdge('fhvhv', 'join18', '#87A878', true, 0.95);
+      drawEdge('fhvhv', 'join18', '#F3701E', true, 0.95);
     } else {
       afterEdges.forEach(function (e) { drawEdge(e[0], e[1], e[2], e[3], 0.9); });
     }
@@ -2325,14 +2059,14 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       .attr('fill', '#14161D')
       .attr('stroke', function (d) {
         if (d.role === 'drop' && mode !== 'stock') return '#DB5227';
-        if (d.role === 'swap' && mode !== 'stock') return '#87A878';
+        if (d.role === 'swap' && mode !== 'stock') return '#F3701E';
         return d.role === 'drop' ? '#DB5227' : 'rgba(255,255,255,0.38)';
       })
       .attr('stroke-dasharray', function (d) { return (d.role === 'drop' && mode !== 'stock') ? '4 3' : null; });
 
     gNodes.append('text')
       .attr('x', nw / 2).attr('y', 23).attr('text-anchor', 'middle')
-      .attr('fill', function (d) { return d.role === 'drop' ? '#FF9E6B' : (d.role === 'swap' && mode !== 'stock' ? '#8FC1A0' : '#ffffff'); })
+      .attr('fill', function (d) { return d.role === 'drop' ? '#FF9E6B' : (d.role === 'swap' && mode !== 'stock' ? '#F3701E' : '#ffffff'); })
       .style('font-family', 'var(--mono)').attr('font-size', 11.5).attr('font-weight', 700)
       .attr('text-decoration', function (d) { return (d.role === 'drop' && mode !== 'stock') ? 'line-through' : null; })
       .text(function (d) {
@@ -2410,8 +2144,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       .on('mouseleave', hideTip)
       .transition().duration(REDUCED ? 0 : 450).delay(function (d) { return d.hr * 12; })
       .attr('fill', function (d) {
-        if (mode === 'stock') return '#F08A7A';
-        return d.match ? '#8FC1A0' : '#20232E';
+        if (mode === 'stock') return '#4B607F';
+        return d.match ? '#F3701E' : '#20232E';
       })
       .attr('opacity', function (d) {
         if (mode === 'stock') return 0.42;
@@ -2420,7 +2154,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
     svg.append('text')
       .attr('x', m.l).attr('y', 14)
-      .attr('fill', mode === 'stock' ? '#F08A7A' : '#8FC1A0')
+      .attr('fill', mode === 'stock' ? '#4B607F' : '#F3701E')
       .style('font-family', 'var(--mono)').attr('font-size', 11)
       .text(mode === 'stock'
         ? 'BroadcastNestedLoopJoin: checks all 24 weather bins for every taxi pickup (O(N x M), 857.3s)'
@@ -2436,8 +2170,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
   /* 5. Range Join Bar Chart */
   var rangeRows = [
-    { k: 'Baseline (NestedLoopJoin)', wall_ms: 857341.8, cpu_s: 7952.7, shuf: '0.05 MB', lbl_wall: '857,341.8 ms ($0.0786)', lbl_cpu: '7,952.7s exec', c: '#F08A7A' },
-    { k: 'Flashpoint + Comet (Bucket)', wall_ms: 4570.3, cpu_s: 29.0, shuf: '0.08 MB', lbl_wall: '4,570.3 ms ($0.00042)', lbl_cpu: '29.0s exec (274.7x)', c: '#8FC1A0' },
+    { k: 'Baseline (NestedLoopJoin)', wall_ms: 857341.8, cpu_s: 7952.7, shuf: '0.05 MB', lbl_wall: '857,341.8 ms ($0.0786)', lbl_cpu: '7,952.7s exec', c: '#4B607F' },
+    { k: 'Flashpoint + Comet (Bucket)', wall_ms: 4570.3, cpu_s: 29.0, shuf: '0.08 MB', lbl_wall: '4,570.3 ms ($0.00042)', lbl_cpu: '29.0s exec (274.7x)', c: '#F3701E' },
     { k: 'Flashpoint (Plain Spark · Bucket)', wall_ms: 3141.3, cpu_s: 25.0, shuf: '0.05 MB', lbl_wall: '3,141.3 ms ($0.00029)', lbl_cpu: '25.0s exec (317.7x)', c: '#F3701E' }
   ];
 
@@ -2599,12 +2333,12 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       });
 
     var area = d3.area().x(function (d) { return x(d.r); }).y0(function (d) { return y(d.comet); }).y1(function (d) { return y(d.stock); });
-    svg.append('path').datum(data.filter(function (d) { return d.r <= selectedN; })).attr('fill', 'rgba(143,193,160,0.10)').attr('d', area);
+    svg.append('path').datum(data.filter(function (d) { return d.r <= selectedN; })).attr('fill', 'rgba(219,82,39,0.10)').attr('d', area);
 
     var mkLine = function (key) { return d3.line().x(function (d) { return x(d.r); }).y(function (d) { return y(d[key]); }); };
-    svg.append('path').datum(data).attr('fill', 'none').attr('stroke', '#F08A7A').attr('stroke-width', 2).attr('d', mkLine('stock'));
+    svg.append('path').datum(data).attr('fill', 'none').attr('stroke', '#4B607F').attr('stroke-width', 2).attr('d', mkLine('stock'));
     svg.append('path').datum(data).attr('fill', 'none').attr('stroke', '#F3701E').attr('stroke-width', 2).attr('d', mkLine('auto'));
-    svg.append('path').datum(data).attr('fill', 'none').attr('stroke', '#8FC1A0').attr('stroke-width', 2.4).attr('d', mkLine('comet'));
+    svg.append('path').datum(data).attr('fill', 'none').attr('stroke', '#DB5227').attr('stroke-width', 2.4).attr('d', mkLine('comet'));
 
     svg.append('line')
       .attr('x1', x(selectedN)).attr('x2', x(selectedN)).attr('y1', m.t).attr('y2', h - m.b)
@@ -2651,32 +2385,32 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       cap: 'Cold GCS scans (0% to 38% local SSD cache in Snowflake) vs unbuffered Flashpoint Spot + Comet 1.2.0.',
       unit: 's',
       groups: [
-        { k: wf.taxi280m.name, bars: [{ l: 'SF X-Small', v: wf.taxi280m.sf_xs_cold_s, c: '#76828E', t: '189.7s ($0.1054)' }, { l: 'SF Small', v: wf.taxi280m.sf_sm_cold_s, c: '#9AA6B2', t: '112.6s ($0.1251)' }, { l: 'Flashpoint', v: wf.taxi280m.fp_cold_s, c: '#F3701E', t: wf.taxi280m.fp_cold_s + 's (' + wf.taxi280m.speedup_vs_sm_cold + ')' }] },
-        { k: wf.taxi560m.name, bars: [{ l: 'SF X-Small', v: wf.taxi560m.sf_xs_cold_s, c: '#76828E', t: '198.8s ($0.1105)' }, { l: 'SF Small', v: wf.taxi560m.sf_sm_cold_s, c: '#9AA6B2', t: '122.1s ($0.1356)' }, { l: 'Flashpoint', v: wf.taxi560m.fp_cold_s, c: '#F3701E', t: wf.taxi560m.fp_cold_s + 's (' + wf.taxi560m.speedup_vs_sm_cold + ')' }] },
-        { k: wf.clickbench.name, bars: [{ l: 'SF X-Small', v: wf.clickbench.sf_xs_cold_s, c: '#76828E', t: '252.7s ($0.1404)' }, { l: 'SF Small', v: wf.clickbench.sf_sm_cold_s, c: '#9AA6B2', t: '164.6s ($0.1829)' }, { l: 'Flashpoint', v: wf.clickbench.fp_cold_s, c: '#F3701E', t: wf.clickbench.fp_cold_s + 's (' + wf.clickbench.speedup_vs_sm_cold + ')' }] },
-        { k: wf.range41m.name, bars: [{ l: 'SF X-Small', v: wf.range41m.sf_xs_cold_s, c: '#76828E', t: '145.6s ($0.0809)' }, { l: 'SF Small', v: wf.range41m.sf_sm_cold_s, c: '#9AA6B2', t: '62.6s ($0.0696)' }, { l: 'Flashpoint', v: wf.range41m.fp_cold_s, c: '#8FC1A0', t: '3.1s (19.9x vs Small)' }] },
-        { k: wf.flights14m.name, bars: [{ l: 'SF Small', v: wf.flights14m.sf_sm_cold_s, c: '#9AA6B2', t: '333.0s ($0.3700)' }, { l: 'Flashpoint', v: wf.flights14m.fp_cold_s, c: '#8FC1A0', t: '10.3s (32.3x vs Small)' }] }
+        { k: wf.taxi280m.name, bars: [{ l: 'SF X-Small', v: wf.taxi280m.sf_xs_cold_s, c: '#76828E', t: '189.7s ($0.1054)' }, { l: 'SF Small', v: wf.taxi280m.sf_sm_cold_s, c: '#4B607F', t: '112.6s ($0.1251)' }, { l: 'Flashpoint', v: wf.taxi280m.fp_cold_s, c: '#F3701E', t: wf.taxi280m.fp_cold_s + 's (' + wf.taxi280m.speedup_vs_sm_cold + ')' }] },
+        { k: wf.taxi560m.name, bars: [{ l: 'SF X-Small', v: wf.taxi560m.sf_xs_cold_s, c: '#76828E', t: '198.8s ($0.1105)' }, { l: 'SF Small', v: wf.taxi560m.sf_sm_cold_s, c: '#4B607F', t: '122.1s ($0.1356)' }, { l: 'Flashpoint', v: wf.taxi560m.fp_cold_s, c: '#F3701E', t: wf.taxi560m.fp_cold_s + 's (' + wf.taxi560m.speedup_vs_sm_cold + ')' }] },
+        { k: wf.clickbench.name, bars: [{ l: 'SF X-Small', v: wf.clickbench.sf_xs_cold_s, c: '#76828E', t: '252.7s ($0.1404)' }, { l: 'SF Small', v: wf.clickbench.sf_sm_cold_s, c: '#4B607F', t: '164.6s ($0.1829)' }, { l: 'Flashpoint', v: wf.clickbench.fp_cold_s, c: '#F3701E', t: wf.clickbench.fp_cold_s + 's (' + wf.clickbench.speedup_vs_sm_cold + ')' }] },
+        { k: wf.range41m.name, bars: [{ l: 'SF X-Small', v: wf.range41m.sf_xs_cold_s, c: '#76828E', t: '145.6s ($0.0809)' }, { l: 'SF Small', v: wf.range41m.sf_sm_cold_s, c: '#4B607F', t: '62.6s ($0.0696)' }, { l: 'Flashpoint', v: wf.range41m.fp_cold_s, c: '#F3701E', t: '3.1s (19.9x vs Small)' }] },
+        { k: wf.flights14m.name, bars: [{ l: 'SF Small', v: wf.flights14m.sf_sm_cold_s, c: '#4B607F', t: '333.0s ($0.3700)' }, { l: 'Flashpoint', v: wf.flights14m.fp_cold_s, c: '#F3701E', t: '10.3s (32.3x vs Small)' }] }
       ]
     },
     warm: {
       cap: 'Repeat warm runs: Snowflake NVMe SSD cache (87% to 100%) vs Flashpoint Local NVMe + Comet 1.2.0.',
       unit: 's',
       groups: [
-        { k: '280.64M Warm', bars: [{ l: 'SF X-Small', v: wf.taxi280m.sf_xs_warm_s, c: '#76828E', t: '32.0s (98.5% SSD)' }, { l: 'SF Small', v: wf.taxi280m.sf_sm_warm_s, c: '#9AA6B2', t: '25.0s (97.2% SSD)' }, { l: 'Flashpoint', v: wf.taxi280m.fp_warm_s, c: '#F3701E', t: wf.taxi280m.fp_warm_s + 's (Comet RAM)' }] },
-        { k: '560M Warm', bars: [{ l: 'SF X-Small', v: wf.taxi560m.sf_xs_warm_s, c: '#76828E', t: '39.4s (98.2% SSD)' }, { l: 'SF Small', v: wf.taxi560m.sf_sm_warm_s, c: '#9AA6B2', t: '30.6s (98.7% SSD)' }, { l: 'Flashpoint', v: wf.taxi560m.fp_warm_s, c: '#F3701E', t: wf.taxi560m.fp_warm_s + 's (NVMe+Comet)' }] },
-        { k: 'ClickBench Warm', bars: [{ l: 'SF X-Small', v: wf.clickbench.sf_xs_warm_s, c: '#76828E', t: '22.6s (99.3% SSD)' }, { l: 'SF Small', v: wf.clickbench.sf_sm_warm_s, c: '#9AA6B2', t: '31.7s (96.5% SSD)' }, { l: 'Flashpoint', v: wf.clickbench.fp_warm_s, c: '#8FC1A0', t: wf.clickbench.fp_warm_s + 's (1.77x vs Small)' }] },
-        { k: '41.17M Range Warm', bars: [{ l: 'SF X-Small', v: wf.range41m.sf_xs_warm_s, c: '#76828E', t: '492.5s (100% SSD, $0.2736)' }, { l: 'SF Small', v: wf.range41m.sf_sm_warm_s, c: '#9AA6B2', t: '42.3s (87.1% SSD)' }, { l: 'Flashpoint', v: wf.range41m.fp_warm_s, c: '#8FC1A0', t: '3.1s (13.6× vs Small warm · 157× vs X-Small warm)' }] }
+        { k: '280.64M Warm', bars: [{ l: 'SF X-Small', v: wf.taxi280m.sf_xs_warm_s, c: '#76828E', t: '32.0s (98.5% SSD)' }, { l: 'SF Small', v: wf.taxi280m.sf_sm_warm_s, c: '#4B607F', t: '25.0s (97.2% SSD)' }, { l: 'Flashpoint', v: wf.taxi280m.fp_warm_s, c: '#F3701E', t: wf.taxi280m.fp_warm_s + 's (Comet RAM)' }] },
+        { k: '560M Warm', bars: [{ l: 'SF X-Small', v: wf.taxi560m.sf_xs_warm_s, c: '#76828E', t: '39.4s (98.2% SSD)' }, { l: 'SF Small', v: wf.taxi560m.sf_sm_warm_s, c: '#4B607F', t: '30.6s (98.7% SSD)' }, { l: 'Flashpoint', v: wf.taxi560m.fp_warm_s, c: '#F3701E', t: wf.taxi560m.fp_warm_s + 's (NVMe+Comet)' }] },
+        { k: 'ClickBench Warm', bars: [{ l: 'SF X-Small', v: wf.clickbench.sf_xs_warm_s, c: '#76828E', t: '22.6s (99.3% SSD)' }, { l: 'SF Small', v: wf.clickbench.sf_sm_warm_s, c: '#4B607F', t: '31.7s (96.5% SSD)' }, { l: 'Flashpoint', v: wf.clickbench.fp_warm_s, c: '#F3701E', t: wf.clickbench.fp_warm_s + 's (1.77x vs Small)' }] },
+        { k: '41.17M Range Warm', bars: [{ l: 'SF X-Small', v: wf.range41m.sf_xs_warm_s, c: '#76828E', t: '492.5s (100% SSD, $0.2736)' }, { l: 'SF Small', v: wf.range41m.sf_sm_warm_s, c: '#4B607F', t: '42.3s (87.1% SSD)' }, { l: 'Flashpoint', v: wf.range41m.fp_warm_s, c: '#F3701E', t: '3.1s (13.6× vs Small warm · 157× vs X-Small warm)' }] }
       ]
     },
     cost: {
       cap: 'Per-query cold compute cost in cents (all cold SF runs >60s; warm starts incur 60s Snowflake resume minimum).',
       unit: 'c',
       groups: [
-        { k: wf.taxi280m.name, bars: [{ l: 'SF X-Small', v: wf.taxi280m.sf_xs_cold_cents, c: '#76828E', t: '10.54c ($0.1054)' }, { l: 'SF Small', v: wf.taxi280m.sf_sm_cold_cents, c: '#9AA6B2', t: '12.51c ($0.1251)' }, { l: 'Flashpoint', v: wf.taxi280m.fp_cold_cents, c: '#8FC1A0', t: '0.37c (34x cheaper)' }] },
-        { k: wf.taxi560m.name, bars: [{ l: 'SF X-Small', v: wf.taxi560m.sf_xs_cold_cents, c: '#76828E', t: '11.05c ($0.1105)' }, { l: 'SF Small', v: wf.taxi560m.sf_sm_cold_cents, c: '#9AA6B2', t: '13.56c ($0.1356)' }, { l: 'Flashpoint', v: wf.taxi560m.fp_cold_cents, c: '#8FC1A0', t: wf.taxi560m.fp_cold_cents + 'c (26x cheaper)' }] },
-        { k: wf.clickbench.name, bars: [{ l: 'SF X-Small', v: wf.clickbench.sf_xs_cold_cents, c: '#76828E', t: '14.04c ($0.1404)' }, { l: 'SF Small', v: wf.clickbench.sf_sm_cold_cents, c: '#9AA6B2', t: '18.29c ($0.1829)' }, { l: 'Flashpoint', v: wf.clickbench.fp_cold_cents, c: '#8FC1A0', t: wf.clickbench.fp_cold_cents + 'c (50x cheaper)' }] },
-        { k: wf.range41m.name, bars: [{ l: 'SF X-Small', v: wf.range41m.sf_xs_cold_cents, c: '#76828E', t: '8.09c ($0.0809)' }, { l: 'SF Small', v: wf.range41m.sf_sm_cold_cents, c: '#9AA6B2', t: '6.96c ($0.0696)' }, { l: 'Flashpoint', v: wf.range41m.fp_cold_cents, c: '#8FC1A0', t: '0.03c (240x cheaper)' }] },
-        { k: wf.flights14m.name, bars: [{ l: 'SF Small', v: wf.flights14m.sf_sm_cold_cents, c: '#9AA6B2', t: '37.00c ($0.3700)' }, { l: 'Flashpoint', v: wf.flights14m.fp_cold_cents, c: '#8FC1A0', t: '0.14c (264x cheaper)' }] }
+        { k: wf.taxi280m.name, bars: [{ l: 'SF X-Small', v: wf.taxi280m.sf_xs_cold_cents, c: '#76828E', t: '10.54c ($0.1054)' }, { l: 'SF Small', v: wf.taxi280m.sf_sm_cold_cents, c: '#4B607F', t: '12.51c ($0.1251)' }, { l: 'Flashpoint', v: wf.taxi280m.fp_cold_cents, c: '#F3701E', t: '0.37c (34x cheaper)' }] },
+        { k: wf.taxi560m.name, bars: [{ l: 'SF X-Small', v: wf.taxi560m.sf_xs_cold_cents, c: '#76828E', t: '11.05c ($0.1105)' }, { l: 'SF Small', v: wf.taxi560m.sf_sm_cold_cents, c: '#4B607F', t: '13.56c ($0.1356)' }, { l: 'Flashpoint', v: wf.taxi560m.fp_cold_cents, c: '#F3701E', t: wf.taxi560m.fp_cold_cents + 'c (26x cheaper)' }] },
+        { k: wf.clickbench.name, bars: [{ l: 'SF X-Small', v: wf.clickbench.sf_xs_cold_cents, c: '#76828E', t: '14.04c ($0.1404)' }, { l: 'SF Small', v: wf.clickbench.sf_sm_cold_cents, c: '#4B607F', t: '18.29c ($0.1829)' }, { l: 'Flashpoint', v: wf.clickbench.fp_cold_cents, c: '#F3701E', t: wf.clickbench.fp_cold_cents + 'c (50x cheaper)' }] },
+        { k: wf.range41m.name, bars: [{ l: 'SF X-Small', v: wf.range41m.sf_xs_cold_cents, c: '#76828E', t: '8.09c ($0.0809)' }, { l: 'SF Small', v: wf.range41m.sf_sm_cold_cents, c: '#4B607F', t: '6.96c ($0.0696)' }, { l: 'Flashpoint', v: wf.range41m.fp_cold_cents, c: '#F3701E', t: '0.03c (240x cheaper)' }] },
+        { k: wf.flights14m.name, bars: [{ l: 'SF Small', v: wf.flights14m.sf_sm_cold_cents, c: '#4B607F', t: '37.00c ($0.3700)' }, { l: 'Flashpoint', v: wf.flights14m.fp_cold_cents, c: '#F3701E', t: '0.14c (264x cheaper)' }] }
       ]
     },
     burst: {
@@ -2684,14 +2418,14 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       unit: 's',
       groups: [
         { k: 'Burst Total Wall (s)', bars: [{ l: 'SF X-Small Warm', v: wf.burst8.sf_xs_wall_s, c: '#76828E', t: '89.4s ($2/hr, 96.9% SSD)' }, { l: 'SF Small Warm', v: wf.burst8.sf_sm_wall_s, c: '#9AA6B2', t: '52.3s ($4/hr, 95.3% SSD)' }, { l: 'Flashpoint + Comet', v: wf.burst8.fp_wall_s, c: '#F3701E', t: '53.3s ($0.33/hr, $0.0049)' }] },
-        { k: 'Median Client p50 (s)', bars: [{ l: 'SF X-Small Warm', v: wf.burst8.sf_xs_p50_s, c: '#76828E', t: '84.3s p50' }, { l: 'SF Small Warm', v: wf.burst8.sf_sm_p50_s, c: '#9AA6B2', t: '51.0s p50' }, { l: 'Flashpoint + Comet', v: wf.burst8.fp_p50_s, c: '#8FC1A0', t: '52.7s p50 ($0.0049 burst)' }] }
+        { k: 'Median Client p50 (s)', bars: [{ l: 'SF X-Small Warm', v: wf.burst8.sf_xs_p50_s, c: '#76828E', t: '84.3s p50' }, { l: 'SF Small Warm', v: wf.burst8.sf_sm_p50_s, c: '#9AA6B2', t: '51.0s p50' }, { l: 'Flashpoint + Comet', v: wf.burst8.fp_p50_s, c: '#F3701E', t: '52.7s p50 ($0.0049 burst)' }] }
       ]
     },
     spill: {
       cap: '8 concurrent clients (spill & shuffle in MB): Snowflake X-Small local SSD spill vs Flashpoint cluster shuffle.',
       unit: ' MB',
       groups: [
-        { k: 'Local Disk Spill (MB)', bars: [{ l: 'SF X-Small Warm', v: wf.burst8.sf_xs_spill_mb, c: '#F08A7A', t: '1,950.0 MB local spill' }, { l: 'SF Small Warm', v: 0.1, c: '#9AA6B2', t: '0.0 MB spill' }, { l: 'Flashpoint + Comet', v: 0.1, c: '#8FC1A0', t: '0.0 MB spill' }] },
+        { k: 'Local Disk Spill (MB)', bars: [{ l: 'SF X-Small Warm', v: wf.burst8.sf_xs_spill_mb, c: '#4B607F', t: '1,950.0 MB local spill' }, { l: 'SF Small Warm', v: 0.1, c: '#9AA6B2', t: '0.0 MB spill' }, { l: 'Flashpoint + Comet', v: 0.1, c: '#F3701E', t: '0.0 MB spill' }] },
         { k: 'Cluster Shuffle Write (MB)', bars: [{ l: 'Stock Spark Burst', v: wf.burst8.stock_shuf_mb, c: '#76828E', t: '3,860.1 MB shuffle' }, { l: 'Flashpoint + Comet', v: wf.burst8.fp_shuf_mb, c: '#F3701E', t: '203.9 MB shuffle (18.9x drop)' }] }
       ]
     }
@@ -2704,13 +2438,13 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     root.selectAll('*').remove();
 
     var rows = [
-      { k: '14M Flights Cold', ratio: wf.flights14m.sf_sm_cold_s / wf.flights14m.fp_cold_s, win: true, c: '#8FC1A0', txt: '32.3x faster (10.3s vs 333.0s)', tip: 'Flashpoint 10.3s (~$0.0014) vs Snowflake Small 333.0s ($0.3700)' },
-      { k: '41M Range Cold', ratio: wf.range41m.sf_sm_cold_s / wf.range41m.fp_cold_s, win: true, c: '#8FC1A0', txt: '19.9x faster (3.1s vs 62.6s)', tip: 'RangeBucketOptimizerRule 3.1s ($0.0003) vs Snowflake Small 62.6s ($0.0696)' },
-      { k: '41M Range Warm', ratio: wf.range41m.sf_sm_warm_s / wf.range41m.fp_warm_s, win: true, c: '#8FC1A0', txt: '13.6x faster warm (3.1s vs 42.3s)', tip: 'Flashpoint 3.1s vs Snowflake Small 42.3s warm (87.1% SSD) · X-Small 492.5s warm' },
+      { k: '14M Flights Cold', ratio: wf.flights14m.sf_sm_cold_s / wf.flights14m.fp_cold_s, win: true, c: '#F3701E', txt: '32.3x faster (10.3s vs 333.0s)', tip: 'Flashpoint 10.3s (~$0.0014) vs Snowflake Small 333.0s ($0.3700)' },
+      { k: '41M Range Cold', ratio: wf.range41m.sf_sm_cold_s / wf.range41m.fp_cold_s, win: true, c: '#F3701E', txt: '19.9x faster (3.1s vs 62.6s)', tip: 'RangeBucketOptimizerRule 3.1s ($0.0003) vs Snowflake Small 62.6s ($0.0696)' },
+      { k: '41M Range Warm', ratio: wf.range41m.sf_sm_warm_s / wf.range41m.fp_warm_s, win: true, c: '#F3701E', txt: '13.6x faster warm (3.1s vs 42.3s)', tip: 'Flashpoint 3.1s vs Snowflake Small 42.3s warm (87.1% SSD) · X-Small 492.5s warm' },
       { k: 'ClickBench Cold', ratio: wf.clickbench.sf_sm_cold_s / wf.clickbench.fp_cold_s, win: true, c: '#F3701E', txt: '6.12x faster (' + wf.clickbench.fp_cold_s + 's vs 164.6s)', tip: wf.clickbench.detail_cold },
       { k: '560M Cold', ratio: wf.taxi560m.sf_sm_cold_s / wf.taxi560m.fp_cold_s, win: true, c: '#F3701E', txt: '3.16x faster (' + wf.taxi560m.fp_cold_s + 's vs 122.1s)', tip: wf.taxi560m.detail_cold },
       { k: '280.64M Cold', ratio: wf.taxi280m.sf_sm_cold_s / wf.taxi280m.fp_cold_s, win: true, c: '#F3701E', txt: '2.78x faster (40.5s vs 112.6s)', tip: 'Flashpoint + Comet 40.5s ($0.0037) vs Snowflake Small 112.6s ($0.1251)' },
-      { k: 'ClickBench Warm NVMe', ratio: wf.clickbench.sf_sm_warm_s / wf.clickbench.fp_warm_s, win: true, c: '#8FC1A0', txt: '1.77x faster warm (' + wf.clickbench.fp_warm_s + 's vs 31.7s)', tip: wf.clickbench.detail_warm },
+      { k: 'ClickBench Warm NVMe', ratio: wf.clickbench.sf_sm_warm_s / wf.clickbench.fp_warm_s, win: true, c: '#F3701E', txt: '1.77x faster warm (' + wf.clickbench.fp_warm_s + 's vs 31.7s)', tip: wf.clickbench.detail_warm },
       { k: '8-Client BI Burst', ratio: wf.burst8.sf_sm_wall_s / wf.burst8.fp_wall_s, win: true, c: '#C3CAD3', txt: '53.3s vs 52.3s wall \u00b7 $0.0049 vs $0.067 (13.7x cheaper)', tip: 'Flashpoint 53.3s ($0.0049) vs Snowflake Small warm 52.3s ($0.067 min)' },
       { k: '560M Warm NVMe', ratio: wf.taxi560m.sf_sm_warm_s / wf.taxi560m.fp_warm_s, win: false, c: '#C3CAD3', txt: '0.97x speed (31.6s vs 30.6s · 8.2x cheaper/hr)', tip: wf.taxi560m.detail_warm },
       { k: '280M Warm (pre-NVMe)', ratio: wf.taxi280m.sf_sm_warm_s / wf.taxi280m.fp_warm_s, win: false, c: '#E3B95E', txt: 'SF Small 1.38x (25.0s vs 34.5s RAM)', tip: 'Pre-NVMe RAM baseline: Snowflake Small warm (97.2% SSD) 25.0s vs Spark RAM 34.5s' }
@@ -2732,7 +2466,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     });
 
     svg.append('text').attr('x', zeroX - 10).attr('y', 13).attr('text-anchor', 'end').attr('fill', '#E3B95E').style('font-family', 'var(--mono)').attr('font-size', 10.5).text('\u2190 SF NVMe SSD');
-    svg.append('text').attr('x', zeroX + 10).attr('y', 13).attr('text-anchor', 'start').attr('fill', '#8FC1A0').style('font-family', 'var(--mono)').attr('font-size', 10.5).text('FLASHPOINT LEADS \u2192');
+    svg.append('text').attr('x', zeroX + 10).attr('y', 13).attr('text-anchor', 'start').attr('fill', '#FF9E6B').style('font-family', 'var(--mono)').attr('font-size', 10.5).text('FLASHPOINT LEADS \u2192');
 
     rows.forEach(function (d, idx) {
       var cy = m.t + idx * 32 + 6;
@@ -2954,11 +2688,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         story: [['Stock Spark', '124.8s', 100, 'them'], ['Hooked plan', '48.2s', 39, 'us']],
         setup: [['AWS XS · 6 vCPU', '$0.21/hr', 43, 'us'], ['GCP 16-vCPU Spot', '$0.33/hr', 67, 'us'], ['GCP 28-vCPU Spot', '$0.49/hr', 100, 'us']],
         problem: [['Stock Spark', '124.8s', 100, 'them'], ['Comet alone', '75.6s', 61, 'them'], ['Flashpoint hooked', '48.2s', 39, 'us']],
-        benchmarks: [['Stock shuffle', '5.26 GB', 100, 'them'], ['Hooked · plain Spark', '349 MB', 7, 'us'], ['Hooked · Comet', '232 MB', 5, 'us']],
         range: [['Stock nested loop', '857.3s', 100, 'them'], ['RangeBucket rule', '3.1s', 4, 'us'], ['Snowflake Small cold', '62.6s', 8, 'them']],
         telemetry: [['Run #1 · stock', '124.8s', 100, 'them'], ['Run #2 · tuned', '40.5s', 32, 'us']],
-        data: [['280M join · Snowflake Small', '12.51¢', 68, 'them'], ['280M join · Flashpoint', '0.37¢', 2, 'us'], ['ClickBench · Snowflake Small', '18.29¢', 100, 'them'], ['ClickBench · Flashpoint', '0.37¢', 2, 'us']],
-        platform: [['Flashpoint XS', '$0.21/hr', 6, 'us'], ['Snowflake X-Small', '$2.00/hr', 50, 'them'], ['Snowflake Small', '$4.00/hr', 100, 'them']],
         cta: [['Flashpoint XS Spot', '$0.21/hr', 6, 'us'], ['Snowflake X-Small', '$2.00/hr', 50, 'them'], ['Snowflake Small', '$4.00/hr', 100, 'them']]
       };
       var h = c.hero;
@@ -2979,13 +2710,12 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         '<ul class="ch-bullets">' + h.bullets.map(function (b) { return '<li><b>' + b[0] + '</b> ' + b[1] + '</li>'; }).join('') + '</ul>' +
         '</div>';
       var FIGS = {
-        story: [['art/v2/plan-tree-v2.svg', 'The plan tree — where the shuffle storm is born, and where the hook rewrites it.']],
-        setup: [['art/v2/gcp-cluster-v2.svg', 'The rig: one driver, three Spot workers, tables in your GCS bucket.']],
-        problem: [['art/v2/decomposition-v2.svg', 'Where the time goes: the exchange dominates, the math does not.'], ['art/v3/bars-shuffle.svg', 'Shuffle slabs to scale: 5,264.7 MB stock vs 232.3 MB tuned with Comet — 22.7× less.']],
-        benchmarks: [['art/v2/weather-v2.svg', 'The join shape: broadcast the small side instead of sort-merging everything.'], ['art/v3/burst-fanin.svg', 'Eight clients, one shared broadcast: 53.3s / $0.0049 vs Snowflake Small 52.3s / $0.067 at the 60s minimum.']],
-        range: ['art/v2/range-join-v2.svg', 'The range plan before and after its verified rule.'],
-        telemetry: ['art/v2/verifier-loop-v2.svg', 'Synthesize off-path → SHA-256 gate → pin in state store → rollback on drift.'],
-        data: [['art/v2/economics-v2.svg', 'Per-query economics: Spot fractions of a cent vs Snowflake dimes.'], ['art/v3/bars-cost.svg', 'Per-cold-query cost slabs: Snowflake Small 37¢ vs Flashpoint 0.14¢ (264× cheaper, both numbers shown).'], ['art/v3/bars-speed.svg', 'Range-join speed slabs: Snowflake Small 333.0s vs Flashpoint 10.3s cold (32.3× faster).']],
+        story: [['art/v4/plan-tree-v4.svg', 'The plan tree — where the shuffle storm is born, and where the hook rewrites it.']],
+        setup: [['art/v4/gcp-cluster-v4.svg', 'The rig: one driver, three Spot workers, tables in your GCS bucket.']],
+        problem: [['art/v4/decomposition-v4.svg', 'Where the time goes: the exchange dominates, the math does not.'], ['art/v3/bars-shuffle.svg', 'Shuffle slabs to scale: 5,264.7 MB stock vs 232.3 MB tuned with Comet — 22.7× less.']],
+        benchmarks: [['art/v4/weather-v4.svg', 'The join shape: broadcast the small side instead of sort-merging everything.'], ['art/v3/burst-fanin.svg', 'Eight clients, one shared broadcast: 53.3s / $0.0049 vs Snowflake Small 52.3s / $0.067 at the 60s minimum.']],
+        range: ['art/v4/range-join-v4.svg', 'The range plan before and after its verified rule.'],
+        data: [['art/v4/economics-v4.svg', 'Per-query economics: Spot fractions of a cent vs Snowflake dimes.'], ['art/v3/bars-cost.svg', 'Per-cold-query cost slabs: Snowflake Small 37¢ vs Flashpoint 0.14¢ (264× cheaper, both numbers shown).'], ['art/v3/bars-speed.svg', 'Range-join speed slabs: Snowflake Small 333.0s vs Flashpoint 10.3s cold (32.3× faster).']],
         platform: ['art/v3/payback-curve.svg', 'Verify once (~$0.015), save every run: $1.14 stock vs $0.35 tuned at 100 runs — pays back by run #2.']
       };
       if (FIGS[c.id]) {
@@ -3008,11 +2738,6 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         platform: ['$0', 'while suspended — every night, every weekend'],
         cta: ['2', 'clouds — AWS Fargate Spot & GCP Spot']
       };
-      var DONUTS = {
-        benchmarks: [93, '<b>93% less shuffle</b> on the 280M join — 5.26 GB down to 349 MB.'],
-        range: [99, '<b>99% less time</b> than the stock nested-loop plan — 857.3s down to 3.1s.'],
-        data: [97, '<b>97% lower cost</b> per cold 280M query — $0.1251 down to $0.0037.']
-      };
       var heroBox = hero.querySelector('.ch-hero');
       if (CALLOUTS[c.id]) {
         var co = document.createElement('div');
@@ -3020,18 +2745,12 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         co.innerHTML = '<b>' + CALLOUTS[c.id][0] + '</b><span>' + CALLOUTS[c.id][1] + '</span>';
         heroBox.classList.add('has-callout'); heroBox.appendChild(co);
       }
-      if (DONUTS[c.id]) {
-        var dw = document.createElement('div');
-        dw.className = 'ch-donutwrap';
-        dw.innerHTML = '<div class="ch-donut" style="--p:' + DONUTS[c.id][0] + '"><span class="ring"></span><span class="c">' + DONUTS[c.id][0] + '%</span></div><p>' + DONUTS[c.id][1] + '</p>';
-        heroBox.appendChild(dw);
-      }
       if (c.id === 'telemetry') {
         var tl = document.createElement('div');
         tl.className = 'ch-timeline';
         tl.innerHTML = '<div class="ch-tl-step"><b>Run #1 — learns</b><span>Stock plan stalls: 124.8s, 5.26 GB shuffle. Telemetry captures both.</span></div>' +
           '<div class="ch-tl-step"><b>Verify — gate</b><span>Drafted rule must match stock output SHA-256 exactly.</span></div>' +
-          '<div class="ch-tl-step"><b>Run #2 — tuned</b><span>Pinned rule applies: 40.5s, 232 MB shuffle. Drift → auto-rollback.</span></div>';
+          '<div class="ch-tl-step"><b>Run #2 — tuned</b><span>Auto-telemetry applies: 49.0s, 349 MB shuffle (plain Spark; +Comet cold is 40.5s / 232 MB). Drift → auto-rollback.</span></div>';
         heroBox.appendChild(tl);
       }
       var foot = document.createElement('div');
@@ -3053,19 +2772,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         }).join('');
         heroBox.insertBefore(bento, foot);
       }
-      if (c.id === 'data') {
-        var funnel = document.createElement('div');
-        funnel.className = 'ch-funnel';
-        funnel.setAttribute('aria-label', 'Price funnel from Snowflake list to per-query fractions of a cent');
-        funnel.innerHTML =
-          '<div class="fn-band" style="--w:100%;--c:#4B607F;color:#EDEFF2"><span>Snowflake Small · list</span><b>$4.00/hr</b></div>' +
-          '<div class="fn-band" style="--w:72%;--c:#0B369A;color:#EDEFF2"><span>Spot cluster · 28 vCPU</span><b>$0.49/hr</b></div>' +
-          '<div class="fn-band" style="--w:52%;--c:#87A878"><span>Spot warehouse · XS</span><b>$0.21/hr</b></div>' +
-          '<div class="fn-band" style="--w:34%;--c:#FF9E6B"><span>Metered per second</span><b>fraction of a cent</b></div>';
-        heroBox.insertBefore(funnel, heroBox.querySelector('.ch-foot'));
-      }
       el.insertBefore(hero, head.nextSibling);
-      var PULL = { benchmarks: '#chart-stage-autopsy', telemetry: '#chart-telemetry-slope', data: '#cs-keynote-bars', platform: '#chart-payback' };
+      var PULL = { benchmarks: '#chart-stage-autopsy', telemetry: '#chart-telemetry-slope', platform: '#chart-payback' };
       if (PULL[c.id]) {
         var chartEl = el.querySelector(PULL[c.id]);
         var chartBox = chartEl ? chartEl.closest('.chart-box') : null;
