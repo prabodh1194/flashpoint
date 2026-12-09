@@ -33,7 +33,7 @@
   <line x1="48" y1="390" x2="1152" y2="390" stroke="#4B607F" stroke-width="2.5"/>
 
   <!-- WORKLOAD B — UNCHANGED FROM V2 -->
-  <text x="48" y="446" font-family="Anton,'Arial Narrow',sans-serif" font-size="28" fill="#F3701E">B · 8-CLIENT BURST</text>
+  <text x="48" y="446" font-family="Anton,'Arial Narrow',sans-serif" font-size="28" fill="#F3701E">B · 8-CLIENT BURST (WARM)</text>
   <text x="1152" y="446" text-anchor="end" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#76828E">280.64M rows · cached broadcast reuse</text>
 
   <g font-family="Inter,-apple-system,'Segoe UI',sans-serif">
@@ -59,6 +59,6 @@
   </g>
 
   <rect x="48" y="696" width="1104" height="56" rx="12" fill="#023661"/>
-  <text x="72" y="732" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#A0C9CB">READ: FLASHPOINT ALONE BEATS COMET ALONE — STACKING ADDS A LITTLE MORE</text>
-  <text x="1128" y="734" text-anchor="end" font-family="Anton,'Arial Narrow',sans-serif" font-size="24" fill="#F2E9DC">2.59× ALONE · 3.08× STACKED (COLD)</text>
+  <text x="72" y="732" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#A0C9CB">READ: FLASHPOINT ALONE BEATS COMET ALONE — STACKING ADDS MORE</text>
+  <text x="1128" y="732" text-anchor="end" font-family="Anton,'Arial Narrow',sans-serif" font-size="20" fill="#F2E9DC">PANEL A COLD · 2.59× ALONE · 3.08× STACKED</text>
 </svg>

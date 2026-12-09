@@ -21,7 +21,7 @@
     <text x="177" y="286" text-anchor="middle" font-size="20" font-weight="700" fill="#EDEFF2">Baseline profile</text>
     <text x="177" y="318" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#C3CAD3">EXPLAIN FORMATTED</text>
     <text x="177" y="344" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#C3CAD3">+ Spark :4040 DAG</text>
-    <text x="177" y="376" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#9AA6B2">sha256(cols, rows)</text>
+    <text x="177" y="376" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#9AA6B2">sha256(cols, rows)</text>
   </g>
 
   <!-- 02 (fire = us) -->
@@ -30,8 +30,8 @@
     <text x="474" y="244" text-anchor="middle" font-family="Anton,'Arial Narrow',sans-serif" font-size="44" fill="#FF9E6B">02</text>
     <text x="474" y="286" text-anchor="middle" font-size="20" font-weight="700" fill="#EDEFF2">Synthesize plan</text>
     <text x="474" y="318" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#EDEFF2">LLM + heuristic fallback</text>
-    <text x="474" y="344" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#FF9E6B">allowlisted spark.flashpoint.*</text>
-    <text x="474" y="376" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#EDEFF2">approved settings only</text>
+    <text x="474" y="344" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#FF9E6B">allowlisted spark.flashpoint.*</text>
+    <text x="474" y="376" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#EDEFF2">approved settings only</text>
   </g>
 
   <!-- 03 (sage = verified parity gate only) -->
@@ -41,7 +41,7 @@
     <text x="774" y="286" text-anchor="middle" font-size="20" font-weight="700" fill="#EDEFF2">SHA-256 parity gate</text>
     <text x="774" y="318" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#EDEFF2">opt_sha == base_sha</text>
     <text x="774" y="344" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#C3CAD3">AND opt_ms ≤ base_ms</text>
-    <text x="774" y="376" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#9AA6B2">rejects semantic drift</text>
+    <text x="774" y="376" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#9AA6B2">rejects semantic drift</text>
   </g>
 
   <!-- 04 -->
@@ -49,19 +49,19 @@
     <rect x="942" y="190" width="210" height="220" rx="14" fill="#0A0C12" stroke="#76828E" stroke-width="3"/>
     <text x="1047" y="244" text-anchor="middle" font-family="Anton,'Arial Narrow',sans-serif" font-size="44" fill="#F3701E">04</text>
     <text x="1047" y="286" text-anchor="middle" font-size="20" font-weight="700" fill="#EDEFF2">Pin in DynamoDB</text>
-    <text x="1047" y="318" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#C3CAD3">auto-applied by qid</text>
-    <text x="1047" y="344" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#FF9E6B">zero client SQL changes</text>
-    <text x="1047" y="376" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#9AA6B2">visible in Worksheet diff</text>
+    <text x="1047" y="318" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#C3CAD3">auto-applied by qid</text>
+    <text x="1047" y="344" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#FF9E6B">zero client SQL changes</text>
+    <text x="1047" y="376" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#9AA6B2">visible in Worksheet diff</text>
   </g>
 
   <!-- rollback loop (burnt = failure/drift; garnet removed — security-deep only) -->
   <path d="M1047 410 L1047 516 Q1047 532 1031 532 L193 532 Q177 532 177 516 L177 416" fill="none" stroke="#DB5227" stroke-width="3" stroke-dasharray="8 6" marker-end="url(#a-bad)"/>
   <rect x="252" y="496" width="696" height="72" rx="14" fill="#20232E" stroke="#DB5227" stroke-width="3"/>
   <text x="600" y="530" text-anchor="middle" font-family="Anton,'Arial Narrow',sans-serif" font-size="22" fill="#EDEFF2">FAILED OR DRIFTED? AUTOMATIC ROLLBACK</text>
-  <text x="600" y="556" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#F08A7A">Execution failure / schema drift → back to baseline SQL</text>
+  <text x="600" y="556" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#F08A7A">Execution failure / schema drift → back to baseline SQL</text>
 
   <rect x="48" y="620" width="1104" height="112" rx="14" fill="#0A0C12" stroke="#4B607F" stroke-width="2.5"/>
-  <text x="76" y="662" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" letter-spacing="1" fill="#9AA6B2">IMPLEMENTED IN</text>
+  <text x="76" y="662" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" letter-spacing="1" fill="#9AA6B2">IMPLEMENTED IN</text>
   <text x="76" y="694" font-family="ui-monospace,Menlo,monospace" font-size="15" fill="#C3CAD3">gateway/api/plans.py · driver/ext/FlashpointPlanExtensions.scala</text>
   <text x="76" y="718" font-family="ui-monospace,Menlo,monospace" font-size="15" fill="#C3CAD3">web/src/components/PlanDiff.jsx</text>
 </svg>

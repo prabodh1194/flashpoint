@@ -7,27 +7,27 @@
   <!-- PANEL 1 : COST TO VERIFY 1 PLAN (cold) -->
   <rect x="48" y="122" width="344" height="628" rx="16" fill="#D9D1CA" stroke="#16181D" stroke-width="3"/>
   <text x="76" y="166" font-family="Anton,'Arial Narrow',sans-serif" font-size="24" fill="#16181D">COST TO VERIFY 1 PLAN</text>
-  <text x="76" y="192" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#4B607F">COLD · 280.64M ROWS · $0.33/HR</text>
+  <text x="76" y="192" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#4B607F">COLD · 280.64M ROWS · $0.33/HR</text>
 
   <rect x="76" y="210" width="288" height="132" rx="12" fill="#F2E9DC" stroke="#16181D" stroke-width="2.5"/>
   <text x="96" y="246" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="17" font-weight="700" fill="#16181D">Auto-telemetry hook</text>
   <text x="344" y="284" text-anchor="end" font-family="Anton,'Arial Narrow',sans-serif" font-size="32" fill="#16181D">$0.0000</text>
-  <text x="96" y="312" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#4B607F">NO EXTRA PASS · COLD/WARM</text>
-  <text x="96" y="330" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#4B607F">QueryExecutionListener</text>
+  <text x="96" y="312" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#4B607F">NO EXTRA PASS · COLD/WARM</text>
+  <text x="96" y="330" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#4B607F">QueryExecutionListener</text>
 
   <rect x="76" y="358" width="288" height="148" rx="12" fill="#E8C86A" stroke="#16181D" stroke-width="3"/>
   <text x="96" y="398" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="17" font-weight="700" fill="#16181D">1-time SHA-256 verify</text>
   <text x="344" y="442" text-anchor="end" font-family="Anton,'Arial Narrow',sans-serif" font-size="34" fill="#16181D">~$0.015</text>
-  <text x="96" y="470" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#16181D">124.8s + 48.2s @ $0.33/HR</text>
-  <text x="96" y="488" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#16181D">COLD VERIFY RUN</text>
+  <text x="96" y="470" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#16181D">124.8s + 48.2s @ $0.33/HR</text>
+  <text x="96" y="488" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#16181D">COLD VERIFY RUN</text>
 
   <rect x="76" y="522" width="288" height="132" rx="12" fill="#F2E9DC" stroke="#16181D" stroke-width="2.5"/>
   <text x="96" y="562" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="17" font-weight="700" fill="#16181D">Full-year range fix</text>
   <text x="344" y="600" text-anchor="end" font-family="Anton,'Arial Narrow',sans-serif" font-size="32" fill="#8A3A14">272.9×</text>
-  <text x="96" y="628" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#4B607F">14.3 MIN → 3.14s · BOTH COLD</text>
-  <text x="96" y="646" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#4B607F">($0.079 → $0.0003)</text>
+  <text x="96" y="628" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#4B607F">14.3 MIN → 3.14s · BOTH COLD</text>
+  <text x="96" y="646" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#4B607F">($0.079 → $0.0003)</text>
 
-  <text x="76" y="688" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#4B607F">GENERATION COST vs PAYBACK</text>
+  <text x="76" y="688" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#4B607F">GENERATION COST vs PAYBACK</text>
   <text x="76" y="722" font-family="Anton,'Arial Narrow',sans-serif" font-size="20" fill="#8A3A14">PAID ONCE · PINNED FOREVER</text>
 
   <!-- PANEL 2 : BREAKEVEN (cold cumulative + cold $) -->
@@ -35,65 +35,65 @@
   <text x="444" y="166" font-family="Anton,'Arial Narrow',sans-serif" font-size="26" fill="#16181D">BREAKEVEN — COLD</text>
   <circle cx="788" cy="154" r="30" fill="#C34811"/>
   <text x="788" y="166" text-anchor="middle" font-family="Anton,'Arial Narrow',sans-serif" font-size="28" fill="#F2E9DC">2</text>
-  <text x="444" y="192" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#8A3A14">PINNED IN DYNAMODB → NEVER RE-VERIFY</text>
+  <text x="444" y="192" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#8A3A14">PINNED IN DYNAMODB → NEVER RE-VERIFY</text>
 
-  <text x="444" y="230" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#16181D">1× RUN — VERIFY PATH CUMULATIVE · COLD</text>
-  <text x="444" y="254" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#4B607F">STOCK · COLD</text>
+  <text x="444" y="230" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#16181D">1× RUN — VERIFY PATH CUMULATIVE · COLD</text>
+  <text x="444" y="254" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#4B607F">STOCK · COLD</text>
   <rect x="444" y="262" width="156" height="20" rx="6" fill="#4B607F"/>
-  <text x="608" y="277" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#4B607F">124.8s</text>
-  <text x="444" y="306" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#8A3A14">VERIFY PATH · COLD (124.8 + 48.2)</text>
+  <text x="608" y="277" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#4B607F">124.8s</text>
+  <text x="444" y="306" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#8A3A14">VERIFY PATH · COLD (124.8 + 48.2)</text>
   <rect x="444" y="314" width="216" height="20" rx="6" fill="#C34811"/>
-  <text x="668" y="329" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#8A3A14">173.0s</text>
+  <text x="668" y="329" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#8A3A14">173.0s</text>
 
-  <text x="444" y="360" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#16181D">2× RUNS — CUMULATIVE · COLD</text>
-  <text x="444" y="384" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#4B607F">STOCK ×2 · COLD</text>
+  <text x="444" y="360" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#16181D">2× RUNS — CUMULATIVE · COLD</text>
+  <text x="444" y="384" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#4B607F">STOCK ×2 · COLD</text>
   <rect x="444" y="392" width="312" height="20" rx="6" fill="#4B607F"/>
-  <text x="764" y="407" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#4B607F">249.6s</text>
-  <text x="444" y="436" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#2E6B4C">VERIFY PATH · COLD — SAVES 28.4s</text>
-  <rect x="444" y="444" width="277" height="20" rx="6" fill="#87A878"/>
-  <text x="729" y="459" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#16181D">221.2s</text>
+  <text x="764" y="407" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#4B607F">249.6s</text>
+  <text x="444" y="436" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#8A3A14">VERIFY PATH · COLD — SAVES 28.4s</text>
+  <rect x="444" y="444" width="277" height="20" rx="6" fill="#E8C86A" stroke="#16181D" stroke-width="1.5"/>
+  <text x="729" y="459" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#16181D">221.2s</text>
 
-  <text x="444" y="490" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#16181D">100× RUNS — COLD $ @ $0.33/HR</text>
-  <text x="444" y="514" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#4B607F">STOCK ×100 · COLD</text>
+  <text x="444" y="490" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#16181D">100× RUNS — COLD $ @ $0.33/HR</text>
+  <text x="444" y="514" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#4B607F">STOCK ×100 · COLD</text>
   <rect x="444" y="522" width="329" height="22" rx="6" fill="#4B607F"/>
-  <text x="765" y="538" text-anchor="end" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#F2E9DC">$1.14</text>
-  <text x="444" y="562" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#8A3A14">FP PLAIN ×100 · COLD</text>
+  <text x="765" y="538" text-anchor="end" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#F2E9DC">$1.14</text>
+  <text x="444" y="562" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#8A3A14">FP PLAIN ×100 · COLD</text>
   <rect x="444" y="570" width="127" height="22" rx="6" fill="#F3701E"/>
-  <text x="579" y="586" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#16181D">$0.44</text>
-  <text x="444" y="610" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#16181D">FP+COMET ×100 · COLD</text>
+  <text x="579" y="586" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#16181D">$0.44</text>
+  <text x="444" y="610" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#16181D">FP+COMET ×100 · COLD</text>
   <rect x="444" y="618" width="107" height="22" rx="6" fill="#E8C86A" stroke="#16181D" stroke-width="1.5"/>
-  <text x="559" y="634" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#16181D">$0.37 · 3.1× CHEAPER</text>
+  <text x="559" y="634" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#16181D">$0.37 · 3.1× CHEAPER</text>
 
-  <text x="444" y="662" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#4B607F">BARS TO SCALE WITHIN GROUP · 100× EXCL. VERIFY</text>
+  <text x="444" y="662" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#4B607F">BARS TO SCALE WITHIN GROUP · 100× EXCL. VERIFY</text>
   <rect x="444" y="678" width="368" height="52" rx="12" fill="#D9D1CA"/>
   <text x="628" y="710" text-anchor="middle" font-family="Anton,'Arial Narrow',sans-serif" font-size="18" fill="#8A3A14">PAID BACK BY RUN #2 — THEN SAVING</text>
 
   <!-- PANEL 3 : TWO WAYS TO RUN (cold endpoints) -->
   <rect x="864" y="122" width="288" height="628" rx="16" fill="#023661" stroke="#C34811" stroke-width="3.5"/>
   <text x="892" y="166" font-family="Anton,'Arial Narrow',sans-serif" font-size="26" fill="#F2E9DC">TWO WAYS TO RUN</text>
-  <text x="892" y="192" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#A0C9CB">MATCH POLICY TO WORKLOAD</text>
+  <text x="892" y="192" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#A0C9CB">MATCH POLICY TO WORKLOAD</text>
 
   <rect x="892" y="212" width="232" height="252" rx="12" fill="#F2E9DC"/>
   <text x="912" y="250" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="18" font-weight="700" fill="#16181D">Zero-config telemetry</text>
-  <text x="912" y="280" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#16181D">autoTelemetry = true</text>
+  <text x="912" y="280" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#16181D">autoTelemetry = true</text>
   <text x="912" y="320" font-family="Anton,'Arial Narrow',sans-serif" font-size="36" fill="#8A3A14">$0</text>
-  <text x="912" y="346" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#4B607F">NO EXTRA PASS</text>
+  <text x="912" y="346" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#4B607F">NO EXTRA PASS</text>
   <line x1="912" y1="362" x2="1104" y2="362" stroke="#D9D1CA" stroke-width="2.5"/>
   <text x="912" y="394" font-family="Anton,'Arial Narrow',sans-serif" font-size="22" fill="#16181D">2.6× FASTER</text>
-  <text x="912" y="420" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#4B607F">124.8s → 48.2s · COLD</text>
-  <text x="912" y="438" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#4B607F">5.26 GB → 349 MB SHUFFLE</text>
-  <text x="912" y="456" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#8A3A14">15.1× LESS SHUFFLE · COLD</text>
+  <text x="912" y="420" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#4B607F">124.8s → 48.2s · COLD</text>
+  <text x="912" y="438" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#4B607F">5.26 GB → 349 MB SHUFFLE</text>
+  <text x="912" y="456" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#8A3A14">15.1× LESS SHUFFLE · COLD</text>
 
   <rect x="892" y="480" width="232" height="252" rx="12" fill="#FF9E6B"/>
   <text x="912" y="518" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="18" font-weight="700" fill="#16181D">SHA-pinned + Comet</text>
-  <text x="912" y="548" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#16181D">SHA-256 PIN · FP+COMET</text>
+  <text x="912" y="548" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#16181D">SHA-256 PIN · FP+COMET</text>
   <text x="912" y="588" font-family="Anton,'Arial Narrow',sans-serif" font-size="36" fill="#16181D">RUN #2</text>
-  <text x="912" y="614" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#16181D">PAYS BACK RUN #2 · COLD</text>
+  <text x="912" y="614" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#16181D">PAYS BACK RUN #2 · COLD</text>
   <line x1="912" y1="630" x2="1104" y2="630" stroke="#F3701E" stroke-width="2.5"/>
   <text x="912" y="662" font-family="Anton,'Arial Narrow',sans-serif" font-size="22" fill="#16181D">3.1× FASTER</text>
-  <text x="912" y="688" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#16181D">124.8s → 40.5s · COLD</text>
-  <text x="912" y="706" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#16181D">5.26 GB → 232 MB</text>
-  <text x="912" y="724" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#16181D">22.7× LESS SHUFFLE</text>
+  <text x="912" y="688" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#16181D">124.8s → 40.5s · COLD</text>
+  <text x="912" y="706" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#16181D">5.26 GB → 232 MB</text>
+  <text x="912" y="724" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#16181D">22.7× LESS SHUFFLE</text>
 
-  <text x="48" y="782" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#5C554B">ALL ENDPOINTS COLD · SLATE = STOCK · GOLD = COST · SAGE = VERIFIED SAVING</text>
+  <text x="48" y="782" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#5C554B">ALL ENDPOINTS COLD · SLATE = STOCK · GOLD = COST · SAGE = VERIFIED SHA</text>
 </svg>

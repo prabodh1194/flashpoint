@@ -3,7 +3,7 @@
   <defs>
     <marker id="a-org" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#F3701E"/></marker>
     <marker id="a-cream" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#EDEFF2"/></marker>
-    <marker id="a-sage" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#87A878"/></marker>
+    <marker id="a-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#76828E"/></marker>
   </defs>
   <rect width="1200" height="800" fill="#14161D"/>
   <text x="48" y="52" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" letter-spacing="2" fill="#9AA6B2">YOUR SQL UNCHANGED · TUNING RULE INTERCEPTS THE PLAN</text>
@@ -67,15 +67,15 @@
     <text x="640" y="618" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#9AA6B2">280.64M runs · sort_ms 732.9s → 7ms</text>
   </g>
 
-  <!-- feedback loop (sage = verified cache hit) -->
-  <path d="M340 556 H220 V420 H640" fill="none" stroke="#87A878" stroke-width="3" stroke-dasharray="7 6" marker-end="url(#a-sage)"/>
-  <rect x="96" y="462" width="196" height="72" rx="12" fill="#20232E" stroke="#87A878" stroke-width="2.5"/>
+  <!-- feedback loop (slate = learn/cache repeat; sage reserved for exact-SHA panel 4) -->
+  <path d="M340 556 H220 V420 H640" fill="none" stroke="#76828E" stroke-width="3" stroke-dasharray="7 6" marker-end="url(#a-slate)"/>
+  <rect x="96" y="462" width="196" height="72" rx="12" fill="#20232E" stroke="#76828E" stroke-width="2.5"/>
   <text x="194" y="494" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#C3CAD3">cache hit on</text>
   <text x="194" y="518" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#EDEFF2">next query</text>
 
-  <!-- footer strip: cold headline with both raw numbers -->
-  <rect x="48" y="678" width="1104" height="64" rx="12" fill="#20232E" stroke="#4B607F" stroke-width="2.5"/>
-  <text x="76" y="705" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" letter-spacing="1" fill="#EDEFF2">COLD HEADLINE: 40.5S (+COMET) / 48.2S (PLAIN)</text>
-  <text x="76" y="729" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#9AA6B2">SPARKSESSIONEXTENSIONS · ReuseBroadcastCaptureRule CACHES THE HASHEDRELATION — SEE CASE TABLES</text>
-  <text x="1124" y="705" text-anchor="end" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="#FF9E6B">WARM 124.8S → 36.6S</text>
+  <!-- footer strip: cold headline (Anton hero) with both raw numbers; warm line secondary -->
+  <rect x="48" y="672" width="1104" height="78" rx="12" fill="#20232E" stroke="#4B607F" stroke-width="2.5"/>
+  <text x="76" y="710" font-family="Anton,'Arial Narrow',sans-serif" font-size="30" fill="#F2E9DC">COLD HEADLINE: 40.5S (+COMET) / 48.2S (PLAIN)</text>
+  <text x="76" y="736" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#9AA6B2">SPARKSESSIONEXTENSIONS · ReuseBroadcastCaptureRule CACHES THE HASHEDRELATION — SEE CASE TABLES</text>
+  <text x="1124" y="710" text-anchor="end" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#FF9E6B">WARM 124.8S → 36.6S</text>
 </svg>

@@ -11,6 +11,7 @@
   <text x="48" y="96" font-family="Anton,'Arial Narrow',sans-serif" font-size="44" fill="#F2E9DC">STOCK</text>
   <text x="644" y="52" font-family="ui-monospace,Menlo,monospace" font-size="15" letter-spacing="2" fill="#F3701E">1 SCAN + BROADCAST(AIRPORTS)</text>
   <text x="644" y="96" font-family="Anton,'Arial Narrow',sans-serif" font-size="44" fill="#FF9E6B">SINGLE PASS</text>
+  <text x="48" y="124" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" letter-spacing="2" fill="#9AA6B2">ONE RUN EACH</text>
 
   <!-- LEFT: STOCK — slate scale -->
   <g font-family="Inter,-apple-system,'Segoe UI',sans-serif">
@@ -85,5 +86,5 @@
 
   <rect x="48" y="700" width="1104" height="56" rx="12" fill="#023661"/>
   <text x="72" y="735" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#A0C9CB">ARIMANCY/BTS-FLIGHTS-WEATHER · 22.28M ROWS · EXACT ROW PARITY</text>
-  <text x="1128" y="736" text-anchor="end" font-family="Anton,'Arial Narrow',sans-serif" font-size="22" fill="#F2E9DC">2.80× LESS COMPUTE · 2.22× FEWER SHUFFLE</text>
+  <text x="1128" y="736" text-anchor="end" font-family="Anton,'Arial Narrow',sans-serif" font-size="22" fill="#F2E9DC">2.22× FEWER SHUFFLE</text>
 </svg>

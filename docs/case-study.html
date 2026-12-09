@@ -514,10 +514,14 @@ figure.diagram { border-color: var(--pline); }
   .chart-svg { overflow-x: auto; } .chart-svg svg { min-width: 840px; }
 }
 @media (max-width: 900px) {
+  .ch-fig { overflow-x: auto; } .ch-fig img { width: 900px; max-width: none; }
   figure.diagram { overflow-x: auto; } figure.diagram img { width: 900px; max-width: none; }
   .toc-progress { display: none !important; }
   .theme-toggle { flex: none; margin: 0; }
 }
+
+@media (max-width: 760px) { .cs-main > section.chapter::before { display: none; } }
+body[data-theme="dark"] .cs-main > section.chapter::before { -webkit-text-stroke-color: rgba(255,138,61,.35); }
 </style>
 </head>
 <body>
@@ -545,7 +549,7 @@ figure.diagram { border-color: var(--pline); }
     <div class="wrap">
       <p class="eyebrow">LLM-synthesized Spark plans &middot; $0.33/hr Spot</p>
       <h1 style="max-width:19ch"><em>303M dataset rows</em> on four VMs for under half a cent per query.</h1>
-      <p class="sub" style="max-width:60ch">Flashpoint feeds raw <code>EXPLAIN</code> plans to an LLM offline to write per-pipeline Spark hooks, and every hook must pass SHA-256 parity before it runs. A cold 280M-row join drops to ~$0.004; a 14.3-minute range join drops to 3.1s.</p>
+      <p class="sub" style="max-width:60ch">Flashpoint feeds raw <code>EXPLAIN</code> plans to an LLM off the query path (your key, your chosen provider) to write per-pipeline Spark hooks, and every hook must pass SHA-256 parity before it runs. A cold 280M-row join drops to ~$0.004; a 14.3-minute range join drops to 3.1s.</p>
       <div class="cta">
         <a class="btn primary" href="deploy.html">Deploy on AWS / GCP</a>
         <a class="alt" href="#data">Jump to benchmarks &rsaquo;</a>
@@ -554,7 +558,7 @@ figure.diagram { border-color: var(--pline); }
 
       <div class="cs-kpis">
         <div class="cs-kpi"><b><span class="hot">$0.0037</span> / query</b><span>280M cold join in 40.5s with Flashpoint + Comet · Snowflake Small: $0.1251, 112.6s</span></div>
-        <div class="cs-kpi"><b><span class="hot">272&times;</span> faster</b><span>41M range join, down from 14.3 min to 3.1s on plain Spark</span></div>
+        <div class="cs-kpi"><b><span class="hot">272.9&times;</span> faster</b><span>41M range join, down from 14.3 min to 3.1s on plain Spark</span></div>
         <div class="cs-kpi"><b><span class="hot">15&times; to 23&times;</span> less shuffle</b><span>349 MB on plain Spark or 232 MB with Comet vs 5.26 GB stock</span></div>
       </div>
     </div>
@@ -565,7 +569,7 @@ figure.diagram { border-color: var(--pline); }
       <div class="cs-prose">
         <p class="eyebrow">01 / Engineering Story</p>
         <h2>How an unedited SQL query gets its own physical plan.</h2>
-        <p class="cs-sub" style="margin-top:6px">No cluster-wide hints get baked into your notebooks. Each slow pipeline is profiled on real stages, given a narrow Scala rule synthesized offline, and pinned only when both outputs match byte for byte.</p>
+        <p class="cs-sub" style="margin-top:6px">No cluster-wide hints get baked into your notebooks. Each slow pipeline is profiled on real stages, given a narrow Scala rule drafted off the query path, and pinned only when both outputs carry the identical 16-char SHA-256 tag.</p>
       </div>
 
       <div class="story-rail">
@@ -614,7 +618,7 @@ figure.diagram { border-color: var(--pline); }
           <div class="step-n">04</div>
           <div class="story-body">
             <span class="story-state">Verified &middot; Drop shuffle &amp; warm cache</span>
-            <h3>280.64M drops 3.08&times; cold (3.62&times; warm); 41.17M range drops 272.9&times;</h3>
+            <h3>280.64M drops 3.08&times; cold (3.62&times; warm vs cold stock); 41.17M range drops 272.9&times;</h3>
             <p>Once verified, the hook cuts 5.26 GB of cross-node shuffle down to <code>232.3 MB</code> cold (and shares one <code>BroadcastStageCache</code> copy in worker RAM across warm repeats). Non-equi time windows split into 1-hour floor buckets automatically inside <code>RangeBucketOptimizerRule</code>.</p>
             <div class="meters">
               <div class="mbox">
@@ -637,7 +641,7 @@ figure.diagram { border-color: var(--pline); }
           <div class="story-body">
             <span class="story-state">Active &middot; Auto-tune live queries</span>
             <h3>Closed-loop telemetry arms safe flags by Run 2</h3>
-            <p>Even with zero offline LLM call, setting <code>autoTelemetry=true</code> inspects Run 1 in the driver JVM and arms direct broadcasts with 128 MB runtime filters, broadcast reuse, plus 16 shuffle partitions for Run 2 (<code>129.5s &rarr; 49.0s</code>, <code>sort_ms 732,932 &rarr; 7</code>).</p>
+            <p>Even with no LLM call at all, setting <code>autoTelemetry=true</code> inspects Run 1 in the driver JVM and arms direct broadcasts with 128 MB runtime filters, broadcast reuse, plus 16 shuffle partitions for Run 2 (<code>129.5s &rarr; 49.0s</code>, <code>sort_ms 732,932 &rarr; 7</code>).</p>
             <pre class="codeblk">[FP-TELEMETRY] { "wall_ms": 128947.1, "sort_ms": 732932, "shuffle_written_mb": 5264.69, "bottleneck": "HashAggregate",
   <span class="hi">"armed"</span>: ["directBroadcastJoin", "runtimeBroadcastMb=128", "runtimeFilter", "reuseBroadcast(cached=1)", "tightShufflePartitions=16"] }</pre>
           </div>
@@ -654,7 +658,7 @@ figure.diagram { border-color: var(--pline); }
             </div>
             <div class="limit-notes">
               <div class="lnote-card"><b>Where Spark + hooks still lose</b> Cold GCS scans beat Snowflake Iceberg here; on the pre-NVMe 280M repeat Snowflake's local NVMe cache finishes faster, but NVMe warm flips ClickBench and range to Flashpoint.</div>
-              <div class="lnote-card"><b>Where unit pricing diverges</b> The <code>$0.21/hr</code> AWS XS baseline uses 6 Fargate Spot vCPUs; these GCP Spot benches used 16 vCPU (<code>$0.33/hr</code>) and 28 vCPU (<code>~$0.49/hr</code>).</div>
+              <div class="lnote-card"><b>Where unit pricing diverges</b> The <code>$0.21/hr</code> AWS XS baseline uses 6 vCPUs (4-vCPU on-demand driver + 1 Spot 2-vCPU executor); these GCP Spot benches used 16 vCPU (<code>$0.33/hr</code>) and 28 vCPU (<code>~$0.49/hr</code>).</div>
             </div>
           </div>
         </article>
@@ -704,7 +708,7 @@ figure.diagram { border-color: var(--pline); }
             <div class="thesis-k">3. Combined</div>
             <strong>Flashpoint + Comet SIMD</strong>
             <span>The broadcast plan removes the shuffle while Comet handles vectorized math</span>
-            <div class="thesis-num">40.5s cold (3.08&times;) / 34.5s warm (3.62&times;) vs 124.8s stock</div>
+            <div class="thesis-num">40.5s cold (3.08&times;) / 34.5s warm (3.62&times;) vs 124.8s cold stock</div>
           </div>
         </div>
       </div>
@@ -1030,7 +1034,7 @@ figure.diagram { border-color: var(--pline); }
               <td class="mono" style="color:var(--green)">5,264.7 &rarr; 232.3 MB &middot; fda85eadf412</td>
             </tr>
             <tr>
-              <td><strong>280.64M Join (Warm Memory)</strong></td>
+              <td><strong>280.64M Join (Warm Memory)</strong><br><span style="color:var(--ink-3);font-size:11.5px">stock baseline is the cold run</span></td>
               <td class="mono">124,797.1 ms</td>
               <td class="mono">75,640.9 ms*</td>
               <td class="mono" style="color:var(--green)">36,619.6 ms (3.41&times;)</td>
@@ -1227,7 +1231,7 @@ figure.diagram { border-color: var(--pline); }
         </div>
       </details>
 
-      <p style="font-size:13.5px;color:var(--ink-2);margin:14px 0 0;max-width:74ch">Cold GCS scans favor Flashpoint across every join and range test above, and Flashpoint's bucket rewrite holds warm range leads too (13.6&times; vs Small warm 42.3s; 157&times; vs X-Small warm 492.5s). Repeat warm non-range scans: Snowflake Small still leads the pre-NVMe 280M repeat (25.0s vs 34.5s); with NVMe, Flashpoint warm leads ClickBench (17.9s vs 31.7s). <a href="https://github.com/prabodh1194/flashpoint/blob/main/docs/adr-0002-nvme-warm-cache.md" target="_blank" rel="noopener">See ADR-0002</a> for the consistent-hash NVMe columnar cache design targeting that warm gap.</p>
+      <p style="font-size:13.5px;color:var(--ink-2);margin:14px 0 0;max-width:74ch">Cold GCS scans favor Flashpoint across every join and range test above, and Flashpoint's bucket rewrite holds warm range leads too (13.6&times; vs Small warm 42.3s; 157&times; vs X-Small warm 492.5s). Repeat warm non-range scans: Snowflake Small still leads the pre-NVMe 280M repeat (25.0s vs 34.5s); with NVMe, Flashpoint warm leads ClickBench (17.9s vs 31.7s). Ratios computed from millisecond timings. <a href="https://github.com/prabodh1194/flashpoint/blob/main/docs/adr-0002-nvme-warm-cache.md" target="_blank" rel="noopener">See ADR-0002</a> for the consistent-hash NVMe columnar cache design targeting that warm gap.</p>
 
       <div class="econ-callout" id="unit-economics">
         <div class="econ-head">
@@ -2077,7 +2081,7 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
 
     gNodes.append('text')
       .attr('x', nw / 2).attr('y', 42).attr('text-anchor', 'middle')
-      .attr('fill', '#C3CAD3').style('font-family', 'var(--mono)').attr('font-size', 10.5)
+      .attr('fill', '#C3CAD3').style('font-family', 'var(--mono)').attr('font-size', 11)
       .text(function (d) {
         if (mode !== 'stock' && d.id === 'join18') return '0 MB left shuffle';
         if (mode !== 'stock' && d.id === 'sort17') return 'Shared in StageCache';
@@ -2115,12 +2119,12 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
       .call(function (g) {
         g.select('.domain').remove();
         g.selectAll('line').remove();
-        g.selectAll('text').attr('fill', '#C3CAD3').style('font-family', 'var(--mono)').attr('font-size', 10.5);
+        g.selectAll('text').attr('fill', '#C3CAD3').style('font-family', 'var(--mono)').attr('font-size', 11);
       });
 
     svg.selectAll('.ylbl').data(yPickups).join('text')
       .attr('x', m.l - 10).attr('y', function (d) { return y(d.label) + y.bandwidth() / 2 + 4; })
-      .attr('text-anchor', 'end').attr('fill', '#EDEFF2').style('font-family', 'var(--mono)').attr('font-size', 10.5)
+      .attr('text-anchor', 'end').attr('fill', '#EDEFF2').style('font-family', 'var(--mono)').attr('font-size', 11)
       .text(function (d) { return d.label; });
 
     var cells = [];
@@ -2461,12 +2465,12 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
         .attr('stroke-dasharray', p === 0 ? null : '3 4');
       var lbl = p === 0 ? '1.0x Parity' : (p < 0 ? 'SF ' + Math.pow(2, -p) + 'x' : Math.pow(2, p) + 'x');
       svg.append('text').attr('x', x(p)).attr('y', h - 10).attr('text-anchor', 'middle')
-        .attr('fill', p === 0 ? '#EDEFF2' : '#9AA6B2').style('font-family', 'var(--mono)').attr('font-size', 10.5)
+        .attr('fill', p === 0 ? '#EDEFF2' : '#9AA6B2').style('font-family', 'var(--mono)').attr('font-size', 11)
         .text(lbl);
     });
 
-    svg.append('text').attr('x', zeroX - 10).attr('y', 13).attr('text-anchor', 'end').attr('fill', '#E3B95E').style('font-family', 'var(--mono)').attr('font-size', 10.5).text('\u2190 SF NVMe SSD');
-    svg.append('text').attr('x', zeroX + 10).attr('y', 13).attr('text-anchor', 'start').attr('fill', '#FF9E6B').style('font-family', 'var(--mono)').attr('font-size', 10.5).text('FLASHPOINT LEADS \u2192');
+    svg.append('text').attr('x', zeroX - 10).attr('y', 13).attr('text-anchor', 'end').attr('fill', '#E3B95E').style('font-family', 'var(--mono)').attr('font-size', 11).text('\u2190 SF NVMe SSD');
+    svg.append('text').attr('x', zeroX + 10).attr('y', 13).attr('text-anchor', 'start').attr('fill', '#FF9E6B').style('font-family', 'var(--mono)').attr('font-size', 11).text('FLASHPOINT LEADS \u2192');
 
     rows.forEach(function (d, idx) {
       var cy = m.t + idx * 32 + 6;
@@ -2485,7 +2489,7 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
       r.transition().duration(REDUCED ? 0 : 550).ease(d3.easeCubicOut).attr('x', bx).attr('width', bw);
 
       svg.append('text').attr('x', lv >= 0 ? bx + bw + 8 : zeroX + 8).attr('y', cy + 12.5)
-        .attr('fill', d.c).style('font-family', 'var(--mono)').attr('font-size', 10.5).attr('font-weight', 600)
+        .attr('fill', d.c).style('font-family', 'var(--mono)').attr('font-size', 11).attr('font-weight', 600)
         .text(d.txt);
     });
   }
@@ -2537,7 +2541,7 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
         svg.append('text')
           .attr('x', Math.max(m.l + 8, x(b.v) + 8)).attr('y', yPos + 12)
           .attr('fill', b.c === '#76828E' ? '#C3CAD3' : b.c)
-          .style('font-family', 'var(--mono)').attr('font-size', 10.5).attr('font-weight', 600)
+          .style('font-family', 'var(--mono)').attr('font-size', 11).attr('font-weight', 600)
           .text(b.l + ': ' + b.t);
         yPos += 22;
       });
@@ -2618,7 +2622,7 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
     { id: 'story', n: '01', t: 'A plan of its own', sub: 'How unedited SQL gets its own physical plan',
       hero: { kick: 'The mechanism', title: 'Unedited SQL.<br>Its own plan.',
         sub: 'Flashpoint reads the real execution plan, writes one small tuning rule for that exact query shape, and pins it only if the SHA-256 of collected columns+rows matches.',
-        stats: [['0', 'SQL changes — your query text never moves'], ['100%', 'SHA-256 output parity required before pinning'], ['272×', 'range join speedup after its rule (14.3 min → 3.1s)']],
+        stats: [['0', 'SQL changes — your query text never moves'], ['100%', 'SHA-256 output parity required before pinning'], ['272.9×', 'range join speedup — 857.3s → 3.1s after its rule']],
         bullets: [['Inspect —', 'raw EXPLAIN plan plus stage and shuffle telemetry. <a class="cite" href="#ref-leap">[LEAP]</a>'], ['Write the hook —', 'a targeted Scala planner rule, drafted by an LLM with your own key (DeepSeek by default; built-in rules with none).'], ['Verify —', 'identical SHA-256 (collected columns+rows), or it never ships.']] } },
     { id: 'setup', n: '02', t: 'The rig', sub: 'Cluster, data, and ground rules',
       hero: { kick: 'The rig', title: 'Four VMs.<br>303M rows.',
@@ -2633,18 +2637,18 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
     { id: 'benchmarks', n: '04', t: 'First run drops the shuffle', sub: 'Repeat queries share the broadcast',
       hero: { kick: '280M join & BI burst', title: 'First run drops<br>the shuffle.',
         sub: 'Rewriting the join removes the cross-node sort entirely — then repeat queries share one broadcast across dashboard threads.',
-        stats: [['40.5s', '280M cold join with Comet + hook'], ['349 MB', 'shuffle on plain Spark — from 5.26 GB'], ['232 MB', 'shuffle with Comet — 15–23× less overall']],
+        stats: [['40.5s', '280M cold join with Comet + hook'], ['349 MB', 'shuffle on plain Spark — from 5.26 GB'], ['232 MB', 'shuffle with Comet — 22.7× less (plain Spark: 349 MB = 15.1×)']],
         bullets: [['Broadcast replaces sort-merge —', 'the small side travels once, not per partition.'], ['Warm runs reuse it —', '8-client burst shares a single broadcast table.'], ['Cost follows time —', '$0.0037 per cold run at Spot prices.']] } },
     { id: 'range', n: '05', t: '14.3 min → 3.1 seconds', sub: 'Cutting the range join',
       hero: { kick: 'Range join', title: '14.3 minutes.<br>3.1 seconds.',
         sub: 'The range join fell into an 857-second nested loop. One verified rule replaces it with a bucketed range plan.',
-        stats: [['272×', 'faster than stock Spark, same SQL'], ['0.05 MB', 'shuffle after the RangeBucket rule'], ['$0.0003', 'compute cost of the tuned run']],
+        stats: [['272.9×', 'faster than stock Spark — 857.3s → 3.1s, same SQL'], ['0.05 MB', 'shuffle after the RangeBucket rule'], ['$0.0003', 'compute cost of the tuned run']],
         bullets: [['Same query text —', 'only the physical plan underneath changes.'], ['Verified identical —', 'SHA-256 parity against stock output.'], ['Snowflake context —', '62.6s cold on Small once tuned Spark runs in 3.1s.']] } },
     { id: 'telemetry', n: '06', t: 'Run #1 learns', sub: 'Run #2 tunes itself from one flag',
       hero: { kick: 'Self-tuning', title: 'Run #1 learns.<br>Run #2 tunes itself.',
         sub: 'A telemetry hook watches stage durations and shuffle — the next run can apply what the first one learned.',
         stats: [['1 flag', 'turns on auto-tuning for the warehouse'], ['2 runs', 'learn, then apply — no manual rewrite'], ['Auto-rollback', 'schema drift returns stock Spark instantly']],
-        bullets: [['Pins by normalized SQL —', 'verified speedups stored in the state store (DynamoDB/Firestore).'], ['Drift triggers rollback —', 'no broken dashboards, ever.'], ['Offline synthesis —', 'rules are drafted and verified away from production.']] } },
+        bullets: [['Pins by normalized SQL —', 'verified speedups stored in the state store (DynamoDB/Firestore).'], ['Drift triggers rollback —', 'no broken dashboards, ever.'], ['Off-path synthesis —', 'rules are drafted with your key and verified away from production.']] } },
     { id: 'data', n: '07', t: 'Raw timings & EXPLAIN diffs', sub: 'Every number, including the losses',
       hero: { kick: 'Raw data', title: 'Every number.<br>Including the losses.',
         sub: 'Cold, warm, and cost tabs for six workloads against Snowflake — the appendix bears the burden of proof.',
@@ -2688,8 +2692,11 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
         story: [['Stock Spark', '124.8s', 100, 'them'], ['Hooked plan', '48.2s', 39, 'us']],
         setup: [['AWS XS · 6 vCPU', '$0.21/hr', 43, 'us'], ['GCP 16-vCPU Spot', '$0.33/hr', 67, 'us'], ['GCP 28-vCPU Spot', '$0.49/hr', 100, 'us']],
         problem: [['Stock Spark', '124.8s', 100, 'them'], ['Comet alone', '75.6s', 61, 'them'], ['Flashpoint hooked', '48.2s', 39, 'us']],
+        benchmarks: [['Stock shuffle', '5.26 GB', 100, 'them'], ['Hooked · plain Spark', '349 MB', 7, 'us'], ['Hooked · Comet', '232 MB', 5, 'us']],
         range: [['Stock nested loop', '857.3s', 100, 'them'], ['RangeBucket rule', '3.1s', 4, 'us'], ['Snowflake Small cold', '62.6s', 8, 'them']],
-        telemetry: [['Run #1 · stock', '124.8s', 100, 'them'], ['Run #2 · tuned', '40.5s', 32, 'us']],
+        telemetry: [['Run #1 · stock', '124.8s', 100, 'them'], ['Run #2 · auto-tuned', '49.0s', 39, 'us']],
+        data: [['280M join · Snowflake Small', '12.51¢', 68, 'them'], ['280M join · Flashpoint', '0.37¢', 2, 'us'], ['ClickBench · Snowflake Small', '18.29¢', 100, 'them'], ['ClickBench · Flashpoint', '0.37¢', 2, 'us']],
+        platform: [['Flashpoint XS', '$0.21/hr', 6, 'us'], ['Snowflake X-Small', '$2.00/hr', 50, 'them'], ['Snowflake Small', '$4.00/hr', 100, 'them']],
         cta: [['Flashpoint XS Spot', '$0.21/hr', 6, 'us'], ['Snowflake X-Small', '$2.00/hr', 50, 'them'], ['Snowflake Small', '$4.00/hr', 100, 'them']]
       };
       var h = c.hero;
@@ -2699,7 +2706,7 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
       if (BARS[c.id]) {
         barsHtml = '<div class="ch-bars">' + BARS[c.id].map(function (b) {
           return '<div class="ch-bar"><span class="bl">' + b[0] + '</span><span class="ch-track"><span class="ch-fill ' + b[3] + '" style="width:' + b[2] + '%"></span></span><span class="bv">' + b[1] + '</span></div>';
-        }).join('') + '</div>';
+        }).join('') + '</div>' + (c.id === 'range' ? '<p style="font-family:var(--mono);font-size:11px;color:#6E6455;margin:8px 0 0">Range bar to min-visible scale — true width 0.4%.</p>' : '');
       }
       hero.innerHTML = '<div class="ch-hero">' +
         '<div class="ch-hero-k">Chapter ' + c.n + ' — ' + h.kick + '</div>' +
@@ -2755,13 +2762,10 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
       }
       var foot = document.createElement('div');
       foot.className = 'ch-foot';
-      foot.innerHTML = '<span>Flashpoint — Case Study</span><span>Page ' + c.n + ' / 10</span>';
+      foot.innerHTML = '<span>Flashpoint — Case Study</span><span>' + (idx === 0 ? 'Cover' : 'Page ' + c.n + ' / 10') + '</span>';
       heroBox.appendChild(foot);
       var BENTO = {
-        benchmarks: [['97%', 'lower cost per cold run', 't1', '$0.1251', '34× cheaper'], ['93%', 'less shuffle — 5.26 GB → 349 MB', 't3'], ['64%', 'less wall time — 112.6s → 40.5s vs Snowflake Small', 't2'], ['1', 'shared broadcast for 8 dashboard clients', 't4']],
-        range: [['99%', 'less time — 857.3s → 3.1s, same SQL', 't1', '857.3s stock', '272× faster'], ['272×', 'faster than stock Spark nested loop', 't3'], ['19.9×', 'faster than Snowflake Small cold — 3.1s vs 62.6s', 't2'], ['0.05 MB', 'shuffle after the RangeBucket rule', 't4']],
-        data: [['97%', 'lower cost per cold query — $0.0037 vs $0.1251 (280M join)', 't1', '$0.1251', '34× cheaper'], ['99%', 'lower cost — ClickBench 100M scan', 't2'], ['93%', 'less shuffle on the corridor join', 't3'], ['32.3×', 'best cold speedup vs Snowflake Small', 't4']],
-        platform: [['$0', 'while suspended — no idle warehouse bill', 't1'], ['$0.21', 'per hour XS Spot to start', 't3'], ['3', 'surfaces — worksheet, profile, cost center', 't2'], ['100%', 'in your VPC, your bucket, your IAM', 't4']]
+        range: [['99%', 'less time — 857.3s → 3.1s, same SQL', 't1', '857.3s stock', '272× faster'], ['272.9×', 'faster than stock Spark nested loop', 't3'], ['19.9×', 'faster than Snowflake Small cold — 3.1s vs 62.6s', 't2'], ['0.05 MB', 'shuffle after the RangeBucket rule', 't4']]
       };
       if (BENTO[c.id]) {
         var bento = document.createElement('div');

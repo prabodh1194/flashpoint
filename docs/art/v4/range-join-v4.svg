@@ -6,7 +6,7 @@
     <marker id="a-sage" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#87A878"/></marker>
   </defs>
   <rect width="1200" height="800" fill="#14161D"/>
-  <text x="48" y="50" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" letter-spacing="2" fill="#9AA6B2">FULL-YEAR 2024 GCP SPOT · 41.17M AIRPORT TAXI × 22.28M AVIATION WEATHER (±30 MIN)</text>
+  <text x="48" y="50" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" letter-spacing="2" fill="#9AA6B2">FULL-YEAR 2024 GCP SPOT · 41.17M AIRPORT TAXI × 22.28M AVIATION WEATHER (±30 MIN) · COLD</text>
   <text x="48" y="94" font-family="Anton,'Arial Narrow',sans-serif" font-size="40" fill="#C3CAD3">14.3 MINUTES → <tspan fill="#F3701E">3.1 SECONDS</tspan></text>
 
   <!-- ROW 1: STOCK (slate = them) -->
@@ -67,6 +67,6 @@
   <circle cx="600" cy="405" r="36" fill="#C34811" stroke="#EDEFF2" stroke-width="3"/>
   <text x="600" y="414" text-anchor="middle" font-family="Anton,'Arial Narrow',sans-serif" font-size="20" fill="#EDEFF2">272.9×</text>
 
-  <text x="48" y="762" font-family="ui-monospace,Menlo,monospace" font-size="13" letter-spacing="1" fill="#9AA6B2">41.17M × 22.28M ROWS · SAME ANSWER, VERIFIED</text>
-  <text x="1152" y="762" text-anchor="end" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" letter-spacing="1" fill="#F3701E">272.9× FASTER · 317.7× LESS CLUSTER CPU</text>
+  <text x="48" y="762" font-family="ui-monospace,Menlo,monospace" font-size="14" letter-spacing="1" fill="#9AA6B2">41.17M × 22.28M ROWS · SAME ANSWER, VERIFIED</text>
+  <text x="1152" y="762" text-anchor="end" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" letter-spacing="1" fill="#F3701E">272.9× FASTER · 317.7× LESS CLUSTER CPU</text>
 </svg>
