@@ -782,3 +782,13 @@ header.nav .btn { text-transform: uppercase; }
   .grid .card, .grid3 .card { flex-direction: column; gap: 6px; }
   .grid .card h3, .grid3 .card h3 { flex: none; }
 }
+/* poster code blocks: ink frame, fire top-strip, eyebrow label */
+pre, pre.code { border: 2px solid #16181D; border-top: 6px solid var(--brand); border-radius: 16px; padding: 20px 22px; font-size: 13.5px; line-height: 1.65; position: relative; }
+pre[data-label] { padding-top: 46px; }
+pre[data-label]::before { content: attr(data-label); position: absolute; top: 0; left: 0; right: 0; padding: 9px 22px; font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #FF9E6B; background: rgba(255,255,255,.04); border-bottom: 1px solid var(--hairline); border-radius: 13px 13px 0 0; }
+.slide-paper pre[data-label]::before { background: #F2E9DC; color: #8A3A14; border-bottom-color: var(--paper-line); }
+code { border-width: 1.5px; font-weight: 600; }
+.slide-paper code { border-color: var(--paper-ink); }
+.slide-paper pre { border-color: #16181D; }
+.slide-paper pre { border-top-color: var(--brand); }
+.slide-paper .stuck p { color: #C3CAD3; }

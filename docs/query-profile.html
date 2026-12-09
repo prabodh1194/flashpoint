@@ -103,7 +103,7 @@
       <h2>Fetching the SQL execution graph</h2>
       <p>Every Spark driver runs a live UI on port <code>4040</code>. Once a job ends, we poll that REST port every 0.25 seconds (up to 30 seconds) until the run shows up.</p>
       <p>The raw JSON graph is pulled down and sent to <code>transform_dag</code> in our gateway code. Each operator box gets step durations and median task times next to clear shuffle or spill alerts.</p>
-<pre>Spark UI REST -> gateway/infrastructure/dag_client.py -> transform_dag
+<pre data-label="Pipeline">Spark UI REST -> gateway/infrastructure/dag_client.py -> transform_dag
 Timing keys: duration, scan time, shuffle write time, fetch wait time,
              sort time, time in aggregation build, time to broadcast</pre>
     </section>
@@ -120,7 +120,7 @@ Timing keys: duration, scan time, shuffle write time, fetch wait time,
       <h2>Driver telemetry and bottleneck hooks</h2>
       <p>Inside the JVM, <code>FlashpointTelemetryHook</code> puts one listener on each Spark session. After a job ends, it walks the adaptive plan stages to sum sort time and hash work plus shuffle bytes and disk spill.</p>
       <p><code>pickBottleneck</code> picks the slow step in fixed order: loop joins first, sorts or hash work over 100ms next, then shuffles before scans. It also loads <code>BroadcastStageCache</code> up to 512 MB (the separate cache cap; the 128 MB <code>runtimeBroadcastMb</code> below is the AQE fallback gate) and saves a 7-field JSON snapshot right away:</p>
-      <pre>{
+      <pre data-label="TelemetrySnapshot JSON">{
   "wall_ms": 1842.5,
   "sort_ms": 412,
   "agg_ms": 95,

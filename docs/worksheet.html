@@ -106,7 +106,7 @@
       <h2>REST in the browser, Spark Connect in notebooks</h2>
       <p>The browser editor formats SQL cleanly and tracks each run from start to result rows. You get data tables right next to the plan diff without reading raw Spark logs.</p>
       <p>Each query goes to the FastAPI gateway. That layer checks tenant limits and caps runs at 300 seconds (or 60 seconds in try-it mode). If you work in Python or a notebook, point Spark Connect straight at <code>sc://&lt;driver-ip&gt;:15002</code> instead.</p>
-      <pre><span class="c"># Sync SQL over REST or direct Spark Connect from Python</span>
+      <pre data-label="Python · Spark Connect"><span class="c"># Sync SQL over REST or direct Spark Connect from Python</span>
 curl -s -X POST $GATEWAY/warehouses/demo/query \
   -H 'Content-Type: application/json' \
   -d '{"sql":"SELECT count(*) FROM range(10000000)"}'

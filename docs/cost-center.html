@@ -115,7 +115,7 @@
       <h2>Per-second accounting in the state store</h2>
       <p>Every billing counter is saved directly in the state store (DynamoDB on AWS · Firestore on GCP) so gateway restarts lose nothing. When a warehouse runs, <code>accrue_session</code> counts seconds since the last check and writes the delta atomically.</p>
       <p>It multiplies those active hours by <code>REAL_HOURLY_RATE[size]</code> and adds both seconds and dollars to the day row for that warehouse. Heartbeats fire every 60 seconds while active, then suspending or stopping a warehouse flushes the final slice before containers shut down.</p>
-<pre>Table: flashpoint-dev-meters (gateway/application/meters.py)
+<pre data-label="State-store table · meters">Table: flashpoint-dev-meters (gateway/application/meters.py)
 Key:   pk = "wh:&lt;name&gt;"   sk = "day:YYYY-MM-DD"
 Op:    ADD compute_seconds :s, cost_usd :c</pre>
     </section>

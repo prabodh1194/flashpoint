@@ -79,7 +79,7 @@
       <span class="num">step 0</span>
       <h2>Prerequisites</h2>
       <p>You need <code>git</code>, Python 3.12+ with <code>uv</code> (<a href="https://docs.astral.sh/uv/#installation">install uv</a>), and JDK 17 or 21 (Spark 4.0.2 fails on Java 24+). Plan on about 8 GB of free disk for the demo parquet files and about 4 GB of free RAM for the JVM.</p>
-      <pre><span class="c"># check what you have</span>
+      <pre data-label="Terminal · check"><span class="c"># check what you have</span>
 git --version
 python3 --version
 uv --version
@@ -96,7 +96,7 @@ java -version</pre>
       <span class="num">step 1</span>
       <h2>Clone the repo</h2>
       <p>Clone the repository and change into <code>flashpoint</code>.</p>
-      <pre>git clone https://github.com/prabodh1194/flashpoint.git
+      <pre data-label="Terminal · clone">git clone https://github.com/prabodh1194/flashpoint.git
 cd flashpoint</pre>
       <div class="stuck">
         <div class="head"><b>Stuck?</b></div>
@@ -134,9 +134,9 @@ done.</pre>
       <span class="num">step 3</span>
       <h2>Manual path</h2>
       <p>If you want to start each process by hand, sync gateway dependencies with <code>uv</code> and open terminals A to D:</p>
-      <pre>uv sync --directory gateway</pre>
+      <pre data-label="Terminal · gateway deps">uv sync --directory gateway</pre>
       <p><b>Terminal A:</b> Boot the Spark Connect server using JDK 17 or 21.</p>
-      <pre>export JAVA_HOME=$(/usr/libexec/java_home -v 21)   <span class="c"># or 17</span>
+      <pre data-label="Terminal · JAVA_HOME">export JAVA_HOME=$(/usr/libexec/java_home -v 21)   <span class="c"># or 17</span>
 cd gateway/.venv/lib/python3.*/site-packages/pyspark
 bin/spark-class org.apache.spark.deploy.SparkSubmit \
   --master local[*] \
@@ -164,7 +164,7 @@ print('seeded')"</pre>
 .venv/bin/python local_dev.py</pre>
       <div class="note"><b>Register views via the gateway:</b> Spark Connect sessions are isolated, so a temporary view created by your seeding client isn't visible to the gateway's session.</div>
       <p><b>Terminal D:</b> Create the <code>demo</code> warehouse, register the parquet paths as temporary views via the gateway, and run the join query.</p>
-      <pre>curl -s -X POST localhost:8080/warehouses -H 'Content-Type: application/json' \
+      <pre data-label="Terminal · warehouse API">curl -s -X POST localhost:8080/warehouses -H 'Content-Type: application/json' \
   -d '{"name":"demo","size":"S"}'
 
 curl -s -X POST localhost:8080/warehouses/demo/query -H 'Content-Type: application/json' \
@@ -191,7 +191,7 @@ npm run dev</pre>
       <span class="num">step 5</span>
       <h2>Teardown</h2>
       <p>If you ran the script, pressing <code>Ctrl-C</code> in its terminal stops everything. If you started processes by hand, kill the listeners on ports 15002 and 8080.</p>
-      <pre><span class="c"># if you used the script: Ctrl-C in its terminal is enough</span>
+      <pre data-label="Terminal · stop"><span class="c"># if you used the script: Ctrl-C in its terminal is enough</span>
 # by hand: stop each process, then free the ports
 lsof -nP -iTCP:15002 -sTCP:LISTEN | awk 'NR==2{print $2}' | xargs kill
 lsof -nP -iTCP:8080  -sTCP:LISTEN | awk 'NR==2{print $2}' | xargs kill</pre>

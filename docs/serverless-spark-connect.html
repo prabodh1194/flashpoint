@@ -156,7 +156,7 @@
       <p class="eyebrow">02 / Connect</p>
       <h2>Two lines to a remote Spark session</h2>
       <p class="lede">Create a warehouse and copy the endpoint, then point a stock Spark Connect client at it. You don't have to size a cluster or reconcile a local Spark installation.</p>
-      <pre class="code"><code><span class="c"># launch a warehouse with the REST gateway, then attach a stock client</span>
+      <pre data-label="Python · Spark Connect" class="code"><code><span class="c"># launch a warehouse with the REST gateway, then attach a stock client</span>
 <span class="k">from</span> pyspark.sql <span class="k">import</span> SparkSession
 
 spark = (SparkSession.builder

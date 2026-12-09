@@ -23,7 +23,7 @@
 
   <rect x="76" y="522" width="288" height="132" rx="12" fill="#F2E9DC" stroke="#16181D" stroke-width="2.5"/>
   <text x="96" y="562" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="17" font-weight="700" fill="#16181D">Full-year range fix</text>
-  <text x="344" y="600" text-anchor="end" font-family="Anton,'Arial Narrow',sans-serif" font-size="32" fill="#8A3A14">272.9×</text>
+  <text x="344" y="592" text-anchor="end" font-family="Anton,'Arial Narrow',sans-serif" font-size="32" fill="#8A3A14">272.9×</text>
   <text x="96" y="628" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#4B607F">14.3 MIN → 3.14s · BOTH COLD</text>
   <text x="96" y="646" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#4B607F">($0.079 → $0.0003)</text>
 
@@ -35,7 +35,7 @@
   <text x="444" y="166" font-family="Anton,'Arial Narrow',sans-serif" font-size="26" fill="#16181D">BREAKEVEN — COLD</text>
   <circle cx="788" cy="154" r="30" fill="#C34811"/>
   <text x="788" y="166" text-anchor="middle" font-family="Anton,'Arial Narrow',sans-serif" font-size="28" fill="#F2E9DC">2</text>
-  <text x="444" y="192" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#8A3A14">PINNED IN DYNAMODB → NEVER RE-VERIFY</text>
+  <text x="444" y="192" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#8A3A14">PINNED IN STATE STORE → NEVER RE-VERIFY</text>
 
   <text x="444" y="230" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#16181D">1× RUN — VERIFY PATH CUMULATIVE · COLD</text>
   <text x="444" y="254" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#4B607F">STOCK · COLD</text>
@@ -93,7 +93,7 @@
   <text x="912" y="662" font-family="Anton,'Arial Narrow',sans-serif" font-size="22" fill="#16181D">3.1× FASTER</text>
   <text x="912" y="688" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#16181D">124.8s → 40.5s · COLD</text>
   <text x="912" y="706" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#16181D">5.26 GB → 232 MB</text>
-  <text x="912" y="724" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#16181D">22.7× LESS SHUFFLE</text>
+  <text x="912" y="714" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#16181D">22.7× LESS SHUFFLE</text>
 
   <text x="48" y="782" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#5C554B">ALL ENDPOINTS COLD · SLATE = STOCK · GOLD = COST · SAGE = VERIFIED SHA</text>
 </svg>

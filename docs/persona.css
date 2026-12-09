@@ -469,3 +469,9 @@ nav.links a.m-only { text-transform: uppercase; font-weight: 600; letter-spacing
   .grid2 .card { flex-direction: column; gap: 6px; }
   .grid2 .card h3 { flex: none; }
 }
+/* poster code blocks: frame, fire top-strip, eyebrow label */
+pre, pre.code { border: 2px solid var(--hairline-strong); border-top: 6px solid var(--brand); border-radius: 16px; padding: 20px 22px; font-size: 13.5px; position: relative; }
+pre[data-label] { padding-top: 46px; }
+pre[data-label]::before { content: attr(data-label); position: absolute; top: 0; left: 0; right: 0; padding: 9px 22px; font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #FF9E6B; background: rgba(255,255,255,.04); border-bottom: 1px solid var(--hairline); border-radius: 13px 13px 0 0; }
+.slide-paper pre[data-label]::before { background: #F2E9DC; color: #8A3A14; border-bottom-color: var(--paper-line); }
+code { border-width: 1.5px; font-weight: 600; }
