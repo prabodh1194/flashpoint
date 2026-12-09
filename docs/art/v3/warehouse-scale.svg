@@ -1,27 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" role="img" aria-labelledby="t d">
 <title id="t">Warehouse scale — XS, 16-vCPU and 28-vCPU</title>
-<desc id="d">Three ascending isometric warehouse slabs on dark ground: XS at $0.21/hr Spot with one worker cube, 16-vCPU at $0.33/hr with three worker cubes, and 28-vCPU at $0.49/hr with three worker cubes. Hue progresses left to right from the XS heat ramp (gold top, fire front, terracotta right) into the cool petrol ramp (gallery, then petrol fronts), under a hairline top guide at the tallest slab. Slab heights are proportional to dollars per hour.</desc>
+<desc id="d">Three ascending isometric warehouse slabs on dark ground, energy ramp rising with size: XS receded in slate with one worker cube, 16-vCPU in gallery blue and petrol with three worker cubes, and 28-vCPU surging in gold, fire and terracotta with three worker cubes. Each size label carries a gold price chip beside it: $0.21/hr Spot est., $0.33/hr and $0.49/hr. Slab front heights are proportional to dollars per hour; worker cubes seated on top are not counted in the height.</desc>
 <rect width="1200" height="800" fill="#0A0C12"/>
 <text x="48" y="48" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="14" fill="#A0C9CB" letter-spacing="3">FLASHPOINT WAREHOUSES</text>
 <text x="48" y="104" font-family="Anton,'Arial Narrow',Impact,sans-serif" font-size="60" fill="#F2E9DC"><tspan fill="#F2E9DC">PICK YOUR SIZE</tspan></text>
 <line x1="48" y1="625" x2="1152" y2="625" stroke="#76828E" stroke-width="2.5"/>
 
 <line x1="48" y1="180" x2="1152" y2="180" stroke="#76828E" stroke-width="1.5"/>
-<polygon points="105,445 355,445 405,420 155,420" fill="#E8C86A" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
-<polygon points="355,445 405,420 405,600 355,625" fill="#C34811" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
-<polygon points="105,625 355,625 355,445 105,445" fill="#F3701E" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
-<polygon points="455,342 705,342 755,317 505,317" fill="#4B607F" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
+<!-- XS · SUSPENDED/RECEDED SLATE RAMP -->
+<polygon points="105,445 355,445 405,420 155,420" fill="#4B607F" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="355,445 405,420 405,600 355,625" fill="#023661" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="105,625 355,625 355,445 105,445" fill="#76828E" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
+<!-- 16-vCPU · GALLERY / MID-BLUE / PETROL RAMP -->
+<polygon points="455,342 705,342 755,317 505,317" fill="#0B369A" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
 <polygon points="705,342 755,317 755,600 705,625" fill="#023661" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
-<polygon points="455,625 705,625 705,342 455,342" fill="#0B369A" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
-<polygon points="805,205 1055,205 1105,180 855,180" fill="#0B369A" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
-<polygon points="1055,205 1105,180 1105,600 1055,625" fill="#16181D" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
-<polygon points="805,625 1055,625 1055,205 805,205" fill="#023661" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="455,625 705,625 705,342 455,342" fill="#2A5FA3" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
+<!-- 28-vCPU · GOLD / FIRE / TERRACOTTA SURGE RAMP -->
+<polygon points="805,205 1055,205 1105,180 855,180" fill="#E8C86A" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="1055,205 1105,180 1105,600 1055,625" fill="#C34811" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="805,625 1055,625 1055,205 805,205" fill="#F3701E" stroke="#16181D" stroke-width="2" stroke-linejoin="round"/>
+<!-- WORKER CUBES SEATED ON TOP (XS x1, 16-vCPU x3, 28-vCPU x3); NOT COUNTED IN SLAB HEIGHT -->
 <polygon points="213,411 247,411 265,402 231,402" fill="#F2E9DC" stroke="#16181D" stroke-width="1.5" stroke-linejoin="round"/>
 <polygon points="247,411 265,402 265,436 247,445" fill="#76828E" stroke="#16181D" stroke-width="1.5" stroke-linejoin="round"/>
 <polygon points="213,445 247,445 247,411 213,411" fill="#B9B4C8" stroke="#16181D" stroke-width="1.5" stroke-linejoin="round"/>
-<text x="230" y="358" text-anchor="middle" font-family="Anton,'Arial Narrow',Impact,sans-serif" font-size="56" fill="#FF9E6B">XS</text>
-<text x="230" y="533" text-anchor="middle" font-family="Anton,'Arial Narrow',Impact,sans-serif" font-size="46" fill="#16181D">$0.21/hr</text>
-<text x="230" y="662" text-anchor="middle" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="14" fill="#F2E9DC" letter-spacing="1">XS · 1 WORKER CUBE</text>
 <polygon points="488,308 522,308 540,299 506,299" fill="#F2E9DC" stroke="#16181D" stroke-width="1.5" stroke-linejoin="round"/>
 <polygon points="522,308 540,299 540,333 522,342" fill="#76828E" stroke="#16181D" stroke-width="1.5" stroke-linejoin="round"/>
 <polygon points="488,342 522,342 522,308 488,308" fill="#B9B4C8" stroke="#16181D" stroke-width="1.5" stroke-linejoin="round"/>
@@ -31,9 +32,6 @@
 <polygon points="638,308 672,308 690,299 656,299" fill="#F2E9DC" stroke="#16181D" stroke-width="1.5" stroke-linejoin="round"/>
 <polygon points="672,308 690,299 690,333 672,342" fill="#76828E" stroke="#16181D" stroke-width="1.5" stroke-linejoin="round"/>
 <polygon points="638,342 672,342 672,308 638,308" fill="#B9B4C8" stroke="#16181D" stroke-width="1.5" stroke-linejoin="round"/>
-<text x="580" y="255" text-anchor="middle" font-family="Anton,'Arial Narrow',Impact,sans-serif" font-size="56" fill="#F2E9DC">16-vCPU</text>
-<text x="580" y="430" text-anchor="middle" font-family="Anton,'Arial Narrow',Impact,sans-serif" font-size="46" fill="#F2E9DC">$0.33/hr</text>
-<text x="580" y="662" text-anchor="middle" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="14" fill="#F2E9DC" letter-spacing="1">16-vCPU · 3 WORKER CUBES</text>
 <polygon points="838,171 872,171 890,162 856,162" fill="#F2E9DC" stroke="#16181D" stroke-width="1.5" stroke-linejoin="round"/>
 <polygon points="872,171 890,162 890,196 872,205" fill="#76828E" stroke="#16181D" stroke-width="1.5" stroke-linejoin="round"/>
 <polygon points="838,205 872,205 872,171 838,171" fill="#B9B4C8" stroke="#16181D" stroke-width="1.5" stroke-linejoin="round"/>
@@ -43,10 +41,20 @@
 <polygon points="988,171 1022,171 1040,162 1006,162" fill="#F2E9DC" stroke="#16181D" stroke-width="1.5" stroke-linejoin="round"/>
 <polygon points="1022,171 1040,162 1040,196 1022,205" fill="#76828E" stroke="#16181D" stroke-width="1.5" stroke-linejoin="round"/>
 <polygon points="988,205 1022,205 1022,171 988,171" fill="#B9B4C8" stroke="#16181D" stroke-width="1.5" stroke-linejoin="round"/>
-<text x="930" y="118" text-anchor="middle" font-family="Anton,'Arial Narrow',Impact,sans-serif" font-size="56" fill="#F2E9DC">28-vCPU</text>
-<text x="930" y="293" text-anchor="middle" font-family="Anton,'Arial Narrow',Impact,sans-serif" font-size="46" fill="#F2E9DC">$0.49/hr</text>
+<!-- SIZE LABEL + GOLD PRICE CHIP BESIDE IT; EACH LABEL+CHIP GROUP IS CENTRED OVER ITS SLAB -->
+<text x="100" y="358" text-anchor="start" font-family="Anton,'Arial Narrow',Impact,sans-serif" font-size="56" fill="#FF9E6B">XS</text>
+<rect x="188" y="322" width="232" height="38" rx="10" fill="#E8C86A"/>
+<text x="304" y="349" text-anchor="middle" font-family="Anton,'Arial Narrow',Impact,sans-serif" font-size="26" fill="#16181D">$0.21/hr Spot est.</text>
+<text x="410" y="255" text-anchor="start" font-family="Anton,'Arial Narrow',Impact,sans-serif" font-size="56" fill="#F2E9DC">16-vCPU</text>
+<rect x="660" y="219" width="142" height="38" rx="10" fill="#E8C86A"/>
+<text x="731" y="246" text-anchor="middle" font-family="Anton,'Arial Narrow',Impact,sans-serif" font-size="28" fill="#16181D">$0.33/hr</text>
+<text x="775" y="118" text-anchor="start" font-family="Anton,'Arial Narrow',Impact,sans-serif" font-size="56" fill="#F2E9DC">28-vCPU</text>
+<rect x="1000" y="82" width="142" height="38" rx="10" fill="#E8C86A"/>
+<text x="1071" y="109" text-anchor="middle" font-family="Anton,'Arial Narrow',Impact,sans-serif" font-size="28" fill="#16181D">$0.49/hr</text>
+<text x="230" y="662" text-anchor="middle" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="14" fill="#F2E9DC" letter-spacing="1">XS · 1 WORKER CUBE</text>
+<text x="580" y="662" text-anchor="middle" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="14" fill="#F2E9DC" letter-spacing="1">16-vCPU · 3 WORKER CUBES</text>
 <text x="930" y="662" text-anchor="middle" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="14" fill="#F2E9DC" letter-spacing="1">28-vCPU · 3 WORKER CUBES</text>
 <rect x="0" y="700" width="1200" height="100" fill="#F3701E"/>
 <text x="48" y="758" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="30" fill="#16181D" letter-spacing="2" font-weight="700">SPOT · PER-SECOND · $0 IDLE</text>
-<text x="1152" y="758" text-anchor="end" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="11" fill="#16181D" letter-spacing="0">HEIGHTS TO $/HR SCALE · CUBES = WORKERS</text>
+<text x="1152" y="758" text-anchor="end" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="14" fill="#16181D" letter-spacing="1">HEIGHTS TO $/HR SCALE · CUBES = WORKERS</text>
 </svg>

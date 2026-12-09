@@ -136,9 +136,9 @@
           <text x="597" y="173" text-anchor="middle" fill="#EDEFF2" font-family="-apple-system,sans-serif" font-size="12.5" font-weight="600">Workers × N · spot</text>
           <text x="597" y="190" text-anchor="middle" fill="#C3CAD3" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="10">Fargate Spot / GCE Spot</text>
 
-          <line x1="716" y1="139" x2="778" y2="139" stroke="#8FC1A0" stroke-width="1.5" marker-end="url(#arw)"/>
+          <line x1="716" y1="139" x2="778" y2="139" stroke="#A0C9CB" stroke-width="1.5" marker-end="url(#arw)"/>
           <rect x="782" y="96" width="102" height="86" rx="12" fill="#0A0C12" stroke="rgba(143,193,160,.35)"/>
-          <text x="833" y="128" text-anchor="middle" fill="#8FC1A0" font-family="-apple-system,sans-serif" font-size="13" font-weight="600">S3 / GCS</text>
+          <text x="833" y="128" text-anchor="middle" fill="#A0C9CB" font-family="-apple-system,sans-serif" font-size="13" font-weight="600">S3 / GCS</text>
           <text x="833" y="148" text-anchor="middle" fill="#C3CAD3" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="10">Parquet · Iceberg</text>
           <text x="833" y="164" text-anchor="middle" fill="#9AA6B2" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="10">bucket storage</text>
 
@@ -201,10 +201,6 @@ spark.sql(<span class="s">"SELECT region, sum(amount) FROM orders GROUP BY regio
             <li><strong>Spark Connect</strong> endpoints for notebooks and DataFrame code.</li>
           </ul>
         </div>
-        <figure class="shot">
-          <img src="hld-dark.svg" loading="lazy" alt="Flashpoint DB high-level architecture diagram.">
-          <figcaption>One control plane with Spot workers and S3 or GCS buckets on AWS and GCP</figcaption>
-        </figure>
       </div>
     </div>
   </section>
@@ -263,7 +259,7 @@ spark.sql(<span class="s">"SELECT region, sum(amount) FROM orders GROUP BY regio
         <a href="https://github.com/prabodh1194/flashpoint">GitHub</a>
       </div>
     </div>
-    <span>MIT licensed · built on Apache Spark · not affiliated with the Apache Software Foundation</span>
+    <span>MIT licensed · Built on Apache Spark · Not affiliated with the Apache Software Foundation, Snowflake, AWS, or GCP.</span>
   </div>
 </footer>
 

@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" role="img" aria-labelledby="t d">
 <title id="t">333.0s → 10.3s — cold range join time</title>
 <desc id="d">Snowflake Small cold range join 333.0s against Flashpoint cold range join 10.3s. A tall cool-ramp slate isometric slab stands beside a tiny heat-ramp fire slab (gold top, fire front, terracotta right) at true proportional height, under a hairline top guide; the shared baseline is the bottom trend line. 32.3× faster.</desc>
-<rect width="1200" height="800" fill="#0A0C12"/>
+<rect width="1200" height="800" fill="#14161D"/>
 <text x="48" y="48" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="14" fill="#A0C9CB" letter-spacing="3">FLASHPOINT · RANGE JOIN</text>
 <text x="48" y="104" font-family="Anton,'Arial Narrow',Impact,sans-serif" font-size="60" fill="#F2E9DC"><tspan fill="#F2E9DC">RANGE JOIN TIME</tspan></text>
 <line x1="48" y1="625" x2="1152" y2="625" stroke="#76828E" stroke-width="2.5"/>

@@ -77,7 +77,6 @@
 </header>
 
 <main id="main">
-  <div class="wrap"><p class="crumb"><a href="/">flashpoint</a> / worksheet</p></div>
 
   <header class="wrap">
     <p class="kicker">SQL worksheet &middot; plan pinning</p>
@@ -119,15 +118,15 @@ spark = SparkSession.builder.remote("sc://&lt;driver-ip&gt;:15002").getOrCreate(
     <section class="step slide-blue" id="async-s3">
       <span class="num">02 / async results</span>
       <h2>Seven-day Parquet exports on S3</h2>
-      <p>Long jobs shouldn't fail on an HTTP wait. Async runs hash the normalized SQL text plus the warehouse <code>created_at</code> timestamp into a 16-char ID and queue the task in DynamoDB. Each finished job writes one Parquet file to <code>flashpoint-dev-query-results</code>.</p>
-      <p>Exports stay live in DynamoDB for seven days. Once polling hits <code>done</code>, a fetch links out to a 900-second signed S3 URL, and stopped runs get killed right away.</p>
+      <p>Long jobs shouldn't fail on an HTTP wait. Async runs hash the normalized SQL text plus the warehouse <code>created_at</code> timestamp into a 16-char ID and queue the task in the state store (DynamoDB on AWS · Firestore on GCP). Each finished job writes one Parquet file to <code>flashpoint-dev-query-results</code>.</p>
+      <p>Exports stay live in the state store for seven days. Once polling hits <code>done</code>, a fetch links out to a 900-second signed S3 URL, and stopped runs get killed right away.</p>
     </section>
 
     <section class="step slide-ember" id="plan-synthesis">
       <span class="num">03 / optimization</span>
       <h2>Offline LLM synthesis and parity checks</h2>
       <p>We capture your run's <code>EXPLAIN FORMATTED</code> plan and the <code>:4040</code> DAG stats when you click Optimize, then ask <code>deepseek-chat</code> at low temp for faster SQL or <code>spark.flashpoint.*</code> rules. With no API key set, built-in rules still catch slow loop joins and big sort merges.</p>
-      <p>Fast plans aren't trusted blind. <span class="brand-note">_pin_if_verified</span> hashes the schema and row set on both runs into a 16-char SHA-256 tag (<code>canonical_sha</code>). A rewrite is pinned in DynamoDB only when output matches byte for byte and speed jumps. Any later error tags the pin <code>rolled_back</code> so jobs fall back to plain Spark right away.</p>
+      <p>Fast plans aren't trusted blind. <span class="brand-note">_pin_if_verified</span> hashes the schema and row set on both runs into a 16-char SHA-256 tag (<code>canonical_sha</code>). A rewrite is pinned in the state store only when output matches byte for byte and the run is no slower than baseline. Any later error tags the pin <code>rolled_back</code> so jobs fall back to plain Spark right away.</p>
       <p>Next: trace stage timings in the <a href="query-profile.html">Query profile</a> or check per-second billing in the <a href="cost-center.html">Cost center</a>.</p>
     </section>
   </div>
@@ -148,7 +147,7 @@ spark = SparkSession.builder.remote("sc://&lt;driver-ip&gt;:15002").getOrCreate(
         <a href="https://github.com/prabodh1194/flashpoint">GitHub</a>
       </div>
     </div>
-    <span>MIT licensed &middot; built on Apache Spark &middot; not affiliated with the Apache Software Foundation</span>
+    <span>MIT licensed · Built on Apache Spark · Not affiliated with the Apache Software Foundation, Snowflake, AWS, or GCP.</span>
   </div>
 </footer>
 <script defer src="/funnel.js"></script>

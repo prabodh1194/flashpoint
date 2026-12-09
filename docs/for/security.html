@@ -20,7 +20,7 @@
 <meta name="robots" content="index, follow">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../persona.css">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Do you see our data?", "acceptedAnswer": {"@type": "Answer", "text": "No. There is no hosted service in the path. The gateway, Spot compute and bucket results all run in your cloud account."}}, {"@type": "Question", "name": "Where does state live?", "acceptedAnswer": {"@type": "Answer", "text": "In your own account's DynamoDB or local metadata store. The gateway is stateless and rebuilds from that state."}}, {"@type": "Question", "name": "Can we run it without public access?", "acceptedAnswer": {"@type": "Answer", "text": "The deployment can sit in private subnets on AWS or GCP. Reaching the endpoint is your networking choice, not a requirement of the product."}}, {"@type": "Question", "name": "Is the source auditable?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. The control plane is MIT licensed and the OpenTofu deployments for AWS and GCP are readable end to end."}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Do you see our data?", "acceptedAnswer": {"@type": "Answer", "text": "No. There is no hosted service in the path. The gateway, Spot compute and bucket results all run in your cloud account."}}, {"@type": "Question", "name": "Where does state live?", "acceptedAnswer": {"@type": "Answer", "text": "In your own account's state store — DynamoDB tables on AWS, Firestore on GCP. The gateway is stateless and rebuilds from that state."}}, {"@type": "Question", "name": "Can we run it without public access?", "acceptedAnswer": {"@type": "Answer", "text": "The deployment can sit in private subnets on AWS or GCP. Reaching the endpoint is your networking choice, not a requirement of the product."}}, {"@type": "Question", "name": "Is the source auditable?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. The control plane is MIT licensed and the OpenTofu deployments for AWS and GCP are readable end to end."}}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Flashpoint DB", "item": "https://flashpointdb.com/"}, {"@type": "ListItem", "position": 2, "name": "For security", "item": "https://flashpointdb.com/for/security.html"}]}</script>
 </head>
 <body>
@@ -52,27 +52,12 @@
   </div>
 </header>
 
-<figure class="diagram"><img src="../art/v3/security-vault.svg" alt="Layered vault strata inside a dashed VPC boundary: bucket, IAM, Spot workers, with MIT exit-free and SHA-256 parity tiles." loading="lazy"><figcaption>Your bucket, your IAM, your workers — inside one boundary. Leaving is pointing another engine at the same tables.</figcaption></figure>
+<figure class="diagram" style="background:#3F3A42;border-color:#3F3A42"><img src="../art/v3/security-vault.svg" alt="Layered vault strata inside a dashed VPC boundary: bucket, IAM, Spot workers, with MIT exit-free and SHA-256 parity tiles." loading="lazy"><figcaption>Your bucket, your IAM, your workers — inside one boundary. Leaving is pointing another engine at the same tables.</figcaption></figure>
   <section class="slide-paper">
   <div class="wrap">
     <h2><span>01 / the problem</span>A SaaS data platform adds third-party risk</h2>
     <p class="lede">Every hosted warehouse puts another data processor on your vendor register and opens an egress path you have to review for residency compliance. For many teams, that security review costs more in time and overhead than running the platform itself.</p>
-    <figure class="info"><svg viewBox="0 0 640 260" role="img" aria-label="An analyst reaches into a dashed boundary labelled your cloud account VPC, holding Spot Spark workers and bucket results. No third party is involved.">
-<g font-family="ui-monospace, 'SF Mono', Menlo, monospace">
-<rect x="150" y="20" width="478" height="220" rx="16" fill="none" stroke="rgba(243,112,30,.40)" stroke-dasharray="6 5"/>
-<text x="168" y="46" fill="#9AA6B2" font-size="11" letter-spacing="1">YOUR CLOUD ACCOUNT · AWS OR GCP VPC</text>
-<rect x="180" y="72" width="220" height="64" rx="12" fill="#14161D" stroke="rgba(255,255,255,.14)"/>
-<text x="200" y="100" fill="#ffffff" font-family="-apple-system,sans-serif" font-size="14">Spot Workers</text>
-<text x="200" y="120" fill="#C3CAD3" font-size="11">your IAM, AWS or GCP</text>
-<rect x="180" y="152" width="220" height="64" rx="12" fill="#14161D" stroke="rgba(143,193,160,.45)"/>
-<text x="200" y="180" fill="#ffffff" font-family="-apple-system,sans-serif" font-size="14">Bucket Storage</text>
-<text x="200" y="200" fill="#C3CAD3" font-size="11">your S3 or GCS bucket</text>
-<rect x="18" y="106" width="110" height="52" rx="12" fill="#14161D" stroke="rgba(255,255,255,.14)"/>
-<text x="40" y="136" fill="#ffffff" font-family="-apple-system,sans-serif" font-size="13">analyst</text>
-<line x1="128" y1="132" x2="148" y2="132" stroke="#F3701E" stroke-width="1.6"/>
-<text x="18" y="196" fill="#9AA6B2" font-size="11">no third party</text>
-<text x="18" y="214" fill="#9AA6B2" font-size="11">no data export</text>
-</g></svg></figure>
+    
   </div>
 </section>
 
@@ -103,7 +88,7 @@
 <section class="waitlist slide-paper" id="waitlist">
   <div class="wrap wl">
     <div>
-      <h2><span></span>Join the waitlist</h2>
+      <h2>Join the waitlist</h2>
       <p class="lede">Early access opens in batches. You get one email when a batch opens and nothing else, or you can run the whole stack locally tonight.</p>
     </div>
     <div>
@@ -121,7 +106,7 @@
 </main>
 
 <footer class="wrap">
-  <p>Flashpoint DB &middot; MIT licensed &middot; built on Apache Spark &middot; not affiliated with the Apache Software Foundation.
+  <p>Flashpoint DB &middot; MIT licensed · Built on Apache Spark · Not affiliated with the Apache Software Foundation, Snowflake, AWS, or GCP..
      Independent personal project, not affiliated with, endorsed by or supported by any employer or vendor.</p>
   <p style="margin-top:8px"><a href="/">home</a> &middot; <a href="platform-engineers.html">for Spark teams</a> &middot; <a href="cost.html">for cost</a> &middot; <a href="/snowflake-alternative.html">Snowflake alternative</a> &middot; <a href="/serverless-spark-connect.html">technical</a> &middot; <a href="/quickstart.html">quickstart</a> &middot; <a href="/deploy.html">deploy</a></p>
 </footer>

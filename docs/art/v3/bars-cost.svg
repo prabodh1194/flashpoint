@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" role="img" aria-labelledby="t d">
 <title id="t">37¢ → 0.14¢ — cold query cost</title>
 <desc id="d">Snowflake Small cold cost 37¢ per query against a Flashpoint cold cost of 0.14¢ per query. Two rounded tile columns on a shared baseline: a tall cool-ramp stacked tile column (slate to petrol) carries its struck label top-left and 37¢ bottom-left inside; a minimum-visible fire pill carries a leader-labelled 0.14¢. Column heights are proportional except the nub. 264× cheaper.</desc>
-<rect width="1200" height="800" fill="#0A0C12"/>
+<rect width="1200" height="800" fill="#14161D"/>
 <text x="48" y="48" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="14" fill="#A0C9CB" letter-spacing="3">FLASHPOINT · COLD QUERY</text>
 <text x="48" y="104" font-family="Anton,'Arial Narrow',Impact,sans-serif" font-size="60" fill="#F2E9DC"><tspan fill="#F2E9DC">COST PER QUERY</tspan></text>
 <line x1="48" y1="625" x2="1152" y2="625" stroke="#76828E" stroke-width="2.5"/>

@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" role="img" aria-labelledby="t d">
 <title id="t">5,264.7 MB → 232.3 MB — shuffle volume</title>
 <desc id="d">Stock shuffle 5,264.7 MB against tuned shuffle 232.3 MB with Comet. A tall cool-ramp slate slab stands beside a short true-scale heat-ramp fire slab (gold top, fire front, terracotta right) under a hairline top guide, with a small sage verified SHA-256 badge slab at right; the shared baseline is the bottom trend line. 22.7× less shuffle with Comet.</desc>
-<rect width="1200" height="800" fill="#0A0C12"/>
+<rect width="1200" height="800" fill="#14161D"/>
 <text x="48" y="48" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="14" fill="#A0C9CB" letter-spacing="3">FLASHPOINT · RANGE JOIN SHUFFLE</text>
 <text x="48" y="104" font-family="Anton,'Arial Narrow',Impact,sans-serif" font-size="60" fill="#F2E9DC"><tspan fill="#F2E9DC">SHUFFLE </tspan><tspan fill="#FF9E6B">VOLUME</tspan></text>
 <line x1="48" y1="625" x2="1152" y2="625" stroke="#76828E" stroke-width="2.5"/>

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0A0C12">
 <title>Flashpoint DB: Spark is free. The warehouse isn't. Until now.</title>
-<meta name="description" content="Apache Spark is free and open source. Flashpoint adds the warehouse Snowflake charges for — SQL worksheet, query profile, per-second billing — on Spot compute in your AWS/GCP VPC. $0 when idle.">
+<meta name="description" content="Apache Spark is free and open source. Flashpoint adds the warehouse Snowflake charges for — SQL worksheet, query profile, per-second billing — on Spot compute in your AWS/GCP VPC. $0 idle compute.">
 <link rel="canonical" href="https://flashpointdb.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Flashpoint DB">
@@ -107,26 +107,7 @@
 <a class="skip" href="#main">Skip to content</a>
 
 <!-- reusable fire-ring artwork: ember ramp strokes on transparent -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs>
-    <linearGradient id="fireGrad" x1="0" y1="1" x2="1" y2="0">
-      <stop offset="0" stop-color="#C34811"/>
-      <stop offset=".45" stop-color="#F3701E"/>
-      <stop offset=".78" stop-color="#FF9E6B"/>
-      <stop offset="1" stop-color="#F7C59F"/>
-    </linearGradient>
-  </defs>
-  <symbol id="fire-ring" viewBox="0 0 200 200">
-    <circle cx="100" cy="100" r="72" fill="none" stroke="url(#fireGrad)" stroke-width="7" stroke-linecap="round" stroke-dasharray="430 22" transform="rotate(-38 100 100)"/>
-    <circle cx="100" cy="100" r="60" fill="none" stroke="#F3701E" stroke-width="2.5" opacity=".65" stroke-dasharray="340 30" transform="rotate(120 100 100)"/>
-    <circle cx="100" cy="100" r="83" fill="none" stroke="#FF9E6B" stroke-width="1.6" opacity=".5" stroke-dasharray="8 14"/>
-    <circle cx="158" cy="52" r="3.2" fill="#F7C59F"/>
-    <circle cx="172" cy="74" r="2" fill="#FF9E6B"/>
-    <circle cx="42" cy="148" r="2.4" fill="#F3701E"/>
-    <circle cx="150" cy="158" r="1.8" fill="#F7C59F"/>
-  </symbol>
-  <symbol id="sunburst" viewBox="0 0 200 200" fill="currentColor"><polygon points="133.7,95.9 185.7,80.2 185.7,119.8 133.7,104.1"/><polygon points="131.3,113.3 184.2,125.7 164.4,160.0 127.2,120.5"/><polygon points="120.5,127.2 160.0,164.4 125.7,184.2 113.3,131.3"/><polygon points="104.1,133.7 119.8,185.7 80.2,185.7 95.9,133.7"/><polygon points="86.7,131.3 74.3,184.2 40.0,164.4 79.5,127.2"/><polygon points="72.8,120.5 35.6,160.0 15.8,125.7 68.7,113.3"/><polygon points="66.3,104.1 14.3,119.8 14.3,80.2 66.3,95.9"/><polygon points="68.7,86.7 15.8,74.3 35.6,40.0 72.8,79.5"/><polygon points="79.5,72.8 40.0,35.6 74.3,15.8 86.7,68.7"/><polygon points="95.9,66.3 80.2,14.3 119.8,14.3 104.1,66.3"/><polygon points="113.3,68.7 125.7,15.8 160.0,35.6 120.5,72.8"/><polygon points="127.2,79.5 164.4,40.0 184.2,74.3 131.3,86.7"/></symbol>
-</svg>
+
 
 <header class="nav">
   <div class="wrap nav-in">
@@ -151,7 +132,7 @@
       <img src="mock-worksheet.png" width="1600" height="629" alt="Flashpoint worksheet: SQL editor beside a results grid, warehouse running in the header.">
     </figure>
     <div class="sc-panel">
-      <svg class="sc-ring" viewBox="0 0 200 200" aria-hidden="true"><use href="#sunburst"/></svg>
+      <img class="sc-ring" src="art/sunburst-ring.svg" alt="" aria-hidden="true">
       <div class="sc-meta"><span>Flashpoint DB</span><span>AWS · GCP · Your VPC</span></div>
       <h1 class="poster-title sc-title">
         <span class="row">Spark is free.</span>
@@ -172,6 +153,7 @@
     <div class="wrap">
       <div class="poster-meta"><span>Proof</span><span class="slide-num">[02]</span><span>Cold runs · GCP us-central1</span></div>
       <h2 class="poster-title" style="font-size:clamp(40px,6vw,84px);line-height:1.08">Same SQL.<br><span class="strike">14.3&nbsp;min</span> <em>3.1&nbsp;sec.</em></h2>
+      <p style="font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#FFE3D1;margin-top:14px">41M range join · stock Spark nested loop → RangeBucket rule · cold</p>
       <p class="lede" style="margin-top:20px">Same SQL on a complex analytical range join, before and after its tuning rule, with output verified byte-for-byte identical. And cold against Snowflake Small:</p>
 
       <div class="race reveal" aria-label="Cold query times on a shared 0 to 350 second scale, Flashpoint Spot versus Snowflake Small">
@@ -206,7 +188,7 @@
     <div class="wrap">
       <div class="poster-meta"><span>Cost</span><span class="slide-num">[03]</span><span>Per cold query · compute only</span></div>
       <img class="cost-ring" src="art/ring-fire.svg" alt="" aria-hidden="true">
-      <div class="giant-num"><span class="g-was"><s>37&cent;</s><i>Snowflake Small · cold</i></span><span class="g-arrow" aria-hidden="true">&rarr;</span><span>0.14&cent;</span></div>
+      <div class="giant-num"><span class="g-was"><s>37&cent;</s><i>Snowflake Small · cold</i></span><span class="g-arrow" aria-hidden="true">&rarr;</span><span class="g-now">0.14&cent;<i>flights14m · cheapest cold query</i></span></div>
       <p class="giant-lab">Same query. Same answer.</p>
       <div class="tile-grid cost-tiles">
         <div class="tile"><span class="mult-badge">50× cheaper</span><span>100M-row web scan · cold</span><div class="cmp"><b>0.366&cent;</b><span class="sf"><s>18.29&cent;</s><i>Snowflake Small</i></span></div></div>
@@ -240,7 +222,7 @@
       <div class="poster-meta"><span>Product</span><span class="slide-num">[05]</span><span>The warehouse Spark was missing</span></div>
       <h2 class="poster-title" style="font-size:clamp(40px,6vw,84px)">Write SQL.<br>See the cost.</h2>
       <div class="steps3">
-        <a class="card" href="worksheet.html" style="text-decoration:none"><span class="ic">Surface 01</span><h3>Worksheet</h3><p>Run SQL on a warehouse that starts on demand — history, exports, no permanent cluster.</p><span class="more">Explore →</span></a>
+        <a class="card h-fire" href="worksheet.html" style="text-decoration:none"><span class="ic">Surface 01</span><h3>Worksheet</h3><p>Run SQL on a warehouse that starts on demand — history, exports, no permanent cluster.</p><span class="more">Explore →</span></a>
         <a class="card h-gallery" href="query-profile.html" style="text-decoration:none"><span class="ic">Surface 02</span><h3>Query Profile</h3><p>See which step of your query is slow — and what that step cost, with a shareable per-run URL.</p><span class="more">Explore →</span></a>
         <a class="card h-gold" href="cost-center.html" style="text-decoration:none"><span class="ic">Surface 03</span><h3>Cost Center</h3><p>Per-second warehouse meters beside your daily cloud spend. Budgets per team, not one mystery invoice.</p><span class="more">Explore →</span></a>
       </div>
@@ -249,7 +231,7 @@
         <div class="mini-tile"><span>BYOK LLM drafting</span><b>DeepSeek</b></div>
         <div class="mini-tile"><span>SHA-256 parity gate</span><b>16 hex</b></div>
         <div class="mini-tile"><span>Suspended compute</span><b>$0 idle</b></div>
-        <div class="mini-tile center"><img src="art/sunburst.svg" alt="" width="84" height="84"><span>Flashpoint</span></div>
+        <div class="mini-tile center"><img src="art/sunburst-ring.svg" alt="" width="84" height="84"><span>Flashpoint</span></div>
         <div class="mini-tile"><span>Open table format</span><b>Iceberg</b></div>
         <div class="mini-tile"><span>Spot warehouse XS</span><b>$0.21/hr</b></div>
         <div class="mini-tile"><span>Metering</span><b>Per-second</b></div>
@@ -329,7 +311,7 @@
       </div>
     </div>
   </section>
-  <figure class="strata-band" aria-hidden="true"><img src="art/v3/strata-orb.svg" alt="" style="height:150px"></figure>
+  <figure class="strata-band" aria-hidden="true"><img src="art/strata-wide.svg" alt="" style="height:150px"></figure>
 </main>
 
 <footer>
@@ -359,5 +341,6 @@
 })();
 </script>
 <script defer src="/funnel.js"></script>
+<noscript><style>.race-fill{width:var(--w) !important}</style></noscript>
 </body>
 </html>

@@ -5,17 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0A0C12">
 <title>Cost Center &amp; Per-Second Metering | Flashpoint DB</title>
-<meta name="description" content="Per-second DynamoDB warehouse metering (wh:&lt;name&gt; / day:YYYY-MM-DD), verified US-East-1 ARM Fargate rates, GCP 16-vCPU Spot pricing, /resources and /costs endpoints, idle auto-suspend, and budget kill switches.">
+<meta name="description" content="Per-second state-store metering (DynamoDB/Firestore) (wh:&lt;name&gt; / day:YYYY-MM-DD), verified US-East-1 ARM Fargate rates, GCP 16-vCPU Spot pricing, /resources and /costs endpoints, idle auto-suspend, and budget kill switches.">
 <link rel="canonical" href="https://flashpointdb.com/cost-center.html">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Flashpoint DB">
 <meta property="og:title" content="Cost Center &amp; Per-Second Metering | Flashpoint DB">
-<meta property="og:description" content="Per-second warehouse billing in DynamoDB, AWS Fargate ARM and GCP Spot rates, /resources and /costs APIs, WAREHOUSE_TTL_S reaping, and budget kill switches.">
+<meta property="og:description" content="Per-second warehouse billing in the state store (DynamoDB/Firestore), AWS Fargate ARM and GCP Spot rates, /resources and /costs APIs, WAREHOUSE_TTL_S reaping, and budget kill switches.">
 <meta property="og:url" content="https://flashpointdb.com/cost-center.html">
 <meta property="og:image" content="https://flashpointdb.com/cost-center.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Cost Center &amp; Per-Second Metering | Flashpoint DB">
-<meta name="twitter:description" content="Per-second DynamoDB metering, AWS US-East-1 ARM Fargate rates, GCP Spot $0.33/hr, idle auto-suspend, and budget guards.">
+<meta name="twitter:description" content="Per-second state-store metering, AWS US-East-1 ARM Fargate rates, GCP Spot $0.33/hr, idle auto-suspend, and budget guards.">
 <meta name="twitter:image" content="https://flashpointdb.com/cost-center.png">
 <meta name="robots" content="index, follow">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -37,8 +37,8 @@
 {
   "@context": "https://schema.org",
   "@type": "TechArticle",
-  "headline": "Cost Center, Per-Second DynamoDB Metering, and Budget Guards",
-  "description": "How Flashpoint meters running warehouses per second into DynamoDB, prices AWS US-East-1 ARM Fargate and GCP 16-vCPU Spot clusters, serves /resources and /costs, and enforces idle suspend and Spark budget limits.",
+  "headline": "Cost Center, Per-Second State-Store Metering, and Budget Guards",
+  "description": "How Flashpoint meters running warehouses per second into the state store (DynamoDB/Firestore), prices AWS US-East-1 ARM Fargate and GCP 16-vCPU Spot clusters, serves /resources and /costs, and enforces idle suspend and Spark budget limits.",
   "url": "https://flashpointdb.com/cost-center.html",
   "image": "https://flashpointdb.com/cost-center.png",
   "author": { "@type": "Organization", "name": "Flashpoint DB" }
@@ -75,12 +75,11 @@
 </header>
 
 <main id="main">
-  <div class="wrap"><p class="crumb"><a href="/">flashpoint</a> / cost-center</p></div>
 
   <header class="wrap">
     <p class="kicker">Cost center &middot; per-second meters</p>
     <h1>Per-second meters. <em>Real cloud rates, zero idle burn.</em></h1>
-    <p class="sub">Flashpoint accrues running warehouse seconds into DynamoDB every 60 seconds using verified AWS US-East-1 ARM Fargate pricing, blends Cost Explorer data on /costs, and reaps idle compute automatically.</p>
+    <p class="sub">Flashpoint accrues running warehouse seconds into the state store (DynamoDB on AWS · Firestore on GCP) every 60 seconds using verified AWS US-East-1 ARM Fargate pricing, blends Cost Explorer data on /costs, and reaps idle compute automatically.</p>
     <div class="tag-row" aria-label="Cost guard states">
       <span class="tag"><span class="t-dot" style="background:var(--pass)"></span>under budget ceiling</span>
       <span class="tag"><span class="t-dot" style="background:var(--warn)"></span>1.5x daily spike flag</span>
@@ -98,19 +97,19 @@
       <div class="bp-bar" role="img" aria-label="Suspended warehouses burn nothing: the bar stays flat while idle."></div>
       <div class="bp-row bp-sub"><span>While suspended</span><b>$0.<span class="bp-dim">00</span></b></div>
       <div class="bp-row bp-sub"><span>While running · XS Spot est.</span><b>$0.<span class="bp-dim">21/hr</span></b></div>
-      <p class="bp-note">Warehouse seconds accrue into DynamoDB every 60s · kill switch at the budget ceiling · idle compute reaped automatically</p>
+      <p class="bp-note">Warehouse seconds accrue into the state store every 60s · kill switch at the budget ceiling · idle compute reaped automatically</p>
     </div>
     <figure class="shot">
       <img src="cost-center.png" alt="Flashpoint DB Cost Center showing daily spend chart, monthly budget projection, and tagged AWS resource rows.">
-      <figcaption>Cost Center screen showing Cost Explorer daily spend charts with DynamoDB warehouse meters and live AWS tags.</figcaption>
+      <figcaption>Cost Center screen showing Cost Explorer daily spend charts with state-store warehouse meters (DynamoDB/Firestore) and live AWS tags.</figcaption>
     </figure>
   </header>
 
   <div class="wrap">
     <section class="step slide-paper" id="metering">
       <span class="num">01 / metering</span>
-      <h2>Per-second accounting in DynamoDB</h2>
-      <p>Every billing counter is saved directly in DynamoDB so gateway restarts lose nothing. When a warehouse runs, <code>accrue_session</code> counts seconds since the last check and writes the delta atomically.</p>
+      <h2>Per-second accounting in the state store</h2>
+      <p>Every billing counter is saved directly in the state store (DynamoDB on AWS · Firestore on GCP) so gateway restarts lose nothing. When a warehouse runs, <code>accrue_session</code> counts seconds since the last check and writes the delta atomically.</p>
       <p>It multiplies those active hours by <code>REAL_HOURLY_RATE[size]</code> and adds both seconds and dollars to the day row for that warehouse. Heartbeats fire every 60 seconds while active, then suspending or stopping a warehouse flushes the final slice before containers shut down.</p>
 <pre>Table: flashpoint-dev-meters (gateway/application/meters.py)
 Key:   pk = "wh:&lt;name&gt;"   sk = "day:YYYY-MM-DD"
@@ -122,7 +121,7 @@ Op:    ADD compute_seconds :s, cost_usd :c</pre>
       <h2>AWS Fargate ARM and GCP Spot rates</h2>
       <p>Hourly ceilings in <code>gateway/config.py</code> use AWS US-East-1 ARM on-demand Fargate pricing: <code>$0.03238</code> per vCPU-hour plus <code>$0.00356</code> per GB-hour. A 4 vCPU, 16 GB driver costs <code>$0.18648/hr</code>, and each 2 vCPU, 8 GB executor adds <code>$0.09324/hr</code>.</p>
       <p>Spot workers keep an <code>XS</code> warehouse near <span class="brand-note">$0.21/hr Spot estimate</span> (metering caps at $0.2797/hr on-demand). Meanwhile <code>REAL_HOURLY_RATE</code> caps the bill at full on-demand prices so budget guards stay safe. On GCP, four <code>n2d-standard-4</code> VMs (one driver with three Spot workers) cost <code>$0.33/hr</code>.</p>
-      <table>
+      <div class="table-scroll"><table>
         <thead><tr><th>size</th><th>executors</th><th>total compute</th><th>on-demand ceiling</th></tr></thead>
         <tbody>
           <tr><td class="mono">XS</td><td>1</td><td>6 vCPU / 24 GB</td><td class="mono">$0.2797/hr</td></tr>
@@ -131,7 +130,7 @@ Op:    ADD compute_seconds :s, cost_usd :c</pre>
           <tr><td class="mono">L</td><td>8</td><td>20 vCPU / 80 GB</td><td class="mono">$0.9324/hr</td></tr>
           <tr><td class="mono">XL</td><td>16</td><td>36 vCPU / 144 GB</td><td class="mono">$1.6783/hr</td></tr>
         </tbody>
-      </table>
+      </table></div>
     </section>
 
     <section class="step slide-ember" id="endpoints-and-guards">
@@ -139,7 +138,7 @@ Op:    ADD compute_seconds :s, cost_usd :c</pre>
       <h2>Inventory, daily spend, and auto-suspend</h2>
       <p>Calling <code>GET /resources</code> joins live Fargate tasks with tagged EC2 nodes (like the <code>$0.0084/hr</code> <code>t4g.micro</code> gateway), EBS volumes at <code>$0.08/GB-mo</code>, and tagged storage or network resources.</p>
       <p>Meanwhile <code>GET /costs?days=30</code> fetches 7 to 90 days of AWS Cost Explorer data, caches it for 5 minutes, and stitches in recent warehouse meter ticks so today's bill stays current. It projects month-end spend from the trailing week against your <code>$20.00</code> default budget, flagging any day above 1.5&times; normal spend.</p>
-      <p>Two hard stops protect the bill. Any warehouse shuts down automatically once its age passes 7,200 seconds (2 hours) or its session cap. If Spark spend hits <code>$2.90</code> on the <code>$3.00</code> try-it ceiling, a durable <code>kill_switch</code> row in DynamoDB halts all active warehouses.</p>
+      <p>Two hard stops protect the bill. Any warehouse shuts down automatically once its age passes 7,200 seconds (2 hours) or its session cap. If Spark spend hits <code>$2.90</code> on the <code>$3.00</code> try-it ceiling, a durable <code>kill_switch</code> row in the state store halts all active warehouses.</p>
       <p>You can trace queries in the <a href="worksheet.html">Worksheet</a> or inspect slow stages in the <a href="query-profile.html">Query profile</a>.</p>
     </section>
   </div>
@@ -160,7 +159,7 @@ Op:    ADD compute_seconds :s, cost_usd :c</pre>
         <a href="https://github.com/prabodh1194/flashpoint">GitHub</a>
       </div>
     </div>
-    <span>MIT licensed &middot; built on Apache Spark &middot; not affiliated with the Apache Software Foundation</span>
+    <span>MIT licensed · Built on Apache Spark · Not affiliated with the Apache Software Foundation, Snowflake, AWS, or GCP.</span>
   </div>
 </footer>
 <script defer src="/funnel.js"></script>

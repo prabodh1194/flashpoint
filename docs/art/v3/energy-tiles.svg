@@ -1,17 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800" role="img" aria-labelledby="t d">
 <title id="t">Energy tiles — warehouse states</title>
-<desc id="d">Three rounded-square energy tiles in a row on a blue-black ground: a fire-ramp tile labelled Running with a fire-orange dot, a cool-ramp tile labelled Suspended with an aqua dot, and a centred gold heat-core tile labelled Verified with a sage dot.</desc>
+<desc id="d">Three rounded-square energy tiles in a row on a blue-black ground: a fire-ramp tile labelled Running with a fire-orange dot, a cool-ramp tile labelled Suspended with an aqua dot, and a sage-ramp tile labelled Verified with a sage dot.</desc>
 <defs>
 <linearGradient id="fireDiag" x1="0.08" y1="0" x2="0.48" y2="1">
-<stop offset="0" stop-color="#3F3A42"/>
-<stop offset="0.16" stop-color="#3F3A42"/>
-<stop offset="0.28" stop-color="#B9B4C8"/>
-<stop offset="0.40" stop-color="#C4A3B8"/>
-<stop offset="0.52" stop-color="#C34811"/>
-<stop offset="0.62" stop-color="#DB5227"/>
-<stop offset="0.72" stop-color="#F3701E"/>
-<stop offset="0.84" stop-color="#FF9E6B"/>
-<stop offset="0.92" stop-color="#FFB25E"/>
+<stop offset="0" stop-color="#733635"/>
+<stop offset="0.17" stop-color="#C34811"/>
+<stop offset="0.34" stop-color="#DB5227"/>
+<stop offset="0.52" stop-color="#F3701E"/>
+<stop offset="0.69" stop-color="#FF9E6B"/>
+<stop offset="0.85" stop-color="#FFB25E"/>
 <stop offset="1" stop-color="#E8C86A"/>
 </linearGradient>
 <linearGradient id="coolDiag" x1="0.08" y1="0" x2="0.48" y2="1">
@@ -24,16 +21,13 @@
 <stop offset="0.82" stop-color="#A0C9CB"/>
 <stop offset="1" stop-color="#DCE6F5"/>
 </linearGradient>
-<radialGradient id="goldCore" cx="0.50" cy="0.50" r="0.66" fx="0.48" fy="0.52">
-<stop offset="0" stop-color="#F7C59F"/>
-<stop offset="0.15" stop-color="#E8C86A"/>
-<stop offset="0.30" stop-color="#FFB25E"/>
-<stop offset="0.44" stop-color="#FF9E6B"/>
-<stop offset="0.57" stop-color="#F3701E"/>
-<stop offset="0.68" stop-color="#DB5227"/>
-<stop offset="0.76" stop-color="#C34811"/>
-<stop offset="0.88" stop-color="#733635"/>
-</radialGradient>
+<linearGradient id="sageDiag" x1="0.08" y1="0" x2="0.48" y2="1">
+<stop offset="0" stop-color="#3E7A5C"/>
+<stop offset="0.25" stop-color="#5E9C7F"/>
+<stop offset="0.5" stop-color="#87A878"/>
+<stop offset="0.75" stop-color="#8FC1A0"/>
+<stop offset="1" stop-color="#A8CDB2"/>
+</linearGradient>
 <radialGradient id="fireGlow" cx="0.5" cy="0.5" r="0.5">
 <stop offset="0" stop-color="#F7C59F" stop-opacity="0.55"/>
 <stop offset="0.45" stop-color="#FF9E6B" stop-opacity="0.28"/>
@@ -52,7 +46,7 @@
 <circle cx="112" cy="428" r="102" fill="url(#fireGlow)" clip-path="url(#clipFire)"/>
 <rect x="292" y="262" width="216" height="216" rx="60" fill="url(#coolDiag)"/>
 <circle cx="356" cy="428" r="102" fill="url(#coolGlow)" clip-path="url(#clipCool)"/>
-<rect x="536" y="262" width="216" height="216" rx="60" fill="url(#goldCore)"/>
+<rect x="536" y="262" width="216" height="216" rx="60" fill="url(#sageDiag)"/>
 <circle cx="89" cy="526" r="5.5" fill="#F3701E"/>
 <text x="164" y="532" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="19" font-weight="700" letter-spacing="3" fill="#C3CAD3">RUNNING</text>
 <circle cx="319" cy="526" r="5.5" fill="#A0C9CB"/>

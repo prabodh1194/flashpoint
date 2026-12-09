@@ -60,7 +60,6 @@
 </header>
 
 <main id="main">
-  <div class="wrap"><p class="crumb"><a href="/">flashpoint</a> / deploy</p></div>
 
   <header class="wrap">
     <p class="kicker">AWS &amp; GCP deploy &middot; ~15 minutes &middot; OpenTofu</p>
@@ -72,10 +71,6 @@
       <div class="card"><b>$0 idle<br>compute</b><span>suspend tears down Spot workers</span></div>
       <div class="card"><b>Zero<br>lock‑in</b><span>teardown scripts return the bill to $0</span></div>
     </div>
-    <figure class="shot">
-      <img src="art/server-slabs.svg" alt="Three ascending server slabs in petrol, gallery blue, and slate with fire status lights.">
-      <figcaption>Spot slabs scale up by count — suspend tears them all down to $0 idle.</figcaption>
-    </figure>
     <figure class="diagram">
       <img src="art/v3/deploy-two-clouds.svg" alt="Two stacks: AWS Fargate Spot with S3 on the left, GCP GCE Spot with GCS on the right, joined by a stateless gateway slab." loading="lazy">
       <figcaption>Same gateway, two clouds — OpenTofu in ~15 minutes, teardown returns the bill to $0.</figcaption>
@@ -126,15 +121,18 @@ curl -s http://$(tofu output -raw gateway_public_ip):8080/healthz</pre>
       <p>The web app runs on your laptop and points at the live gateway via <code>VITE_GATEWAY_URL</code>. It's one command.</p>
       <pre>cd web
 npm install
-VITE_GATEWAY_URL=http://$(cd ../infra && tofu output -raw gateway_public_ip):8080 npm run dev</pre>
-      <p>Open <code>http://localhost:5173</code>. Once a warehouse is running, the Cost Center shows the gateway EC2 row and live Fargate tasks.</p>
+# AWS: GW=$(cd ../infra && tofu output -raw gateway_public_ip)
+# GCP: GW=$(cd ../infra-gcp && tofu output -raw gateway_public_ip)
+VITE_GATEWAY_URL=http://$GW:8080 npm run dev</pre>
+      <p>Open <code>http://localhost:5173</code>. Once a warehouse is running, the Cost Center shows the gateway row and live driver/executor tasks (Fargate on AWS · GCE VMs on GCP).</p>
     </section>
 
     <section class="step slide-paper" id="step-4">
       <span class="num">step 4</span>
       <h2>First warehouse and query</h2>
       <p>Create an XS warehouse with an on-demand Fargate driver and one spot executor. A cold Spark JVM start takes about 2 to 3 minutes because the container image has to pull first, while warm resumes get back up in ~30s.</p>
-      <pre>GATEWAY=http://$(cd ../infra && tofu output -raw gateway_public_ip):8080
+      <pre># AWS: infra/ · GCP: infra-gcp/ (same output names)
+GATEWAY=http://$(cd ../infra && tofu output -raw gateway_public_ip):8080
 
 curl -s -X POST $GATEWAY/warehouses -H 'Content-Type: application/json' \
   -d '{"name":"demo","size":"XS"}'
@@ -147,7 +145,7 @@ curl -s -X POST $GATEWAY/warehouses/demo/query -H 'Content-Type: application/jso
       <span class="num">step 5</span>
       <h2>Cost Center on real data</h2>
       <ul class="tight">
-        <li><b>Resources:</b> Always-on gateway EC2 plus drivers and executors joined to the warehouse they serve.</li>
+        <li><b>Resources:</b> Always-on gateway (EC2 on AWS · GCE on GCP) plus drivers and executors joined to the warehouse they serve.</li>
         <li><b>Daily spend:</b> Cost Explorer filtered by <code>Project=flashpoint</code> and merged with live per-warehouse meters for today.</li>
         <li><b>Budget projection:</b> Trailing 7-day average times days in the month against <code>FLASHPOINT_MONTHLY_BUDGET</code> (default $20).</li>
       </ul>
@@ -196,7 +194,7 @@ bash scripts/teardown-gcp.sh</pre>
         <a href="https://github.com/prabodh1194/flashpoint">GitHub</a>
       </div>
     </div>
-    <span>MIT licensed · built on Apache Spark · not affiliated with the Apache Software Foundation</span>
+    <span>MIT licensed · Built on Apache Spark · Not affiliated with the Apache Software Foundation, Snowflake, AWS, or GCP.</span>
   </div>
 </footer>
 <script defer src="/funnel.js"></script>

@@ -73,13 +73,6 @@ header.nav .logo {
 
 header.nav .logo span { display: none; }
 
-header.nav .logo::before {
-  content: "";
-  width: 11px;
-  height: 11px;
-  border-radius: 2px;
-  background: var(--terracotta);
-}
 
 header.nav .sp { flex: 1; }
 
@@ -387,7 +380,6 @@ header.wrap {
 @media (max-width: 640px) { header.nav .nav-right a:not(.btn) { display: none; } }
 
 .logo-mark { width: 24px; height: 24px; flex: none; }
-header.nav .logo::before { display: none; }
 /* canonical card type — mirrors site.css (one voice per role) */
 .card h3 { font-family: var(--ui); font-size: 18px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }
 .card .ic, .card h3 span { font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: inherit; }

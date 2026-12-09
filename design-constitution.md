@@ -158,14 +158,19 @@ Case-study navbar is the same bar (paper), above the book.
 - **Tables:** accent header row, hairline row rules, mono numerals.
 - **Fire rings:** SVG ember-ramp strokes; the only glow in the system.
 - **Images:** product screenshots in-palette, flat 1px frame, no shadow.
-- **Art assets (`docs/art/`):** agent-produced SVG library (sunburst mark,
-  wave strata, slab steps, ring-fire, loop cycle, stack layers, server
-  slabs, funnel stages, cutaway stack, strata wide). Integrate by
-  placement, never as wallpaper behind text blocks.
+- **Art assets (`docs/art/`):** agent-produced SVG library, reconciled
+  2026-12: sunburst-ring mark, ring-fire, strata-wide (the one strata
+  band), `v2/` case flowcharts, `v3/` energy tiles + bar posters +
+  component posters. Retired batch-1 motifs were deleted; legacy
+  case originals live in `docs/art/legacy/`. Integrate by placement,
+  never as wallpaper behind text blocks.
   Diagrams keep dark insets on light pages (framed cards).
   Case-study flowcharts live in `docs/art/v2/` (1200×800 poster redraws:
   Anton heads, fire-vs-slate, same data/topology as the legacy
-  `docs/case-study-*.svg`, which stay as source-of-truth originals).
+  originals, archived untouched in `docs/art/legacy/` (not shipped).
+  `docs/art/v3/` energy artwork may use hue-shift gradients inside
+  the artwork only; retired batch-1 motifs were deleted in the
+  2026-12 reconciliation (one strata band, one sunburst mark).
 
 ## 7. Motion
 

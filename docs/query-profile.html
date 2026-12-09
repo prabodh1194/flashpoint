@@ -74,7 +74,6 @@
 </header>
 
 <main id="main">
-  <div class="wrap"><p class="crumb"><a href="/">flashpoint</a> / query-profile</p></div>
 
   <header class="wrap">
     <p class="kicker">Query profile &middot; Spark UI :4040 &middot; whole-stage codegen &middot; telemetry snapshots</p>
@@ -120,7 +119,7 @@ Timing keys: duration, scan time, shuffle write time, fetch wait time,
       <span class="num">03 / driver telemetry</span>
       <h2>Driver telemetry and bottleneck hooks</h2>
       <p>Inside the JVM, <code>FlashpointTelemetryHook</code> puts one listener on each Spark session. After a job ends, it walks the adaptive plan stages to sum sort time and hash work plus shuffle bytes and disk spill.</p>
-      <p><code>pickBottleneck</code> picks the slow step in fixed order: loop joins first, sorts or hash work over 100ms next, then shuffles before scans. It also loads <code>BroadcastStageCache</code> up to 512 MB and saves a 7-field JSON snapshot right away:</p>
+      <p><code>pickBottleneck</code> picks the slow step in fixed order: loop joins first, sorts or hash work over 100ms next, then shuffles before scans. It also loads <code>BroadcastStageCache</code> up to 512 MB (the separate cache cap; the 128 MB <code>runtimeBroadcastMb</code> below is the AQE fallback gate) and saves a 7-field JSON snapshot right away:</p>
       <pre>{
   "wall_ms": 1842.5,
   "sort_ms": 412,
@@ -150,7 +149,7 @@ Timing keys: duration, scan time, shuffle write time, fetch wait time,
         <a href="https://github.com/prabodh1194/flashpoint">GitHub</a>
       </div>
     </div>
-    <span>MIT licensed &middot; built on Apache Spark &middot; not affiliated with the Apache Software Foundation</span>
+    <span>MIT licensed · Built on Apache Spark · Not affiliated with the Apache Software Foundation, Snowflake, AWS, or GCP.</span>
   </div>
 </footer>
 <script defer src="/funnel.js"></script>

@@ -22,7 +22,7 @@
 
   <rect x="76" y="484" width="288" height="120" rx="12" fill="#F2E9DC" stroke="#16181D" stroke-width="2.5"/>
   <text x="96" y="520" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="17" font-weight="700" fill="#16181D">Full-year range fix</text>
-  <text x="344" y="558" text-anchor="end" font-family="Anton,'Arial Narrow',sans-serif" font-size="32" fill="#C34811">272.9×</text>
+  <text x="344" y="558" text-anchor="end" font-family="Anton,'Arial Narrow',sans-serif" font-size="32" fill="#8A3A14">272.9×</text>
   <text x="96" y="582" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#4B607F">14.3 min → 3.14s</text>
   <text x="96" y="600" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#4B607F">($0.079 → $0.0003)</text>
   <text x="76" y="642" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#4B607F">Generation cost vs payback</text>
@@ -32,14 +32,14 @@
   <text x="444" y="166" font-family="Anton,'Arial Narrow',sans-serif" font-size="26" fill="#16181D">BREAKEVEN AT RUN</text>
   <circle cx="788" cy="154" r="30" fill="#C34811"/>
   <text x="788" y="166" text-anchor="middle" font-family="Anton,'Arial Narrow',sans-serif" font-size="28" fill="#F2E9DC">2</text>
-  <text x="444" y="192" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#C34811">PINNED IN DYNAMODB → NEVER RE-VERIFY</text>
+  <text x="444" y="192" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#8A3A14">PINNED IN DYNAMODB → NEVER RE-VERIFY</text>
 
   <g font-family="Inter,-apple-system,'Segoe UI',sans-serif">
     <text x="444" y="238" font-size="16" fill="#16181D">1× run — cold + verify</text>
     <rect x="444" y="250" width="195" height="22" rx="6" fill="#4B607F"/>
     <text x="651" y="267" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#4B607F">124.8s stock</text>
     <rect x="444" y="278" width="252" height="22" rx="6" fill="#F3701E"/>
-    <text x="708" y="295" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#C34811">161.4s verify</text>
+    <text x="708" y="295" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#8A3A14">161.4s verify</text>
 
     <text x="444" y="346" font-size="16" font-weight="700" fill="#16181D">2× runs — 1st repeat</text>
     <rect x="444" y="358" width="310" height="22" rx="6" fill="#4B607F"/>
@@ -51,12 +51,12 @@
     <rect x="444" y="496" width="260" height="26" rx="6" fill="#4B607F"/>
     <text x="716" y="515" font-family="ui-monospace,Menlo,monospace" font-size="15" fill="#4B607F">$1.14 stock</text>
     <rect x="444" y="530" width="80" height="26" rx="6" fill="#C34811"/>
-    <text x="444" y="580" font-family="Anton,'Arial Narrow',sans-serif" font-size="26" fill="#C34811">$0.35 · 70% CHEAPER</text>
+    <text x="444" y="580" font-family="Anton,'Arial Narrow',sans-serif" font-size="26" fill="#8A3A14">$0.35 · 70% CHEAPER</text>
     <text x="444" y="606" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#4B607F">208m → 63m compute</text>
   </g>
   <rect x="444" y="636" width="368" height="80" rx="12" fill="#D9D1CA"/>
   <text x="468" y="668" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="15" fill="#16181D">Verify cost is paid back</text>
-  <text x="468" y="694" font-family="Anton,'Arial Narrow',sans-serif" font-size="24" fill="#C34811">BY RUN #2 — THEN PURE SAVING</text>
+  <text x="468" y="694" font-family="Anton,'Arial Narrow',sans-serif" font-size="24" fill="#8A3A14">BY RUN #2 — THEN PURE SAVING</text>
 
   <!-- PANEL 3 -->
   <rect x="864" y="122" width="288" height="628" rx="16" fill="#023661" stroke="#C34811" stroke-width="3.5"/>
@@ -66,7 +66,7 @@
   <rect x="892" y="212" width="232" height="240" rx="12" fill="#F2E9DC"/>
   <text x="912" y="248" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="18" font-weight="700" fill="#16181D">Zero-config telemetry</text>
   <text x="912" y="278" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#16181D">autoTelemetry = true</text>
-  <text x="912" y="312" font-family="Anton,'Arial Narrow',sans-serif" font-size="34" fill="#C34811">$0</text>
+  <text x="912" y="312" font-family="Anton,'Arial Narrow',sans-serif" font-size="34" fill="#8A3A14">$0</text>
   <text x="912" y="338" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="15" fill="#4B607F">extra verify · arms Run 2</text>
   <line x1="912" y1="356" x2="1104" y2="356" stroke="#D9D1CA" stroke-width="2.5"/>
   <text x="912" y="386" font-family="Anton,'Arial Narrow',sans-serif" font-size="22" fill="#16181D">2.64× FASTER</text>

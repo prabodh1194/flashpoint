@@ -76,7 +76,6 @@
 </header>
 
 <main id="main">
-  <div class="wrap"><p class="crumb"><a href="/">flashpoint</a> / a snowflake alternative on aws &amp; gcp</p></div>
 
   <header class="wrap" style="padding-top:clamp(64px,9vw,112px)">
     <p class="kicker">Snowflake alternative · Spot + buckets</p>
@@ -95,14 +94,14 @@
       <p>If you already run Apache Spark on AWS or GCP, you've usually had to pick between a long-lived EMR or Dataproc cluster and a managed workspace. Both are cluster-shaped and tie your team to one cloud's control plane.</p>
       <p>Flashpoint targets the lowest common denominator on either cloud: Spot workers reading S3 or GCS bucket storage. You pick a T-shirt size and run SQL to read the profile; when the warehouse goes idle, it suspends and compute billing stops.</p>
       <h3>Three ways to run Spark in the cloud</h3>
-      <table>
+      <div class="table-scroll"><table>
         <thead><tr><th>Approach</th><th>What you manage</th><th>Substrate</th></tr></thead>
         <tbody>
           <tr><td>EMR / Dataproc cluster</td><td>Cluster lifecycle, nodes, scaling, idle cost</td><td>Single-cloud managed clusters</td></tr>
           <tr><td>Cloud Serverless jobs</td><td>Per-job submissions and Spark tuning</td><td>Single-cloud proprietary jobs API</td></tr>
           <tr><td class="mono">Flashpoint DB</td><td>Nothing: create a warehouse and run SQL</td><td>Spot workers + S3 / GCS buckets (AWS &amp; GCP)</td></tr>
         </tbody>
-      </table>
+      </table></div>
     </div>
   </section>
 
@@ -156,7 +155,7 @@
   <section class="slide-paper" id="mapping">
     <div class="wrap">
       <h2><span class="mono">05</span>What maps to what</h2>
-      <table>
+      <div class="table-scroll"><table>
         <thead><tr><th>Snowflake</th><th>Flashpoint DB</th></tr></thead>
         <tbody>
           <tr><td>Warehouse</td><td>On-demand driver + spot executors, sized by T-shirt</td></tr>
@@ -166,7 +165,7 @@
           <tr><td>Query History</td><td>Parquet results on S3 or GCS bucket storage</td></tr>
           <tr><td>Credits</td><td>Compute-seconds metered directly in the Cost Center</td></tr>
         </tbody>
-      </table>
+      </table></div>
       <figure class="shot">
         <img src="cost-center.png" loading="lazy" alt="Flashpoint DB Cost Center: budget projection, daily spend chart, resource inventory and per-warehouse spend.">
         <figcaption>Cost Center showing daily spend with monthly resource estimates and per-warehouse totals</figcaption>
@@ -238,7 +237,7 @@
         <a href="https://github.com/prabodh1194/flashpoint">GitHub</a>
       </div>
     </div>
-    <span>MIT licensed · built on Apache Spark · not affiliated with the Apache Software Foundation</span>
+    <span>MIT licensed · Built on Apache Spark · Not affiliated with the Apache Software Foundation, Snowflake, AWS, or GCP.</span>
   </div>
 </footer>
 

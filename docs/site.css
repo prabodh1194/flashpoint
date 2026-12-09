@@ -95,12 +95,6 @@ body > nav .logo, header.nav .logo {
   color: var(--paper-ink);
 }
 body > nav .logo span, header.nav .logo span { display: none; }
-body > nav .logo::before, header.nav .logo::before {
-  content: "";
-  width: 11px; height: 11px;
-  border-radius: 2px;
-  background: var(--terracotta);
-}
 
 nav.links { display: flex; gap: 26px; }
 .nav-right, .spacer { margin-left: auto; display: flex; align-items: center; gap: 20px; }
@@ -586,7 +580,6 @@ body > header.wrap, main > header.wrap {
   box-sizing: border-box;
 }
 /* breadcrumb strip bleeds with the hero instead of floating on black */
-main > .wrap:has(> .crumb) { display: none; }
 /* section bands break out of the centered wrap to full bleed */
 .wrap > section[class*="slide-"] {
   width: 100vw;
@@ -670,12 +663,12 @@ main > header.wrap .cta .alt, body > header.wrap .cta .alt { color: #FFF3E6; fon
 
 .giant-num { display: flex; align-items: flex-end; gap: 18px; flex-wrap: wrap; }
 .g-was { display: flex; flex-direction: column; }
+.g-now { display: flex; flex-direction: column; } .g-now i { font-style: normal; font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #FFE3D1; margin-top: 8px; }
 .g-was s { font-size: .42em; line-height: 1; color: rgba(255,243,230,.55); text-decoration-color: #16181D; text-decoration-thickness: .07em; }
 .g-was i { font-style: normal; font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #FFE3D1; margin-top: 8px; }
 .g-arrow { font-size: .55em; line-height: 1; padding-bottom: .18em; }
 
 .logo-mark { width: 24px; height: 24px; flex: none; }
-body > nav .logo::before, header.nav .logo::before { display: none; }
 
 /* ==== canonical card type system — one voice per role, site-wide ====
    Energy discipline: neutrals carry the card; fire/ember/gold is reserved
@@ -767,3 +760,13 @@ main > header.wrap figcaption, body > header.wrap figcaption { color: #45403A; b
 figure.diagram, figure.shot { overflow-x: auto; }
 @media (max-width: 820px) { figure.diagram svg, figure.shot svg { min-width: 560px; } }
 .table-scroll { overflow-x: auto; }
+/* hue-tile giants on blue fields — ink on light hues, cream on deep */
+.slide-gallery .tile.h-snow > b, .slide-gallery .tile.h-aqua > b, .slide-gallery .tile.h-toxic > b,
+.slide-gallery .tile.h-gold > b, .slide-gallery .tile.h-ember > b,
+.slide-blue .tile.h-snow > b, .slide-blue .tile.h-aqua > b, .slide-blue .tile.h-toxic > b,
+.slide-blue .tile.h-gold > b, .slide-blue .tile.h-ember > b { color: #16181D; }
+.slide-dark .card { background: var(--surface); color: var(--ink-1); border-color: var(--hairline-strong); border-top: 3px solid var(--brand); }
+.slide-dark .card p { color: var(--ink-2); }
+.slide-dark .card h3 { color: var(--ink-1); }
+.card.h-fire, .tile.h-fire { background: #F3701E; color: #16181D; border-color: transparent; }
+@media (max-width: 820px) { figure.diagram img { width: 900px; max-width: none; } }
