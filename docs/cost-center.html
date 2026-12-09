@@ -113,10 +113,10 @@
     <section class="step slide-paper" id="metering">
       <span class="num">01 / metering</span>
       <h2>Per-second accounting in the state store</h2>
-      <div class="ledger-rows">
-        <div class="ledger-row"><span class="ledger-lab">01 · Tick — every 60s</span><span class="ledger-val">60s</span><p class="ledger-note"><code>accrue_session</code> counts seconds since the last check and writes the delta atomically. Every counter lives in the state store (DynamoDB on AWS · Firestore on GCP), so gateway restarts lose nothing.</p></div>
-        <div class="ledger-row"><span class="ledger-lab">02 · Price — per-second rate</span><span class="ledger-val">sec × $</span><p class="ledger-note">Multiplies active hours by <code>REAL_HOURLY_RATE[size]</code> and adds both seconds and dollars to that warehouse&rsquo;s day row.</p></div>
-        <div class="ledger-row"><span class="ledger-lab">03 · Flush — on suspend / stop</span><span class="ledger-val">Final slice</span><p class="ledger-note">Heartbeats fire every 60 seconds while active; suspending or stopping flushes the last slice before containers shut down.</p></div>
+      <div class="surf-rows">
+        <div class="surf-row"><span class="surf-num surf-fire">01</span><span><h3>Tick — every 60s, <code>accrue_session</code></h3><p>Counts seconds since the last check and writes the delta atomically. Every counter lives in the state store (DynamoDB on AWS · Firestore on GCP), so gateway restarts lose nothing.</p></span></div>
+        <div class="surf-row"><span class="surf-num surf-gallery">02</span><span><h3>Price — seconds × rate</h3><p>Multiplies active hours by <code>REAL_HOURLY_RATE[size]</code> and adds both seconds and dollars to that warehouse&rsquo;s day row.</p></span></div>
+        <div class="surf-row"><span class="surf-num surf-gold">03</span><span><h3>Flush — final slice on suspend</h3><p>Heartbeats fire every 60 seconds while active; suspending or stopping flushes the last slice before containers shut down.</p></span></div>
       </div>
       <figure class="diagram">
         <img src="art/v4/metering-flow.svg" width="1200" height="800" alt="Threaded flow: 60 second tick, seconds times rate, day row dollars in the state store, flush on suspend." loading="lazy">

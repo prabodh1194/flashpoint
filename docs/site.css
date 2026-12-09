@@ -817,3 +817,12 @@ code { border-width: 1.5px; font-weight: 600; }
 .surf-row h3 { margin: 0 0 4px; font-size: 20px; }
 .surf-row p { margin: 0; color: #45403A; font-size: 15.5px; line-height: 1.5; max-width: 58ch; }
 @media (max-width: 640px) { .surf-row { flex-wrap: wrap; } }
+.slide-blue .surf-rows { border-top-color: rgba(237,239,242,.5); }
+.slide-blue .surf-row { border-bottom-color: rgba(237,239,242,.18); }
+.slide-blue .surf-row h3 { color: #EDEFF2; }
+.slide-blue .surf-row p { color: #C3CAD3; }
+.slide-blue .surf-num.surf-fire { color: #FF9E6B; }
+.slide-ember .surf-rows { border-top-color: #16181D; }
+.slide-ember .surf-row { border-bottom-color: rgba(22,24,29,.35); }
+.slide-ember .surf-num { color: #16181D; }
+.slide-ember .surf-row p { color: #2A211C; }
