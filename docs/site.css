@@ -809,3 +809,11 @@ code { border-width: 1.5px; font-weight: 600; }
 .slide-ember .ledger-lab { color: #16181D; }
 .slide-ember .ledger-val { color: #16181D; }
 .slide-ember .ledger-note { color: #2A211C; }
+/* editorial surf rows (shared; homepage defines its own inline copy) */
+.surf-rows { margin-top: 26px; border-top: 2px solid var(--paper-ink); }
+.surf-row { display: flex; gap: 22px; align-items: center; padding: 22px 6px; border-bottom: 1px solid var(--paper-line); }
+.surf-num { font-family: var(--display); font-size: clamp(38px, 5vw, 58px); line-height: 1; flex: none; min-width: 92px; }
+.surf-fire { color: var(--terracotta); } .surf-gallery { color: var(--blue-deep); } .surf-gold { color: var(--ember-deep); }
+.surf-row h3 { margin: 0 0 4px; font-size: 20px; }
+.surf-row p { margin: 0; color: #45403A; font-size: 15.5px; line-height: 1.5; max-width: 58ch; }
+@media (max-width: 640px) { .surf-row { flex-wrap: wrap; } }
