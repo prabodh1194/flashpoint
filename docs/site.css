@@ -792,3 +792,15 @@ code { border-width: 1.5px; font-weight: 600; }
 .slide-paper pre { border-color: #16181D; }
 .slide-paper pre { border-top-color: var(--brand); }
 .slide-paper .stuck p { color: #C3CAD3; }
+/* ledger rows (shared editorial pattern; homepage defines dark variant inline) */
+.ledger-rows { margin-top: 26px; border-top: 2px solid var(--paper-ink); }
+.ledger-row { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; padding: 18px 4px; border-bottom: 1px solid var(--paper-line); }
+.ledger-lab { font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--brand-on-paper); min-width: 215px; }
+.ledger-val { font-family: var(--display); font-weight: 400; font-size: clamp(26px, 3vw, 38px); line-height: 1; color: var(--paper-ink); }
+.ledger-note { font-size: 15px; line-height: 1.55; color: #45403A; flex: 1 1 320px; margin: 0; }
+@media (max-width: 640px) { .ledger-lab { min-width: 0; flex: 1 1 100%; } }
+.slide-blue .ledger-rows, .slide-dark .ledger-rows { border-top-color: rgba(237,239,242,.35); }
+.slide-blue .ledger-row, .slide-dark .ledger-row { border-bottom-color: rgba(237,239,242,.18); }
+.slide-blue .ledger-lab, .slide-dark .ledger-lab { color: #FFB25E; }
+.slide-blue .ledger-val, .slide-dark .ledger-val { color: #EDEFF2; }
+.slide-blue .ledger-note, .slide-dark .ledger-note { color: #C3CAD3; }

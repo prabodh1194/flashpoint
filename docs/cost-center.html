@@ -97,7 +97,7 @@
       <figcaption>Pick a size, pay per second while it runs — XS $0.21/hr Spot estimate (metering caps at $0.2797/hr on-demand), $0 idle compute when suspended.</figcaption>
     </figure>
     <div class="budget-plate" aria-label="Default budget ledger">
-      <div class="bp-row"><span>Default daily budget</span><b>$3.<span class="bp-dim">00</span></b></div>
+      <div class="bp-row"><span>Default monthly Spark ceiling (try-it)</span><b>$3.<span class="bp-dim">00</span></b></div>
       <div class="bp-bar" role="img" aria-label="Suspended warehouses burn nothing: the bar stays flat while idle."></div>
       <div class="bp-row bp-sub"><span>While suspended</span><b>$0.<span class="bp-dim">00</span></b></div>
       <div class="bp-row bp-sub"><span>While running · XS Spot est.</span><b>$0.<span class="bp-dim">21/hr</span></b></div>
@@ -113,8 +113,11 @@
     <section class="step slide-paper" id="metering">
       <span class="num">01 / metering</span>
       <h2>Per-second accounting in the state store</h2>
-      <p>Every billing counter is saved directly in the state store (DynamoDB on AWS · Firestore on GCP) so gateway restarts lose nothing. When a warehouse runs, <code>accrue_session</code> counts seconds since the last check and writes the delta atomically.</p>
-      <p>It multiplies those active hours by <code>REAL_HOURLY_RATE[size]</code> and adds both seconds and dollars to the day row for that warehouse. Heartbeats fire every 60 seconds while active, then suspending or stopping a warehouse flushes the final slice before containers shut down.</p>
+      <div class="ledger-rows">
+        <div class="ledger-row"><span class="ledger-lab">01 · Tick — every 60s</span><span class="ledger-val">accrue_session</span><p class="ledger-note">Counts seconds since the last check and writes the delta atomically. Every counter lives in the state store (DynamoDB on AWS · Firestore on GCP), so gateway restarts lose nothing.</p></div>
+        <div class="ledger-row"><span class="ledger-lab">02 · Price — per-second rate</span><span class="ledger-val">sec × $</span><p class="ledger-note">Multiplies active hours by <code>REAL_HOURLY_RATE[size]</code> and adds both seconds and dollars to that warehouse&rsquo;s day row.</p></div>
+        <div class="ledger-row"><span class="ledger-lab">03 · Flush — on suspend / stop</span><span class="ledger-val">Final slice</span><p class="ledger-note">Heartbeats fire every 60 seconds while active; suspending or stopping flushes the last slice before containers shut down.</p></div>
+      </div>
 <pre data-label="State-store table · meters">Table: flashpoint-dev-meters (gateway/application/meters.py)
 Key:   pk = "wh:&lt;name&gt;"   sk = "day:YYYY-MM-DD"
 Op:    ADD compute_seconds :s, cost_usd :c</pre>
@@ -123,8 +126,12 @@ Op:    ADD compute_seconds :s, cost_usd :c</pre>
     <section class="step slide-blue" id="rates">
       <span class="num">02 / cloud rates</span>
       <h2>AWS Fargate ARM and GCP Spot rates</h2>
-      <p>Hourly ceilings in <code>gateway/config.py</code> use AWS US-East-1 ARM on-demand Fargate pricing: <code>$0.03238</code> per vCPU-hour plus <code>$0.00356</code> per GB-hour. A 4 vCPU, 16 GB driver costs <code>$0.18648/hr</code>, and each 2 vCPU, 8 GB executor adds <code>$0.09324/hr</code>.</p>
-      <p>Spot workers keep an <code>XS</code> warehouse near <span class="brand-note">$0.21/hr Spot estimate</span> (metering caps at $0.2797/hr on-demand). Meanwhile <code>REAL_HOURLY_RATE</code> caps the bill at full on-demand prices so budget guards stay safe. On GCP, four <code>n2d-standard-4</code> VMs (one driver with three Spot workers) cost <code>$0.33/hr</code>.</p>
+      <div class="ledger-rows">
+        <div class="ledger-row"><span class="ledger-lab">Rate formula — AWS ARM</span><span class="ledger-val">$0.03238<span style="font-size:.45em">/vCPU-hr</span></span><p class="ledger-note">Plus <code>$0.00356</code> per GB-hour (US-East-1 on-demand Fargate, in <code>gateway/config.py</code>).</p></div>
+        <div class="ledger-row"><span class="ledger-lab">Driver — 4 vCPU · 16 GB</span><span class="ledger-val">$0.18648/hr</span><p class="ledger-note">Each 2 vCPU · 8 GB executor adds <code>$0.09324/hr</code>.</p></div>
+        <div class="ledger-row"><span class="ledger-lab">XS warehouse — Spot</span><span class="ledger-val">$0.21/hr est.</span><p class="ledger-note">Spot estimate; <code>REAL_HOURLY_RATE</code> caps metering at the $0.2797/hr on-demand ceiling so budget guards stay safe.</p></div>
+        <div class="ledger-row"><span class="ledger-lab">GCP — 4× n2d-standard-4</span><span class="ledger-val">$0.33/hr</span><p class="ledger-note">One driver + three Spot workers, per-second while running.</p></div>
+      </div>
       <div class="table-scroll"><table>
         <thead><tr><th>size</th><th>executors</th><th>total compute</th><th>on-demand ceiling</th></tr></thead>
         <tbody>
@@ -140,9 +147,11 @@ Op:    ADD compute_seconds :s, cost_usd :c</pre>
     <section class="step slide-ember" id="endpoints-and-guards">
       <span class="num">03 / endpoints &amp; guards</span>
       <h2>Inventory, daily spend, and auto-suspend</h2>
-      <p>Calling <code>GET /resources</code> joins live Fargate tasks with tagged EC2 nodes (like the <code>$0.0084/hr</code> <code>t4g.micro</code> gateway), EBS volumes at <code>$0.08/GB-mo</code>, and tagged storage or network resources.</p>
-      <p>Meanwhile <code>GET /costs?days=30</code> fetches 7 to 90 days of AWS Cost Explorer data, caches it for 5 minutes, and stitches in recent warehouse meter ticks so today's bill stays current. It projects month-end spend from the trailing week against your <code>$20.00</code> default budget, flagging any day above 1.5&times; normal spend.</p>
-      <p>Two hard stops protect the bill. Any warehouse shuts down automatically once its age passes 7,200 seconds (2 hours) or its session cap. If Spark spend hits <code>$2.90</code> on the <code>$3.00</code> try-it ceiling, a durable <code>kill_switch</code> row in the state store halts all active warehouses.</p>
+      <div class="ledger-rows">
+        <div class="ledger-row"><span class="ledger-lab">01 · Inventory — <code>GET /resources</code></span><span class="ledger-val">Live join</span><p class="ledger-note">Fargate tasks + tagged EC2 nodes (like the <code>$0.0084/hr</code> <code>t4g.micro</code> gateway), EBS volumes at <code>$0.08/GB-mo</code>, and tagged storage or network resources.</p></div>
+        <div class="ledger-row"><span class="ledger-lab">02 · Daily spend — <code>GET /costs?days=30</code></span><span class="ledger-val">7–90 days</span><p class="ledger-note">AWS Cost Explorer data, cached 5 minutes, stitched with recent warehouse meter ticks so today&rsquo;s bill stays current. Month-end projection from the trailing week vs your <code>$20.00</code> default budget — any day above 1.5&times; normal spend is flagged.</p></div>
+        <div class="ledger-row"><span class="ledger-lab">03 · Auto-suspend — hard stops</span><span class="ledger-val">7,200s · $2.90</span><p class="ledger-note">Warehouses shut down automatically at the 2-hour age cap or session cap. At <code>$2.90</code> of the <code>$3.00</code> try-it ceiling, a durable <code>kill_switch</code> row in the state store halts all active warehouses.</p></div>
+      </div>
       <p>You can trace queries in the <a href="worksheet.html">Worksheet</a> or inspect slow stages in the <a href="query-profile.html">Query profile</a>.</p>
     </section>
   </div>
