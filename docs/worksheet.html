@@ -120,18 +120,18 @@ spark = SparkSession.builder.remote("sc://&lt;driver-ip&gt;:15002").getOrCreate(
     <section class="step slide-blue" id="async-s3">
       <span class="num">02 / async results</span>
       <h2>Seven-day Parquet exports on S3</h2>
-      <div class="ledger-rows">
-        <div class="ledger-row"><span class="ledger-lab">Async queue — 16-char ID</span><span class="ledger-val">Parquet</span><p class="ledger-note">Long jobs shouldn&rsquo;t fail on an HTTP wait. Async runs hash the normalized SQL text plus the warehouse <code>created_at</code> timestamp into a 16-char ID and queue in the state store (DynamoDB on AWS · Firestore on GCP); each finished job writes one Parquet file to <code>flashpoint-dev-query-results</code>.</p></div>
-        <div class="ledger-row"><span class="ledger-lab">Exports — seven days live</span><span class="ledger-val">900s URLs</span><p class="ledger-note">Once polling hits <code>done</code>, a fetch links out to a 900-second signed S3 URL; stopped runs are killed right away.</p></div>
+      <div class="surf-rows">
+        <div class="surf-row"><span class="surf-num surf-fire">01</span><span><h3>Async queue — 16-char ID, one Parquet file per job</h3><p>Long jobs shouldn&rsquo;t fail on an HTTP wait. Async runs hash the normalized SQL text plus the warehouse <code>created_at</code> timestamp into a 16-char ID and queue in the state store (DynamoDB on AWS · Firestore on GCP); each finished job writes one Parquet file to <code>flashpoint-dev-query-results</code>.</p></span></div>
+        <div class="surf-row"><span class="surf-num surf-gold">02</span><span><h3>Exports — seven days live, 900s URLs</h3><p>Once polling hits <code>done</code>, a fetch links out to a 900-second signed S3 URL; stopped runs are killed right away.</p></span></div>
       </div>
     </section>
 
     <section class="step slide-ember" id="plan-synthesis">
       <span class="num">03 / optimization</span>
       <h2>LLM synthesis, off the query path</h2>
-      <div class="ledger-rows">
-        <div class="ledger-row"><span class="ledger-lab">Capture — EXPLAIN + :4040 DAG</span><span class="ledger-val">deepseek-chat</span><p class="ledger-note">On Optimize we capture your run&rsquo;s <code>EXPLAIN FORMATTED</code> plan and DAG stats, then ask (low temp) for faster SQL or <code>spark.flashpoint.*</code> rules. No API key? Built-ins still catch slow loop joins and big sort-merges.</p></div>
-        <div class="ledger-row"><span class="ledger-lab">_pin_if_verified — parity gate</span><span class="ledger-val">Pinned / rolled_back</span><p class="ledger-note">Hashes schema and row set on both runs into a 16-char SHA-256 tag (<code>canonical_sha</code>). Pinned only on identical tag + no slower than baseline; any later error tags <code>rolled_back</code> and plain Spark takes over.</p></div>
+      <div class="surf-rows">
+        <div class="surf-row"><span class="surf-num">01</span><span><h3>Capture — EXPLAIN + :4040 DAG, ask <code>deepseek-chat</code></h3><p>On Optimize we capture your run&rsquo;s <code>EXPLAIN FORMATTED</code> plan and DAG stats, then ask (low temp) for faster SQL or <code>spark.flashpoint.*</code> rules. No API key? Built-ins still catch slow loop joins and big sort-merges.</p></span></div>
+        <div class="surf-row"><span class="surf-num">02</span><span><h3><code>_pin_if_verified</code> — pinned or rolled back</h3><p>Hashes schema and row set on both runs into a 16-char SHA-256 tag (<code>canonical_sha</code>). Pinned only on identical tag + no slower than baseline; any later error tags <code>rolled_back</code> and plain Spark takes over.</p></span></div>
       </div>
       <p>Next: trace stage timings in the <a href="query-profile.html">Query profile</a> or check per-second billing in the <a href="cost-center.html">Cost center</a>.</p>
     </section>
