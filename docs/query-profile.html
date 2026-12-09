@@ -92,8 +92,8 @@
       <div class="card"><b class="warn">7 fields</b><span>TelemetrySnapshot JSON output</span></div>
     </div>
     <figure class="shot">
-      <img src="profile-tree.png" alt="Flashpoint DB operator tree query profile showing stage timings, shuffle edges, and column treatments.">
-      <figcaption>Operator-tree Query Profile built from Spark UI :4040 SQL details and plan text.</figcaption>
+      <a href="profile-tree.png"><img src="profile-tree.png" alt="Flashpoint DB operator tree query profile showing stage timings, shuffle edges, and column treatments."></a>
+      <figcaption>Operator-tree Query Profile built from Spark UI :4040 SQL details and plan text. Tap to enlarge.</figcaption>
     </figure>
   </header>
 
@@ -101,8 +101,10 @@
     <section class="step slide-paper" id="dag-fetch">
       <span class="num">01 / spark ui :4040</span>
       <h2>Fetching the SQL execution graph</h2>
-      <p>Every Spark driver runs a live UI on port <code>4040</code>. Once a job ends, we poll that REST port every 0.25 seconds (up to 30 seconds) until the run shows up.</p>
-      <p>The raw JSON graph is pulled down and sent to <code>transform_dag</code> in our gateway code. Each operator box gets step durations and median task times next to clear shuffle or spill alerts.</p>
+      <div class="ledger-rows">
+        <div class="ledger-row"><span class="ledger-lab">01 · Poll — Spark UI :4040</span><span class="ledger-val">0.25s</span><p class="ledger-note">Every Spark driver runs a live UI on port <code>4040</code>. Once a job ends, we poll that REST port every 0.25 seconds (up to 30 seconds) until the run shows up.</p></div>
+        <div class="ledger-row"><span class="ledger-lab">02 · Transform — gateway</span><span class="ledger-val">transform_dag</span><p class="ledger-note">The raw JSON graph is pulled down and sent to <code>transform_dag</code> in our gateway code. Each operator box gets step durations and median task times next to clear shuffle or spill alerts.</p></div>
+      </div>
 <pre data-label="Pipeline">Spark UI REST -> gateway/infrastructure/dag_client.py -> transform_dag
 Timing keys: duration, scan time, shuffle write time, fetch wait time,
              sort time, time in aggregation build, time to broadcast</pre>
@@ -111,15 +113,19 @@ Timing keys: duration, scan time, shuffle write time, fetch wait time,
     <section class="step slide-blue" id="codegen-treatments">
       <span class="num">02 / wholestagecodegen</span>
       <h2>Matching fused codegen blocks to nodes</h2>
-      <p>Spark packs chained steps inside numbered <code>WholeStageCodegen</code> blocks in its text plan. Left alone, those fused blocks don't match the boxes drawn in the UI.</p>
-      <p>Those text blocks are parsed in <span class="brand-note">dag_treatments.py</span> and mapped back to each box by name. Any step that can't match a child node stays on the parent box so no cost gets lost.</p>
+      <div class="ledger-rows">
+        <div class="ledger-row"><span class="ledger-lab">Fused blocks — WholeStageCodegen</span><span class="ledger-val">Text plan</span><p class="ledger-note">Spark packs chained steps inside numbered <code>WholeStageCodegen</code> blocks in its text plan. Left alone, those fused blocks don&rsquo;t match the boxes drawn in the UI.</p></div>
+        <div class="ledger-row"><span class="ledger-lab">dag_treatments.py — mapping</span><span class="ledger-val">By name</span><p class="ledger-note">Text blocks are parsed and mapped back to each box by name. Any step that can&rsquo;t match a child node stays on the parent box so no cost gets lost.</p></div>
+      </div>
     </section>
 
     <section class="step slide-ember" id="telemetry-hook">
       <span class="num">03 / driver telemetry</span>
       <h2>Driver telemetry and bottleneck hooks</h2>
-      <p>Inside the JVM, <code>FlashpointTelemetryHook</code> puts one listener on each Spark session. After a job ends, it walks the adaptive plan stages to sum sort time and hash work plus shuffle bytes and disk spill.</p>
-      <p><code>pickBottleneck</code> picks the slow step in fixed order: loop joins first, sorts or hash work over 100ms next, then shuffles before scans. It also loads <code>BroadcastStageCache</code> up to 512 MB (the separate cache cap; the 128 MB <code>runtimeBroadcastMb</code> below is the AQE fallback gate) and saves a 7-field JSON snapshot right away:</p>
+      <div class="ledger-rows">
+        <div class="ledger-row"><span class="ledger-lab">FlashpointTelemetryHook</span><span class="ledger-val">Per session</span><p class="ledger-note">One listener on each Spark session. After a job ends it walks the adaptive plan stages to sum sort time and hash work plus shuffle bytes and disk spill.</p></div>
+        <div class="ledger-row"><span class="ledger-lab">pickBottleneck — fixed order</span><span class="ledger-val">100ms+</span><p class="ledger-note">Loop joins first, then sorts or hash work over 100ms, then shuffles before scans. Loads <code>BroadcastStageCache</code> up to 512 MB (the separate cache cap; the 128 MB <code>runtimeBroadcastMb</code> below is the AQE fallback gate) and saves a 7-field JSON snapshot:</p></div>
+      </div>
       <pre data-label="TelemetrySnapshot JSON">{
   "wall_ms": 1842.5,
   "sort_ms": 412,

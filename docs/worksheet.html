@@ -104,8 +104,10 @@
     <section class="step slide-paper" id="rest-and-grpc">
       <span class="num">01 / execution</span>
       <h2>REST in the browser, Spark Connect in notebooks</h2>
-      <p>The browser editor formats SQL cleanly and tracks each run from start to result rows. You get data tables right next to the plan diff without reading raw Spark logs.</p>
-      <p>Each query goes to the FastAPI gateway. That layer checks tenant limits and caps runs at 300 seconds (or 60 seconds in try-it mode). If you work in Python or a notebook, point Spark Connect straight at <code>sc://&lt;driver-ip&gt;:15002</code> instead.</p>
+      <div class="ledger-rows">
+        <div class="ledger-row"><span class="ledger-lab">01 · Browser editor</span><span class="ledger-val">REST</span><p class="ledger-note">Formats SQL cleanly and tracks each run from start to result rows — data tables right next to the plan diff, no raw Spark logs.</p></div>
+        <div class="ledger-row"><span class="ledger-lab">02 · Gateway guardrails</span><span class="ledger-val">300s cap</span><p class="ledger-note">Each query goes to the FastAPI gateway, which checks tenant limits (60 seconds in try-it mode). In Python or a notebook, point Spark Connect straight at <code>sc://&lt;driver-ip&gt;:15002</code> instead.</p></div>
+      </div>
       <pre data-label="Python · Spark Connect"><span class="c"># Sync SQL over REST or direct Spark Connect from Python</span>
 curl -s -X POST $GATEWAY/warehouses/demo/query \
   -H 'Content-Type: application/json' \
@@ -118,15 +120,19 @@ spark = SparkSession.builder.remote("sc://&lt;driver-ip&gt;:15002").getOrCreate(
     <section class="step slide-blue" id="async-s3">
       <span class="num">02 / async results</span>
       <h2>Seven-day Parquet exports on S3</h2>
-      <p>Long jobs shouldn't fail on an HTTP wait. Async runs hash the normalized SQL text plus the warehouse <code>created_at</code> timestamp into a 16-char ID and queue the task in the state store (DynamoDB on AWS · Firestore on GCP). Each finished job writes one Parquet file to <code>flashpoint-dev-query-results</code>.</p>
-      <p>Exports stay live in the state store for seven days. Once polling hits <code>done</code>, a fetch links out to a 900-second signed S3 URL, and stopped runs get killed right away.</p>
+      <div class="ledger-rows">
+        <div class="ledger-row"><span class="ledger-lab">Async queue — 16-char ID</span><span class="ledger-val">Parquet</span><p class="ledger-note">Long jobs shouldn&rsquo;t fail on an HTTP wait. Async runs hash the normalized SQL text plus the warehouse <code>created_at</code> timestamp into a 16-char ID and queue in the state store (DynamoDB on AWS · Firestore on GCP); each finished job writes one Parquet file to <code>flashpoint-dev-query-results</code>.</p></div>
+        <div class="ledger-row"><span class="ledger-lab">Exports — seven days live</span><span class="ledger-val">900s URLs</span><p class="ledger-note">Once polling hits <code>done</code>, a fetch links out to a 900-second signed S3 URL; stopped runs are killed right away.</p></div>
+      </div>
     </section>
 
     <section class="step slide-ember" id="plan-synthesis">
       <span class="num">03 / optimization</span>
-      <h2>Offline LLM synthesis and parity checks</h2>
-      <p>We capture your run's <code>EXPLAIN FORMATTED</code> plan and the <code>:4040</code> DAG stats when you click Optimize, then ask <code>deepseek-chat</code> at low temp for faster SQL or <code>spark.flashpoint.*</code> rules. With no API key set, built-in rules still catch slow loop joins and big sort merges.</p>
-      <p>Fast plans aren't trusted blind. <span class="brand-note">_pin_if_verified</span> hashes the schema and row set on both runs into a 16-char SHA-256 tag (<code>canonical_sha</code>). A rewrite is pinned in the state store only when output matches byte for byte and the run is no slower than baseline. Any later error tags the pin <code>rolled_back</code> so jobs fall back to plain Spark right away.</p>
+      <h2>LLM synthesis, off the query path</h2>
+      <div class="ledger-rows">
+        <div class="ledger-row"><span class="ledger-lab">Capture — EXPLAIN + :4040 DAG</span><span class="ledger-val">deepseek-chat</span><p class="ledger-note">On Optimize we capture your run&rsquo;s <code>EXPLAIN FORMATTED</code> plan and DAG stats, then ask (low temp) for faster SQL or <code>spark.flashpoint.*</code> rules. No API key? Built-ins still catch slow loop joins and big sort-merges.</p></div>
+        <div class="ledger-row"><span class="ledger-lab">_pin_if_verified — parity gate</span><span class="ledger-val">Pinned / rolled_back</span><p class="ledger-note">Hashes schema and row set on both runs into a 16-char SHA-256 tag (<code>canonical_sha</code>). Pinned only on identical tag + no slower than baseline; any later error tags <code>rolled_back</code> and plain Spark takes over.</p></div>
+      </div>
       <p>Next: trace stage timings in the <a href="query-profile.html">Query profile</a> or check per-second billing in the <a href="cost-center.html">Cost center</a>.</p>
     </section>
   </div>
