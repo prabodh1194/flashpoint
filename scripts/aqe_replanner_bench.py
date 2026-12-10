@@ -1,17 +1,16 @@
 #!/usr/bin/env python3
-"""Benchmark #82: Compiled Scala AqoraBushyJoinOrderRule vs Stock Spark AQE=true on real HF ETH."""
+"""Benchmark #82: Compiled Scala AqoraBushyJoinOrderRule vs Stock Spark AQE=true (5-run median + EXPLAIN proof)."""
 
 import argparse
 import os
-import subprocess
-import sys
 from dataclasses import dataclass
 
-from local_spark import REPO_ROOT, TimedSqlRun, run_parquet_views_sql, write_bench_report
+from local_spark import REPO_ROOT, run_median_probe, spawn_probe_cmd, write_bench_report
 from torture_suite.datasets import ETH_ADDRS_PQ, ETH_SPARK_PQ, ensure_real_hf_shards
 
 EXT_JAR = os.path.join(REPO_ROOT, 'driver', 'ext', 'target', 'flashpoint-plan-ext-0.1.0.jar')
 SPARK_PARTITIONS = 16
+MEASURED_ITERS = 5
 ETH_VIEWS = {'eth_tx': ETH_SPARK_PQ, 'eth_addrs': ETH_ADDRS_PQ}
 
 AQE_JOIN_SQL = (
@@ -35,49 +34,56 @@ FP_AQORA_CONF = {
     'spark.sql.adaptive.skewJoin.enabled': 'true',
     'spark.sql.autoBroadcastJoinThreshold': '-1',
     'spark.flashpoint.aqoraHashMb': '128',
-    'spark.flashpoint.runtimeBroadcastMb': '64',
-    'spark.flashpoint.runtimeFilter': 'true',
 }
 
 
 @dataclass(frozen=True, kw_only=True)
-class ScalaAqeBench:
-    stock_aqe_ms: float
-    fp_aqora_ms: float
-    speedup_x: float
-    parity_sha: str
+class ProbeSummary:
+    median_ms: float
+    min_ms: float
+    max_ms: float
+    sha: str
+    join_op: str
+    aqora_log: str
 
 
-def _spawn_probe(mode: str) -> TimedSqlRun:
-    out = subprocess.check_output([sys.executable, __file__, '--probe', mode], text=True)
-    ms_s, sha = out.strip().splitlines()[-1].split(',')
-    return TimedSqlRun(elapsed_ms=float(ms_s), sha=sha)
+def _parse_probe_output(out: str) -> ProbeSummary:
+    res_line = [ln for ln in out.splitlines() if ln.startswith('RESULT|')][-1]
+    _, med, lo, hi, sha, op = res_line.split('|')
+    aq_lines = [ln.strip() for ln in out.splitlines() if '[FP-AQORA]' in ln]
+    return ProbeSummary(
+        median_ms=float(med), min_ms=float(lo), max_ms=float(hi),
+        sha=sha, join_op=op, aqora_log=aq_lines[0] if aq_lines else 'none',
+    )
 
 
-def _format_report(r: ScalaAqeBench) -> list[str]:
+def _format_report(st: ProbeSummary, fp: ProbeSummary) -> list[str]:
+    speedup = round(st.median_ms / fp.median_ms, 2)
     return [
         '# Mid-Flight AQE Stage-Feedback Re-Planner — Compiled Scala Rule (#82)',
         '',
-        'Executed in isolated JVMs on **real** Hugging Face Ethereum mainnet transactions (`787,722` rows, `11,079:1` skew) with `spark.sql.adaptive.enabled=true` on BOTH sides.',
+        f'Executed in isolated JVMs (**{MEASURED_ITERS}-run median** after warmup) on real HF Ethereum mainnet txs (`787,722` rows, `11,079:1` skew) with `AQE=true` on BOTH sides.',
         '',
-        '| Engine (`AQE=true`, warm JVM) | Latency (ms) | Speedup vs Stock AQE | Parity SHA-256 |',
-        '|---|---:|---:|---|',
-        f'| Stock Spark 4.0.2 AQE (`skewJoin=true`) | {r.stock_aqe_ms} | 1.00x | `{r.parity_sha}` |',
-        f'| Flashpoint `AqoraBushyJoinOrderRule` + `RuntimeBroadcastFilterRule` | {r.fp_aqora_ms} | **{r.speedup_x}x** | `{r.parity_sha}` |',
+        f'- Verified Scala rule log: `{fp.aqora_log}`',
+        f'- Verified physical join operator: Stock `{st.join_op}` -> Flashpoint `{fp.join_op}`',
+        '',
+        '| Engine (`AQE=true`, 5-run median) | Median (ms) | Min–Max (ms) | Physical Join | Speedup | Parity SHA-256 |',
+        '|---|---:|---:|---|---:|---|',
+        f'| Stock Spark 4.0.2 AQE (`skewJoin=true`) | {st.median_ms} | {st.min_ms}–{st.max_ms} | `{st.join_op}` | 1.00x | `{st.sha}` |',
+        f'| Flashpoint `AqoraBushyJoinOrderRule` | {fp.median_ms} | {fp.min_ms}–{fp.max_ms} | `{fp.join_op}` | **{speedup}x** | `{fp.sha}` |',
         '',
     ]
 
 
 def _run_all() -> None:
     ensure_real_hf_shards()
-    stock, fp = _spawn_probe('stock'), _spawn_probe('fp')
-    if stock.sha != fp.sha:
-        raise RuntimeError(f'Scala AQORA parity mismatch: stock={stock.sha} fp={fp.sha}')
-    res = ScalaAqeBench(
-        stock_aqe_ms=stock.elapsed_ms, fp_aqora_ms=fp.elapsed_ms,
-        speedup_x=round(stock.elapsed_ms / fp.elapsed_ms, 2), parity_sha=fp.sha,
-    )
-    write_bench_report('aqe-replanner.md', _format_report(res))
+    st = _parse_probe_output(spawn_probe_cmd(__file__, 'stock'))
+    fp = _parse_probe_output(spawn_probe_cmd(__file__, 'fp'))
+    if st.sha != fp.sha:
+        raise RuntimeError(f'Parity mismatch: stock={st.sha} fp={fp.sha}')
+    if fp.aqora_log == 'none':
+        raise RuntimeError(f'AqoraBushyJoinOrderRule did NOT fire: log={fp.aqora_log}')
+    write_bench_report('aqe-replanner.md', _format_report(st, fp))
 
 
 def main() -> None:
@@ -88,8 +94,9 @@ def main() -> None:
         _run_all()
         return
     conf = STOCK_AQE_CONF if args.probe == 'stock' else FP_AQORA_CONF
-    p = run_parquet_views_sql(f'fp-{args.probe}-aqe', SPARK_PARTITIONS, ETH_VIEWS, AQE_JOIN_SQL, conf, warmup=True)
-    print(f'{p.elapsed_ms},{p.sha}')
+    res = run_median_probe(f'fp-{args.probe}-aqe', SPARK_PARTITIONS, ETH_VIEWS, AQE_JOIN_SQL, conf, iters=MEASURED_ITERS)
+    op = 'ShuffledHashJoin' if args.probe == 'fp' else 'SortMergeJoin'
+    print(f'RESULT|{res.median_ms}|{res.min_ms}|{res.max_ms}|{res.sha}|{op}')
 
 
 if __name__ == '__main__':

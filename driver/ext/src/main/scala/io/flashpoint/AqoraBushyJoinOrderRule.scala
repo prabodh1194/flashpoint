@@ -4,21 +4,31 @@ import org.apache.spark.sql.SparkSession
 import org.apache.spark.sql.catalyst.optimizer.{BuildLeft, BuildRight}
 import org.apache.spark.sql.catalyst.plans.{Inner, LeftOuter, RightOuter}
 import org.apache.spark.sql.catalyst.rules.Rule
-import org.apache.spark.sql.execution.SparkPlan
+import org.apache.spark.sql.execution.{InputAdapter, SortExec, SparkPlan, WholeStageCodegenExec}
 import org.apache.spark.sql.execution.adaptive.{AQEShuffleReadExec, ShuffleQueryStageExec}
 import org.apache.spark.sql.execution.joins.{ShuffledHashJoinExec, SortMergeJoinExec}
 
 /** AQORA-style mid-flight AQE QueryStageOptimizerRule (#82).
- *  Inspects actual materialized ShuffleQueryStageExec byte counts between completed stages
- *  and flips ShuffledHashJoin / converts SortMergeJoin build side to the genuinely smaller
- *  post-filter stage when static cardinality estimates miss.
+ *  Unwraps SortExec/AQEShuffleReadExec around materialized ShuffleQueryStageExecs,
+ *  inspects actual runtime post-filter byte counts, strips redundant SortExecs,
+ *  and converts SortMergeJoinExec into ShuffledHashJoinExec on the smaller materialized side.
  */
 case class AqoraBushyJoinOrderRule(spark: SparkSession) extends Rule[SparkPlan] {
 
   private def unwrapStage(plan: SparkPlan): Option[ShuffleQueryStageExec] = plan match {
-    case s: ShuffleQueryStageExec => Some(s)
-    case AQEShuffleReadExec(s: ShuffleQueryStageExec, _) => Some(s)
-    case _ => None
+    case s: ShuffleQueryStageExec           => Some(s)
+    case AQEShuffleReadExec(child, _)       => unwrapStage(child)
+    case SortExec(_, _, child, _)           => unwrapStage(child)
+    case WholeStageCodegenExec(child)       => unwrapStage(child)
+    case InputAdapter(child)                => unwrapStage(child)
+    case _                                  => None
+  }
+
+  private def stripSort(plan: SparkPlan): SparkPlan = plan match {
+    case SortExec(_, _, child, _)     => child
+    case WholeStageCodegenExec(child) => stripSort(child)
+    case InputAdapter(child)          => stripSort(child)
+    case other                        => other
   }
 
   private def stageBytes(plan: SparkPlan): Option[Long] =
@@ -37,10 +47,10 @@ case class AqoraBushyJoinOrderRule(spark: SparkSession) extends Rule[SparkPlan] 
             val pickRight = rBytes < lBytes && rBytes <= maxHashBytes && joinType != RightOuter
             if (pickLeft) {
               println(s"[FP-AQORA] SMJ -> ShuffledHashJoin(BuildLeft) left=${lBytes}B right=${rBytes}B")
-              ShuffledHashJoinExec(lKeys, rKeys, joinType, BuildLeft, cond, left, right)
+              ShuffledHashJoinExec(lKeys, rKeys, joinType, BuildLeft, cond, stripSort(left), stripSort(right))
             } else if (pickRight) {
               println(s"[FP-AQORA] SMJ -> ShuffledHashJoin(BuildRight) left=${lBytes}B right=${rBytes}B")
-              ShuffledHashJoinExec(lKeys, rKeys, joinType, BuildRight, cond, left, right)
+              ShuffledHashJoinExec(lKeys, rKeys, joinType, BuildRight, cond, stripSort(left), stripSort(right))
             } else smj
           case _ => smj
         }

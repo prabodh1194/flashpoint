@@ -133,6 +133,11 @@ def _assemble_splitjoin_sql(
     )
 
 
+def to_proof_models(raw_steps: list[dict[str, str]], model_cls: type) -> list:
+    """Convert proof step dicts into typed ProofStepModel instances."""
+    return [model_cls(rule_id=s['rule_id'], summary=s['summary']) for s in raw_steps]
+
+
 def rewrite_sql_splitjoin(sql: str, threshold: int = DEFAULT_HOT_THRESHOLD) -> RewriteResult:
     """Transform an equi-join SQL AST into NULL-safe SplitJoin with agg above UNION."""
     tree = sqlglot.parse_one(sql, read='spark')

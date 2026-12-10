@@ -1,12 +1,11 @@
-"""Execute stock Spark vs Flashpoint engine rules on REAL Hugging Face Ethereum Parquet (#81)."""
+"""Execute 3-run median stock vs Flashpoint engine benchmarks on real HF ETH + StackOverflow (#81)."""
 
 import os
 import sys
 from dataclasses import dataclass
 
-from local_spark import REPO_ROOT, build_local_spark, run_parquet_views_sql, run_timed_spark_sql
-from pyspark.sql import SparkSession
-from torture_suite.datasets import ETH_ADDRS_PQ, ETH_SPARK_PQ, ETH_WINDOWS_PQ
+from local_spark import REPO_ROOT, run_median_probe, spawn_probe_cmd
+from torture_suite.datasets import ETH_ADDRS_PQ, ETH_SPARK_PQ, ETH_TS_WINDOWS_PQ, SO_A_PQ, SO_Q_PQ
 
 GATEWAY_DIR = os.path.join(REPO_ROOT, 'gateway')
 if GATEWAY_DIR not in sys.path:
@@ -16,82 +15,121 @@ from planner.ast_rewriter import rewrite_sql_splitjoin  # noqa: E402
 
 EXT_JAR = os.path.join(REPO_ROOT, 'driver', 'ext', 'target', 'flashpoint-plan-ext-0.1.0.jar')
 SPARK_PARTITIONS = 16
+MEDIAN_ITERS = 3
 ETH_HOT_THRESHOLD = 5_000
 
+ETH_RANGE_SQL = (
+    'SELECT /*+ BROADCAST(w) */ w.center_ts, COUNT(*) AS tx_cnt, '
+    'ROUND(AVG(t.gas_price - w.avg_hr_gas), 2) AS gas_delta '
+    'FROM eth_tx t JOIN eth_ts_windows w '
+    'ON t.block_ts >= w.center_ts - INTERVAL 30 MINUTES AND t.block_ts < w.center_ts + INTERVAL 30 MINUTES '
+    'GROUP BY w.center_ts ORDER BY w.center_ts ASC LIMIT 15'
+)
 ETH_SKEW_SQL = (
-    'SELECT a.addr, COUNT(*) AS tx_cnt, ROUND(SUM(t.value), 2) AS total_val '
+    'SELECT a.addr, COUNT(*) AS tx_cnt, SUM(t.gas) AS total_gas '
     'FROM eth_tx t JOIN eth_addrs a ON t.to_address = a.addr '
     'GROUP BY a.addr ORDER BY tx_cnt DESC, a.addr ASC LIMIT 10'
 )
-
-ETH_RANGE_SQL = (
-    'SELECT w.blk_start, COUNT(*) AS tx_cnt, ROUND(AVG(t.gas_price - w.avg_epoch_gas), 2) AS gas_delta '
-    'FROM eth_tx t JOIN eth_block_windows w '
-    'ON t.block_number BETWEEN w.blk_start AND w.blk_end '
-    'GROUP BY w.blk_start ORDER BY w.blk_start ASC LIMIT 15'
+SO_GRAPH_SQL = (
+    'SELECT q.owner_id, COUNT(*) AS ans_cnt, SUM(a.a_score) AS total_score '
+    'FROM so_answers a JOIN so_questions q ON a.qid = q.qid '
+    'WHERE q.owner_id IS NOT NULL GROUP BY q.owner_id ORDER BY ans_cnt DESC, q.owner_id ASC LIMIT 15'
 )
 
-EXT_CONF = {
-    'spark.driver.extraClassPath': EXT_JAR,
-    'spark.sql.extensions': 'io.flashpoint.FlashpointPlanExtensions',
-    'spark.flashpoint.rangeEquiJoin': 'true',
-    'spark.flashpoint.directBroadcastJoin': 'true',
-    'spark.flashpoint.aqoraHashMb': '128',
-    'spark.sql.autoBroadcastJoinThreshold': '-1',
+TORTURE_VIEWS = {
+    'eth_tx': ETH_SPARK_PQ, 'eth_addrs': ETH_ADDRS_PQ,
+    'eth_ts_windows': ETH_TS_WINDOWS_PQ, 'so_questions': SO_Q_PQ, 'so_answers': SO_A_PQ,
 }
+STOCK_RANGE_CONF = {'spark.sql.adaptive.enabled': 'true'}
+FP_RANGE_CONF = {
+    'spark.jars': EXT_JAR, 'spark.driver.extraClassPath': EXT_JAR,
+    'spark.sql.extensions': 'io.flashpoint.FlashpointPlanExtensions',
+    'spark.flashpoint.rangeEquiJoin': 'true', 'spark.sql.adaptive.enabled': 'true',
+}
+STOCK_AQE_CONF = {'spark.sql.adaptive.enabled': 'true', 'spark.sql.autoBroadcastJoinThreshold': '-1'}
+FP_AQORA_CONF = {
+    'spark.jars': EXT_JAR, 'spark.driver.extraClassPath': EXT_JAR,
+    'spark.sql.extensions': 'io.flashpoint.FlashpointPlanExtensions',
+    'spark.sql.adaptive.enabled': 'true', 'spark.sql.autoBroadcastJoinThreshold': '-1',
+    'spark.flashpoint.aqoraHashMb': '128',
+}
+
+
+@dataclass(frozen=True, kw_only=True)
+class ProbeMetrics:
+    median_ms: float
+    sha: str
+    plan_tag: str
 
 
 @dataclass(frozen=True, kw_only=True)
 class TortureResult:
     name: str
-    pattern: str
+    mechanism: str
     stock_ms: float
-    opt_ms: float
+    fp_ms: float
     speedup_x: float
+    plan_proof: str
     parity_sha: str
 
 
-def _register_eth_views(spark: SparkSession) -> None:
-    spark.read.parquet(ETH_SPARK_PQ).createOrReplaceTempView('eth_tx')
-    spark.read.parquet(ETH_ADDRS_PQ).createOrReplaceTempView('eth_addrs')
-    spark.read.parquet(ETH_WINDOWS_PQ).createOrReplaceTempView('eth_block_windows')
+def _plan_tag(plan_str: str, full_out: str) -> str:
+    if '_fp_bkt_l' in plan_str:
+        return 'RangeBucket(_fp_bkt_l)'
+    if '[FP-AQORA]' in full_out:
+        return 'ShuffledHashJoin([FP-AQORA])'
+    if 'BroadcastNestedLoopJoin' in plan_str:
+        return 'BroadcastNestedLoopJoin'
+    if 'SortMergeJoin' in plan_str:
+        return 'SortMergeJoin'
+    return 'BroadcastHashJoin'
 
 
-def _bench_skew_ast_rewrite(spark: SparkSession) -> TortureResult:
-    stock = run_timed_spark_sql(spark, ETH_SKEW_SQL)
-    rewritten = rewrite_sql_splitjoin(ETH_SKEW_SQL, threshold=ETH_HOT_THRESHOLD)
-    opt = run_timed_spark_sql(spark, rewritten.sql)
-    if stock.sha != opt.sha:
-        raise RuntimeError(f'ETH skew parity mismatch: stock={stock.sha} opt={opt.sha}')
+def run_single_probe(case: str) -> None:
+    """Isolated-JVM subprocess entrypoint for one torture case (3-run median + EXPLAIN)."""
+    sql_map = {
+        'eth_range_stock': ETH_RANGE_SQL, 'eth_range_fp': ETH_RANGE_SQL,
+        'eth_skew_stock': ETH_SKEW_SQL,
+        'eth_skew_fp': rewrite_sql_splitjoin(ETH_SKEW_SQL, threshold=ETH_HOT_THRESHOLD).sql,
+        'so_graph_stock': SO_GRAPH_SQL, 'so_graph_fp': SO_GRAPH_SQL,
+    }
+    conf_map = {
+        'eth_range_stock': STOCK_RANGE_CONF, 'eth_range_fp': FP_RANGE_CONF,
+        'eth_skew_stock': STOCK_AQE_CONF, 'eth_skew_fp': STOCK_AQE_CONF,
+        'so_graph_stock': STOCK_AQE_CONF, 'so_graph_fp': FP_AQORA_CONF,
+    }
+    res = run_median_probe(f'fp-{case}', SPARK_PARTITIONS, TORTURE_VIEWS, sql_map[case], conf_map[case], iters=MEDIAN_ITERS)
+    tag = _plan_tag(res.plan_text, '')
+    print(f'PROBE|{res.median_ms}|{res.sha}|{tag}')
+
+
+def _parse_probe(out: str) -> ProbeMetrics:
+    line = [ln for ln in out.splitlines() if ln.startswith('PROBE|')][-1]
+    _, med, sha, tag = line.split('|')
+    if '[FP-AQORA]' in out:
+        tag = 'ShuffledHashJoin([FP-AQORA])'
+    return ProbeMetrics(median_ms=float(med), sha=sha, plan_tag=tag)
+
+
+def _compare(bench_script: str, name: str, mech: str, stock_k: str, fp_k: str) -> TortureResult:
+    st = _parse_probe(spawn_probe_cmd(bench_script, stock_k))
+    fp = _parse_probe(spawn_probe_cmd(bench_script, fp_k))
+    if st.sha != fp.sha:
+        raise RuntimeError(f'Parity mismatch on {name}: stock={st.sha} fp={fp.sha}')
     return TortureResult(
-        name='HF ETH Mainnet Skew (787K real txs, 11,079:1)',
-        pattern='gateway.ast_rewriter SplitJoin',
-        stock_ms=stock.elapsed_ms, opt_ms=opt.elapsed_ms,
-        speedup_x=round(stock.elapsed_ms / opt.elapsed_ms, 2), parity_sha=opt.sha,
+        name=name, mechanism=mech, stock_ms=st.median_ms, fp_ms=fp.median_ms,
+        speedup_x=round(st.median_ms / fp.median_ms, 2),
+        plan_proof=f'{st.plan_tag} -> {fp.plan_tag}', parity_sha=fp.sha,
     )
 
 
-def _bench_range_scala_ext(stock_ms: float, stock_sha: str) -> TortureResult:
-    views = {'eth_tx': ETH_SPARK_PQ, 'eth_block_windows': ETH_WINDOWS_PQ}
-    opt = run_parquet_views_sql('fp-torture-ext', SPARK_PARTITIONS, views, ETH_RANGE_SQL, EXT_CONF)
-    if stock_sha != opt.sha:
-        raise RuntimeError(f'ETH range parity mismatch: stock={stock_sha} opt={opt.sha}')
-    return TortureResult(
-        name='HF ETH Block-Window Range (787K x epochs)',
-        pattern='Scala RangeBucketOptimizerRule',
-        stock_ms=stock_ms, opt_ms=opt.elapsed_ms,
-        speedup_x=round(stock_ms / opt.elapsed_ms, 2), parity_sha=opt.sha,
-    )
-
-
-def run_torture_suite() -> list[TortureResult]:
-    """Execute real Hugging Face Ethereum torture cases with exact SHA-256 parity."""
-    # Boot the JVM with EXT_JAR on classpath from the first SparkSession; toggle rules per run.
-    base_conf = {'spark.driver.extraClassPath': EXT_JAR, 'spark.sql.autoBroadcastJoinThreshold': '-1'}
-    stock_spark = build_local_spark('fp-torture-stock', SPARK_PARTITIONS, base_conf)
-    _register_eth_views(stock_spark)
-    skew_res = _bench_skew_ast_rewrite(stock_spark)
-    range_stock = run_timed_spark_sql(stock_spark, ETH_RANGE_SQL)
-    stock_spark.stop()
-    range_res = _bench_range_scala_ext(range_stock.elapsed_ms, range_stock.sha)
-    return [skew_res, range_res]
+def run_torture_suite(bench_script: str) -> list[TortureResult]:
+    """Run all real Hugging Face ETH + StackOverflow torture cases in isolated JVMs."""
+    r1 = _compare(bench_script, 'HF ETH Mainnet ±30m Range (787K real txs)', 'Scala RangeBucketOptimizerRule', 'eth_range_stock', 'eth_range_fp')
+    if 'RangeBucket' not in r1.plan_proof:
+        raise RuntimeError(f'RangeBucketOptimizerRule did NOT fire: {r1.plan_proof}')
+    r2 = _compare(bench_script, 'HF ETH Mainnet 11,079:1 Skew (787K real txs)', 'gateway.planner SplitJoin AST', 'eth_skew_stock', 'eth_skew_fp')
+    r3 = _compare(bench_script, 'HF StackOverflow 1M Q×A Graph (390 MB Parquet)', 'Scala AqoraBushyJoinOrderRule', 'so_graph_stock', 'so_graph_fp')
+    if 'FP-AQORA' not in r3.plan_proof:
+        raise RuntimeError(f'AqoraBushyJoinOrderRule did NOT fire on SO graph: {r3.plan_proof}')
+    return [r1, r2, r3]

@@ -2,7 +2,9 @@
 
 Local Spark 4.0.2 shuffle probe (2,000,000 rows, 16 partitions): stock=2.529s vs FlashpointShuffleDataIO=2.202s (24 durable files).
 
-| Architecture | Query Cost (`5.26 GB` / `40.5s` GCP run) | Spot Preemption Impact | Always-On Idle Cost |
+> Note: Table below is an analytical cost model extrapolated from the measured `40.5s` / `30`-manifest GCP run (`scripts/shuffle_cost_bench.py`), not 4 separate live GCP cluster runs.
+
+| Architecture | Analytical Cost (`5.26 GB` / `40.5s` GCP run) | Spot Preemption Impact | Always-On Idle Cost |
 |---|---:|---|---|
 | Local Ephemeral NVMe Only | $0.003713 ($0.007426 on Spot kill) | 2x full-stage recompute | $0.00/hr idle ($0.041/hr per 375 GiB NVMe active) |
 | Direct Object Store (`s3://`/`gs://` sync) | $0.005120 | Durable, +37.9% latency tax | $0.00/hr idle |

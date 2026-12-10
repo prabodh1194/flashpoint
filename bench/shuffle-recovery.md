@@ -1,12 +1,13 @@
-# Track B: Real Multi-Process Spark Worker SIGKILL & Durable Shuffle (#77)
+# Track B: True Mid-Query OS SIGKILL & Durable Shuffle Recovery (#77)
 
-Executed on a **real 2-worker Spark 4.0.2 Standalone cluster** over `787,722` real Hugging Face Ethereum mainnet txs (`FlashpointShuffleDataIO`).
+Executed on a **real 2-worker Spark 4.0.2 Standalone cluster** over `787,722` real HF Ethereum mainnet txs (`FlashpointShuffleDataIO` + `FlashpointNvmePlugin`).
 
 | Metric | Measured Value |
 |---|---|
-| Healthy 2-Worker Shuffle Latency | **3268.1 ms** |
-| OS `SIGKILL` Injected | `kill -9` on Worker-2 PID `37870` (exit `-9`) |
-| Post-`SIGKILL` Surviving Cluster Latency | **519.5 ms** |
-| Durable Shuffle Manifest Files Written | **36** (`/tmp/flashpoint-sigkill-bench/durable-manifests`) |
-| Exact SHA-256 Parity (Pre vs Post `SIGKILL`) | `3431a1d8a9e5` (identical) |
+| Clean Local Baseline Latency | **3005.6 ms** |
+| Mid-Query `SIGKILL` Fired At | **+1689.6 ms** into active query (`kill -9` PID `90612`, exit `-9`, `3` manifests flushed) |
+| Mid-Query `SIGKILL` Total Query Wall Time | **3852.0 ms** (completed inside same Spark job) |
+| Total Durable Shuffle Manifests Written | **12** (`shuffle.manifest` files in `/tmp/flashpoint-sigkill-bench/durable-manifests`) |
+| Max Stage Attempts Observed (Spark UI API) | **2** |
+| Exact SHA-256 Parity (Clean vs Mid-Query `SIGKILL`) | `3431a1d8a9e5` (identical) |
 

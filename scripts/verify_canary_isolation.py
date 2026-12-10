@@ -85,7 +85,7 @@ def _format_report(r: IcebergWapResult) -> list[str]:
         f'| Zero-Copy Iceberg Branch | **PASS** | `{r.shared_files_after_branch}/{r.base_files}` base Parquet files shared by pointer (`ALTER TABLE ... CREATE BRANCH`) |',
         f'| Isolation During Write | **PASS** | `main` stayed `{r.main_during_branch_sha}` == `{r.base_sha}` while `{BRANCH_NAME}` mutated to `{r.branch_sha}` |',
         f'| Atomic `fast_forward` Publish | **PASS** | `CALL iceberg.system.fast_forward` promoted `main` -> `{r.promoted_main_sha}` == `{r.branch_sha}` |',
-        f'| OS Negative Tenant Isolation | **PASS** | `chmod 000` on `tenant_beta/secret.parquet` denied read (`denied={r.beta_os_denied}`) |',
+        f'| Local POSIX Negative Check (non-STS) | **PASS** | `chmod 000` on `tenant_beta/secret.parquet` denied read (`denied={r.beta_os_denied}`; live GCP STS check is `scripts/verify_tenant_isolation.py`) |',
         '',
     ]
 

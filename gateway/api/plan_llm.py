@@ -6,6 +6,7 @@ import json
 import logging
 import os
 import urllib.parse
+from dataclasses import dataclass
 
 from config import LLM_BASE_URL, LLM_MODEL
 from domain.models import OptimizeResponse, ProofStepModel, SyncQueryData, pick
@@ -177,31 +178,27 @@ def synthesize_plan(sql: str, explain_text: str, dag_summary: str) -> dict:
     }
 
 
-def build_optimize_response(
-    qid: str,
-    base: SyncQueryData,
-    cand_data: SyncQueryData,
-    candidate: dict,
-    pinned_sha: str,
-    base_prof: dict,
-    opt_prof: dict,
-) -> OptimizeResponse:
-    verified = pinned_sha or canonical_sha(cand_data.columns, cand_data.rows)
-    raw_steps = pick(candidate, 'proof_steps', [])
-    proof_steps = [ProofStepModel(rule_id=s['rule_id'], summary=s['summary']) for s in raw_steps]
+@dataclass(frozen=True, kw_only=True)
+class OptimizeContext:
+    qid: str
+    base: SyncQueryData
+    opt: SyncQueryData
+    cand: dict
+    pinned_sha: str
+    warm_ms: int | None
+    base_prof: dict
+    opt_prof: dict
+
+
+def build_optimize_response(ctx: OptimizeContext) -> OptimizeResponse:
+    verified = ctx.pinned_sha or canonical_sha(ctx.opt.columns, ctx.opt.rows)
+    speedup = round(ctx.base.duration_ms / max(1, ctx.opt.duration_ms), 2)
+    steps = ast_rewriter.to_proof_models(pick(ctx.cand, 'proof_steps', []), ProofStepModel)
     return OptimizeResponse(
-        query_id=qid,
-        baseline_ms=base.duration_ms,
-        bespoke_ms=cand_data.duration_ms,
-        speedup=round(base.duration_ms / max(1, cand_data.duration_ms), 2),
-        strategy=candidate['strategy'],
-        rationale=candidate['rationale'],
-        bespoke_sql=candidate['bespoke_sql'],
-        spark_conf=candidate['spark_conf'],
-        verified_sha=verified,
-        pinned=bool(pinned_sha),
-        cold_ms=cand_data.duration_ms,
-        proof_steps=proof_steps,
-        baseline_profile=base_prof or None,
-        bespoke_profile=opt_prof or None,
+        query_id=ctx.qid, baseline_ms=ctx.base.duration_ms, bespoke_ms=ctx.opt.duration_ms,
+        speedup=speedup, strategy=ctx.cand['strategy'], rationale=ctx.cand['rationale'],
+        bespoke_sql=ctx.cand['bespoke_sql'], spark_conf=ctx.cand['spark_conf'],
+        verified_sha=verified, pinned=bool(ctx.pinned_sha), cold_ms=ctx.opt.duration_ms,
+        warm_ms=ctx.warm_ms, proof_steps=steps,
+        baseline_profile=ctx.base_prof or None, bespoke_profile=ctx.opt_prof or None,
     )

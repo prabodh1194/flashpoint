@@ -95,6 +95,10 @@ def _run_candidate(name: str, ep: str, sql: str, spark_conf: dict[str, str], qid
         spark_client.restore_conf(ep, name, previous)
 
 
+def _warm_duration_ms(name: str, ep: str, sql: str, cand: dict, qid: str) -> int:
+    return _run_candidate(name, ep, sql, cand['spark_conf'], f'{qid}-warm').duration_ms
+
+
 def optimize_sync_query(name: str, warehouse: dict, sql: str) -> OptimizeResponse:
     """Synthesize, execute, SHA-256 verify, and conditionally pin an optimized plan."""
     qid, ep = query_runner.query_id(sql), warehouse['endpoint']
@@ -102,7 +106,13 @@ def optimize_sync_query(name: str, warehouse: dict, sql: str) -> OptimizeRespons
     base_prof = query_runner.fetch_query_dag(warehouse, spark_client.session_id(name) or '')
     explain = spark_client.read_explain(ep, name, sql)
     cand = plan_llm.synthesize_plan(sql, explain, plan_llm.summarize_dag(base_prof))
-    opt = _run_candidate(name, ep, cand['bespoke_sql'] or sql, cand['spark_conf'], qid)
+    target_sql = cand['bespoke_sql'] or sql
+    opt = _run_candidate(name, ep, target_sql, cand['spark_conf'], qid)
     opt_prof = query_runner.fetch_query_dag(warehouse, spark_client.session_id(name) or '')
     pinned_sha = _pin_if_verified(name, qid, sql, cand, base, opt)
-    return plan_llm.build_optimize_response(qid, base, opt, cand, pinned_sha, base_prof, opt_prof)
+    warm_ms = _warm_duration_ms(name, ep, target_sql, cand, qid) if pinned_sha else None
+    ctx = plan_llm.OptimizeContext(
+        qid=qid, base=base, opt=opt, cand=cand, pinned_sha=pinned_sha,
+        warm_ms=warm_ms, base_prof=base_prof, opt_prof=opt_prof,
+    )
+    return plan_llm.build_optimize_response(ctx)
