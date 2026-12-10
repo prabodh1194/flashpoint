@@ -1,0 +1,148 @@
+"""Schema-agnostic Spark SQL AST rewriter with constructive EquiTrace proof steps (#78)."""
+
+from dataclasses import dataclass
+
+import sqlglot
+from sqlglot import exp
+
+DEFAULT_HOT_THRESHOLD = 50_000
+
+
+@dataclass(frozen=True, kw_only=True)
+class JoinSpec:
+    matched: bool = False
+    fact_sql: str = ''
+    fact_alias: str = ''
+    dim_sql: str = ''
+    dim_alias: str = ''
+    fact_key: str = ''
+    dim_key: str = ''
+    where_sql: str = ''
+
+
+@dataclass(frozen=True, kw_only=True)
+class RewriteResult:
+    sql: str
+    proof_steps: list[dict[str, str]]
+    changed: bool
+
+
+@dataclass(frozen=True, kw_only=True)
+class JoinParts:
+    ok: bool = False
+    fact_tbl: exp.Table | None = None
+    dim_tbl: exp.Table | None = None
+    on_expr: exp.EQ | None = None
+    where_sql: str = ''
+
+
+def _find_join_parts(tree: exp.Select) -> JoinParts:
+    joins = list(tree.find_all(exp.Join))
+    from_node = tree.find(exp.From)
+    where_node = tree.find(exp.Where)
+    if len(joins) != 1 or from_node is None or not isinstance(from_node.this, exp.Table):
+        return JoinParts()
+    on_expr = joins[0].find(exp.EQ)
+    if not isinstance(joins[0].this, exp.Table) or on_expr is None:
+        return JoinParts()
+    where_sql = f' {where_node.sql(dialect="spark")}' if where_node is not None else ''
+    return JoinParts(
+        ok=True, fact_tbl=from_node.this, dim_tbl=joins[0].this,
+        on_expr=on_expr, where_sql=where_sql,
+    )
+
+
+def _extract_join_spec(tree: exp.Select) -> JoinSpec:
+    p = _find_join_parts(tree)
+    if not p.ok or p.fact_tbl is None or p.dim_tbl is None or p.on_expr is None:
+        return JoinSpec()
+    left_c, right_c = p.on_expr.left, p.on_expr.right
+    if not isinstance(left_c, exp.Column) or not isinstance(right_c, exp.Column):
+        return JoinSpec()
+    fa, da = p.fact_tbl.alias or p.fact_tbl.name, p.dim_tbl.alias or p.dim_tbl.name
+    fk = left_c.name if left_c.table == fa else right_c.name
+    dk = right_c.name if right_c.table == da else left_c.name
+    fact_s, dim_s = p.fact_tbl.sql(dialect='spark'), p.dim_tbl.sql(dialect='spark')
+    return JoinSpec(
+        matched=True, fact_sql=fact_s, fact_alias=fa, dim_sql=dim_s,
+        dim_alias=da, fact_key=fk, dim_key=dk, where_sql=p.where_sql,
+    )
+
+
+def _rewrite_col_refs(node: exp.Expr, aliases: set[str], carried: dict[str, str]) -> None:
+    for col in list(node.find_all(exp.Column)):
+        if col.table in aliases:
+            flat = f'__fp_{col.table}_{col.name}'
+            carried[flat] = f'{col.table}.{col.name} AS {flat}'
+            col.set('table', None)
+            col.set('this', exp.to_identifier(flat))
+
+
+def _build_outer_query(tree: exp.Select, spec: JoinSpec, carried: dict[str, str]) -> str:
+    outer = tree.copy()
+    outer.set('joins', None)
+    outer.set('where', None)
+    outer.set('from_', exp.From(this=exp.to_table('__fp_combined')))
+    _rewrite_col_refs(outer, {spec.fact_alias, spec.dim_alias}, carried)
+    return outer.sql(dialect='spark')
+
+
+def _elim_tautologies(tree: exp.Expr) -> list[dict[str, str]]:
+    before = tree.sql(dialect='spark')
+    for eq in list(tree.find_all(exp.EQ)):
+        if eq.left == eq.right:
+            eq.replace(exp.Boolean(this=True))
+    if tree.sql(dialect='spark') != before:
+        return [{'rule_id': 'R01_TAUTOLOGY_ELIM', 'summary': 'Removed x = x tautology'}]
+    return []
+
+
+def _elim_double_neg(tree: exp.Expr) -> list[dict[str, str]]:
+    before = tree.sql(dialect='spark')
+    for outer in list(tree.find_all(exp.Not)):
+        if isinstance(outer.this, exp.Not):
+            outer.replace(outer.this.this)
+    if tree.sql(dialect='spark') != before:
+        return [{'rule_id': 'R02_DOUBLE_NEG_ELIM', 'summary': 'Collapsed NOT (NOT p)'}]
+    return []
+
+
+def _splitjoin_rule_id(tree: exp.Expr) -> str:
+    if list(tree.find_all(exp.Avg)) or list(tree.find_all(exp.Distinct)):
+        return 'R14_SPLITJOIN_AGG_ABOVE_UNION'
+    return 'R14_SPLITJOIN_LEFT_ANTI'
+
+
+def _assemble_splitjoin_sql(
+    spec: JoinSpec, carried: dict[str, str], outer_sql: str, threshold: int
+) -> str:
+    proj, cols = ', '.join(carried.values()), ', '.join(carried.keys())
+    join_on = f'{spec.fact_alias}.{spec.fact_key} = {spec.dim_alias}.{spec.dim_key}'
+    return (
+        f'WITH __fp_hot AS (SELECT {spec.fact_key} AS __k FROM {spec.fact_sql} '  # noqa: S608
+        f'WHERE {spec.fact_key} IS NOT NULL GROUP BY {spec.fact_key} '
+        f'HAVING COUNT(*) >= {threshold}), '
+        f'__fp_heavy AS (SELECT /*+ BROADCAST({spec.dim_alias}) */ {proj} FROM {spec.fact_sql} '
+        f'JOIN __fp_hot __h ON {spec.fact_alias}.{spec.fact_key} = __h.__k '
+        f'JOIN {spec.dim_sql} ON {join_on}{spec.where_sql}), '
+        f'__fp_light AS (SELECT {proj} FROM {spec.fact_sql} '
+        f'LEFT ANTI JOIN __fp_hot __h ON {spec.fact_alias}.{spec.fact_key} <=> __h.__k '
+        f'JOIN {spec.dim_sql} ON {join_on}{spec.where_sql}), '
+        f'__fp_combined AS (SELECT {cols} FROM __fp_heavy UNION ALL SELECT {cols} FROM __fp_light) '
+        f'{outer_sql}'
+    )
+
+
+def rewrite_sql_splitjoin(sql: str, threshold: int = DEFAULT_HOT_THRESHOLD) -> RewriteResult:
+    """Transform an equi-join SQL AST into NULL-safe SplitJoin with agg above UNION."""
+    tree = sqlglot.parse_one(sql, read='spark')
+    steps = _elim_tautologies(tree) + _elim_double_neg(tree)
+    spec = _extract_join_spec(tree) if isinstance(tree, exp.Select) else JoinSpec()
+    if not spec.matched or not isinstance(tree, exp.Select):
+        return RewriteResult(sql=tree.sql(dialect='spark'), proof_steps=steps, changed=bool(steps))
+    carried: dict[str, str] = {}
+    outer_sql = _build_outer_query(tree, spec, carried)
+    rewritten = _assemble_splitjoin_sql(spec, carried, outer_sql, threshold)
+    summary = f'NULL-safe SplitJoin on {spec.fact_alias}.{spec.fact_key}'
+    steps.append({'rule_id': _splitjoin_rule_id(tree), 'summary': summary})
+    return RewriteResult(sql=rewritten, proof_steps=steps, changed=True)

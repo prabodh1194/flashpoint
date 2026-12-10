@@ -28,6 +28,26 @@ def run_timed_spark_sql(spark: SparkSession, sql: str) -> TimedSqlRun:
     return TimedSqlRun(elapsed_ms=elapsed_ms, sha=digest_rows(rows))
 
 
+def run_parquet_views_sql(
+    app_name: str,
+    partitions: int,
+    views: dict[str, str],
+    sql: str,
+    conf: dict[str, str] | None = None,
+    *,
+    warmup: bool = False,
+) -> TimedSqlRun:
+    """Boot local Spark, register Parquet views, optionally warm JIT, and time SQL."""
+    spark = build_local_spark(app_name, partitions, conf)
+    for view_name, path in views.items():
+        spark.read.parquet(path).createOrReplaceTempView(view_name)
+    if warmup:
+        run_timed_spark_sql(spark, sql)
+    measured = run_timed_spark_sql(spark, sql)
+    spark.stop()
+    return measured
+
+
 def write_bench_report(filename: str, lines: list[str]) -> str:
     """Write a markdown benchmark report under bench/ and print it."""
     path = os.path.join(REPO_ROOT, 'bench', filename)
@@ -40,12 +60,16 @@ def write_bench_report(filename: str, lines: list[str]) -> str:
 
 
 def build_local_spark(
-    app_name: str, partitions: int, extra_conf: dict[str, str] | None = None
+    app_name: str,
+    partitions: int,
+    extra_conf: dict[str, str] | None = None,
+    *,
+    master: str = DEFAULT_LOCAL_MASTER,
 ) -> SparkSession:
-    """Create a local SparkSession with deterministic shuffle partitions."""
+    """Create a SparkSession with deterministic shuffle partitions."""
     builder = (
         SparkSession.builder.appName(app_name)
-        .master(DEFAULT_LOCAL_MASTER)
+        .master(master)
         .config('spark.sql.shuffle.partitions', str(partitions))
     )
     if extra_conf is not None:

@@ -1,11 +1,11 @@
-# Track A Safe Canaries — Stage 1 Local WAP & Tenant Isolation (#79)
+# Track A Safe Canaries — Real Apache Iceberg WAP Branching (#79)
 
-Modeled after Bauplan *GitLake* Write-Audit-Publish (zero-copy metadata branch + negative tenant check).
+Executed on Spark 4.0.2 + `org.apache.iceberg:iceberg-spark-runtime-4.0_2.13:1.10.0` (`hadoop` catalog).
 
 | Gate | Result | Verification Detail |
 |---|---|---|
-| Zero-Copy Base Reuse | **PASS** | `0` bytes copied (`base.parquet` shared by pointer) |
-| Write -> Audit -> Publish | **PASS** | base `81979a685710` -> branch `641198871c4e` == promoted `641198871c4e` |
-| Tenant `alpha` -> `tenants/alpha/` | **ALLOW (200)** | `True` |
-| Tenant `alpha` -> `tenants/beta/` | **DENY (403)** | blocked=`True` (negative isolation) |
+| Zero-Copy Iceberg Branch | **PASS** | `4/4` base Parquet files shared by pointer (`ALTER TABLE ... CREATE BRANCH`) |
+| Isolation During Write | **PASS** | `main` stayed `ee92c71840ba` == `ee92c71840ba` while `canary_plan` mutated to `ff1fed1428d9` |
+| Atomic `fast_forward` Publish | **PASS** | `CALL iceberg.system.fast_forward` promoted `main` -> `ff1fed1428d9` == `ff1fed1428d9` |
+| OS Negative Tenant Isolation | **PASS** | `chmod 000` on `tenant_beta/secret.parquet` denied read (`denied=True`) |
 

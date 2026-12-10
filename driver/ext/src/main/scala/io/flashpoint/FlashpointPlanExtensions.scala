@@ -498,6 +498,7 @@ class FlashpointPlanExtensions extends (SparkSessionExtensions => Unit) {
     extensions.injectQueryStagePrepRule(SmallShufflePartitionRule)
     extensions.injectQueryStageOptimizerRule(ReuseBroadcastCaptureRule)
     extensions.injectQueryStageOptimizerRule(RuntimeAqeBroadcastSwitchRule)
+    extensions.injectQueryStageOptimizerRule(AqoraBushyJoinOrderRule)
     extensions.injectQueryStageOptimizerRule(RuntimeBroadcastFilterRule(_))
   }
 }

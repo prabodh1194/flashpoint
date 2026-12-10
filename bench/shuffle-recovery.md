@@ -1,14 +1,12 @@
-# Track B x Comet: Zero-JVM Arrow IPC Durable Shuffle & Recovery (#77)
+# Track B: Real Multi-Process Spark Worker SIGKILL & Durable Shuffle (#77)
 
-## 1. Local Arrow IPC (ZSTD) vs Row Serialization (1M Rows)
+Executed on a **real 2-worker Spark 4.0.2 Standalone cluster** over `787,722` real Hugging Face Ethereum mainnet txs (`FlashpointShuffleDataIO`).
 
-| Shuffle Serialization Path | Latency (ms) | Coalesced Size | Speedup | Recovery SHA |
-|---|---:|---:|---:|---|
-| Row-Object Serialization (JVM-like) | 72.1 | — | 1.0x | — |
-| Zero-Copy Arrow IPC ZSTD Segment | 7.0 | 0.12 MB | **10.3x** | `20aeadd9be37` |
-
-## 2. FlashpointShuffleDataIO Durable Manifest Flush (1M Rows, 16 Partitions)
-
-- Durable flush wall time: **2165.9 ms** | Durable manifest files: **24** | Parity SHA: `092154318df6`.
-- MinFlow `500`-partition GCS Class A PUTs: stock `500,000` (`$2.50`) -> MinFlow `500` (`$0.0025`).
+| Metric | Measured Value |
+|---|---|
+| Healthy 2-Worker Shuffle Latency | **3268.1 ms** |
+| OS `SIGKILL` Injected | `kill -9` on Worker-2 PID `37870` (exit `-9`) |
+| Post-`SIGKILL` Surviving Cluster Latency | **519.5 ms** |
+| Durable Shuffle Manifest Files Written | **36** (`/tmp/flashpoint-sigkill-bench/durable-manifests`) |
+| Exact SHA-256 Parity (Pre vs Post `SIGKILL`) | `3431a1d8a9e5` (identical) |
 

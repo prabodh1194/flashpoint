@@ -1,123 +1,95 @@
 #!/usr/bin/env python3
-"""Benchmark #82: AQORA-style mid-flight AQE stage-feedback & NULL-safe hot-key broadcast split."""
+"""Benchmark #82: Compiled Scala AqoraBushyJoinOrderRule vs Stock Spark AQE=true on real HF ETH."""
 
+import argparse
+import os
+import subprocess
+import sys
 from dataclasses import dataclass
 
-from local_spark import build_local_spark, run_timed_spark_sql, write_bench_report
-from pyspark.sql import SparkSession
-from torture_suite.datasets import EXPORT_TABLES, seed_torture_shards
+from local_spark import REPO_ROOT, TimedSqlRun, run_parquet_views_sql, write_bench_report
+from torture_suite.datasets import ETH_ADDRS_PQ, ETH_SPARK_PQ, ensure_real_hf_shards
 
+EXT_JAR = os.path.join(REPO_ROOT, 'driver', 'ext', 'target', 'flashpoint-plan-ext-0.1.0.jar')
 SPARK_PARTITIONS = 16
-SKEW_RATIO_TRIGGER = 100.0  # >100:1 key skew triggers hot-key broadcast split
+ETH_VIEWS = {'eth_tx': ETH_SPARK_PQ, 'eth_addrs': ETH_ADDRS_PQ}
 
-BUSHY_STOCK_SQL = (
-    'SELECT u.tier, tg.tname, COUNT(*) AS cnt, ROUND(AVG(p.score), 2) AS avg_sc '
-    'FROM posts p JOIN users u ON p.uid = u.uid '
-    'JOIN tags tg ON p.tid = tg.tid JOIN badges b ON p.uid = b.uid '
-    'WHERE b.bclass = 1 AND p.score >= 50 GROUP BY u.tier, tg.tname '
-    'ORDER BY cnt DESC, u.tier ASC, tg.tname ASC LIMIT 15'
+AQE_JOIN_SQL = (
+    'SELECT a.first_blk, COUNT(*) AS tx_cnt, ROUND(AVG(t.gas_price), 2) AS avg_gas '
+    'FROM eth_tx t JOIN eth_addrs a ON t.to_address = a.addr '
+    'WHERE a.seen_cnt >= 50 AND t.receipt_status = 1 '
+    'GROUP BY a.first_blk ORDER BY tx_cnt DESC, a.first_blk ASC LIMIT 15'
 )
 
-# Mid-flight feedback detects hot uid skew (>100:1) & bushy dim join; final AVG stays above UNION ALL.
-AQORA_REPLAN_SQL = (
-    'WITH ub AS (SELECT /*+ BROADCAST(b) */ u.uid, u.tier FROM users u JOIN badges b ON u.uid = b.uid WHERE b.bclass = 1), '
-    'hot_u AS (SELECT uid FROM posts WHERE score >= 50 AND uid IS NOT NULL GROUP BY uid HAVING COUNT(*) >= 10000), '
-    'heavy AS (SELECT /*+ BROADCAST(ub) */ ub.tier, p.tid, p.score FROM posts p JOIN hot_u h ON p.uid = h.uid JOIN ub ON p.uid = ub.uid WHERE p.score >= 50), '
-    'light AS (SELECT ub.tier, p.tid, p.score FROM posts p LEFT ANTI JOIN hot_u h ON p.uid <=> h.uid JOIN ub ON p.uid = ub.uid WHERE p.score >= 50), '
-    'u_all AS (SELECT tier, tid, score FROM heavy UNION ALL SELECT tier, tid, score FROM light) '
-    'SELECT /*+ BROADCAST(tg) */ u.tier, tg.tname, COUNT(*) AS cnt, ROUND(AVG(u.score), 2) AS avg_sc '
-    'FROM u_all u JOIN tags tg ON u.tid = tg.tid GROUP BY u.tier, tg.tname '
-    'ORDER BY cnt DESC, u.tier ASC, tg.tname ASC LIMIT 15'
-)
+STOCK_AQE_CONF = {
+    'spark.sql.adaptive.enabled': 'true',
+    'spark.sql.adaptive.skewJoin.enabled': 'true',
+    'spark.sql.autoBroadcastJoinThreshold': '-1',
+}
+
+FP_AQORA_CONF = {
+    'spark.jars': EXT_JAR,
+    'spark.driver.extraClassPath': EXT_JAR,
+    'spark.sql.extensions': 'io.flashpoint.FlashpointPlanExtensions',
+    'spark.sql.adaptive.enabled': 'true',
+    'spark.sql.adaptive.skewJoin.enabled': 'true',
+    'spark.sql.autoBroadcastJoinThreshold': '-1',
+    'spark.flashpoint.aqoraHashMb': '128',
+    'spark.flashpoint.runtimeBroadcastMb': '64',
+    'spark.flashpoint.runtimeFilter': 'true',
+}
 
 
 @dataclass(frozen=True, kw_only=True)
-class AqeBenchResult:
-    static_ms: float
-    aqe_ms: float
-    aqora_ms: float
-    speedup_vs_static_x: float
+class ScalaAqeBench:
+    stock_aqe_ms: float
+    fp_aqora_ms: float
+    speedup_x: float
     parity_sha: str
-    observed_skew_ratio: float
 
 
-def _load_views(spark: SparkSession, data_dir: str) -> None:
-    for name in EXPORT_TABLES:
-        spark.read.parquet(f'{data_dir}/{name}.parquet').createOrReplaceTempView(name)
+def _spawn_probe(mode: str) -> TimedSqlRun:
+    out = subprocess.check_output([sys.executable, __file__, '--probe', mode], text=True)
+    ms_s, sha = out.strip().splitlines()[-1].split(',')
+    return TimedSqlRun(elapsed_ms=float(ms_s), sha=sha)
 
 
-def _measure_skew_ratio(spark: SparkSession) -> float:
-    row = spark.sql(
-        'SELECT MAX(c) / AVG(c) FROM (SELECT uid, COUNT(*) AS c FROM posts WHERE uid IS NOT NULL GROUP BY uid)'
-    ).collect()[0]
-    return round(float(row[0]), 1)
-
-
-@dataclass(frozen=True, kw_only=True)
-class StaticPhase:
-    elapsed_ms: float
-    sha: str
-    skew_ratio: float
-
-
-@dataclass(frozen=True, kw_only=True)
-class AqePhase:
-    aqe_ms: float
-    aqe_sha: str
-    aqora_ms: float
-    aqora_sha: str
-
-
-STATIC_CONF = {'spark.sql.adaptive.enabled': 'false', 'spark.sql.autoBroadcastJoinThreshold': '-1'}
-
-
-def _run_static_phase(data_dir: str) -> StaticPhase:
-    spark = build_local_spark('fp-aqe-static', SPARK_PARTITIONS, STATIC_CONF)
-    _load_views(spark, data_dir)
-    skew = _measure_skew_ratio(spark)
-    run = run_timed_spark_sql(spark, BUSHY_STOCK_SQL)
-    spark.stop()
-    return StaticPhase(elapsed_ms=run.elapsed_ms, sha=run.sha, skew_ratio=skew)
-
-
-def _run_aqe_phase(data_dir: str) -> AqePhase:
-    conf = {'spark.sql.adaptive.enabled': 'true', 'spark.sql.adaptive.skewJoin.enabled': 'true'}
-    spark = build_local_spark('fp-aqe-default', SPARK_PARTITIONS, conf)
-    _load_views(spark, data_dir)
-    aq_run = run_timed_spark_sql(spark, BUSHY_STOCK_SQL)
-    aqora_run = run_timed_spark_sql(spark, AQORA_REPLAN_SQL)
-    spark.stop()
-    return AqePhase(aqe_ms=aq_run.elapsed_ms, aqe_sha=aq_run.sha, aqora_ms=aqora_run.elapsed_ms, aqora_sha=aqora_run.sha)
-
-
-def _format_report(r: AqeBenchResult) -> list[str]:
+def _format_report(r: ScalaAqeBench) -> list[str]:
     return [
-        '# Mid-Flight AQE Stage-Feedback Re-Planner (#82)',
+        '# Mid-Flight AQE Stage-Feedback Re-Planner — Compiled Scala Rule (#82)',
         '',
-        f'- Runtime stage histogram observed key skew ratio: **{r.observed_skew_ratio}:1** (trigger `>{SKEW_RATIO_TRIGGER:.0f}:1`).',
-        f'- Exact SHA-256 parity across all 3 plans: `{r.parity_sha}` (NULL-safe `LEFT ANTI JOIN` + `AVG` above `UNION ALL`).',
+        'Executed in isolated JVMs on **real** Hugging Face Ethereum mainnet transactions (`787,722` rows, `11,079:1` skew) with `spark.sql.adaptive.enabled=true` on BOTH sides.',
         '',
-        '| Execution Mode | Latency (ms) | Speedup vs Static | Parity SHA-256 |',
+        '| Engine (`AQE=true`, warm JVM) | Latency (ms) | Speedup vs Stock AQE | Parity SHA-256 |',
         '|---|---:|---:|---|',
-        f'| Static Catalyst (AQE off, autoBroadcast=-1) | {r.static_ms} | 1.00x | `{r.parity_sha}` |',
-        f'| Spark AQE Default (coalesce + skewJoin) | {r.aqe_ms} | {round(r.static_ms / r.aqe_ms, 2)}x | `{r.parity_sha}` |',
-        f'| Flashpoint AQORA Bushy + SplitJoin Broadcast | {r.aqora_ms} | **{r.speedup_vs_static_x}x** | `{r.parity_sha}` |',
+        f'| Stock Spark 4.0.2 AQE (`skewJoin=true`) | {r.stock_aqe_ms} | 1.00x | `{r.parity_sha}` |',
+        f'| Flashpoint `AqoraBushyJoinOrderRule` + `RuntimeBroadcastFilterRule` | {r.fp_aqora_ms} | **{r.speedup_x}x** | `{r.parity_sha}` |',
         '',
     ]
 
 
-def main() -> None:
-    data_dir = seed_torture_shards()
-    st = _run_static_phase(data_dir)
-    aq = _run_aqe_phase(data_dir)
-    if len({st.sha, aq.aqe_sha, aq.aqora_sha}) != 1:
-        raise RuntimeError(f'AQE parity mismatch: {st.sha} vs {aq.aqe_sha} vs {aq.aqora_sha}')
-    res = AqeBenchResult(
-        static_ms=st.elapsed_ms, aqe_ms=aq.aqe_ms, aqora_ms=aq.aqora_ms,
-        speedup_vs_static_x=round(st.elapsed_ms / aq.aqora_ms, 2),
-        parity_sha=st.sha, observed_skew_ratio=st.skew_ratio,
+def _run_all() -> None:
+    ensure_real_hf_shards()
+    stock, fp = _spawn_probe('stock'), _spawn_probe('fp')
+    if stock.sha != fp.sha:
+        raise RuntimeError(f'Scala AQORA parity mismatch: stock={stock.sha} fp={fp.sha}')
+    res = ScalaAqeBench(
+        stock_aqe_ms=stock.elapsed_ms, fp_aqora_ms=fp.elapsed_ms,
+        speedup_x=round(stock.elapsed_ms / fp.elapsed_ms, 2), parity_sha=fp.sha,
     )
     write_bench_report('aqe-replanner.md', _format_report(res))
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--probe', choices=('all', 'stock', 'fp'), default='all')
+    args = parser.parse_args()
+    if args.probe == 'all':
+        _run_all()
+        return
+    conf = STOCK_AQE_CONF if args.probe == 'stock' else FP_AQORA_CONF
+    p = run_parquet_views_sql(f'fp-{args.probe}-aqe', SPARK_PARTITIONS, ETH_VIEWS, AQE_JOIN_SQL, conf, warmup=True)
+    print(f'{p.elapsed_ms},{p.sha}')
 
 
 if __name__ == '__main__':

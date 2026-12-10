@@ -1,11 +1,9 @@
-# Mid-Flight AQE Stage-Feedback Re-Planner (#82)
+# Mid-Flight AQE Stage-Feedback Re-Planner — Compiled Scala Rule (#82)
 
-- Runtime stage histogram observed key skew ratio: **7200.4:1** (trigger `>100:1`).
-- Exact SHA-256 parity across all 3 plans: `d85b55a4c2ec` (NULL-safe `LEFT ANTI JOIN` + `AVG` above `UNION ALL`).
+Executed in isolated JVMs on **real** Hugging Face Ethereum mainnet transactions (`787,722` rows, `11,079:1` skew) with `spark.sql.adaptive.enabled=true` on BOTH sides.
 
-| Execution Mode | Latency (ms) | Speedup vs Static | Parity SHA-256 |
+| Engine (`AQE=true`, warm JVM) | Latency (ms) | Speedup vs Stock AQE | Parity SHA-256 |
 |---|---:|---:|---|
-| Static Catalyst (AQE off, autoBroadcast=-1) | 1053.3 | 1.00x | `d85b55a4c2ec` |
-| Spark AQE Default (coalesce + skewJoin) | 643.8 | 1.64x | `d85b55a4c2ec` |
-| Flashpoint AQORA Bushy + SplitJoin Broadcast | 763.3 | **1.38x** | `d85b55a4c2ec` |
+| Stock Spark 4.0.2 AQE (`skewJoin=true`) | 474.7 | 1.00x | `bcadf0ca58af` |
+| Flashpoint `AqoraBushyJoinOrderRule` + `RuntimeBroadcastFilterRule` | 367.8 | **1.29x** | `bcadf0ca58af` |
 

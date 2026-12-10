@@ -8,7 +8,8 @@ import os
 import urllib.parse
 
 from config import LLM_BASE_URL, LLM_MODEL
-from domain.models import OptimizeResponse, SyncQueryData, pick
+from domain.models import OptimizeResponse, ProofStepModel, SyncQueryData, pick
+from planner import ast_rewriter
 
 log = logging.getLogger(__name__)
 
@@ -93,20 +94,23 @@ _HEURISTIC_CONF = {
 }
 
 
+_DEFAULT_STRATEGY = 'broadcast_reuse_pin'
+_DEFAULT_RATIONALE = 'Enabled CachedBroadcastLeafExec cross-query reuse.'
+
+
 def _heuristic_plan(sql: str, explain_text: str) -> dict:
-    strategy, rationale = (
-        'broadcast_reuse_pin',
-        'Enabled CachedBroadcastLeafExec cross-query reuse.',
-    )
+    strategy, rationale = _DEFAULT_STRATEGY, _DEFAULT_RATIONALE
     for marker, cand_strategy, cand_rationale in _HEURISTIC_STRATEGIES:
         if marker in explain_text:
             strategy, rationale = cand_strategy, cand_rationale
             break
+    rw = ast_rewriter.rewrite_sql_splitjoin(sql) if 'SortMergeJoin' in explain_text else None
     return {
-        'bespoke_sql': sql,
+        'bespoke_sql': rw.sql if rw and rw.changed else sql,
         'spark_conf': _HEURISTIC_CONF,
         'strategy': strategy,
         'rationale': rationale,
+        'proof_steps': rw.proof_steps if rw else [],
     }
 
 
@@ -183,6 +187,8 @@ def build_optimize_response(
     opt_prof: dict,
 ) -> OptimizeResponse:
     verified = pinned_sha or canonical_sha(cand_data.columns, cand_data.rows)
+    raw_steps = pick(candidate, 'proof_steps', [])
+    proof_steps = [ProofStepModel(rule_id=s['rule_id'], summary=s['summary']) for s in raw_steps]
     return OptimizeResponse(
         query_id=qid,
         baseline_ms=base.duration_ms,
@@ -194,6 +200,8 @@ def build_optimize_response(
         spark_conf=candidate['spark_conf'],
         verified_sha=verified,
         pinned=bool(pinned_sha),
+        cold_ms=cand_data.duration_ms,
+        proof_steps=proof_steps,
         baseline_profile=base_prof or None,
         bespoke_profile=opt_prof or None,
     )

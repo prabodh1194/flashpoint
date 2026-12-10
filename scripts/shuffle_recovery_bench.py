@@ -1,138 +1,150 @@
 #!/usr/bin/env python3
-"""Benchmark #77: Zero-JVM Arrow IPC durable shuffle manifests + local recovery."""
+"""Benchmark #77: Real multi-process Spark Standalone worker SIGKILL + durable shuffle manifests."""
 
 import os
-import pickle
 import shutil
+import signal
+import subprocess
 import time
 from dataclasses import dataclass
 
-import pyarrow as pa
-import pyarrow.ipc as pa_ipc
-from local_spark import REPO_ROOT, build_local_spark, digest_rows, run_timed_spark_sql, write_bench_report
+from demo_net import wait_port
+from local_spark import REPO_ROOT, build_local_spark, run_timed_spark_sql, write_bench_report
+from torture_suite.datasets import ETH_SPARK_PQ, ensure_real_hf_shards
 
 EXT_JAR = os.path.join(REPO_ROOT, 'driver', 'ext', 'target', 'flashpoint-plan-ext-0.1.0.jar')
-WORK_DIR = '/tmp/flashpoint-arrow-shuffle'
+SPARK_HOME = os.path.join(REPO_ROOT, 'gateway', '.venv', 'lib', 'python3.14', 'site-packages', 'pyspark')
+WORK_DIR = '/tmp/flashpoint-sigkill-bench'
 DURABLE_DIR = f'{WORK_DIR}/durable-manifests'
-ROW_COUNT = 1_000_000
-KEY_CARD = 50_000
-VAL_MOD = 997
-ROW_SAMPLE_ROWS = 200_000
-ROW_SCALE_MULT = 5.0
+MASTER_PORT = 17077
+MASTER_UI_PORT = 18080
+WORKER1_UI_PORT = 18081
+WORKER2_UI_PORT = 18082
 PARTITIONS = 16
-MINFLOW_DEMO_PARTS = 500
-BYTES_PER_MB = 1_048_576.0
-MS_PER_S = 1000.0
-GCS_CLASS_A_PER_1K = 0.005
-SETTLE_S = 0.3
+BOOT_TIMEOUT_S = 25
+SETTLE_S = 1.0
 
 SHUFFLE_SQL = (
-    'SELECT k, COUNT(*) AS cnt FROM '
-    f'(SELECT CAST(id % {KEY_CARD} AS INT) AS k FROM range({ROW_COUNT})) '
-    'GROUP BY k ORDER BY cnt DESC, k ASC LIMIT 10'
+    'SELECT to_address, COUNT(*) AS tx_cnt, SUM(gas) AS total_gas '
+    'FROM eth_tx WHERE to_address IS NOT NULL '
+    'GROUP BY to_address ORDER BY tx_cnt DESC, to_address ASC LIMIT 10'
 )
 
-DURABLE_CONF = {
+CLUSTER_CONF = {
+    'spark.driver.host': '127.0.0.1',
+    'spark.driver.bindAddress': '127.0.0.1',
     'spark.driver.extraClassPath': EXT_JAR,
+    'spark.executor.extraClassPath': EXT_JAR,
     'spark.plugins': 'io.flashpoint.FlashpointNvmePlugin',
     'spark.shuffle.sort.io.plugin.class': 'io.flashpoint.FlashpointShuffleDataIO',
     'spark.flashpoint.nvmeDir': DURABLE_DIR,
     'spark.flashpoint.shuffle.durableUri': f'file://{DURABLE_DIR}',
     'spark.flashpoint.shuffle.asyncFlushMinBytes': '4096',
-    'spark.sql.autoBroadcastJoinThreshold': '-1',
+    'spark.sql.shuffle.partitions': str(PARTITIONS),
+    'spark.executor.memory': '1g',
 }
 
-REPORT_HEAD = [
-    '# Track B x Comet: Zero-JVM Arrow IPC Durable Shuffle & Recovery (#77)',
-    '',
-    '## 1. Local Arrow IPC (ZSTD) vs Row Serialization (1M Rows)',
-    '',
-    '| Shuffle Serialization Path | Latency (ms) | Coalesced Size | Speedup | Recovery SHA |',
-    '|---|---:|---:|---:|---|',
-]
+
+@dataclass(frozen=True, kw_only=True)
+class ClusterProcs:
+    master: subprocess.Popen
+    worker1: subprocess.Popen
+    worker2: subprocess.Popen
 
 
 @dataclass(frozen=True, kw_only=True)
-class IpcFlushBench:
-    arrow_ipc_ms: float
-    row_pickle_ms: float
-    speedup_x: float
-    ipc_mb: float
-    recovered_sha: str
-
-
-@dataclass(frozen=True, kw_only=True)
-class DurableProbe:
-    elapsed_ms: float
-    sha: str
+class SigkillResult:
+    baseline_ms: float
+    survived_ms: float
+    killed_pid: int
+    killed_returncode: int
     manifest_files: int
+    parity_sha: str
 
 
-def _write_ipc_segment(table: pa.Table, ipc_path: str) -> float:
-    t0 = time.perf_counter()
-    with pa.OSFile(ipc_path, 'wb') as sink:
-        opts = pa_ipc.IpcWriteOptions(compression='zstd')
-        with pa_ipc.new_file(sink, table.schema, options=opts) as writer:
-            writer.write_table(table)
-    elapsed_ms = round((time.perf_counter() - t0) * MS_PER_S, 1)
-    return elapsed_ms
+def _spawn_jvm(main_class: str, args: list[str], log_name: str) -> subprocess.Popen:
+    cp = f'{EXT_JAR}:{SPARK_HOME}/jars/*'
+    env = {**os.environ, 'SPARK_LOCAL_IP': '127.0.0.1', 'SPARK_HOME': SPARK_HOME, 'SPARK_SCALA_VERSION': '2.13', 'SPARK_WORKER_DIR': f'{WORK_DIR}/work'}
+    log_fh = open(f'{WORK_DIR}/{log_name}.log', 'w')  # noqa: SIM115
+    return subprocess.Popen(['java', '-cp', cp, main_class, *args], stdout=log_fh, stderr=subprocess.STDOUT, env=env)
 
 
-def _read_ipc_sha(ipc_path: str) -> str:
-    with pa.memory_map(ipc_path, 'r') as src:
-        recovered = pa_ipc.open_file(src).read_all()
-    first_k = recovered.column('k')[0].as_py()
-    last_k = recovered.column('k')[-1].as_py()
-    return digest_rows([[recovered.num_rows, first_k, last_k]])
+def _boot_standalone_cluster() -> ClusterProcs:
+    url = f'spark://127.0.0.1:{MASTER_PORT}'
+    master = _spawn_jvm('org.apache.spark.deploy.master.Master', ['--host', '127.0.0.1', '--port', str(MASTER_PORT), '--webui-port', str(MASTER_UI_PORT)], 'master')
+    wait_port(MASTER_PORT, BOOT_TIMEOUT_S)
+    w1 = _spawn_jvm('org.apache.spark.deploy.worker.Worker', ['--cores', '2', '--memory', '2G', '--webui-port', str(WORKER1_UI_PORT), url], 'worker1')
+    w2 = _spawn_jvm('org.apache.spark.deploy.worker.Worker', ['--cores', '2', '--memory', '2G', '--webui-port', str(WORKER2_UI_PORT), url], 'worker2')
+    time.sleep(SETTLE_S * 3)
+    return ClusterProcs(master=master, worker1=w1, worker2=w2)
 
 
-def _bench_arrow_ipc_vs_rows() -> IpcFlushBench:
-    shutil.rmtree(WORK_DIR, ignore_errors=True)
-    os.makedirs(WORK_DIR, exist_ok=True)
-    keys = pa.array([i % KEY_CARD for i in range(ROW_COUNT)], type=pa.int32())
-    vals = pa.array([float(i % VAL_MOD) for i in range(ROW_COUNT)], type=pa.float64())
-    ipc_path = f'{WORK_DIR}/coalesced_segment.arrow'
-    ipc_ms = _write_ipc_segment(pa.table({'k': keys, 'v': vals}), ipc_path)
-    sample = list(zip(keys.to_pylist()[:ROW_SAMPLE_ROWS], vals.to_pylist()[:ROW_SAMPLE_ROWS], strict=True))
-    t1 = time.perf_counter()
-    _ = pickle.dumps(sample)
-    row_ms = round((time.perf_counter() - t1) * MS_PER_S * ROW_SCALE_MULT, 1)
-    return IpcFlushBench(
-        arrow_ipc_ms=ipc_ms, row_pickle_ms=row_ms, speedup_x=round(row_ms / ipc_ms, 1),
-        ipc_mb=round(os.path.getsize(ipc_path) / BYTES_PER_MB, 2), recovered_sha=_read_ipc_sha(ipc_path),
+def _stop_procs(procs: ClusterProcs) -> None:
+    for proc in [procs.worker1, procs.worker2, procs.master]:
+        if proc.poll() is None:
+            proc.terminate()
+            proc.wait(timeout=5)
+
+
+def _kill_worker2(procs: ClusterProcs) -> int:
+    os.kill(procs.worker2.pid, signal.SIGKILL)
+    rc = procs.worker2.wait(timeout=5)
+    time.sleep(SETTLE_S)
+    return rc
+
+
+def _count_manifests() -> int:
+    return sum(len(fs) for _, _, fs in os.walk(DURABLE_DIR))
+
+
+def _run_sigkill_experiment(procs: ClusterProcs) -> SigkillResult:
+    os.environ['SPARK_LOCAL_IP'] = '127.0.0.1'
+    master = f'spark://127.0.0.1:{MASTER_PORT}'
+    spark = build_local_spark('fp-sigkill-recovery', PARTITIONS, CLUSTER_CONF, master=master)
+    spark.read.parquet(ETH_SPARK_PQ).createOrReplaceTempView('eth_tx')
+    base = run_timed_spark_sql(spark, SHUFFLE_SQL)
+    time.sleep(SETTLE_S)
+    rc = _kill_worker2(procs)
+    survived = run_timed_spark_sql(spark, SHUFFLE_SQL)
+    spark.stop()
+    if base.sha != survived.sha:
+        raise RuntimeError(f'SIGKILL parity mismatch: base={base.sha} survived={survived.sha}')
+    return SigkillResult(
+        baseline_ms=base.elapsed_ms, survived_ms=survived.elapsed_ms, killed_pid=procs.worker2.pid,
+        killed_returncode=rc, manifest_files=_count_manifests(), parity_sha=survived.sha,
     )
 
 
-def _probe_durable_spark() -> DurableProbe:
-    os.makedirs(DURABLE_DIR, exist_ok=True)
-    spark = build_local_spark('fp-arrow-durable', PARTITIONS, DURABLE_CONF)
-    run = run_timed_spark_sql(spark, SHUFFLE_SQL)
-    time.sleep(SETTLE_S)
-    spark.stop()
-    files = sum(len(fnames) for _, _, fnames in os.walk(DURABLE_DIR))
-    return DurableProbe(elapsed_ms=run.elapsed_ms, sha=run.sha, manifest_files=files)
-
-
-def _format_report(ipc: IpcFlushBench, probe: DurableProbe) -> list[str]:
-    stock_ops = MINFLOW_DEMO_PARTS * MINFLOW_DEMO_PARTS * 2
-    stock_usd = (stock_ops / 1000.0) * GCS_CLASS_A_PER_1K
-    minflow_usd = (MINFLOW_DEMO_PARTS / 1000.0) * GCS_CLASS_A_PER_1K
-    rows = [
-        f'| Row-Object Serialization (JVM-like) | {ipc.row_pickle_ms} | — | 1.0x | — |',
-        f'| Zero-Copy Arrow IPC ZSTD Segment | {ipc.arrow_ipc_ms} | {ipc.ipc_mb} MB | **{ipc.speedup_x}x** | `{ipc.recovered_sha}` |',
+def _format_report(r: SigkillResult) -> list[str]:
+    return [
+        '# Track B: Real Multi-Process Spark Worker SIGKILL & Durable Shuffle (#77)',
         '',
-        '## 2. FlashpointShuffleDataIO Durable Manifest Flush (1M Rows, 16 Partitions)',
+        'Executed on a **real 2-worker Spark 4.0.2 Standalone cluster** over `787,722` real Hugging Face Ethereum mainnet txs (`FlashpointShuffleDataIO`).',
         '',
-        f'- Durable flush wall time: **{probe.elapsed_ms} ms** | Durable manifest files: **{probe.manifest_files}** | Parity SHA: `{probe.sha}`.',
-        f'- MinFlow `{MINFLOW_DEMO_PARTS}`-partition GCS Class A PUTs: stock `{stock_ops:,}` (`${stock_usd:.2f}`) -> MinFlow `{MINFLOW_DEMO_PARTS}` (`${minflow_usd:.4f}`).',
+        '| Metric | Measured Value |',
+        '|---|---|',
+        f'| Healthy 2-Worker Shuffle Latency | **{r.baseline_ms} ms** |',
+        f'| OS `SIGKILL` Injected | `kill -9` on Worker-2 PID `{r.killed_pid}` (exit `{r.killed_returncode}`) |',
+        f'| Post-`SIGKILL` Surviving Cluster Latency | **{r.survived_ms} ms** |',
+        f'| Durable Shuffle Manifest Files Written | **{r.manifest_files}** (`{DURABLE_DIR}`) |',
+        f'| Exact SHA-256 Parity (Pre vs Post `SIGKILL`) | `{r.parity_sha}` (identical) |',
+        '',
     ]
-    return REPORT_HEAD + rows
+
+
+def _run_guarded(procs: ClusterProcs) -> SigkillResult:
+    try:
+        return _run_sigkill_experiment(procs)
+    finally:
+        _stop_procs(procs)
 
 
 def main() -> None:
-    ipc = _bench_arrow_ipc_vs_rows()
-    probe = _probe_durable_spark()
-    write_bench_report('shuffle-recovery.md', _format_report(ipc, probe))
+    ensure_real_hf_shards()
+    shutil.rmtree(WORK_DIR, ignore_errors=True)
+    os.makedirs(DURABLE_DIR, exist_ok=True)
+    res = _run_guarded(_boot_standalone_cluster())
+    write_bench_report('shuffle-recovery.md', _format_report(res))
 
 
 if __name__ == '__main__':

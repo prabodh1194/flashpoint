@@ -153,6 +153,11 @@ class QueryResponse(BaseModel):
     strategy: str | None = None
 
 
+class ProofStepModel(BaseModel):
+    rule_id: str
+    summary: str = ''
+
+
 class OptimizeResponse(BaseModel):
     query_id: str
     baseline_ms: int
@@ -164,5 +169,9 @@ class OptimizeResponse(BaseModel):
     spark_conf: dict[str, str]
     verified_sha: str
     pinned: bool
+    cold_ms: int | None = None
+    warm_ms: int | None = None
+    vcpu_parity: str = '16-vCPU core parity'
+    proof_steps: list[ProofStepModel] = []
     baseline_profile: QueryProfile | None = None
     bespoke_profile: QueryProfile | None = None

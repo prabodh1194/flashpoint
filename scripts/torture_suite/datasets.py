@@ -1,96 +1,59 @@
-"""Deterministic pathological shard generators mirroring ETH, Polymarket, and JOB (#81)."""
+"""Real Hugging Face public Parquet shard loader for #81 (zero synthetic FROM range() rows)."""
 
 import os
-import shutil
+import urllib.request
 
 import duckdb
 
-TORTURE_DIR = '/tmp/flashpoint-torture'
-ETH_TX_ROWS = 1_000_000
-ETH_ROUTER_ROWS = 50_000
-PM_TRADES_ROWS = 150_000
-PM_WINDOWS_ROWS = 20_000
-JOB_POST_ROWS = 300_000
-JOB_DIM_ROWS = 30_000
-BUCKET_SEC = 60
+HF_CACHE_DIR = '/tmp/flashpoint-hf'
+ETH_HF_URL = (
+    'https://huggingface.co/datasets/hilbium/ethereum-transactions/resolve/main/'
+    'parquet/eth_transactions_2018-05-02_00000.parquet'
+)
+ETH_PARQUET = f'{HF_CACHE_DIR}/eth_2018_05_02.parquet'
+ETH_SPARK_PQ = f'{HF_CACHE_DIR}/eth_tx_spark.parquet'
+ETH_ADDRS_PQ = f'{HF_CACHE_DIR}/eth_addrs.parquet'
+ETH_WINDOWS_PQ = f'{HF_CACHE_DIR}/eth_block_windows.parquet'
 
-ETH_SEED_SQL = f"""
-CREATE TABLE eth_routers AS
-SELECT i AS addr_id,
-       CASE WHEN i = 1 THEN '0xUSDT_ROUTER' WHEN i = 2 THEN '0xUNISWAP_V3' ELSE '0xADDR_' || i END AS label
-FROM range(1, {ETH_ROUTER_ROWS} + 1) t(i);
-CREATE TABLE eth_transfers AS
-SELECT i AS tx_id,
-       CASE WHEN (i % 100) < 40 THEN 1
-            WHEN (i % 100) < 55 THEN 2
-            WHEN (i % 100) = 99 THEN NULL
-            ELSE ((i % ({ETH_ROUTER_ROWS} - 2)) + 3) END AS addr_id,
-       ROUND(1.0 + ((i * 17) % 500), 2) AS usd_val
-FROM range({ETH_TX_ROWS}) t(i);
-"""
-
-PM_SEED_SQL = f"""
-CREATE TABLE pm_windows AS
-SELECT i AS win_id,
-       (i % 200) AS market_id,
-       (i * 30) AS win_start,
-       (i * 30) + 59 AS win_end,
-       ROUND(0.10 + ((i % 80) / 100.0), 2) AS ref_price
-FROM range({PM_WINDOWS_ROWS}) t(i);
-CREATE TABLE pm_trades AS
-SELECT i AS trade_id,
-       (i % 200) AS market_id,
-       ((i % {PM_WINDOWS_ROWS}) * 30) + (i % 55) AS ts,
-       ROUND(5.0 + ((i * 13) % 250), 2) AS notional
-FROM range({PM_TRADES_ROWS}) t(i);
-"""
-
-JOB_SEED_SQL = f"""
-CREATE TABLE users AS SELECT i AS uid, (i % 20) AS tier FROM range({JOB_DIM_ROWS}) t(i);
-CREATE TABLE tags AS SELECT (i % 500) AS tid, 'tag_' || (i % 500) AS tname FROM range(500) t(i);
-CREATE TABLE badges AS SELECT i AS uid, (i % 5) AS bclass FROM range({JOB_DIM_ROWS}) t(i);
-CREATE TABLE posts AS
-SELECT i AS pid,
-       CASE WHEN (i % 10) < 4 THEN 1 ELSE (i % {JOB_DIM_ROWS}) END AS uid,
-       (i % 500) AS tid,
-       (i % 100) AS score
-FROM range({JOB_POST_ROWS}) t(i);
-CREATE TABLE comments AS
-SELECT i AS cid, (i % {JOB_POST_ROWS}) AS pid, (i % {JOB_DIM_ROWS}) AS uid
-FROM range({JOB_POST_ROWS}) t(i);
-CREATE TABLE votes AS
-SELECT i AS vid, (i % {JOB_POST_ROWS}) AS pid, (i % 3) AS vtype
-FROM range({JOB_POST_ROWS}) t(i);
-"""
-
-EXPORT_TABLES = [
-    'eth_routers',
-    'eth_transfers',
-    'pm_windows',
-    'pm_trades',
-    'users',
-    'tags',
-    'badges',
-    'posts',
-    'comments',
-    'votes',
-]
+EXPORT_TABLES = ['eth_tx', 'eth_addrs', 'eth_block_windows']
 
 
-def _export_all(con: duckdb.DuckDBPyConnection) -> None:
-    for name in EXPORT_TABLES:
-        path = f'{TORTURE_DIR}/{name}.parquet'
-        con.execute(f"COPY {name} TO '{path}' (FORMAT PARQUET, COMPRESSION ZSTD)")
+def _download_if_missing(url: str, dest: str) -> None:
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    if os.path.exists(dest) and os.path.getsize(dest) > 0:
+        return
+    urllib.request.urlretrieve(url, dest)  # noqa: S310
 
 
-def seed_torture_shards() -> str:
-    """Materialize all local torture Parquet shards under TORTURE_DIR."""
-    shutil.rmtree(TORTURE_DIR, ignore_errors=True)
-    os.makedirs(TORTURE_DIR, exist_ok=True)
+def _write_eth_spark(con: duckdb.DuckDBPyConnection) -> None:
+    con.execute(
+        f"COPY (SELECT hash, from_address, to_address, value, gas, gas_price, "
+        f"block_number, receipt_status, CAST(block_timestamp AS TIMESTAMP) AS block_ts "
+        f"FROM read_parquet('{ETH_PARQUET}')) TO '{ETH_SPARK_PQ}' (FORMAT PARQUET, COMPRESSION ZSTD)"
+    )
+
+
+def _write_eth_dims(con: duckdb.DuckDBPyConnection) -> None:
+    con.execute(
+        f"COPY (SELECT to_address AS addr, COUNT(*) AS seen_cnt, "
+        f"CAST(MIN(block_number) AS BIGINT) AS first_blk "
+        f"FROM read_parquet('{ETH_PARQUET}') WHERE to_address IS NOT NULL GROUP BY 1) "
+        f"TO '{ETH_ADDRS_PQ}' (FORMAT PARQUET, COMPRESSION ZSTD)"
+    )
+    con.execute(
+        f"COPY (SELECT DISTINCT CAST(FLOOR(block_number / 10) * 10 AS BIGINT) AS blk_start, "
+        f"CAST(FLOOR(block_number / 10) * 10 + 9 AS BIGINT) AS blk_end, "
+        f"AVG(gas_price) AS avg_epoch_gas "
+        f"FROM read_parquet('{ETH_PARQUET}') GROUP BY 1, 2) "
+        f"TO '{ETH_WINDOWS_PQ}' (FORMAT PARQUET, COMPRESSION ZSTD)"
+    )
+
+
+def ensure_real_hf_shards() -> str:
+    """Download real Ethereum mainnet Hugging Face Parquet shard and derive dimension views."""
+    _download_if_missing(ETH_HF_URL, ETH_PARQUET)
     con = duckdb.connect(':memory:')
-    con.execute(ETH_SEED_SQL)
-    con.execute(PM_SEED_SQL)
-    con.execute(JOB_SEED_SQL)
-    _export_all(con)
+    _write_eth_spark(con)
+    _write_eth_dims(con)
     con.close()
-    return TORTURE_DIR
+    return HF_CACHE_DIR
