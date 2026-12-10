@@ -2,7 +2,7 @@
 
 _One design language for every page. If a component disagrees with this
 document, the component loses. Source of truth: `docs/tokens.css`,
-`docs/site.css`, `docs/persona.css`, case-study `<style>`._
+`docs/site.css`, case-study `<style>`._
 
 ## 1. Palette — one blended family, four fields
 

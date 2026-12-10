@@ -92,9 +92,9 @@ def _check_line(p: Path, rel: Path, idx: int, line: str, palette: set[str]) -> N
 
 
 def _check_html_chrome(p: Path, rel: Path, text: str) -> None:
-    css_refs = ('href="tokens.css"', 'href="../tokens.css"', "persona.css", 'href="site.css"', 'href="../site.css"')
+    css_refs = ('href="tokens.css"', 'href="../tokens.css"', 'href="site.css"', 'href="../site.css"')
     if not any(ref in text for ref in css_refs):
-        violations.append(f"{rel}:1 missing tokens.css/persona.css load")
+        violations.append(f"{rel}:1 missing tokens.css/site.css load")
     if p.name == "swatch.html":
         return
     if 'class="logo"' not in text or "Join the waitlist" not in text:

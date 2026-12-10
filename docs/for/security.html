@@ -19,7 +19,8 @@
 <meta name="twitter:image" content="https://flashpointdb.com/mock-worksheet.png">
 <meta name="robots" content="index, follow">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../persona.css">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../site.css">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Do you see our data?", "acceptedAnswer": {"@type": "Answer", "text": "No. There is no hosted service in the path. The gateway, Spot compute and bucket results all run in your cloud account."}}, {"@type": "Question", "name": "Where does state live?", "acceptedAnswer": {"@type": "Answer", "text": "In your own account's state store — DynamoDB tables on AWS, Firestore on GCP. The gateway is stateless and rebuilds from that state."}}, {"@type": "Question", "name": "Can we run it without public access?", "acceptedAnswer": {"@type": "Answer", "text": "The deployment can sit in private subnets on AWS or GCP. Reaching the endpoint is your networking choice, not a requirement of the product."}}, {"@type": "Question", "name": "Is the source auditable?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. The control plane is MIT licensed and the OpenTofu deployments for AWS and GCP are readable end to end."}}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Flashpoint DB", "item": "https://flashpointdb.com/"}, {"@type": "ListItem", "position": 2, "name": "For security", "item": "https://flashpointdb.com/for/security.html"}]}</script>
 </head>
