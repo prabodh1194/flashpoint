@@ -85,10 +85,24 @@ def _verify_table_acl(base: str) -> None:
         die('alice post-grant read returned zero rows')
 
 
-def verify_platform_features(base: str, qid: str, query_resp: dict) -> None:
-    """Verify catalog explorer, per-query metering, RBAC, and table ACLs against local gateway."""
+def _verify_optimize(base: str, sql: str) -> None:
+    opt = http_json('POST', f'{base}/warehouses/demo/query/optimize', json.dumps({'sql': sql}).encode())
+    if not opt['verified_sha'] or opt['cold_ms'] < 0 or not opt['vcpu_parity']:
+        die(f'optimize response missing #83 audit fields: {opt}')
+    if not isinstance(opt['proof_steps'], list):
+        die('optimize response missing proof_steps list')
+    rules = [s['rule_id'] for s in opt['proof_steps']]
+    ok(
+        f"optimizer verified ({opt['strategy']}, {opt['baseline_ms']}ms -> {opt['bespoke_ms']}ms, "
+        f"warm={opt['warm_ms']}ms, sha={opt['verified_sha']}, proof={rules})"
+    )
+
+
+def verify_platform_features(base: str, qid: str, query_resp: dict, sql: str) -> None:
+    """Verify catalog, metering, optimizer (#78/#83), RBAC, and table ACLs against local gateway."""
     _verify_catalog(base)
     _verify_metering(base, qid, query_resp)
+    _verify_optimize(base, sql)
     _verify_rbac(base)
     _verify_table_acl(base)
     ok('RBAC & table-grain grant/revoke verified')

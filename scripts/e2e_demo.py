@@ -65,7 +65,7 @@ def run_query() -> str:
     say('step 5/5', 'running the join/group-by query')
     resp = http_json('POST', f'{base}/warehouses/demo/query', json.dumps({'sql': QUERY}).encode())
     _print_query_summary(resp)
-    verify_platform_features(base, resp['query_id'], resp)
+    verify_platform_features(base, resp['query_id'], resp, QUERY)
     return resp['query_id']
 
 
@@ -86,6 +86,7 @@ def _parse_args() -> argparse.Namespace:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument('--keep', action='store_true', help='leave Spark Connect + gateway running on exit')
+    parser.add_argument('--exit', action='store_true', help='stop demo servers and exit 0 after verification')
     parser.add_argument('--reseed', action='store_true', help='regenerate demo data even if present')
     parser.add_argument('--skip-seed', action='store_true', help='skip data seeding (must already exist)')
     return parser.parse_args()
@@ -105,6 +106,14 @@ def _register_signals(children: list[subprocess.Popen]) -> None:
     signal.signal(signal.SIGTERM, handler)
 
 
+def _finish_demo(args: argparse.Namespace, children: list[subprocess.Popen]) -> None:
+    if args.exit:
+        _stop_children(children)
+    elif not args.keep:
+        print(f'\n{DIM}press Ctrl-C to stop the demo servers{RESET}')
+        signal.pause()
+
+
 def main() -> None:
     args = _parse_args()
     os.makedirs(LOG_DIR, exist_ok=True)
@@ -118,9 +127,7 @@ def main() -> None:
     qid = run_query()
     print(f'\n{GREEN}{BOLD}done.{RESET}\n{DIM}  Spark UI : http://localhost:{SPARK_UI_PORT}')
     print(f'  Gateway  : http://localhost:{GATEWAY_PORT}/docs\n  Profile  : #/history/{qid}{RESET}')
-    if not args.keep:
-        print(f'\n{DIM}press Ctrl-C to stop the demo servers{RESET}')
-        signal.pause()
+    _finish_demo(args, children)
 
 
 if __name__ == '__main__':
