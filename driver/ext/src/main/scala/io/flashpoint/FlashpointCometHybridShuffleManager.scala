@@ -43,7 +43,9 @@ final class FlashpointCometHybridShuffleManager(
       case (cometInner: CometBlockStoreShuffleReader[K, C], b: BaseShuffleHandle[K @unchecked, _, C @unchecked]) =>
         new CometBlockStoreShuffleReader[K, C](b, Iterator.empty, context, metrics) {
           override def read(): scala.collection.Iterator[scala.Product2[K, C]] =
-            core.wrapReadIterator(cometInner, handle, context, metrics)
+            core.wrapReadIterator(
+              cometInner, handle, startMapIndex, endMapIndex, startPartition, endPartition, context, metrics
+            )
 
           override def readAsRawStream(): InputStream = {
             val primary = try {
@@ -86,7 +88,7 @@ final class FlashpointCometHybridShuffleManager(
           }
         }
       case _ =>
-        core.wrapReader(inner, handle, context, metrics)
+        core.wrapReader(inner, handle, startMapIndex, endMapIndex, startPartition, endPartition, context, metrics)
     }
   }
 

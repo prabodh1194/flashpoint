@@ -146,11 +146,96 @@ object FlashpointMapStatusBridge {
   def driverBlockManagerId: Option[BlockManagerId] =
     Option(SparkEnv.get).flatMap(e => Option(e.blockManager)).map(_.blockManagerId)
 
+  def mapOutputsOnExecutor(shuffleId: Int, executorId: String): Seq[(Long, Int)] = {
+    val env = SparkEnv.get
+    if (env == null) return Nil
+    env.mapOutputTracker match {
+      case master: MapOutputTrackerMaster =>
+        master.shuffleStatuses.get(shuffleId) match {
+          case None => Nil
+          case Some(status) =>
+            status.withMapStatuses { mapStatuses =>
+              mapStatuses.zipWithIndex.collect {
+                case (ms, idx) if ms != null && ms.location != null && ms.location.executorId == executorId =>
+                  (ms.mapId, idx)
+              }.toSeq
+            }
+        }
+      case _ => Nil
+    }
+  }
+
+  def allMapOutputsOnExecutor(executorId: String): Seq[(Int, Long, Int)] = {
+    val env = SparkEnv.get
+    if (env == null) return Nil
+    env.mapOutputTracker match {
+      case master: MapOutputTrackerMaster =>
+        val out = ArrayBuffer.empty[(Int, Long, Int)]
+        master.shuffleStatuses.foreach { case (shufId, status) =>
+          status.withMapStatuses { mapStatuses =>
+            mapStatuses.zipWithIndex.foreach {
+              case (ms, idx) if ms != null && ms.location != null && ms.location.executorId == executorId =>
+                out += ((shufId, ms.mapId, idx))
+              case _ => ()
+            }
+          }
+        }
+        out.toSeq
+      case _ => Nil
+    }
+  }
+
+  def snapshotAllMapStatuses(): Seq[(Int, Int, MapStatus)] = {
+    val env = SparkEnv.get
+    if (env == null) return Nil
+    env.mapOutputTracker match {
+      case master: MapOutputTrackerMaster =>
+        val out = ArrayBuffer.empty[(Int, Int, MapStatus)]
+        master.shuffleStatuses.foreach { case (sid, st) =>
+          st.withMapStatuses { arr =>
+            arr.zipWithIndex.foreach {
+              case (ms, idx) if ms != null => out += ((sid, idx, ms))
+              case _                       => ()
+            }
+          }
+        }
+        out.toSeq
+      case _ => Nil
+    }
+  }
+
+  def missingMapIndices(shuffleId: Int): Seq[Int] = {
+    val env = SparkEnv.get
+    if (env == null) return Nil
+    env.mapOutputTracker match {
+      case master: MapOutputTrackerMaster =>
+        master.shuffleStatuses.get(shuffleId) match {
+          case None => Nil
+          case Some(st) =>
+            st.withMapStatuses { arr =>
+              arr.zipWithIndex.collect { case (ms, idx) if ms == null => idx }.toSeq
+            }
+        }
+      case _ => Nil
+    }
+  }
+
+  def invalidateWorkerShuffleCache(shuffleId: Int): Unit = {
+    val env = SparkEnv.get
+    if (env == null) return
+    env.mapOutputTracker match {
+      case worker: MapOutputTrackerWorker =>
+        worker.unregisterShuffle(shuffleId)
+      case _ => ()
+    }
+  }
+
   def relocateMapOutput(
       shuffleId: Int,
       mapId: Long,
       mapIndex: Int,
-      targetBmId: BlockManagerId
+      targetBmId: BlockManagerId,
+      fallbackStatus: Option[MapStatus] = None
   ): Boolean = {
     val env = SparkEnv.get
     if (env == null) return false
@@ -159,17 +244,26 @@ object FlashpointMapStatusBridge {
         master.shuffleStatuses.get(shuffleId) match {
           case None => false
           case Some(status) =>
+            var needRegister: Option[MapStatus] = None
             val updated = status.withMapStatuses { mapStatuses =>
               if (mapIndex < 0 || mapIndex >= mapStatuses.length) false
               else {
                 val ms: MapStatus = mapStatuses(mapIndex)
-                if (ms == null) false
-                else {
+                if (ms != null) {
                   ms.updateLocation(targetBmId)
                   true
+                } else {
+                  fallbackStatus match {
+                    case Some(saved) =>
+                      saved.updateLocation(targetBmId)
+                      needRegister = Some(saved)
+                      true
+                    case None => false
+                  }
                 }
               }
             }
+            needRegister.foreach(saved => master.registerMapOutput(shuffleId, mapIndex, saved))
             if (updated) {
               status.invalidateSerializedMapOutputStatusCache()
               master.incrementEpoch()

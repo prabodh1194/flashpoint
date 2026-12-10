@@ -21,8 +21,8 @@ DURABLE_DIR = f'{WORK_DIR}/durable-manifests'
 DRIVER_PORT = 17078
 SPARK_UI_PORT = 14040
 PARTITIONS = 16
-MIN_MANIFESTS_TO_KILL = 2
-KILL_POLL_S = 0.05
+MIN_MANIFESTS_TO_KILL = 6
+KILL_POLL_S = 0.02
 KILL_WAIT_MAX_S = 20.0
 ETH_VIEWS = {'eth_tx': ETH_SPARK_PQ, 'eth_addrs': ETH_ADDRS_PQ}
 
@@ -122,8 +122,8 @@ def _run_mid_query_sigkill(procs: ClusterProcs, clean_sha: str, clean_ms: float)
     killer.join(timeout=2)
     attempts = _fetch_max_stage_attempts()
     spark.stop()
-    if not kill_box or kill_box[0].killed_at_s >= t_end or mid.sha != clean_sha:
-        raise RuntimeError(f'Mid-query SIGKILL check failed: box={kill_box} sha={mid.sha} vs {clean_sha}')
+    if not kill_box or kill_box[0].killed_at_s >= t_end or mid.sha != clean_sha or attempts > 1:
+        raise RuntimeError(f'SIGKILL failed: box={kill_box} sha={mid.sha}!={clean_sha} att={attempts}')
     ev = kill_box[0]
     return SigkillResult(
         clean_ms=clean_ms, midkill_ms=mid.elapsed_ms, killed_offset_ms=round((ev.killed_at_s - t_start) * 1000.0, 1),

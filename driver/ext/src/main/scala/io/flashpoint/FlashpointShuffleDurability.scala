@@ -301,6 +301,10 @@ package org.apache.spark.flashpoint {
   final case class HydrateShuffleFiles(shuffleId: Int, mapId: Long) extends Serializable
   final case class HydrateShuffleAck(ok: Boolean, detail: String) extends Serializable
   final case class RegisterPeerEndpoint(executorId: String, endpointRef: RpcEndpointRef) extends Serializable
+  final case class ProactiveRelocateExecutor(executorId: String) extends Serializable
+  final case class RestoreShuffleRequest(shuffleId: Int) extends Serializable
+  final case class RestoreShuffleResponse(restored: Int, complete: Boolean) extends Serializable
+  final case class RecordMapStatus(shuffleId: Int, mapIndex: Int, status: MapStatus) extends Serializable
 
   /** Driver RPC endpoint coordinating single-flight Peer Hydration & MapStatus relocation. */
   final class FlashpointRelocationDriverRpc(
@@ -316,11 +320,71 @@ package org.apache.spark.flashpoint {
     private val peerRefs = new ConcurrentHashMap[String, RpcEndpointRef]()
     private val inFlightRelocations = new ConcurrentHashMap[String, CompletableFuture[RelocateShuffleResponse]]()
     private val relocatedPeers = new ConcurrentHashMap[String, BlockManagerId]()
+    private val savedStatuses = new ConcurrentHashMap[(Int, Int), (MapStatus, String)]()
     private val askTimeout = rpcEnv.defaultLookupTimeout
+
+    def snapshotMapStatuses(): Unit = {
+      FlashpointMapStatusBridge.snapshotAllMapStatuses().foreach { case (sid, idx, ms) =>
+        val execId = if (ms.location != null) ms.location.executorId else ""
+        savedStatuses.putIfAbsent((sid, idx), (ms, execId))
+      }
+    }
 
     override def receive: PartialFunction[Any, Unit] = {
       case RegisterPeerEndpoint(execId, ref) =>
         peerRefs.put(execId, ref)
+
+      case RecordMapStatus(sid, idx, ms) =>
+        if (ms != null) {
+          val execId = if (ms.location != null) ms.location.executorId else ""
+          savedStatuses.put((sid, idx), (ms, execId))
+        }
+
+      case ProactiveRelocateExecutor(deadExecId) =>
+        relocateAllForDeadExecutor(deadExecId)
+    }
+
+    def relocateAllForDeadExecutor(deadExecId: String): Unit = {
+      snapshotMapStatuses()
+      FlashpointDurableShuffleStore.markExecutorDead(deadExecId)
+      val lost = FlashpointMapStatusBridge.allMapOutputsOnExecutor(deadExecId)
+      if (lost.nonEmpty) {
+        println(s"[FP-HYDRATE-PROACTIVE] dead=$deadExecId relocating=${lost.size} map outputs")
+        lost.foreach { case (shufId, mapId, mapIdx) =>
+          handleRelocate(RelocateShuffleRequest(shufId, mapId, mapIdx, deadExecId))
+        }
+      }
+    }
+
+    def handleRestoreShuffle(shuffleId: Int): RestoreShuffleResponse = synchronized {
+      val missing = FlashpointMapStatusBridge.missingMapIndices(shuffleId)
+      if (missing.isEmpty) return RestoreShuffleResponse(0, complete = true)
+      val liveBms = FlashpointMapStatusBridge
+        .liveWorkerBlockManagers(sc, "")
+        .filter(bm => !FlashpointDurableShuffleStore.isExecutorDead(bm.executorId))
+      val liveById = liveBms.map(bm => bm.executorId -> bm).toMap
+      var restored = 0
+      missing.foreach { idx =>
+        Option(savedStatuses.get((shuffleId, idx))).foreach { case (savedMs, origExec) =>
+          liveById.get(origExec) match {
+            case Some(liveBm) =>
+              if (FlashpointMapStatusBridge.relocateMapOutput(shuffleId, savedMs.mapId, idx, liveBm, Some(savedMs))) {
+                restored += 1
+              }
+            case None =>
+              FlashpointDurableShuffleStore.markExecutorDead(origExec)
+              val req = RelocateShuffleRequest(shuffleId, savedMs.mapId, idx, origExec)
+              val key = s"$shuffleId:${savedMs.mapId}:$idx"
+              val resp = executeSingleFlightRelocation(req, key, Some(savedMs))
+              if (resp.hydrated) restored += 1
+          }
+        }
+      }
+      val nowComplete = FlashpointMapStatusBridge.missingMapIndices(shuffleId).isEmpty
+      if (restored > 0) {
+        println(s"[FP-HYDRATE-RESTORE] driver restored shuffle=$shuffleId count=$restored complete=$nowComplete")
+      }
+      RestoreShuffleResponse(restored, nowComplete)
     }
 
     override def receiveAndReply(context: RpcCallContext): PartialFunction[Any, Unit] = {
@@ -331,6 +395,16 @@ package org.apache.spark.flashpoint {
       case req: RelocateShuffleRequest =>
         val resp = handleRelocate(req)
         context.reply(resp)
+
+      case RestoreShuffleRequest(shuffleId) =>
+        context.reply(handleRestoreShuffle(shuffleId))
+
+      case RecordMapStatus(sid, idx, ms) =>
+        if (ms != null) {
+          val execId = if (ms.location != null) ms.location.executorId else ""
+          savedStatuses.put((sid, idx), (ms, execId))
+        }
+        context.reply(true)
     }
 
     def handleRelocate(req: RelocateShuffleRequest): RelocateShuffleResponse = {
@@ -351,7 +425,23 @@ package org.apache.spark.flashpoint {
       }
 
       val result = try {
-        executeSingleFlightRelocation(req, key)
+        val savedOpt = Option(savedStatuses.get((req.shuffleId, req.mapIndex))).map(_._1)
+        val primary = executeSingleFlightRelocation(req, key, savedOpt)
+        if (primary.hydrated) {
+          val siblings = FlashpointMapStatusBridge.mapOutputsOnExecutor(req.shuffleId, req.deadExecutorId)
+          siblings.foreach { case (sibMapId, sibIdx) =>
+            if (sibIdx != req.mapIndex) {
+              val sibKey = s"${req.shuffleId}:$sibMapId:$sibIdx"
+              val sibSaved = Option(savedStatuses.get((req.shuffleId, sibIdx))).map(_._1)
+              executeSingleFlightRelocation(
+                RelocateShuffleRequest(req.shuffleId, sibMapId, sibIdx, req.deadExecutorId),
+                sibKey,
+                sibSaved
+              )
+            }
+          }
+        }
+        primary
       } finally {
         inFlightRelocations.remove(key)
       }
@@ -361,7 +451,8 @@ package org.apache.spark.flashpoint {
 
     private def executeSingleFlightRelocation(
         req: RelocateShuffleRequest,
-        key: String
+        key: String,
+        fallbackStatus: Option[MapStatus] = None
     ): RelocateShuffleResponse = {
       val candidates = FlashpointMapStatusBridge
         .liveWorkerBlockManagers(sc, req.deadExecutorId)
@@ -381,10 +472,14 @@ package org.apache.spark.flashpoint {
               hydrateLocally(currentAppId, conf, resolver, req.shuffleId, req.mapId)
           }
           if (!peerAck.ok) {
+            println(s"[FP-HYDRATE-FAIL] shuffle=${req.shuffleId} map=${req.mapId} dead=${req.deadExecutorId} reason=${peerAck.detail}")
             RelocateShuffleResponse(hydrated = false, None, peerAck.detail)
           } else {
-            FlashpointMapStatusBridge.relocateMapOutput(req.shuffleId, req.mapId, req.mapIndex, peerBm)
+            FlashpointMapStatusBridge.relocateMapOutput(req.shuffleId, req.mapId, req.mapIndex, peerBm, fallbackStatus)
             relocatedPeers.put(key, peerBm)
+            println(
+              s"[FP-HYDRATE] relocated shuffle=${req.shuffleId} map=${req.mapId} dead=${req.deadExecutorId} -> peer=${peerBm.executorId} (${peerAck.detail})"
+            )
             RelocateShuffleResponse(hydrated = true, Some(peerBm), "peer-hydrated")
           }
       }
@@ -446,10 +541,14 @@ package org.apache.spark.flashpoint {
     val EndpointName = "FlashpointShuffleRelocation"
     @volatile private var driverEndpointRef: RpcEndpointRef = _
     @volatile private var localRpcHandler: RelocateShuffleRequest => RelocateShuffleResponse = _
+    @volatile private var localRestoreHandler: Int => RestoreShuffleResponse = _
+    @volatile private var localRecordHandler: (Int, Int, MapStatus) => Unit = _
 
     def bindLocalDriver(endpoint: FlashpointRelocationDriverRpc, ref: RpcEndpointRef): Unit = {
       driverEndpointRef = ref
       localRpcHandler = endpoint.handleRelocate
+      localRestoreHandler = endpoint.handleRestoreShuffle
+      localRecordHandler = (sid, idx, ms) => ref.send(RecordMapStatus(sid, idx, ms))
     }
 
     def resolveDriverEndpoint(rpcEnv: RpcEnv, driverHost: String, driverPort: Int): RpcEndpointRef = {
@@ -468,6 +567,29 @@ package org.apache.spark.flashpoint {
       val timeout = Try(SparkEnv.get.rpcEnv.defaultLookupTimeout).getOrElse(RpcTimeout(conf, "spark.rpc.askTimeout", "30s"))
       Try(ref.askSync[RelocateShuffleResponse](req, timeout)).getOrElse(
         RelocateShuffleResponse(hydrated = false, None, "relocation-rpc-error")
+      )
+    }
+
+    def recordMapStatus(conf: SparkConf, shuffleId: Int, mapIndex: Int, status: MapStatus): Unit = {
+      if (status == null) return
+      if (localRecordHandler != null) {
+        localRecordHandler(shuffleId, mapIndex, status)
+        return
+      }
+      val ref = driverEndpointRef
+      if (ref != null) {
+        val timeout = RpcTimeout(conf, "spark.flashpoint.shuffle.recordTimeout", "2s")
+        Try(ref.askSync[Boolean](RecordMapStatus(shuffleId, mapIndex, status), timeout))
+      }
+    }
+
+    def requestRestoreShuffle(conf: SparkConf, shuffleId: Int): RestoreShuffleResponse = {
+      if (localRestoreHandler != null) return localRestoreHandler(shuffleId)
+      val ref = driverEndpointRef
+      if (ref == null) return RestoreShuffleResponse(0, complete = false)
+      val timeout = Try(SparkEnv.get.rpcEnv.defaultLookupTimeout).getOrElse(RpcTimeout(conf, "spark.rpc.askTimeout", "30s"))
+      Try(ref.askSync[RestoreShuffleResponse](RestoreShuffleRequest(shuffleId), timeout)).getOrElse(
+        RestoreShuffleResponse(0, complete = false)
       )
     }
   }
@@ -505,6 +627,12 @@ package org.apache.spark.flashpoint {
           } else if (status.isDefined) {
             val activeConf = Option(SparkEnv.get).map(_.conf).getOrElse(conf)
             val appId = FlashpointDurableShuffleStore.resolveAppId(activeConf)
+            FlashpointShuffleRelocationClient.recordMapStatus(
+              activeConf,
+              handle.shuffleId,
+              context.partitionId(),
+              status.get
+            )
             FlashpointDurableShuffleStore.enqueueAsyncFlush(
               activeConf,
               appId,
@@ -522,12 +650,18 @@ package org.apache.spark.flashpoint {
     def wrapReader[K, C](
         inner: ShuffleReader[K, C],
         handle: ShuffleHandle,
+        startMapIndex: Int,
+        endMapIndex: Int,
+        startPartition: Int,
+        endPartition: Int,
         context: TaskContext,
         metrics: ShuffleReadMetricsReporter
     ): ShuffleReader[K, C] = {
       new ShuffleReader[K, C] {
         override def read(): scala.collection.Iterator[scala.Product2[K, C]] =
-          wrapReadIterator(inner, handle, context, metrics)
+          wrapReadIterator(
+            inner, handle, startMapIndex, endMapIndex, startPartition, endPartition, context, metrics
+          )
       }
     }
 
@@ -540,10 +674,24 @@ package org.apache.spark.flashpoint {
         context: TaskContext,
         metrics: ShuffleReadMetricsReporter
     ): ShuffleReader[K, C] = {
-      val inner = delegate.getReader[K, C](
-        handle, startMapIndex, endMapIndex, startPartition, endPartition, context, metrics
-      )
-      wrapReader(inner, handle, context, metrics)
+      val inner = try {
+        delegate.getReader[K, C](
+          handle, startMapIndex, endMapIndex, startPartition, endPartition, context, metrics
+        )
+      } catch {
+        case mfe: org.apache.spark.shuffle.MetadataFetchFailedException =>
+          val resp = FlashpointShuffleRelocationClient.requestRestoreShuffle(conf, handle.shuffleId)
+          if (resp.restored > 0 || resp.complete) {
+            FlashpointMapStatusBridge.clearTaskFetchFailed(context)
+            FlashpointMapStatusBridge.invalidateWorkerShuffleCache(handle.shuffleId)
+            delegate.getReader[K, C](
+              handle, startMapIndex, endMapIndex, startPartition, endPartition, context, metrics
+            )
+          } else {
+            throw mfe
+          }
+      }
+      wrapReader(inner, handle, startMapIndex, endMapIndex, startPartition, endPartition, context, metrics)
     }
 
     def recoverFetchFailedBlock(
@@ -572,7 +720,9 @@ package org.apache.spark.flashpoint {
         val peerBm: BlockManagerId = resp.peerBmId.get
         FlashpointMapStatusBridge.clearTaskFetchFailed(context)
         FlashpointMapStatusBridge.fetchPeerOrLocalBlock(shuffleId, mapId, reduceId, peerBm) match {
-          case Some(buf) => Right((deadBm, shuffleId, mapId, mapIndex, reduceId, buf))
+          case Some(buf) =>
+            println(s"[FP-HYDRATE-RECOVER] shuffle=$shuffleId map=$mapId reduce=$reduceId peer=${peerBm.executorId}")
+            Right((deadBm, shuffleId, mapId, mapIndex, reduceId, buf))
           case None      => Left(ffe)
         }
       } else {
@@ -604,20 +754,32 @@ package org.apache.spark.flashpoint {
     def wrapReadIterator[K, C](
         inner: ShuffleReader[K, C],
         handle: ShuffleHandle,
+        startMapIndex: Int,
+        endMapIndex: Int,
+        startPartition: Int,
+        endPartition: Int,
         context: TaskContext,
         metrics: ShuffleReadMetricsReporter
     ): scala.collection.Iterator[scala.Product2[K, C]] = {
-      val baseHandle = handle match {
-        case b: BaseShuffleHandle[_, _, _] => Some(b.dependency.asInstanceOf[ShuffleDependency[K, _, C]])
-        case _                             => None
-      }
-      def recoverSingle(ffe: FetchFailedException): Iterator[(K, C)] = {
+      def reopenOrRetryTask(ffe: FetchFailedException, emittedAny: Boolean): Iterator[Product2[K, C]] = {
         recoverFetchFailedBlock(ffe, context) match {
-          case Right((_, shuffleId, mapId, _, reduceId, buf)) if baseHandle.isDefined =>
-            FlashpointMapStatusBridge.deserializeBlockRecords[K, C](
-              baseHandle.get, ShuffleBlockId(shuffleId, mapId, reduceId), buf, metrics
-            )
-          case _ =>
+          case Right((_, shuffleId, _, _, _, buf)) =>
+            Try(buf.release())
+            FlashpointMapStatusBridge.invalidateWorkerShuffleCache(shuffleId)
+            if (!emittedAny) {
+              println(s"[FP-HYDRATE-REOPEN] shuffle=$shuffleId reopening reader cleanly (0 rows emitted)")
+              delegate.getReader[K, C](
+                handle, startMapIndex, endMapIndex, startPartition, endPartition, context, metrics
+              ).read()
+            } else {
+              // Records were already yielded downstream; retry only this reduce task cleanly
+              // (FetchFailed already cleared so DAGScheduler does NOT recompute the map stage).
+              println(s"[FP-HYDRATE-RETRY-TASK] shuffle=$shuffleId retrying single reduce task cleanly")
+              throw new java.io.IOException(
+                s"Flashpoint relocated lost shuffle=$shuffleId blocks; retrying single reduce task"
+              )
+            }
+          case Left(orig) =>
             val fieldBm = classOf[FetchFailedException].getDeclaredField("bmAddress")
             val fieldShuf = classOf[FetchFailedException].getDeclaredField("shuffleId")
             val fieldMapId = classOf[FetchFailedException].getDeclaredField("mapId")
@@ -625,44 +787,45 @@ package org.apache.spark.flashpoint {
             val fieldRedId = classOf[FetchFailedException].getDeclaredField("reduceId")
             Seq(fieldBm, fieldShuf, fieldMapId, fieldMapIdx, fieldRedId).foreach(_.setAccessible(true))
             FlashpointMapStatusBridge.throwExactFetchFailed(
-              fieldBm.get(ffe).asInstanceOf[BlockManagerId],
-              fieldShuf.getInt(ffe),
-              fieldMapId.getLong(ffe),
-              fieldMapIdx.getInt(ffe),
-              fieldRedId.getInt(ffe),
-              ffe
+              fieldBm.get(orig).asInstanceOf[BlockManagerId],
+              fieldShuf.getInt(orig),
+              fieldMapId.getLong(orig),
+              fieldMapIdx.getInt(orig),
+              fieldRedId.getInt(orig),
+              orig
             )
         }
       }
 
-      val innerIter = try {
+      var activeIter: Iterator[Product2[K, C]] = try {
         inner.read()
       } catch {
-        case ffe: FetchFailedException => return recoverSingle(ffe)
+        case ffe: FetchFailedException => reopenOrRetryTask(ffe, emittedAny = false)
       }
       new scala.collection.Iterator[scala.Product2[K, C]] {
-        private var recoveredIter: Iterator[(K, C)] = Iterator.empty
+        private var emittedAny = false
 
         override def hasNext: Boolean = {
-          if (recoveredIter.hasNext) return true
           try {
-            innerIter.hasNext
+            activeIter.hasNext
           } catch {
             case ffe: FetchFailedException =>
-              recoveredIter = recoverSingle(ffe)
-              recoveredIter.hasNext
+              activeIter = reopenOrRetryTask(ffe, emittedAny)
+              activeIter.hasNext
           }
         }
 
         override def next(): scala.Product2[K, C] = {
-          if (recoveredIter.hasNext) return recoveredIter.next()
           try {
-            innerIter.next()
+            val elem = activeIter.next()
+            emittedAny = true
+            elem
           } catch {
             case ffe: FetchFailedException =>
-              recoveredIter = recoverSingle(ffe)
-              if (recoveredIter.hasNext) recoveredIter.next()
-              else throw new java.util.NoSuchElementException("recovered stream exhausted")
+              activeIter = reopenOrRetryTask(ffe, emittedAny)
+              val elem = activeIter.next()
+              emittedAny = true
+              elem
           }
         }
       }
@@ -763,6 +926,21 @@ package org.apache.spark.flashpoint {
         val endpoint = new FlashpointRelocationDriverRpc(env.rpcEnv, sc, conf)
         val ref = env.rpcEnv.setupEndpoint(FlashpointShuffleRelocationClient.EndpointName, endpoint)
         FlashpointShuffleRelocationClient.bindLocalDriver(endpoint, ref)
+        sc.addSparkListener(new org.apache.spark.scheduler.SparkListener {
+          override def onTaskEnd(ev: org.apache.spark.scheduler.SparkListenerTaskEnd): Unit = {
+            if (ev.taskType == "ShuffleMapTask" && ev.reason == org.apache.spark.Success) {
+              Try(endpoint.snapshotMapStatuses())
+            }
+          }
+
+          override def onStageCompleted(ev: org.apache.spark.scheduler.SparkListenerStageCompleted): Unit = {
+            Try(endpoint.snapshotMapStatuses())
+          }
+
+          override def onExecutorRemoved(ev: org.apache.spark.scheduler.SparkListenerExecutorRemoved): Unit = {
+            Try(ref.send(ProactiveRelocateExecutor(ev.executorId)))
+          }
+        })
         java.util.Collections.emptyMap()
       }
     }
