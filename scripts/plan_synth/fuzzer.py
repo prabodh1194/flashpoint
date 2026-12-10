@@ -13,6 +13,8 @@ HOT_KEY_THRESHOLD = 15
 SEED_ADVERSARIAL_SQL = """
 CREATE TABLE dims (k INT, grp VARCHAR);
 INSERT INTO dims VALUES (1, 'shared'), (2, 'warm'), (3, 'shared'), (NULL, 'null_grp');
+CREATE TABLE regions (grp VARCHAR, tier VARCHAR, active BOOLEAN);
+INSERT INTO regions VALUES ('shared', 'gold', true), ('warm', 'silver', true), ('cold', 'bronze', false);
 CREATE TABLE orders (id INT, k INT, val DOUBLE);
 INSERT INTO orders
 SELECT i AS id,
@@ -47,21 +49,29 @@ def _seed_adversarial() -> duckdb.DuckDBPyConnection:
     return con
 
 
-def check_candidate_equivalence(label: str, orig_sql: str, cand_sql: str) -> FuzzVerdict:
-    """Execute original vs candidate SQL on 50 adversarial NULL/duplicate rows in <50ms."""
-    con = _seed_adversarial()
+def _run_equiv_pair(
+    con: duckdb.DuckDBPyConnection, label: str, orig_sql: str, cand_sql: str, ok_msg: str
+) -> FuzzVerdict:
     t0 = time.perf_counter()
-    orig_sha = _exec_duckdb(con, orig_sql)
-    cand_sha = _exec_duckdb(con, cand_sql)
+    orig_sha, cand_sha = _exec_duckdb(con, orig_sql), _exec_duckdb(con, cand_sql)
     elapsed_ms = round((time.perf_counter() - t0) * MS_PER_S, 2)
     con.close()
     passed = orig_sha == cand_sha
-    reason = 'exact multiset SHA parity on NULL/dup/negative rows' if passed else 'COUNTEREXAMPLE: NULL/agg mismatch'
     return FuzzVerdict(
-        label=label,
-        passed=passed,
-        elapsed_ms=elapsed_ms,
-        orig_sha=orig_sha,
-        cand_sha=cand_sha,
-        reason=reason,
+        label=label, passed=passed, elapsed_ms=elapsed_ms,
+        orig_sha=orig_sha, cand_sha=cand_sha,
+        reason=ok_msg if passed else 'COUNTEREXAMPLE: NULL/agg mismatch',
     )
+
+
+def check_candidate_equivalence(label: str, orig_sql: str, cand_sql: str) -> FuzzVerdict:
+    """Execute original vs candidate SQL on 50 adversarial NULL/duplicate rows in <50ms."""
+    return _run_equiv_pair(_seed_adversarial(), label, orig_sql, cand_sql, 'exact multiset SHA parity on NULL/dup/neg')
+
+
+def check_parquet_equivalence(label: str, views: dict[str, str], orig_sql: str, cand_sql: str) -> FuzzVerdict:
+    """Execute original vs candidate SQL on real Parquet views in DuckDB and verify SHA parity."""
+    con = duckdb.connect(':memory:')
+    for name, path in views.items():
+        con.execute(f"CREATE VIEW {name} AS SELECT * FROM read_parquet('{path}')")
+    return _run_equiv_pair(con, label, orig_sql, cand_sql, 'exact SHA parity on real HF Parquet')

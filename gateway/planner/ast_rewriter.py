@@ -17,7 +17,7 @@ class JoinSpec:
     dim_alias: str = ''
     fact_key: str = ''
     dim_key: str = ''
-    where_sql: str = ''
+    join_count: int = 0
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -33,22 +33,23 @@ class JoinParts:
     fact_tbl: exp.Table | None = None
     dim_tbl: exp.Table | None = None
     on_expr: exp.EQ | None = None
-    where_sql: str = ''
+    join_count: int = 0
 
 
 def _find_join_parts(tree: exp.Select) -> JoinParts:
-    joins = list(tree.find_all(exp.Join))
+    joins = list(tree.args['joins']) if 'joins' in tree.args else []
     from_node = tree.find(exp.From)
-    where_node = tree.find(exp.Where)
-    if len(joins) != 1 or from_node is None or not isinstance(from_node.this, exp.Table):
+    if not joins or from_node is None or not isinstance(from_node.this, exp.Table):
         return JoinParts()
-    on_expr = joins[0].find(exp.EQ)
-    if not isinstance(joins[0].this, exp.Table) or on_expr is None:
+    first = joins[0]
+    if first.side or not isinstance(first.this, exp.Table) or 'on' not in first.args:
         return JoinParts()
-    where_sql = f' {where_node.sql(dialect="spark")}' if where_node is not None else ''
+    on_expr = first.args['on']
+    if not isinstance(on_expr, exp.EQ):
+        return JoinParts()
     return JoinParts(
-        ok=True, fact_tbl=from_node.this, dim_tbl=joins[0].this,
-        on_expr=on_expr, where_sql=where_sql,
+        ok=True, fact_tbl=from_node.this, dim_tbl=first.this,
+        on_expr=on_expr, join_count=len(joins),
     )
 
 
@@ -60,12 +61,14 @@ def _extract_join_spec(tree: exp.Select) -> JoinSpec:
     if not isinstance(left_c, exp.Column) or not isinstance(right_c, exp.Column):
         return JoinSpec()
     fa, da = p.fact_tbl.alias or p.fact_tbl.name, p.dim_tbl.alias or p.dim_tbl.name
+    if {left_c.table, right_c.table} != {fa, da}:
+        return JoinSpec()
     fk = left_c.name if left_c.table == fa else right_c.name
     dk = right_c.name if right_c.table == da else left_c.name
-    fact_s, dim_s = p.fact_tbl.sql(dialect='spark'), p.dim_tbl.sql(dialect='spark')
     return JoinSpec(
-        matched=True, fact_sql=fact_s, fact_alias=fa, dim_sql=dim_s,
-        dim_alias=da, fact_key=fk, dim_key=dk, where_sql=p.where_sql,
+        matched=True, fact_sql=p.fact_tbl.sql(dialect='spark'), fact_alias=fa,
+        dim_sql=p.dim_tbl.sql(dialect='spark'), dim_alias=da,
+        fact_key=fk, dim_key=dk, join_count=p.join_count,
     )
 
 
@@ -80,10 +83,12 @@ def _rewrite_col_refs(node: exp.Expr, aliases: set[str], carried: dict[str, str]
 
 def _build_outer_query(tree: exp.Select, spec: JoinSpec, carried: dict[str, str]) -> str:
     outer = tree.copy()
-    outer.set('joins', None)
-    outer.set('where', None)
+    rest_joins = list(outer.args['joins'])[1:] if 'joins' in outer.args else []
+    outer.set('joins', rest_joins or None)
     outer.set('from_', exp.From(this=exp.to_table('__fp_combined')))
     _rewrite_col_refs(outer, {spec.fact_alias, spec.dim_alias}, carried)
+    if not carried:
+        carried['__fp_one'] = '1 AS __fp_one'
     return outer.sql(dialect='spark')
 
 
@@ -124,10 +129,10 @@ def _assemble_splitjoin_sql(
         f'HAVING COUNT(*) >= {threshold}), '
         f'__fp_heavy AS (SELECT /*+ BROADCAST({spec.dim_alias}) */ {proj} FROM {spec.fact_sql} '
         f'JOIN __fp_hot __h ON {spec.fact_alias}.{spec.fact_key} = __h.__k '
-        f'JOIN {spec.dim_sql} ON {join_on}{spec.where_sql}), '
+        f'JOIN {spec.dim_sql} ON {join_on}), '
         f'__fp_light AS (SELECT {proj} FROM {spec.fact_sql} '
         f'LEFT ANTI JOIN __fp_hot __h ON {spec.fact_alias}.{spec.fact_key} <=> __h.__k '
-        f'JOIN {spec.dim_sql} ON {join_on}{spec.where_sql}), '
+        f'JOIN {spec.dim_sql} ON {join_on}), '
         f'__fp_combined AS (SELECT {cols} FROM __fp_heavy UNION ALL SELECT {cols} FROM __fp_light) '
         f'{outer_sql}'
     )
@@ -148,6 +153,7 @@ def rewrite_sql_splitjoin(sql: str, threshold: int = DEFAULT_HOT_THRESHOLD) -> R
     carried: dict[str, str] = {}
     outer_sql = _build_outer_query(tree, spec, carried)
     rewritten = _assemble_splitjoin_sql(spec, carried, outer_sql, threshold)
-    summary = f'NULL-safe SplitJoin on {spec.fact_alias}.{spec.fact_key}'
+    tbl_n = spec.join_count + 1
+    summary = f'NULL-safe SplitJoin ({tbl_n}-table) on {spec.fact_alias}.{spec.fact_key}'
     steps.append({'rule_id': _splitjoin_rule_id(tree), 'summary': summary})
     return RewriteResult(sql=rewritten, proof_steps=steps, changed=True)

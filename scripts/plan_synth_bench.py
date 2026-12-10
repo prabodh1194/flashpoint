@@ -3,12 +3,34 @@
 
 from local_spark import write_bench_report
 from plan_synth.egraph_rules import BlueprintTrace, estimate_minflow_usd, synthesize_verified_blueprint
-from plan_synth.fuzzer import HOT_KEY_THRESHOLD, FuzzVerdict, check_candidate_equivalence
+from plan_synth.fuzzer import (
+    HOT_KEY_THRESHOLD,
+    FuzzVerdict,
+    check_candidate_equivalence,
+    check_parquet_equivalence,
+)
+from torture_suite.datasets import ETH_ADDRS_PQ, ETH_SPARK_PQ, ETH_TS_WINDOWS_PQ, ensure_real_hf_shards
 
 ORIG_SQL = (
     'SELECT d.grp, COUNT(*) AS cnt, ROUND(AVG(o.val), 2) AS avg_val '
     'FROM orders o JOIN dims d ON o.k = d.k GROUP BY d.grp ORDER BY d.grp'
 )
+
+MULTI_JOIN_SQL = (
+    'SELECT r.tier, d.grp, COUNT(*) AS cnt, ROUND(AVG(o.val), 2) AS avg_val '
+    'FROM orders o JOIN dims d ON o.k = d.k JOIN regions r ON d.grp = r.grp '
+    'WHERE o.val > -10 AND r.active = true GROUP BY r.tier, d.grp ORDER BY r.tier, d.grp'
+)
+
+REAL_ETH_3TBL_SQL = (
+    'SELECT w.center_ts, COUNT(*) AS tx_cnt, ROUND(AVG(t.gas), 2) AS avg_gas '
+    'FROM eth_tx t JOIN eth_addrs d ON t.to_address = d.addr '
+    'JOIN eth_ts_windows w ON t.block_ts BETWEEN w.center_ts - INTERVAL 30 MINUTE '
+    'AND w.center_ts + INTERVAL 30 MINUTE '
+    'WHERE d.seen_cnt >= 100 AND w.avg_hr_gas > 0 GROUP BY w.center_ts ORDER BY w.center_ts'
+)
+ETH_3TBL_VIEWS = {'eth_tx': ETH_SPARK_PQ, 'eth_addrs': ETH_ADDRS_PQ, 'eth_ts_windows': ETH_TS_WINDOWS_PQ}
+ETH_HOT_THRESHOLD = 10_000
 
 BUGGY_NOT_IN_SQL = (
     'WITH hot AS (SELECT k FROM orders GROUP BY k HAVING COUNT(*) >= 15), '
@@ -47,15 +69,20 @@ def _build_report(bp: BlueprintTrace, verdicts: list[FuzzVerdict]) -> list[str]:
 
 
 def main() -> None:
-    bp = synthesize_verified_blueprint('Skewed AVG Join', ORIG_SQL, 'k', HOT_KEY_THRESHOLD)
+    ensure_real_hf_shards()
+    bp2 = synthesize_verified_blueprint('2-Table Skewed AVG', ORIG_SQL, 'k', HOT_KEY_THRESHOLD)
+    bp3 = synthesize_verified_blueprint('3-Table Skewed AVG', MULTI_JOIN_SQL, 'k', HOT_KEY_THRESHOLD)
+    bp_eth = synthesize_verified_blueprint('Real HF ETH 3-Table', REAL_ETH_3TBL_SQL, 'to_address', ETH_HOT_THRESHOLD)
     verdicts = [
-        check_candidate_equivalence('Verified SplitJoin (LEFT ANTI + agg above UNION)', ORIG_SQL, bp.rewritten_sql),
+        check_candidate_equivalence('Verified 2-Table SplitJoin (LEFT ANTI + agg above UNION)', ORIG_SQL, bp2.rewritten_sql),
+        check_candidate_equivalence('Verified 3-Table SplitJoin (orders x dims x regions)', MULTI_JOIN_SQL, bp3.rewritten_sql),
+        check_parquet_equivalence('Verified Real HF ETH 3-Table (787K txs x addrs x windows)', ETH_3TBL_VIEWS, REAL_ETH_3TBL_SQL, bp_eth.rewritten_sql),
         check_candidate_equivalence('Buggy LLM Candidate 1 (NOT IN with NULL hot-key)', ORIG_SQL, BUGGY_NOT_IN_SQL),
         check_candidate_equivalence('Buggy LLM Candidate 2 (AVG pushed below UNION)', ORIG_SQL, BUGGY_AVG_BELOW_UNION_SQL),
     ]
-    if not verdicts[0].passed or verdicts[1].passed or verdicts[2].passed:
+    if not all(v.passed for v in verdicts[:3]) or any(v.passed for v in verdicts[3:]):
         raise RuntimeError(f'Fuzzer gate sanity check failed: {verdicts}')
-    write_bench_report('plan-synth.md', _build_report(bp, verdicts))
+    write_bench_report('plan-synth.md', _build_report(bp3, verdicts))
 
 
 if __name__ == '__main__':
