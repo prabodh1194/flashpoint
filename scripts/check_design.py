@@ -33,27 +33,23 @@ import re
 import sys
 from pathlib import Path
 
+from design_guards import (
+    check_stylesheets_resolve,
+    check_svg_fonts,
+    check_web_palette,
+    footer_violations,
+    inline_style_violations,
+)
+
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 EXEMPT = {"mockups.html", "swatch.html"}
-CANONICAL_FOOTER_HREFS = [
-    "/", "/worksheet.html", "/query-profile.html", "/cost-center.html",
-    "/case-study.html", "/snowflake-alternative.html", "/serverless-spark-connect.html",
-    "/quickstart.html", "/deploy.html", "/for/platform-engineers.html",
-    "/for/cost.html", "/for/security.html", "https://github.com/prabodh1194/flashpoint",
-]
 NAV_CURRENT = {
     "worksheet.html": "/worksheet.html",
     "query-profile.html": "/query-profile.html",
     "cost-center.html": "/cost-center.html",
     "case-study.html": "/case-study.html",
 }
-INLINE_STYLE_BUDGET = 1024
-WEB_FORBIDDEN = [
-    "ibm plex", "#ff6b00", "#ff8533", "#30d158", "#ff453a", "#000000",
-    "239,68,68", "239, 68, 68", "34,197,94", "34, 197, 94",
-    "#22c55e", "#8b93a8", "255, 107, 0", "255,107,0",
-]
 EXTRA_HEX = {
     # mosaic steps, budget plate, security palette blocks, sunburst aqua
     "#87A878", "#B4BAA4", "#B9B4C8", "#E8C86A", "#FF9E6B",
@@ -133,65 +129,20 @@ def _check_html_chrome(p: Path, rel: Path, text: str) -> None:
 
 
 def _check_shell_parity(p: Path, rel: Path, text: str) -> None:
-    if "persona.css" in text:
-        violations.append(f"{rel}:1 persona.css reference (folded into site.css)")
-    if "cloudflareinsights.com/beacon.min.js" not in text:
-        violations.append(f"{rel}:1 missing Cloudflare beacon")
-    if "funnel.js" not in text:
-        violations.append(f"{rel}:1 missing funnel tracker")
-    if "umami" in text.lower():
-        violations.append(f"{rel}:1 stray umami snippet (funnel.js is canonical)")
-    if 'id="waitlist"' not in text:
-        violations.append(f"{rel}:1 missing on-page #waitlist target")
-    if 'href="#waitlist"' not in text:
-        violations.append(f"{rel}:1 nav CTA must target same-page #waitlist")
     current = NAV_CURRENT.get(p.name)
-    if current and f'href="{current}" aria-current="page"' not in text:
-        violations.append(f"{rel}:1 missing aria-current on own nav link")
-    foot = re.search(r"<footer.*?</footer>", text, re.S)
-    hrefs = re.findall(r'href="([^"]+)"', foot.group(0)) if foot else []
-    if hrefs != CANONICAL_FOOTER_HREFS:
-        violations.append(f"{rel}:1 footer link set diverges from canonical")
-    for m in re.finditer(r"<style[^>]*>(.*?)</style>", text, re.S):
-        if "<noscript>" in text[max(0, m.start() - 12):m.start()]:
-            continue
-        if len(m.group(1)) > INLINE_STYLE_BUDGET:
-            violations.append(f"{rel}:1 inline <style> over {INLINE_STYLE_BUDGET}B (extract to site.css/book.css)")
-
-
-def check_stylesheets_resolve() -> None:
-    if (DOCS / "persona.css").exists():
-        violations.append("docs/persona.css: deleted by consolidation (rules live in site.css)")
-    for p in sorted(DOCS.rglob("*.html")):
-        if p.name in EXEMPT:
-            continue
-        text = p.read_text(errors="ignore")
-        for ref in re.findall(r'href="([^"]+\.css)"', text):
-            if ref.startswith("http"):
-                continue
-            if not (p.parent / ref).resolve().exists():
-                violations.append(f"{p.relative_to(ROOT)}:1 local stylesheet missing: {ref}")
-
-
-def check_svg_fonts() -> None:
-    for art_dir in ("v3", "v4"):
-        for svg in sorted((DOCS / "art" / art_dir).glob("*.svg")):
-            text = svg.read_text(errors="ignore")
-            if re.search(r"font-family[^>]{0,80}(Anton|Inter)", text) and "@font-face" not in text:
-                violations.append(f"{svg.relative_to(ROOT)}:1 poster names Anton/Inter without embedded @font-face")
-
-
-def check_web_palette() -> None:
-    web_src = ROOT / "web" / "src"
-    if not web_src.exists():
-        return
-    for p in sorted(web_src.rglob("*")):
-        if p.suffix not in (".jsx", ".js", ".css"):
-            continue
-        low = p.read_text(errors="ignore").lower()
-        for bad in WEB_FORBIDDEN:
-            if bad in low:
-                violations.append(f"{p.relative_to(ROOT)}:1 legacy web palette literal {bad!r}")
+    checks = [
+        ("persona.css" in text, f"{rel}:1 persona.css reference (folded into site.css)"),
+        ("cloudflareinsights.com/beacon.min.js" not in text, f"{rel}:1 missing Cloudflare beacon"),
+        ("funnel.js" not in text, f"{rel}:1 missing funnel tracker"),
+        ("umami" in text.lower(), f"{rel}:1 stray umami snippet (funnel.js is canonical)"),
+        ('id="waitlist"' not in text, f"{rel}:1 missing on-page #waitlist target"),
+        ('href="#waitlist"' not in text, f"{rel}:1 nav CTA must target same-page #waitlist"),
+        (bool(current) and f'href="{current}" aria-current="page"' not in text,
+         f"{rel}:1 missing aria-current on own nav link"),
+    ]
+    violations.extend(msg for bad, msg in checks if bad)
+    violations.extend(footer_violations(rel, text))
+    violations.extend(inline_style_violations(rel, text))
 
 
 def _check_file(p: Path, palette: set[str]) -> None:
@@ -241,9 +192,9 @@ if __name__ == "__main__":
     check_tree()
     check_stat_cards()
     check_badges()
-    check_stylesheets_resolve()
-    check_svg_fonts()
-    check_web_palette()
+    violations.extend(check_stylesheets_resolve(DOCS, ROOT, EXEMPT))
+    violations.extend(check_svg_fonts(DOCS, ROOT))
+    violations.extend(check_web_palette(ROOT))
     if violations:
         print(f"DESIGN CHECK: {len(violations)} violation(s)")
         for v in violations:
