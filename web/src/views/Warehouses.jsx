@@ -282,8 +282,8 @@ const s = {
   createBtnBusy: { opacity: 0.7, cursor: 'not-allowed' },
   sizeMenu: {
     position: 'absolute', top: 34, right: 0, zIndex: 10, minWidth: 180,
-    background: 'var(--bg-raised)', border: '1px solid var(--border)', borderRadius: 'var(--radius)',
-    border: '1px solid var(--border)', overflow: 'hidden',
+    background: 'var(--bg-raised)', border: '1px solid var(--border)',
+    borderRadius: 'var(--radius)', overflow: 'hidden',
   },
   sizeOption: {
     display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%',
@@ -326,8 +326,8 @@ const s = {
   },
   resizeOptions: {
     position: 'absolute', top: 26, left: 0, zIndex: 10, display: 'flex', gap: 4, flexWrap: 'wrap',
-    background: 'var(--bg-raised)', border: '1px solid var(--border)', borderRadius: 'var(--radius)',
-    padding: 8, border: '1px solid var(--border)',
+    background: 'var(--bg-raised)', border: '1px solid var(--border)',
+    borderRadius: 'var(--radius)', padding: 8,
   },
   resizeOption: {
     height: 24, padding: '0 8px', background: 'var(--bg-surface)', border: '1px solid var(--border)',
