@@ -249,5 +249,5 @@ const s = {
   empty: { flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: 'var(--text-dim)' },
   emptyText: { fontSize: 12, color: 'var(--text-dim)' },
   sparkWrap: { display: 'inline-flex', alignItems: 'flex-end', gap: 2, height: 14, width: 46, padding: '1px 2px', borderRadius: 3, background: 'color-mix(in srgb, var(--text-primary) 6%, transparent)' },
-  sparkBar: { flex: 1, minHeight: 2, borderRadius: 1, background: 'linear-gradient(180deg, rgba(243,112,30,0.9), rgba(243,112,30,0.35))' },
+  sparkBar: { flex: 1, minHeight: 2, borderRadius: 1, background: 'var(--amber)' },
 }

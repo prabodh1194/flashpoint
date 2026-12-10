@@ -283,7 +283,7 @@ const s = {
   sizeMenu: {
     position: 'absolute', top: 34, right: 0, zIndex: 10, minWidth: 180,
     background: 'var(--bg-raised)', border: '1px solid var(--border)', borderRadius: 'var(--radius)',
-    boxShadow: '0 8px 24px rgba(0,0,0,0.4)', overflow: 'hidden',
+    border: '1px solid var(--border)', overflow: 'hidden',
   },
   sizeOption: {
     display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%',
@@ -327,7 +327,7 @@ const s = {
   resizeOptions: {
     position: 'absolute', top: 26, left: 0, zIndex: 10, display: 'flex', gap: 4, flexWrap: 'wrap',
     background: 'var(--bg-raised)', border: '1px solid var(--border)', borderRadius: 'var(--radius)',
-    padding: 8, boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
+    padding: 8, border: '1px solid var(--border)',
   },
   resizeOption: {
     height: 24, padding: '0 8px', background: 'var(--bg-surface)', border: '1px solid var(--border)',
@@ -338,7 +338,7 @@ const s = {
     display: 'flex', alignItems: 'center', gap: 5, padding: '2px 8px',
     borderRadius: 100, fontSize: 11, fontFamily: 'var(--font-mono)',
   },
-  dot: { width: 5, height: 5, borderRadius: '50%', boxShadow: '0 0 4px currentColor' },
+  dot: { width: 5, height: 5, borderRadius: '50%', border: 'none' },
   cardMeta: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px 16px' },
   metaPair: { display: 'flex', flexDirection: 'column', gap: 1 },
   metaLabel: { fontSize: 10, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--text-dim)' },
@@ -364,7 +364,7 @@ const lcS = {
   },
   cur: {
     border: '1px solid var(--amber-border)', background: 'var(--amber)',
-    color: '#1c1405', fontWeight: 600,
+    color: '#16181D', fontWeight: 600,
   },
   arrow: { color: 'var(--text-dim)', userSelect: 'none' },
 }
