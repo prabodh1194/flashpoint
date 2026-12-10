@@ -5,7 +5,7 @@ export function OfflineBanner({ message }) {
     <div style={{
       display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
       padding: '20px 24px', marginBottom: 0,
-      background: 'rgba(139,147,168,0.06)', borderBottom: '1px solid var(--border-dim)',
+      background: 'rgba(154,166,178,0.06)', borderBottom: '1px solid var(--border-dim)',
       flexShrink: 0,
     }}>
       <WifiOff size={15} style={{ color: 'var(--text-dim)', flexShrink: 0 }} />

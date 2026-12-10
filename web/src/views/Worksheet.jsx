@@ -519,7 +519,7 @@ const s = {
   },
   runBtn: {
     display: 'flex', alignItems: 'center', gap: 6, height: 28, padding: '0 12px',
-    background: 'var(--amber)', color: '#000000', border: 'none',
+    background: 'var(--amber)', color: '#16181D', border: 'none',
     borderRadius: 'var(--radius-sm)', cursor: 'pointer', fontSize: 12,
     fontWeight: 600, fontFamily: 'var(--font-ui)', letterSpacing: '0.01em',
     transition: 'opacity 0.12s',
@@ -594,13 +594,13 @@ const rtS = {
   rowNumTh: { width: 48, color: 'var(--text-dim)', textAlign: 'right' },
   td: { padding: '5px 16px', color: 'var(--text-mono)', borderBottom: '1px solid var(--border-dim)', whiteSpace: 'nowrap' },
   rowNum: { color: 'var(--text-dim)', textAlign: 'right', fontSize: 10 },
-  altRow: { background: 'rgba(255,255,255,0.015)' },
+  altRow: { background: 'color-mix(in srgb, var(--text-primary) 3%, transparent)' },
 }
 
 const errS = {
   box: {
     display: 'flex', alignItems: 'flex-start', gap: 8, margin: 12, padding: '10px 14px',
-    background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)',
+    background: 'rgba(240,138,122,0.08)', border: '1px solid rgba(240,138,122,0.25)',
     borderRadius: 'var(--radius)', color: 'var(--red)', fontSize: 12, fontFamily: 'var(--font-mono)',
   },
   text: { flex: 1 },
@@ -641,11 +641,11 @@ const flowS = {
   cur: {
     padding: '2px 8px', borderRadius: 100,
     border: '1px solid var(--amber-border)', background: 'var(--amber)',
-    color: '#000000', fontWeight: 600, whiteSpace: 'nowrap',
+    color: '#16181D', fontWeight: 600, whiteSpace: 'nowrap',
   },
   red: {
     padding: '2px 8px', borderRadius: 100,
-    border: '1px solid rgba(239,68,68,0.4)', background: 'rgba(239,68,68,0.12)',
+    border: '1px solid rgba(240,138,122,0.4)', background: 'rgba(240,138,122,0.12)',
     color: 'var(--red)', whiteSpace: 'nowrap',
   },
   grey: { opacity: 0.45 },

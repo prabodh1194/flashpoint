@@ -34,8 +34,8 @@ export function Topbar({ view, theme, gatewayOnline, onThemeToggle }) {
 
 function StatusPill({ online }) {
   const cfg = online
-    ? { bg: 'rgba(34,197,94,0.1)', border: 'rgba(34,197,94,0.25)', color: '#22c55e', text: 'connected', dotBg: '#22c55e' }
-    : { bg: 'rgba(139,147,168,0.08)', border: 'rgba(139,147,168,0.2)', color: '#8b93a8', text: 'sleeping · save cost', dotBg: '#8b93a8' }
+    ? { bg: 'rgba(143,193,160,0.1)', border: 'rgba(143,193,160,0.25)', color: '#8FC1A0', text: 'connected', dotBg: '#8FC1A0' }
+    : { bg: 'rgba(154,166,178,0.08)', border: 'rgba(154,166,178,0.2)', color: '#9AA6B2', text: 'sleeping · save cost', dotBg: '#9AA6B2' }
 
   return (
     <div style={{ ...styles.pill, background: cfg.bg, border: `1px solid ${cfg.border}` }}>

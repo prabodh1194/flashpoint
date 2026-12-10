@@ -416,8 +416,8 @@ function maxMetric(nodes, key) {
 function heat(pct) {
   if (pct == null) return 'var(--border)'
   const t = Math.min(1, pct / 60)  // 60%+ is fully hot
-  if (t < 0.5) return mix([110, 110, 118], [255, 107, 0], t / 0.5)
-  return mix([255, 107, 0], [255, 69, 58], (t - 0.5) / 0.5)
+  if (t < 0.5) return mix([75, 96, 127], [243, 112, 30], t / 0.5)
+  return mix([243, 112, 30], [240, 138, 122], (t - 0.5) / 0.5)
 }
 function mix(a, b, t) {
   const c = i => Math.round(a[i] + (b[i] - a[i]) * t)

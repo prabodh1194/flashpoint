@@ -192,7 +192,7 @@ const s = {
     color: 'var(--text-secondary)',
   },
   altRow: {
-    background: 'rgba(255,255,255,0.012)',
+    background: 'color-mix(in srgb, var(--text-primary) 3%, transparent)',
   },
   selectedRow: {
     background: 'var(--amber-bg)',

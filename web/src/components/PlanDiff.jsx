@@ -124,7 +124,7 @@ const pd = {
   baseMs: { color: 'var(--text-dim)' },
   bespokeMs: { color: 'var(--text-primary)', fontWeight: 600 },
   speedup: {
-    padding: '2px 8px', background: 'var(--amber)', color: '#000000', fontWeight: 700,
+    padding: '2px 8px', background: 'var(--amber)', color: '#16181D', fontWeight: 700,
     borderRadius: 'var(--radius-sm)', fontSize: 11,
   },
   badges: { display: 'flex', alignItems: 'center', gap: 8, fontFamily: 'var(--font-mono)', fontSize: 11 },

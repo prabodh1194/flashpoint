@@ -208,9 +208,9 @@ function WarehouseCard({ wh, queryCount, onSuspend, onResume, onDestroy, onResiz
 
 function StatusBadge({ status }) {
   const cfg = {
-    running:   { bg: 'rgba(34,197,94,0.1)',   border: 'rgba(34,197,94,0.3)',   color: '#22c55e', dot: true },
-    suspended: { bg: 'rgba(139,147,168,0.1)', border: 'rgba(139,147,168,0.2)', color: '#8b93a8', dot: false },
-    stopping:  { bg: 'rgba(239,68,68,0.08)',  border: 'rgba(239,68,68,0.25)',  color: 'var(--red)', dot: false },
+    running:   { bg: 'rgba(143,193,160,0.1)',   border: 'rgba(143,193,160,0.3)',   color: '#8FC1A0', dot: true },
+    suspended: { bg: 'rgba(154,166,178,0.1)', border: 'rgba(154,166,178,0.2)', color: '#9AA6B2', dot: false },
+    stopping:  { bg: 'rgba(240,138,122,0.08)',  border: 'rgba(240,138,122,0.25)',  color: 'var(--red)', dot: false },
     resuming:  { bg: 'var(--amber-bg)', border: 'var(--amber-border)', color: 'var(--amber)', dot: false },
   }
   const c = cfg[status] ?? cfg.suspended
@@ -302,7 +302,7 @@ const s = {
   cardId: { fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' },
   suspendBtn: {
     display: 'flex', alignItems: 'center', gap: 4, height: 24, padding: '0 8px',
-    background: 'rgba(239,68,68,0.06)', border: '1px solid rgba(239,68,68,0.25)',
+    background: 'rgba(240,138,122,0.06)', border: '1px solid rgba(240,138,122,0.25)',
     borderRadius: 'var(--radius-sm)', cursor: 'pointer', color: 'var(--red)',
     fontSize: 11, fontFamily: 'var(--font-ui)', flexShrink: 0,
   },
