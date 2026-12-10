@@ -6,11 +6,8 @@
    massive condensed display type, flat surfaces (borders, no shadow/glow in chrome).
    Contrast WCAG 2.1 vs --bg #0A0C12 unless noted. */
 @font-face{font-family:'Anton';font-style:normal;font-weight:400;font-display:swap;src:url('./fonts/anton-400.woff2') format('woff2');}
-@font-face{font-family:'Inter';font-style:normal;font-weight:400;font-display:swap;src:url('./fonts/inter-400.woff2') format('woff2');}
-@font-face{font-family:'Inter';font-style:normal;font-weight:500;font-display:swap;src:url('./fonts/inter-500.woff2') format('woff2');}
-@font-face{font-family:'Inter';font-style:normal;font-weight:600;font-display:swap;src:url('./fonts/inter-600.woff2') format('woff2');}
-@font-face{font-family:'Inter';font-style:normal;font-weight:700;font-display:swap;src:url('./fonts/inter-700.woff2') format('woff2');}
-@font-face{font-family:'Inter';font-style:normal;font-weight:800;font-display:swap;src:url('./fonts/inter-800.woff2') format('woff2');}
+@font-face{font-family:'Inter';font-style:normal;font-weight:400 800;font-display:swap;src:url('./fonts/inter-400.woff2') format('woff2');}
+/* inter-400.woff2 is the variable font; the range descriptor above serves true 400-800 glyphs from one file. */
 @font-face{font-family:'Fraunces';font-style:italic;font-weight:600;font-display:swap;src:url('./fonts/fraunces-italic-600.woff2') format('woff2');}
 
 :root{

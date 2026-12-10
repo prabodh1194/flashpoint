@@ -484,3 +484,15 @@ code { border-width: 1.5px; }
 body[data-theme="dark"] footer a { color: var(--ink-2); }
 body[data-theme="dark"] footer a:hover { color: var(--ink-1); }
 body[data-theme="dark"] footer p { color: var(--ink-3); }
+
+/* post-consolidation: canonical footer brand contrast per theme, mobile code wrap,
+   band/footer aligned to book stage measure, Ink nav current-link colour */
+footer .foot-in strong { color: var(--paper-ink) !important; }
+body[data-theme="dark"] footer .foot-in strong { color: var(--ink-1) !important; }
+body[data-theme="dark"] header.nav a[aria-current="page"] { color: var(--brand-text); }
+body > section.slide-dark { padding-inline: max(24px, calc((100vw - 1560px) / 2 + 50px)); }
+body > footer { padding-inline: max(24px, calc((100vw - 1560px) / 2 + 50px)); }
+body > section.slide-dark .wrap, body > footer .wrap { max-width: 1160px; margin-inline: 0; }
+@media (max-width: 760px) {
+  .cs-main code { white-space: normal; overflow-wrap: anywhere; }
+}

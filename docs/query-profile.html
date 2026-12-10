@@ -21,17 +21,6 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="site.css">
-<style>
-  nav a[aria-current="page"] { color: var(--terracotta); font-weight: 700; }
-  .brand-note { color: var(--brand-text); }
-  .card b.pass { color: var(--pass); }
-  .card b.warn { color: var(--warn); }
-  .card b.fail { color: var(--fail); }
-  .card b.brand { color: var(--brand-text); }
-  .badge-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
-  .badge { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 980px; border: 1px solid var(--hairline-strong); background: var(--surface); font-family: var(--mono); font-size: 12px; color: var(--ink-2); }
-  .b-dot { width: 7px; height: 7px; border-radius: 50%; }
-</style>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -79,11 +68,11 @@
     <p class="kicker">Query profile &middot; Spark UI :4040 &middot; whole-stage codegen &middot; telemetry snapshots</p>
     <h1>See every operator. <em>Arm hooks from stage telemetry.</em></h1>
     <p class="sub">Flashpoint pulls completed SQL DAGs from port 4040 on the Spark driver, maps fused WholeStageCodegen treatments back to operator nodes, and captures bottleneck telemetry inside the JVM.</p>
-    <div class="badge-row" aria-label="Operator states">
-      <span class="badge"><span class="b-dot" style="background:var(--brand)"></span>ShuffleExchange highlighted</span>
-      <span class="badge"><span class="b-dot" style="background:var(--warn)"></span>SortExec / HashAggregate &gt; 100ms</span>
-      <span class="badge"><span class="b-dot" style="background:var(--fail)"></span>nonzero spill size flagged</span>
-      <span class="badge"><span class="b-dot" style="background:var(--pass)"></span>BroadcastStageCache armed</span>
+    <div class="pill-row" aria-label="Operator states">
+      <span class="pill"><span class="dot" style="background:var(--brand)"></span>ShuffleExchange highlighted</span>
+      <span class="pill"><span class="dot" style="background:var(--warn)"></span>SortExec / HashAggregate &gt; 100ms</span>
+      <span class="pill"><span class="dot" style="background:var(--fail)"></span>nonzero spill size flagged</span>
+      <span class="pill"><span class="dot" style="background:var(--pass)"></span>BroadcastStageCache armed</span>
     </div>
     <div class="outcome">
       <div class="card h-gallery"><b class="brand">:4040</b><span>Spark UI SQL REST endpoint</span></div>

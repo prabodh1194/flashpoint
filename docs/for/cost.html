@@ -24,7 +24,7 @@
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How is it priced?", "acceptedAnswer": {"@type": "Answer", "text": "Per compute-second, on your own AWS or GCP bill, only while a warehouse is running. There are no credits and no per-seat fees."}}, {"@type": "Question", "name": "What am I actually paying for?", "acceptedAnswer": {"@type": "Answer", "text": "A lightweight gateway, Spot workers plus an on-demand Spark driver while running, and S3 or GCS bucket storage. All standard cloud line items."}}, {"@type": "Question", "name": "Does suspending really stop the cost?", "acceptedAnswer": {"@type": "Answer", "text": "Compute stops. Bucket storage and the always-on pieces continue, and the cost center shows both."}}, {"@type": "Question", "name": "Can I see it before I commit?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Run it locally with the quickstart, or on your own AWS or GCP account with the deploy guide."}}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Flashpoint DB", "item": "https://flashpointdb.com/"}, {"@type": "ListItem", "position": 2, "name": "For cost", "item": "https://flashpointdb.com/for/cost.html"}]}</script>
 </head>
-<body>
+<body class="persona">
 <a class="skip" href="#main">Skip to content</a>
 <header class="nav">
   <div class="wrap nav-in">
@@ -48,7 +48,7 @@
   <h1>Keep the SQL workspace. <em>Own the compute.</em></h1>
   <p class="sub">The SQL surface is worth paying for. Run the compute in your own account on your own terms, and track what each query costs.</p>
   <div class="cta">
-    <a class="btn" href="#waitlist">Join the waitlist</a>
+    <a class="btn primary" href="#waitlist">Join the waitlist</a>
     <a class="alt" href="/quickstart.html">or run it locally</a>
   </div>
 </header>
@@ -105,9 +105,9 @@
         <input class="hp" id="hp" type="text" name="company_url" tabindex="-1" autocomplete="off">
         <label class="hp" for="em">Email address</label>
         <input id="em" type="email" name="email" required placeholder="you@company.com" autocomplete="email">
-        <button class="btn" type="submit">Join</button>
+        <button class="btn primary" type="submit">Join</button>
       </form>
-      <p class="note">One email when signup opens. Stored with our mailing provider, never sold or shared.</p>
+      <p class="form-note">One email when signup opens. Stored with our mailing provider, never sold or shared.</p>
     </div>
   </div>
 </section>

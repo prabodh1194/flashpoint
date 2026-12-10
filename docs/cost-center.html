@@ -22,17 +22,6 @@
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="site.css">
 <script src="facts.js" defer></script>
-<style>
-  nav a[aria-current="page"] { color: var(--terracotta); font-weight: 700; }
-  .brand-note { color: var(--brand-text); }
-  .card b.pass { color: var(--pass); }
-  .card b.warn { color: var(--warn); }
-  .card b.fail { color: var(--fail); }
-  .card b.brand { color: var(--brand-text); }
-  .tag-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
-  .tag { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 980px; border: 1px solid var(--hairline-strong); background: var(--surface); font-family: var(--mono); font-size: 12px; color: var(--ink-2); }
-  .t-dot { width: 7px; height: 7px; border-radius: 50%; }
-</style>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -80,11 +69,11 @@
     <p class="kicker">Cost center &middot; per-second meters</p>
     <h1>Per-second meters. <em>Real cloud rates, zero idle burn.</em></h1>
     <p class="sub">Flashpoint accrues running warehouse seconds into the state store (DynamoDB on AWS · Firestore on GCP) every 60 seconds using verified AWS US-East-1 ARM Fargate pricing, blends Cost Explorer data on /costs, and reaps idle compute automatically.</p>
-    <div class="tag-row" aria-label="Cost guard states">
-      <span class="tag"><span class="t-dot" style="background:var(--pass)"></span>under budget ceiling</span>
-      <span class="tag"><span class="t-dot" style="background:var(--warn)"></span>1.5x daily spike flag</span>
-      <span class="tag"><span class="t-dot" style="background:var(--fail)"></span>durable kill_switch</span>
-      <span class="tag"><span class="t-dot" style="background:var(--brand)"></span>$0 suspended compute</span>
+    <div class="pill-row" aria-label="Cost guard states">
+      <span class="pill"><span class="dot" style="background:var(--pass)"></span>under budget ceiling</span>
+      <span class="pill"><span class="dot" style="background:var(--warn)"></span>1.5x daily spike flag</span>
+      <span class="pill"><span class="dot" style="background:var(--fail)"></span>durable kill_switch</span>
+      <span class="pill"><span class="dot" style="background:var(--brand)"></span>$0 suspended compute</span>
     </div>
     <div class="outcome">
       <div class="card h-gold"><b class="brand" data-fact="rates.aws_xs.spot_hr">$0.21/hr</b><span>AWS Spot XS (driver + 1 exec)</span></div>

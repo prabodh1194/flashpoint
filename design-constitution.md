@@ -46,6 +46,7 @@ ember wave fields (cover + cost band), fire-ring/sunburst and
   letter-spacing .14em, uppercase. Colour: tile ink on coloured tiles,
   terracotta on open paper, ember-amber on dark fields. Never a second
   sans eyebrow style (the old Inter-700 label variant is retired).
+  Book exception: case-study eyebrows run .18em (TOC .2em) by design.
 - Giant numbers: Anton, tabular-nums, the hero of any proof moment.
 
 ## 3. Grid & alignment (the non-negotiables)
@@ -71,9 +72,9 @@ ember wave fields (cover + cost band), fire-ring/sunburst and
   subpage petrol covers retired to mid-page bands only).
 - Homepage is the deck: **split cover** (product photo flush-left,
   terracotta type panel right, DJ-poster layout), paper proof, ember cost,
-  petrol mechanism, paper product, dark pricing, security [07] in the
-  Morning Snow/Aqua Mist/Toxic Orange/Garnet palette blocks on Black Kite
-  (user-directed exception to the gallery-blue field).
+  petrol mechanism, paper product, dark pricing, security [07] on the
+  plum field with the security-vault poster (Morning Snow/Aqua/Toxic/Garnet
+  accents live inside the artwork), [08] FAQ + waitlist band.
 - Case study is the book: cream paper fixed theme throughout
   (Paper ⇄ Ink switcher in the TOC, persisted in localStorage;
   Ink = dark variant of the same components). One topic per view;
@@ -96,7 +97,8 @@ Case-study navbar is the same bar (paper), above the book.
 
 - **Buttons:** flat rectangles (radius 8–10px), 2px border. Primary =
   fire fill, ink text (terracotta/white in the nav bar and on paper;
-  ink-on-fire on the terracotta cover). Ghost = transparent, ink border.
+  ink-on-fire on the terracotta cover). Split-cover exception: ink fill,
+  paper text (homepage reference implementation). Ghost = transparent, ink border.
 - **Cards/tiles:** flat solid surface, 1px hairline border, radius
   14–16px, **no shadows, no glow, no blur**. **Mosaic palette:** every
   card grid cycles 7 steps — fire `#F3701E` → cream `#E8D8C9` → sage
@@ -150,7 +152,8 @@ Case-study navbar is the same bar (paper), above the book.
   reference) behind case-study chapter heads, terracotta stroke.
 - **Code:** flat — paper pages: white card, 1px border, ink mono,
   terracotta highlights; dark pages: raised panel, hairline border.
-  No dark glass slabs, no thick spines, radius ≤8px.
+  No dark glass slabs, no thick spines. Poster code treatment: ink frame,
+  6px fire top-strip, 16px radius (site + book agree).
 - **Charts:** flat bars (slate = before/them, terracotta/fire = us,
   sage = verified). One common scale per chart, axis labelled, values
   at bar ends, caveat footnote in-chart. Donuts/bentos allowed; the shuffle visualizer is a static v4 poster (WebGL retired 2026-12).

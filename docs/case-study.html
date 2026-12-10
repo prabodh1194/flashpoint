@@ -1250,13 +1250,9 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
           <p class="cs-card-k">Managed Onboarding &middot; Waitlist</p>
           <h3>Request hosted access</h3>
           <p>Want managed setup and team onboarding instead of running OpenTofu yourself? Request a slot in the next hosted batch.</p>
-          <form class="wlform" action="https://waitlist.flashpointdb.com" method="post" aria-label="Join hosted waitlist">
-            <label class="hp" for="hp">Leave this field empty</label>
-            <input class="hp" id="hp" type="text" name="company_url" tabindex="-1" autocomplete="off">
-            <label class="hp" for="em">Email address</label>
-            <input id="em" type="email" name="email" required placeholder="you@company.com" autocomplete="email">
-            <button class="btn primary" type="submit">Join hosted waitlist</button>
-          </form>
+          <div class="cta" style="margin-top:18px">
+            <a class="btn primary" href="#waitlist">Request a slot</a>
+          </div>
         </div>
       </div>
     </div>

@@ -56,7 +56,7 @@ WEB_FORBIDDEN = [
 ]
 EXTRA_HEX = {
     # mosaic steps, budget plate, security palette blocks, sunburst aqua
-    "#87A878", "#B4BAA4", "#B9B4C8", "#E8C86A", "#FF9E6B", "#FF6037",
+    "#87A878", "#B4BAA4", "#B9B4C8", "#E8C86A", "#FF9E6B",
     "#351E1C", "#733635", "#F5F4ED", "#ECECDC", "#A0C9CB", "#AFC5C4",
     "#FFFDF8", "#FFF3E6", "#FFE3D1", "#F7E8D5", "#2A5FA3", "#A9C6E8",
     "#DCE6F5", "#9DB8C9", "#E4570B", "#D3540F", "#A83E0E", "#8F2A0C",
@@ -139,7 +139,7 @@ def _check_shell_parity(p: Path, rel: Path, text: str) -> None:
         violations.append(f"{rel}:1 missing Cloudflare beacon")
     if "funnel.js" not in text:
         violations.append(f"{rel}:1 missing funnel tracker")
-    if "umami" in text:
+    if "umami" in text.lower():
         violations.append(f"{rel}:1 stray umami snippet (funnel.js is canonical)")
     if 'id="waitlist"' not in text:
         violations.append(f"{rel}:1 missing on-page #waitlist target")

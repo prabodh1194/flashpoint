@@ -24,7 +24,7 @@
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Do I have to move my data?", "acceptedAnswer": {"@type": "Answer", "text": "No. The warehouse reads what your Spark deployment already reads. There is nothing to migrate to use the control plane."}}, {"@type": "Question", "name": "Do I have to change my jobs?", "acceptedAnswer": {"@type": "Answer", "text": "No. The client protocol is stock Spark Connect. Your DataFrame and Spark SQL code is not rewritten."}}, {"@type": "Question", "name": "Does it replace my cluster?", "acceptedAnswer": {"@type": "Answer", "text": "No. It gives you warehouses on demand next to what you run. You can adopt it one workload at a time."}}, {"@type": "Question", "name": "What do I actually run?", "acceptedAnswer": {"@type": "Answer", "text": "A stateless gateway, an on-demand driver and spot executors, in your own account. Suspend a warehouse and compute stops."}}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Flashpoint DB", "item": "https://flashpointdb.com/"}, {"@type": "ListItem", "position": 2, "name": "For Spark teams", "item": "https://flashpointdb.com/for/platform-engineers.html"}]}</script>
 </head>
-<body>
+<body class="persona">
 <a class="skip" href="#main">Skip to content</a>
 <header class="nav">
   <div class="wrap nav-in">
@@ -48,7 +48,7 @@
   <h1>You already run Spark. <em>Here's the warehouse.</em></h1>
   <p class="sub">Keep the engine and clusters you already run. Add the SQL worksheet with per-query profiles and the cost view your team keeps asking for.</p>
   <div class="cta">
-    <a class="btn" href="#waitlist">Join the waitlist</a>
+    <a class="btn primary" href="#waitlist">Join the waitlist</a>
     <a class="alt" href="/quickstart.html">or run it locally</a>
   </div>
 </header>
@@ -110,9 +110,9 @@
         <input class="hp" id="hp" type="text" name="company_url" tabindex="-1" autocomplete="off">
         <label class="hp" for="em">Email address</label>
         <input id="em" type="email" name="email" required placeholder="you@company.com" autocomplete="email">
-        <button class="btn" type="submit">Join</button>
+        <button class="btn primary" type="submit">Join</button>
       </form>
-      <p class="note">One email when signup opens. Stored with our mailing provider, never sold or shared.</p>
+      <p class="form-note">One email when signup opens. Stored with our mailing provider, never sold or shared.</p>
     </div>
   </div>
 </section>
