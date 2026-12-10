@@ -826,3 +826,4 @@ code { border-width: 1.5px; font-weight: 600; }
 .slide-ember .surf-row { border-bottom-color: rgba(22,24,29,.35); }
 .slide-ember .surf-num { color: #16181D; }
 .slide-ember .surf-row p { color: #2A211C; }
+.nav a[aria-current="page"], nav a[aria-current="page"] { color: var(--terracotta); font-weight: 700; }

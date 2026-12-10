@@ -187,8 +187,7 @@ that fight reading, no parallax. Motion is narrative, not decoration.
 | `serverless-spark-connect.html`, `snowflake-alternative.html` | Terracotta cover + bands | Left-aligned heroes |
 | `quickstart.html`, `deploy.html` | Terracotta cover + bands, flat code | |
 | `for/*.html` (persona) | Terracotta cover + bands | Same nav spec |
-| `swatch.html` | Palette proof | Internal |
-| `mockups.html` | Internal gallery | Exempt from nav spec |
+| `swatch.html` | Palette proof | Internal (URL-only, no nav) |
 
 ## 9. Enforcement
 

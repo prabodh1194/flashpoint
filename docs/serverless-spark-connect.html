@@ -66,10 +66,10 @@
       <a href="/query-profile.html">Query Profile</a>
       <a href="/cost-center.html">Cost Center</a>
       <a href="/case-study.html">Case Study</a>
-    <a class="m-only" href="https://github.com/prabodh1194/flashpoint">GitHub</a><a class="m-only join" href="/#waitlist">Join the waitlist</a></nav>
+    <a class="m-only" href="https://github.com/prabodh1194/flashpoint">GitHub</a><a class="m-only join" href="#waitlist">Join the waitlist</a></nav>
     <div class="nav-right">
       <a href="https://github.com/prabodh1194/flashpoint">GitHub</a>
-      <a class="btn primary" href="/#waitlist">Join the waitlist</a>
+      <a class="btn primary" href="#waitlist">Join the waitlist</a>
     </div>
   </div>
 </header>
@@ -241,30 +241,41 @@ spark.sql(<span class="s">"SELECT region, sum(amount) FROM orders GROUP BY regio
       </div>
     </div>
   </section>
+
+  <section class="slide slide-dark">
+    <div class="wrap">
+      <div id="waitlist" style="margin-top:48px;border:1px solid var(--hairline-strong);border-radius:16px;padding:48px 28px;background:#14161D;border-top:8px solid #F3701E">
+        <h2 class="poster-title" style="font-size:clamp(36px,5vw,72px)">See your queries<br>beat your bill.</h2>
+        <form class="waitlist-form" action="https://waitlist.flashpointdb.com" method="post" aria-label="Join the waitlist" style="max-width:560px;margin-top:26px">
+          <label class="hp" for="wl-hp">Leave this field empty</label>
+          <input class="hp" id="wl-hp" type="text" name="company_url" tabindex="-1" autocomplete="off">
+          <label class="sr-only" for="wl-email">Email address</label>
+          <input id="wl-email" type="email" name="email" required placeholder="you@company.com" autocomplete="email">
+          <button class="btn primary" type="submit">Join the waitlist</button>
+        </form>
+        <p class="form-note">One email when your early-access batch opens. No spam, ever.</p>
+        <p class="foot-note">Engineers: <a href="/quickstart.html">run the local demo →</a> · <a href="/deploy.html">deploy guide →</a></p>
+      </div>
+    </div>
+  </section>
 </main>
 
 <footer>
   <div class="wrap">
     <div class="foot-in">
-      <span class="mono">Flashpoint DB</span>
-      <div style="display:flex;gap:18px;flex-wrap:wrap">
-        <a href="/">Home</a>
-        <a href="for/platform-engineers.html">For Spark teams</a>
-        <a href="for/cost.html">For cost</a>
-        <a href="for/security.html">For security</a>
-        <a href="snowflake-alternative.html">Snowflake alternative</a>
-        <a href="case-study.html">Case study</a>
-        <a href="quickstart.html">Quickstart</a>
-        <a href="deploy.html">Deploy</a>
-        <a href="https://github.com/prabodh1194/flashpoint">GitHub</a>
-      </div>
+      <div><strong style="color:var(--ink-1)">Flashpoint DB</strong></div>
+      <nav aria-label="Footer" style="display:flex;gap:16px;flex-wrap:wrap">
+        <a href="/">Home</a><a href="/worksheet.html">Worksheet</a><a href="/query-profile.html">Query Profile</a><a href="/cost-center.html">Cost Center</a>
+        <a href="/case-study.html">Case Study</a><a href="/snowflake-alternative.html">Snowflake Alternative</a><a href="/serverless-spark-connect.html">Serverless Spark</a>
+        <a href="/quickstart.html">Quickstart</a><a href="/deploy.html">Deploy</a><a href="/for/platform-engineers.html">For Spark Teams</a>
+        <a href="/for/cost.html">For Cost</a><a href="/for/security.html">For Security</a><a href="https://github.com/prabodh1194/flashpoint">GitHub</a>
+      </nav>
     </div>
-    <span>MIT licensed · Built on Apache Spark · Not affiliated with the Apache Software Foundation, Snowflake, AWS, or GCP.</span>
+    <p style="margin:0">MIT licensed · Built on Apache Spark · Not affiliated with the Apache Software Foundation, Snowflake, AWS, or GCP.</p>
   </div>
 </footer>
 
 <!-- Analytics: Umami Cloud (cookieless). Paste website id when configured.
-<script defer src="https://cloud.umami.is/script.js" data-website-id="REPLACE_WITH_UMAMI_WEBSITE_ID"></script>
 -->
 <script defer src="/funnel.js"></script>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "bd7e87646c024b2aae6d5b8db9255ec0"}'></script>
