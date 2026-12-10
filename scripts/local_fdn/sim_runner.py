@@ -1,14 +1,17 @@
 """Local $0 DuckDB FDN mock, Arrow vs row fetch, Vortex vs Parquet, and Spark parity (#80)."""
 
+import importlib.util
 import os
 import shutil
 import time
 from dataclasses import dataclass
 
+import adbc_driver_manager.dbapi as adbc_dbapi
 import duckdb
 from local_spark import digest_rows, run_parquet_views_sql
 
 SIM_DIR = '/tmp/flashpoint-fdn-sim'
+DB_PATH = f'{SIM_DIR}/fdn_source.duckdb'
 ORDER_ROWS = 2_000_000
 CUSTOMER_ROWS = 200_000
 DELTA_ROWS = 100_000
@@ -34,7 +37,7 @@ DELTA_INSERT_SQL = (
     f'CAST(i % {CUSTOMER_ROWS} AS BIGINT) AS customer_id, {DELTA_DAY} AS order_day, '
     f'ROUND(25.0 + ((i * 19) % 150), 2) AS amount FROM range({DELTA_ROWS}) t(i)'
 )
-PRUNED_SLICE_SQL = 'SELECT customer_id, order_day, amount FROM orders WHERE order_day >= 15 AND amount > 20.0'
+PRUNED_SLICE_SQL = 'SELECT customer_id, order_day, amount FROM orders WHERE order_day BETWEEN 15 AND 30 AND amount > 20.0'
 FDN_JOIN_SQL = (
     'SELECT c.region, COUNT(*) AS cnt, ROUND(SUM(o.amount), 2) AS rev '
     'FROM {orders} o JOIN {customers} c ON o.customer_id = c.customer_id '
@@ -46,6 +49,13 @@ FDN_JOIN_SQL = (
 class TransferTiming:
     arrow_ms: float
     row_ms: float
+    rows: int
+
+
+@dataclass(frozen=True, kw_only=True)
+class AdbcTiming:
+    adbc_ms: float
+    rows: int
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -70,6 +80,9 @@ class DeltaCheck:
 
 @dataclass(frozen=True, kw_only=True)
 class LocalFdnMetrics:
+    adbc_fetch_ms: float
+    adbc_speedup_x: float
+    adbc_rows: int
     arrow_fetch_ms: float
     row_fetch_ms: float
     arrow_speedup_x: float
@@ -88,12 +101,38 @@ class LocalFdnMetrics:
 
 def _bench_transfer(con: duckdb.DuckDBPyConnection) -> TransferTiming:
     t0 = time.perf_counter()
-    _ = con.sql(PRUNED_SLICE_SQL).to_arrow_table()
+    tbl = con.sql(PRUNED_SLICE_SQL).to_arrow_table()
     arrow_ms = round((time.perf_counter() - t0) * MS_PER_S, 1)
     t1 = time.perf_counter()
-    _ = con.execute(PRUNED_SLICE_SQL).fetchall()
+    rows = con.execute(PRUNED_SLICE_SQL).fetchall()
     row_ms = round((time.perf_counter() - t1) * MS_PER_S, 1)
-    return TransferTiming(arrow_ms=arrow_ms, row_ms=row_ms)
+    if tbl.num_rows != len(rows):
+        raise RuntimeError(f'Row count mismatch: arrow={tbl.num_rows} rows={len(rows)}')
+    return TransferTiming(arrow_ms=arrow_ms, row_ms=row_ms, rows=len(rows))
+
+
+def _find_duckdb_so() -> str:
+    spec = importlib.util.find_spec('_duckdb')
+    if spec is not None and spec.origin:
+        return spec.origin
+    pkg_dir = os.path.dirname(duckdb.__file__)
+    for fname in os.listdir(pkg_dir):
+        if fname.endswith('.so') or fname.endswith('.dylib'):
+            return os.path.join(pkg_dir, fname)
+    raise RuntimeError(f'Unable to locate DuckDB native shared library in {pkg_dir}')
+
+
+def _bench_adbc_stream(db_path: str) -> AdbcTiming:
+    driver = _find_duckdb_so()
+    t0 = time.perf_counter()
+    with (
+        adbc_dbapi.connect(driver=driver, entrypoint='duckdb_adbc_init', db_kwargs={'path': db_path}) as conn,
+        conn.cursor() as cur,
+    ):
+        cur.execute(PRUNED_SLICE_SQL)
+        tbl = cur.fetch_arrow_table()
+    adbc_ms = round((time.perf_counter() - t0) * MS_PER_S, 1)
+    return AdbcTiming(adbc_ms=adbc_ms, rows=tbl.num_rows)
 
 
 def _export_parquet_inbox(con: duckdb.DuckDBPyConnection) -> SliceExport:
@@ -141,24 +180,25 @@ def _bench_differential_delta(con: duckdb.DuckDBPyConnection, exp: SliceExport) 
 def _init_fdn_db() -> duckdb.DuckDBPyConnection:
     shutil.rmtree(SIM_DIR, ignore_errors=True)
     os.makedirs(SIM_DIR, exist_ok=True)
-    con = duckdb.connect(f'{SIM_DIR}/fdn_source.duckdb')
+    con = duckdb.connect(DB_PATH)
     con.execute(SEED_CUSTOMERS_SQL)
     con.execute(SEED_ORDERS_SQL)
     return con
 
 
 def run_local_fdn_sim() -> LocalFdnMetrics:
-    """Run local DuckDB FDN mock, Arrow/Parquet/Vortex/Spark timings, and delta parity."""
+    """Run local DuckDB FDN mock, Arrow ADBC/Parquet/Vortex/Spark timings, and delta parity."""
     con = _init_fdn_db()
     base_sha = digest_rows(con.execute(FDN_JOIN_SQL.format(orders='orders', customers='customers')).fetchall())
-    xfer = _bench_transfer(con)
-    exp = _export_parquet_inbox(con)
+    xfer, exp = _bench_transfer(con), _export_parquet_inbox(con)
     pq = _bench_duckdb_scan(con, f"read_parquet('{exp.orders_pq}')", exp.cust_pq, exp.size_mb)
-    vx = _bench_vortex(con, exp.cust_pq)
-    sp = _bench_spark_parquet(exp)
-    delta = _bench_differential_delta(con, exp)
+    vx, sp, delta = _bench_vortex(con, exp.cust_pq), _bench_spark_parquet(exp), _bench_differential_delta(con, exp)
     con.close()
+    adbc = _bench_adbc_stream(DB_PATH)
+    if adbc.rows != xfer.rows:
+        raise RuntimeError(f'ADBC row mismatch: adbc={adbc.rows} expected={xfer.rows}')
     return LocalFdnMetrics(
+        adbc_fetch_ms=adbc.adbc_ms, adbc_speedup_x=round(xfer.row_ms / adbc.adbc_ms, 1), adbc_rows=adbc.rows,
         arrow_fetch_ms=xfer.arrow_ms, row_fetch_ms=xfer.row_ms, arrow_speedup_x=round(xfer.row_ms / xfer.arrow_ms, 1),
         parquet_scan_ms=pq.elapsed_ms, parquet_mb=pq.size_mb, vortex_scan_ms=vx.elapsed_ms, vortex_mb=vx.size_mb,
         spark_scan_ms=sp.elapsed_ms, baseline_sha=base_sha, parquet_sha=pq.sha, vortex_sha=vx.sha,

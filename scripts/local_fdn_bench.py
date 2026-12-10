@@ -24,8 +24,9 @@ def _verify_parity(m: LocalFdnMetrics) -> None:
 
 def _format_local_rows(m: LocalFdnMetrics) -> list[str]:
     return [
-        f'| In-Process Python Row Fetch (`fetchall()`) | {m.row_fetch_ms} ms | 1M filtered rows | — |',
-        f'| In-Process Arrow Columnar (`to_arrow_table()`, not wire ADBC) | {m.arrow_fetch_ms} ms (**{m.arrow_speedup_x}x faster**) | 1M filtered rows | — |',
+        f'| Python Row Fetch (`fetchall()`) | {m.row_fetch_ms} ms | {m.adbc_rows:,} filtered rows | — |',
+        f'| **Real Apache Arrow ADBC** (`duckdb_adbc_init` C-API) | **{m.adbc_fetch_ms} ms** (**{m.adbc_speedup_x}x faster**) | {m.adbc_rows:,} filtered rows | row-count verified |',
+        f'| In-Process Arrow (`to_arrow_table()`) | {m.arrow_fetch_ms} ms (**{m.arrow_speedup_x}x faster**) | {m.adbc_rows:,} filtered rows | row-count verified |',
         f'| Gear-1 DuckDB Parquet (NVMe) | {m.parquet_scan_ms} ms | {m.parquet_mb} MB | `{m.parquet_sha}` |',
         f'| Gear-1 DuckDB Vortex (NVMe) | {m.vortex_scan_ms} ms | {m.vortex_mb} MB | `{m.vortex_sha}` |',
         f'| Gear-2 Local Spark 4.0.2 Parquet | {m.spark_scan_ms} ms | {m.parquet_mb} MB | `{m.spark_sha}` |',

@@ -4,11 +4,12 @@
 
 | Path | Measured Latency | Slice Size | SHA-256 Parity |
 |---|---:|---:|---|
-| In-Process Python Row Fetch (`fetchall()`) | 994.0 ms | 1M filtered rows | — |
-| In-Process Arrow Columnar (`to_arrow_table()`, not wire ADBC) | 52.6 ms (**18.9x faster**) | 1M filtered rows | — |
-| Gear-1 DuckDB Parquet (NVMe) | 46.6 ms | 1.14 MB | `8e3a61918fb1` |
-| Gear-1 DuckDB Vortex (NVMe) | 81.6 ms | 4.21 MB | `8e3a61918fb1` |
-| Gear-2 Local Spark 4.0.2 Parquet | 2573.4 ms | 1.14 MB | `8e3a61918fb1` |
+| Python Row Fetch (`fetchall()`) | 812.6 ms | 1,007,014 filtered rows | — |
+| **Real Apache Arrow ADBC** (`duckdb_adbc_init` C-API) | **50.0 ms** (**16.3x faster**) | 1,007,014 filtered rows | row-count verified |
+| In-Process Arrow (`to_arrow_table()`) | 7.3 ms (**111.3x faster**) | 1,007,014 filtered rows | row-count verified |
+| Gear-1 DuckDB Parquet (NVMe) | 32.2 ms | 1.14 MB | `8e3a61918fb1` |
+| Gear-1 DuckDB Vortex (NVMe) | 30.3 ms | 4.21 MB | `8e3a61918fb1` |
+| Gear-2 Local Spark 4.0.2 Parquet | 1846.5 ms | 1.14 MB | `8e3a61918fb1` |
 | Differential Window Delta (+100K Day-31 rows) | incremental append | Day-31 only | `6c80f577bccc` == `6c80f577bccc` |
 
 ## 2. Real `amazon-science/redset` Serverless Trace Replay (`parts/0.parquet`)
