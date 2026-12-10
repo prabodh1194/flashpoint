@@ -48,42 +48,76 @@ GRADIENT_ALLOW = [
     "linear-gradient(90deg, #000 82%, transparent)",  # table-scroll mask affordance (not a colour gradient)
 ]
 
+FONT_PREFIX_LOOKBACK = 12  # chars before `font-family` scanned for `font:` shorthand
+BADGE_WINDOW_CHARS = 600  # HTML slice around multiplier badges for paired competitor number
+SNIPPET_LIMIT = 90
+
 violations = []
+
+
+def _check_css_font(rel: Path, idx: int, line: str, low: str) -> None:
+    if "font-family" not in low:
+        return
+    if re.search(r"font-family:\s*(var\(--|inherit|initial)", line):
+        return
+    if "font:" in low.split("font-family")[0][-FONT_PREFIX_LOOKBACK:]:
+        return
+    if re.search(r"font-family:\s*['\"]?[A-Za-z]", line):
+        violations.append(f"{rel}:{idx} raw font-family (use token): {line.strip()[:SNIPPET_LIMIT]}")
+
+
+def _check_chrome_rules(rel: Path, idx: int, line: str, low: str) -> None:
+    if "box-shadow" in low and "none" not in low:
+        violations.append(f"{rel}:{idx} shadow: {line.strip()[:SNIPPET_LIMIT]}")
+    if "text-shadow" in low and "none" not in low:
+        violations.append(f"{rel}:{idx} text-shadow: {line.strip()[:SNIPPET_LIMIT]}")
+    if "backdrop-filter" in low:
+        violations.append(f"{rel}:{idx} backdrop-filter: {line.strip()[:SNIPPET_LIMIT]}")
+    if "gradient(" in low and not any(a in line for a in GRADIENT_ALLOW):
+        violations.append(f"{rel}:{idx} unlisted gradient: {line.strip()[:SNIPPET_LIMIT]}")
+
+
+def _check_hex_palette(rel: Path, idx: int, line: str, palette: set[str]) -> None:
+    for hx in re.findall(r"#[0-9A-Fa-f]{6}\b", line):
+        if hx.upper() not in palette and hx.lower() not in ("#ffffff", "#000000"):
+            violations.append(f"{rel}:{idx} off-palette hex {hx}")
+
+
+def _check_line(p: Path, rel: Path, idx: int, line: str, palette: set[str]) -> None:
+    low = line.lower()
+    _check_chrome_rules(rel, idx, line, low)
+    _check_hex_palette(rel, idx, line, palette)
+    if p.suffix == ".css" and p.name != "tokens.css":
+        _check_css_font(rel, idx, line, low)
+
+
+def _check_html_chrome(p: Path, rel: Path, text: str) -> None:
+    css_refs = ('href="tokens.css"', 'href="../tokens.css"', "persona.css", 'href="site.css"', 'href="../site.css"')
+    if not any(ref in text for ref in css_refs):
+        violations.append(f"{rel}:1 missing tokens.css/persona.css load")
+    if p.name == "swatch.html":
+        return
+    if 'class="logo"' not in text or "Join the waitlist" not in text:
+        violations.append(f"{rel}:1 navbar spec missing (logo/waitlist)")
+    if "Worksheet" not in text or "Case Study" not in text:
+        violations.append(f"{rel}:1 navbar links incomplete")
+
+
+def _check_file(p: Path, palette: set[str]) -> None:
+    rel = p.relative_to(ROOT)
+    text = p.read_text(errors="ignore")
+    for idx, line in enumerate(text.splitlines(), 1):
+        _check_line(p, rel, idx, line, palette)
+    if p.suffix == ".html":
+        _check_html_chrome(p, rel, text)
 
 
 def check_tree():
     tokens = (DOCS / "tokens.css").read_text()
-    palette = {h.upper() for h in re.findall(r"#[0-9A-Fa-f]{6}", tokens)}
-    palette |= EXTRA_HEX
-    files = [p for p in DOCS.rglob("*.html") if p.name not in EXEMPT]
-    files += [p for p in DOCS.glob("*.css")]
+    palette = {h.upper() for h in re.findall(r"#[0-9A-Fa-f]{6}", tokens)} | EXTRA_HEX
+    files = [p for p in DOCS.rglob("*.html") if p.name not in EXEMPT] + list(DOCS.glob("*.css"))
     for p in sorted(files):
-        rel = p.relative_to(ROOT)
-        text = p.read_text(errors="ignore")
-        for i, line in enumerate(text.splitlines(), 1):
-            low = line.lower()
-            if "box-shadow" in low and "none" not in low:
-                violations.append(f"{rel}:{i} shadow: {line.strip()[:90]}")
-            if "text-shadow" in low and "none" not in low:
-                violations.append(f"{rel}:{i} text-shadow: {line.strip()[:90]}")
-            if "backdrop-filter" in low:
-                violations.append(f"{rel}:{i} backdrop-filter: {line.strip()[:90]}")
-            if "gradient(" in low and not any(a in line for a in GRADIENT_ALLOW):
-                violations.append(f"{rel}:{i} unlisted gradient: {line.strip()[:90]}")
-            for hx in re.findall(r"#[0-9A-Fa-f]{6}\b", line):
-                if hx.upper() not in palette and hx.lower() not in ("#ffffff", "#000000"):
-                    violations.append(f"{rel}:{i} off-palette hex {hx}")
-            if p.suffix == ".css" and "font-family" in low and p.name != "tokens.css":
-                if not re.search(r"font-family:\s*(var\(--|inherit|initial)", line) and "font:" not in low.split("font-family")[0][-12:]:
-                    if re.search(r"font-family:\s*['\"]?[A-Za-z]", line):
-                        violations.append(f"{rel}:{i} raw font-family (use token): {line.strip()[:90]}")
-        if p.suffix == ".html":
-            if 'href="tokens.css"' not in text and 'href="../tokens.css"' not in text and "persona.css" not in text and 'href="site.css"' not in text and 'href="../site.css"' not in text:
-                violations.append(f"{rel}:1 missing tokens.css/persona.css load")
-            if p.name not in ("swatch.html",) and ('class="logo"' not in text or "Join the waitlist" not in text):
-                violations.append(f"{rel}:1 navbar spec missing (logo/waitlist)")
-            if p.name not in ("swatch.html",) and ("Worksheet" not in text or "Case Study" not in text):
-                violations.append(f"{rel}:1 navbar links incomplete")
+        _check_file(p, palette)
 
 
 def check_stat_cards():
@@ -105,7 +139,8 @@ def check_badges():
         text = p.read_text(errors="ignore")
         for m in re.finditer(r"× (?:cheaper|faster)", text):
             start = text.rfind('class="tile', 0, m.start())
-            window = text[max(0, m.start() - 600): m.start() + 600] if start == -1 else text[start: m.start() + 600]
+            win_start = max(0, m.start() - BADGE_WINDOW_CHARS) if start == -1 else start
+            window = text[win_start : m.start() + BADGE_WINDOW_CHARS]
             if "<s>" not in window and "Snowflake" not in window and "sfLbl" not in window:
                 line = text[: m.start()].count("\n") + 1
                 violations.append(f"{p.relative_to(ROOT)}:{line} multiplier without paired competitor number")

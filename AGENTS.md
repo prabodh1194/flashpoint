@@ -87,6 +87,8 @@ Clean Code: meaningful names; small single-responsibility functions; few argumen
 hidden side effects; command/query separation; DRY. Comments explain why, not what.
 Unit tests are banned — never add `gateway/tests/` or unit test suites; `scripts/e2e_demo.py`
 is the end-to-end verification path.
+**Hard gate:** `~/bin/code-guard` MUST pass with `0` warnings before every commit or task
+completion (enforced by `.git/hooks/pre-commit`).
 
 ## Commands
 
