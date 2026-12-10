@@ -3,14 +3,17 @@ import { QueryDag } from './QueryDag'
 
 export function PlanDiff({ plan, onApplySql, onUnpin }) {
   const confEntries = Object.entries(plan.spark_conf || {})
+  const proofSteps = plan.proof_steps || []
   return (
     <div style={pd.root}>
       <PlanMetricsHeader plan={plan} onUnpin={onUnpin} />
+      <ColdWarmParityBar plan={plan} />
       <div style={pd.rationale}>
         <Sparkles size={13} style={{ color: 'var(--amber)', flexShrink: 0 }} />
         <span>{plan.rationale}</span>
       </div>
       {confEntries.length > 0 && <ConfChips entries={confEntries} />}
+      {proofSteps.length > 0 && <BlueprintAutopsy steps={proofSteps} />}
       {plan.bespoke_sql && (
         <div style={pd.sqlBox}>
           <div style={pd.sqlHead}>
@@ -23,6 +26,39 @@ export function PlanDiff({ plan, onApplySql, onUnpin }) {
         </div>
       )}
       <DagCompare baseline={plan.baseline_profile} bespoke={plan.bespoke_profile} />
+    </div>
+  )
+}
+
+function ColdWarmParityBar({ plan }) {
+  const coldMs = plan.cold_ms ?? plan.bespoke_ms
+  const warmMs = plan.warm_ms
+  const parity = plan.vcpu_parity || '16-vCPU core parity'
+  return (
+    <div style={pd.parityBar}>
+      <span style={pd.parityTag}>Cold rewrite: {coldMs}ms</span>
+      {warmMs != null && <span style={pd.parityTag}>Warm cache: {warmMs}ms</span>}
+      <span style={pd.parityTag}>{parity}</span>
+      <span style={pd.parityTag}>BYOC Data Plane · 0 bytes to Control Plane</span>
+    </div>
+  )
+}
+
+function BlueprintAutopsy({ steps }) {
+  return (
+    <div style={pd.sqlBox}>
+      <div style={pd.sqlHead}>
+        <span>AST Patch Blueprint Autopsy ({steps.length} verified step{steps.length === 1 ? '' : 's'})</span>
+      </div>
+      <div style={pd.stepList}>
+        {steps.map((step, idx) => (
+          <div key={step.rule_id || idx} style={pd.stepRow}>
+            <span style={pd.stepIdx}>{String(idx + 1).padStart(2, '0')}</span>
+            <span style={pd.stepRule}>{step.rule_id}</span>
+            {step.summary && <span style={pd.stepDesc}>{step.summary}</span>}
+          </div>
+        ))}
+      </div>
     </div>
   )
 }
@@ -140,4 +176,14 @@ const pd = {
     padding: '6px 12px', borderBottom: '1px solid var(--border-dim)', fontSize: 11,
     fontFamily: 'var(--font-mono)', color: 'var(--text-dim)',
   },
+  parityBar: { display: 'flex', flexWrap: 'wrap', gap: 6, fontFamily: 'var(--font-mono)', fontSize: 11 },
+  parityTag: {
+    padding: '2px 8px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-dim)',
+    background: 'var(--bg-surface)', color: 'var(--text-secondary)',
+  },
+  stepList: { display: 'flex', flexDirection: 'column', gap: 4, padding: '8px 12px' },
+  stepRow: { display: 'flex', alignItems: 'center', gap: 8, fontFamily: 'var(--font-mono)', fontSize: 11 },
+  stepIdx: { color: 'var(--text-dim)', minWidth: 20 },
+  stepRule: { color: 'var(--amber)', fontWeight: 600 },
+  stepDesc: { color: 'var(--text-secondary)' },
 }
