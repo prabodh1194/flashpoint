@@ -9,6 +9,7 @@ import sys
 import time
 from dataclasses import dataclass
 
+from local_spark import build_local_spark
 from pyspark.sql import SparkSession
 
 EXT_JAR = os.path.abspath('driver/ext/target/flashpoint-plan-ext-0.1.0.jar')
@@ -48,12 +49,8 @@ def _run_shuffle_sql(spark: SparkSession) -> float:
 
 
 def _probe_baseline() -> float:
-    spark = (
-        SparkSession.builder.appName('fp-shuffle-baseline')
-        .master('local[4]')
-        .config('spark.sql.shuffle.partitions', str(PARTITIONS))
-        .config('spark.sql.autoBroadcastJoinThreshold', '-1')
-        .getOrCreate()
+    spark = build_local_spark(
+        'fp-shuffle-baseline', PARTITIONS, {'spark.sql.autoBroadcastJoinThreshold': '-1'}
     )
     elapsed = _run_shuffle_sql(spark)
     spark.stop()
