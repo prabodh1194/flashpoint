@@ -9,7 +9,7 @@ import sys
 import time
 from dataclasses import dataclass
 
-from local_spark import build_local_spark
+from local_spark import build_local_spark, write_bench_report
 from pyspark.sql import SparkSession
 
 EXT_JAR = os.path.abspath('driver/ext/target/flashpoint-plan-ext-0.1.0.jar')
@@ -129,10 +129,7 @@ def _write_benchmark_report(output_path: str) -> None:
     base_s = float(_spawn_probe('baseline'))
     elapsed_s, files_s = _spawn_probe('fusion').split(',')
     report = _format_report(base_s, FusionRun(elapsed_s=float(elapsed_s), manifest_files=int(files_s)))
-    os.makedirs(os.path.dirname(output_path) or '.', exist_ok=True)
-    with open(output_path, 'w') as fh:
-        fh.write(report + '\n')
-    print(report)
+    write_bench_report(os.path.basename(output_path), report.splitlines())
 
 
 def main() -> None:

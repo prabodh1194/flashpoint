@@ -1,12 +1,42 @@
 """Shared local Spark session builder and SHA-256 parity helper for $0 local benchmarks."""
 
 import hashlib
+import os
+import time
 from collections.abc import Sequence
+from dataclasses import dataclass
 
 from pyspark.sql import SparkSession
 
 SHA_HEX_LEN = 12
+MS_PER_S = 1000.0
 DEFAULT_LOCAL_MASTER = 'local[4]'
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+@dataclass(frozen=True, kw_only=True)
+class TimedSqlRun:
+    elapsed_ms: float
+    sha: str
+
+
+def run_timed_spark_sql(spark: SparkSession, sql: str) -> TimedSqlRun:
+    """Execute Spark SQL and return wall-clock ms plus 12-char SHA-256 digest."""
+    t0 = time.perf_counter()
+    rows = spark.sql(sql).collect()
+    elapsed_ms = round((time.perf_counter() - t0) * MS_PER_S, 1)
+    return TimedSqlRun(elapsed_ms=elapsed_ms, sha=digest_rows(rows))
+
+
+def write_bench_report(filename: str, lines: list[str]) -> str:
+    """Write a markdown benchmark report under bench/ and print it."""
+    path = os.path.join(REPO_ROOT, 'bench', filename)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    text = '\n'.join(lines)
+    with open(path, 'w') as fh:
+        fh.write(text + '\n')
+    print(text)
+    return path
 
 
 def build_local_spark(

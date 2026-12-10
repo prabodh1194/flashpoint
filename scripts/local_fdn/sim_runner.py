@@ -6,7 +6,7 @@ import time
 from dataclasses import dataclass
 
 import duckdb
-from local_spark import build_local_spark, digest_rows
+from local_spark import build_local_spark, digest_rows, run_timed_spark_sql
 
 SIM_DIR = '/tmp/flashpoint-fdn-sim'
 ORDER_ROWS = 2_000_000
@@ -125,11 +125,9 @@ def _bench_spark_parquet(exp: SliceExport) -> ScanRun:
     spark = build_local_spark('fp-local-fdn-sim', SPARK_PARTITIONS)
     spark.read.parquet(exp.orders_pq).createOrReplaceTempView('orders_pq')
     spark.read.parquet(exp.cust_pq).createOrReplaceTempView('customers_pq')
-    t0 = time.perf_counter()
-    rows = spark.sql(FDN_JOIN_SQL.format(orders='orders_pq', customers='customers_pq')).collect()
-    elapsed_ms = round((time.perf_counter() - t0) * MS_PER_S, 1)
+    run = run_timed_spark_sql(spark, FDN_JOIN_SQL.format(orders='orders_pq', customers='customers_pq'))
     spark.stop()
-    return ScanRun(elapsed_ms=elapsed_ms, size_mb=exp.size_mb, sha=digest_rows(rows))
+    return ScanRun(elapsed_ms=run.elapsed_ms, size_mb=exp.size_mb, sha=run.sha)
 
 
 def _bench_differential_delta(con: duckdb.DuckDBPyConnection, exp: SliceExport) -> DeltaCheck:

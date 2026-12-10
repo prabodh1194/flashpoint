@@ -1,13 +1,10 @@
 #!/usr/bin/env python3
 """Run local $0 FDN Inbox benchmark + Snowset/Redset cost model and write bench/local-fdn.md (#80)."""
 
-import os
-
 from local_fdn.cost_model import format_cost_table, simulate_burst_curve
 from local_fdn.sim_runner import LocalFdnMetrics, run_local_fdn_sim
+from local_spark import write_bench_report
 
-REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUTPUT_PATH = os.path.join(REPO_ROOT, 'bench', 'local-fdn.md')
 SMALL_BI_GB = 10.0
 SMALL_BI_EXEC_S = 6.0
 HEAVY_JOIN_GB = 80.0
@@ -60,10 +57,7 @@ def main() -> None:
     lines = _format_local_section(metrics)
     lines += format_cost_table('Scenario A: 10 GB BI Burst (Gear-1 DuckDB/Vortex, 6s FDN exec)', simulate_burst_curve(SMALL_BI_GB, SMALL_BI_EXEC_S))
     lines += format_cost_table('Scenario B: 80 GB Skewed Join Burst (Gear-2 16-vCPU Spot vs SF Spill Cliff)', simulate_burst_curve(HEAVY_JOIN_GB, HEAVY_JOIN_EXEC_S))
-    os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
-    with open(OUTPUT_PATH, 'w') as fh:
-        fh.write('\n'.join(lines))
-    print('\n'.join(lines))
+    write_bench_report('local-fdn.md', lines)
 
 
 if __name__ == '__main__':
