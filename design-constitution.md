@@ -2,7 +2,7 @@
 
 _One design language for every page. If a component disagrees with this
 document, the component loses. Source of truth: `docs/tokens.css`,
-`docs/site.css`, case-study `<style>`._
+`docs/site.css`, `docs/book.css` (case-study book)._
 
 ## 1. Palette — one blended family, four fields
 
@@ -159,8 +159,10 @@ Case-study navbar is the same bar (paper), above the book.
 - **Images:** product screenshots in-palette, flat 1px frame, no shadow.
 - **Art assets (`docs/art/`):** agent-produced SVG library, reconciled
   2026-12: sunburst-ring mark, ring-fire, strata-wide (the one strata
-  band), `v2/` case flowcharts, `v3/` energy tiles + bar posters +
-  component posters. Retired batch-1 motifs were deleted; legacy
+  band), `v3/` energy tiles + bar posters + component posters,
+  `v4/` case flowcharts + garden posters. Poster SVGs embed subset
+  WOFF2 `@font-face` (`scripts/embed_svg_fonts.py`) so `<img>` renders
+  carry Anton/Inter on every OS. Retired batch-1 motifs were deleted; legacy
   case originals live in `docs/art/legacy/`. Integrate by placement,
   never as wallpaper behind text blocks.
   Diagrams keep dark insets on light pages (framed cards).
