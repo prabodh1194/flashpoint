@@ -24,6 +24,7 @@ final class FlashpointNvmeRangeProxy(
     defaultUpstreamBase: String = "https://storage.googleapis.com"
 ) {
   val ChunkBytes: Int = 4 * 1024 * 1024
+  val ExactPageMaxBytes: Int = 256 * 1024
 
   private val client = HttpClient.newBuilder()
     .connectTimeout(Duration.ofSeconds(10))
@@ -129,6 +130,11 @@ final class FlashpointNvmeRangeProxy(
 
       val (reqStart, reqEnd) = rangeOpt.get
       val requestedLen = (reqEnd - reqStart + 1L).toInt
+      val rangeMode = Option(ex.getRequestHeaders.getFirst("X-Flashpoint-Range-Mode")).getOrElse("")
+      if (requestedLen <= ExactPageMaxBytes && ("exact".equalsIgnoreCase(rangeMode) || requestedLen <= 65536)) {
+        serveExactPageRange(ex, upstreamUrl, reqStart, reqEnd, authHdr)
+        return
+      }
       val firstChunk = reqStart / ChunkBytes
       val lastChunk = reqEnd / ChunkBytes
 
@@ -172,6 +178,54 @@ final class FlashpointNvmeRangeProxy(
         Try(ex.sendResponseHeaders(502, -1))
     } finally {
       ex.close()
+    }
+  }
+
+  private def exactPageFileFor(url: String, start: Long, end: Long): File = {
+    val md = MessageDigest.getInstance("SHA-256")
+    val dig = md.digest(url.getBytes(StandardCharsets.UTF_8)).take(16).map("%02x".format(_)).mkString
+    new File(cacheRoot, s"${dig}_p${start}_${end}.pg")
+  }
+
+  private def serveExactPageRange(
+      ex: HttpExchange,
+      upstreamUrl: String,
+      reqStart: Long,
+      reqEnd: Long,
+      authHdr: Option[String]
+  ): Unit = {
+    val file = exactPageFileFor(upstreamUrl, reqStart, reqEnd)
+    val (bytesOpt, hit) = if (file.isFile && file.length() > 0L) {
+      NvmeSpaceArbiter.touchScanFile(file)
+      (Some(Files.readAllBytes(file.toPath)), true)
+    } else {
+      val builder = HttpRequest.newBuilder(URI.create(upstreamUrl))
+        .GET()
+        .timeout(Duration.ofSeconds(30))
+        .header("Range", s"bytes=$reqStart-$reqEnd")
+      authHdr.foreach(h => builder.header("Authorization", h))
+      val resp = client.send(builder.build(), HttpResponse.BodyHandlers.ofByteArray())
+      if (resp.statusCode() != 200 && resp.statusCode() != 206) {
+        (None, false)
+      } else {
+        val body = resp.body()
+        if (NvmeSpaceArbiter.tryAdmitScanBytes(cacheRoot, body.length.toLong, maxCacheBytes)) {
+          writeAtomic(file, body)
+          NvmeSpaceArbiter.registerScanFile(file, body.length.toLong)
+        }
+        (Some(body), false)
+      }
+    }
+    bytesOpt match {
+      case Some(body) =>
+        val actualEnd = reqStart + body.length.toLong - 1L
+        ex.getResponseHeaders.set("Content-Range", s"bytes $reqStart-$actualEnd/*")
+        ex.getResponseHeaders.set("X-Flashpoint-Cache", if (hit) "HIT-EXACT" else "MISS-EXACT")
+        ex.sendResponseHeaders(206, body.length.toLong)
+        val os = ex.getResponseBody
+        try os.write(body) finally os.close()
+      case None =>
+        forwardPassthrough(ex, upstreamUrl, authHdr)
     }
   }
 

@@ -1,0 +1,14 @@
+[package]
+name = "flashpoint-native-engine"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+arrow = { version = "60", features = ["ffi", "ipc"] }
+parquet = { version = "60", features = ["arrow"] }
+adbc_core = "0.25"
+adbc_driver_manager = "0.25"
+memmap2 = "0.9"
+crc32fast = "1.4"
+sha2 = "0.10"
+twox-hash = "2"

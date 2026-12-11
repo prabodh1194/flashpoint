@@ -39,6 +39,8 @@ infra/dev.tfvars
 
 # Build output, agent scratch
 driver/ext/target/
+driver/native-engine/build/
+driver/native-engine/target/
 .pi/*
 !.pi/tour.json
 !.pi/tour-*.json

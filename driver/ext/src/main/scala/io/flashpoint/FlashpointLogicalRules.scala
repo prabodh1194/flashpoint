@@ -1,6 +1,12 @@
 package io.flashpoint
 
-import java.util.concurrent.ConcurrentHashMap
+import java.io.File
+import java.net.URI
+import java.nio.ByteOrder
+import java.nio.channels.FileChannel
+import java.nio.charset.StandardCharsets
+import java.nio.file.StandardOpenOption
+import java.util.concurrent.{CompletableFuture, ConcurrentHashMap, Executors}
 import org.apache.hadoop.fs.Path
 import org.apache.parquet.hadoop.ParquetFileReader
 import org.apache.parquet.hadoop.util.HadoopInputFile
@@ -311,10 +317,105 @@ case class SelfJoinAggregateCollapseRule(spark: SparkSession) extends Rule[Logic
   }
 }
 
-/** Checks Parquet row-group column statistics across input files to prove tight [0, maxInclusive] bounds. */
+/** Checks Parquet column statistics via mmap `.fpsidecar` first (zero Thrift decode),
+ *  falling back to parallel `ParquetFileReader` footer reads across input files.
+ */
 object ParquetDomainBounds {
   private val cache = new ConcurrentHashMap[String, Option[(Long, Long)]]()
   private val MaxFilesToInspect = 2048
+  private val SidecarMagic = "FPSIDEC1".getBytes(StandardCharsets.US_ASCII)
+  private val footerPool = Executors.newFixedThreadPool(16, (r: Runnable) => {
+    val t = new Thread(r, "fp-parquet-bounds")
+    t.setDaemon(true)
+    t
+  })
+
+  private def tryReadSidecarBounds(filePath: String, colName: String): Option[(Long, Long)] = {
+    val localPath = if (filePath.startsWith("file:")) {
+      Try(new File(URI.create(filePath)).getPath).getOrElse(return None)
+    } else if (filePath.startsWith("/")) {
+      filePath
+    } else {
+      return None
+    }
+    val sidecar = new File(s"$localPath.fpsidecar")
+    if (!sidecar.isFile || sidecar.length() < 32L) return None
+    Try {
+      val ch = FileChannel.open(sidecar.toPath, StandardOpenOption.READ)
+      try {
+        val buf = ch.map(FileChannel.MapMode.READ_ONLY, 0L, math.min(sidecar.length(), 1024L * 1024L))
+        buf.order(ByteOrder.LITTLE_ENDIAN)
+        val magic = new Array[Byte](8)
+        buf.get(magic)
+        if (!java.util.Arrays.equals(magic, SidecarMagic)) return None
+        buf.getLong() // source_file_len
+        buf.getLong() // source_mtime_ns
+        buf.getInt()  // num_row_groups
+        val numBounds = buf.getInt()
+        var i = 0
+        while (i < numBounds) {
+          val nameLen = buf.getShort() & 0xffff
+          val nameBytes = new Array[Byte](nameLen)
+          buf.get(nameBytes)
+          val minV = buf.getLong()
+          val maxV = buf.getLong()
+          if (new String(nameBytes, StandardCharsets.UTF_8).equalsIgnoreCase(colName)) {
+            return Some((minV, maxV))
+          }
+          i += 1
+        }
+        None
+      } finally {
+        ch.close()
+      }
+    }.toOption.flatten
+  }
+
+  private def inspectSingleFile(
+      p: String,
+      colName: String,
+      maxInclusive: Long,
+      hconf: org.apache.hadoop.conf.Configuration
+  ): Option[(Long, Long)] = {
+    tryReadSidecarBounds(p, colName) match {
+      case Some((minV, maxV)) =>
+        return if (minV >= 0L && maxV <= maxInclusive) Some((minV, maxV)) else None
+      case None => ()
+    }
+    val reader = ParquetFileReader.open(HadoopInputFile.fromPath(new Path(p), hconf))
+    try {
+      var fileMin = Long.MaxValue
+      var fileMax = Long.MinValue
+      var saw = false
+      val blocks = reader.getFooter.getBlocks.asScala
+      for (blk <- blocks) {
+        val colChunk = blk.getColumns.asScala
+          .find(_.getPath.toDotString.equalsIgnoreCase(colName))
+          .getOrElse(return None)
+        val stats = colChunk.getStatistics
+        if (stats == null || stats.isEmpty) return None
+        if (stats.hasNonNullValue) {
+          val minV = stats.genericGetMin() match {
+            case n: java.lang.Number => n.longValue()
+            case _                   => return None
+          }
+          val maxV = stats.genericGetMax() match {
+            case n: java.lang.Number => n.longValue()
+            case _                   => return None
+          }
+          if (minV < 0L || maxV > maxInclusive) return None
+          if (minV < fileMin) fileMin = minV
+          if (maxV > fileMax) fileMax = maxV
+          saw = true
+        } else if (!(stats.isNumNullsSet && stats.getNumNulls == blk.getRowCount)) {
+          return None
+        }
+      }
+      if (saw) Some((fileMin, fileMax)) else None
+    } finally {
+      reader.close()
+    }
+  }
 
   def boundedIntRange(
       spark: SparkSession,
@@ -335,52 +436,19 @@ object ParquetDomainBounds {
 
     val hconf = spark.sessionState.newHadoopConfWithOptions(hfs.options)
     val computed = Try {
+      val futures = parqPaths.map { p =>
+        CompletableFuture.supplyAsync(() => inspectSingleFile(p, colName, maxInclusive, hconf), footerPool)
+      }
       var globalMin = Long.MaxValue
       var globalMax = Long.MinValue
       var sawStats = false
-
-      for (p <- parqPaths) {
-        val reader = ParquetFileReader.open(HadoopInputFile.fromPath(new Path(p), hconf))
-        try {
-          val blocks = reader.getFooter.getBlocks.asScala
-          for (blk <- blocks) {
-            val colOpt = blk.getColumns.asScala.find(_.getPath.toDotString.equalsIgnoreCase(colName))
-            val colChunk = colOpt.getOrElse {
-              System.err.println(s"[FP-PARQUET-BOUNDS] $colName col missing in $p")
-              return None
-            }
-            val stats = colChunk.getStatistics
-            if (stats == null || stats.isEmpty) {
-              System.err.println(s"[FP-PARQUET-BOUNDS] $colName stats empty in $p")
-              return None
-            }
-            if (stats.hasNonNullValue) {
-              val minV = stats.genericGetMin() match {
-                case n: java.lang.Number => n.longValue()
-                case other =>
-                  System.err.println(s"[FP-PARQUET-BOUNDS] $colName non-number min=$other in $p")
-                  return None
-              }
-              val maxV = stats.genericGetMax() match {
-                case n: java.lang.Number => n.longValue()
-                case other =>
-                  System.err.println(s"[FP-PARQUET-BOUNDS] $colName non-number max=$other in $p")
-                  return None
-              }
-              if (minV < 0L || maxV > maxInclusive) {
-                System.err.println(s"[FP-PARQUET-BOUNDS] $colName out of [0,$maxInclusive]: file=$p min=$minV max=$maxV")
-                return None
-              }
-              if (minV < globalMin) globalMin = minV
-              if (maxV > globalMax) globalMax = maxV
-              sawStats = true
-            } else if (!(stats.isNumNullsSet && stats.getNumNulls == blk.getRowCount)) {
-              System.err.println(s"[FP-PARQUET-BOUNDS] $colName missing non-null stats in $p")
-              return None
-            }
-          }
-        } finally {
-          reader.close()
+      for (f <- futures) {
+        f.join() match {
+          case Some((minV, maxV)) =>
+            if (minV < globalMin) globalMin = minV
+            if (maxV > globalMax) globalMax = maxV
+            sawStats = true
+          case None => return None
         }
       }
       if (sawStats && globalMin >= 0L && globalMax <= maxInclusive) Some((globalMin, globalMax)) else None

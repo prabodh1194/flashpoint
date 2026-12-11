@@ -1,8 +1,8 @@
 package org.apache.spark.flashpoint
 
-import java.io.{IOException, InputStream}
+import java.io.InputStream
 import org.apache.spark.{ShuffleDependency, SparkConf, TaskContext}
-import org.apache.spark.shuffle.{BaseShuffleHandle, FetchFailedException, IndexShuffleBlockResolver, ShuffleHandle, ShuffleManager, ShuffleReader, ShuffleReadMetricsReporter, ShuffleWriter, ShuffleWriteMetricsReporter}
+import org.apache.spark.shuffle.{BaseShuffleHandle, IndexShuffleBlockResolver, ShuffleHandle, ShuffleManager, ShuffleReader, ShuffleReadMetricsReporter, ShuffleWriter, ShuffleWriteMetricsReporter}
 import org.apache.spark.sql.comet.execution.shuffle.{CometBlockStoreShuffleReader, CometShuffleManager}
 
 /** Extends CometShuffleManager directly so Comet 1.2.0 instanceof checks pass while
@@ -36,7 +36,7 @@ final class FlashpointCometHybridShuffleManager(
       context: TaskContext,
       metrics: ShuffleReadMetricsReporter
   ): ShuffleReader[K, C] = {
-    val inner = delegate.getReader[K, C](
+    val inner = core.fetchDelegateReader[K, C](
       handle, startMapIndex, endMapIndex, startPartition, endPartition, context, metrics
     )
     (inner, handle) match {
@@ -47,45 +47,18 @@ final class FlashpointCometHybridShuffleManager(
               cometInner, handle, startMapIndex, endMapIndex, startPartition, endPartition, context, metrics
             )
 
-          override def readAsRawStream(): InputStream = {
-            val primary = try {
-              cometInner.readAsRawStream()
-            } catch {
-              case ffe: FetchFailedException =>
-                return core.recoverRawStream(ffe, context)
-            }
-            new InputStream {
-              private var fallback: InputStream = null
-              private var primaryDone = false
-
-              override def read(): Int = {
-                val b = new Array[Byte](1)
-                val n = read(b, 0, 1)
-                if (n <= 0) -1 else (b(0) & 0xff)
-              }
-
-              override def read(buf: Array[Byte], off: Int, len: Int): Int = {
-                if (fallback != null) return fallback.read(buf, off, len)
-                if (!primaryDone) {
-                  try {
-                    val n = primary.read(buf, off, len)
-                    if (n < 0) primaryDone = true
-                    return n
-                  } catch {
-                    case ffe: FetchFailedException =>
-                      fallback = core.recoverRawStream(ffe, context)
-                      return fallback.read(buf, off, len)
-                  }
-                }
-                -1
-              }
-
-              override def close(): Unit = {
-                try primary.close() catch { case _: IOException => () }
-                if (fallback != null) try fallback.close() catch { case _: IOException => () }
-              }
-            }
-          }
+          override def readAsRawStream(): InputStream =
+            core.wrapRawStream(
+              openStream = () => cometInner.readAsRawStream(),
+              reopenStream = () =>
+                core
+                  .fetchDelegateReader[K, C](
+                    handle, startMapIndex, endMapIndex, startPartition, endPartition, context, metrics
+                  )
+                  .asInstanceOf[CometBlockStoreShuffleReader[K, C]]
+                  .readAsRawStream(),
+              context = context
+            )
         }
       case _ =>
         core.wrapReader(inner, handle, startMapIndex, endMapIndex, startPartition, endPartition, context, metrics)

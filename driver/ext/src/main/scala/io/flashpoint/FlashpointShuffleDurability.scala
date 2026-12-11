@@ -665,7 +665,7 @@ package org.apache.spark.flashpoint {
       }
     }
 
-    def getReader[K, C](
+    def fetchDelegateReader[K, C](
         handle: ShuffleHandle,
         startMapIndex: Int,
         endMapIndex: Int,
@@ -674,7 +674,7 @@ package org.apache.spark.flashpoint {
         context: TaskContext,
         metrics: ShuffleReadMetricsReporter
     ): ShuffleReader[K, C] = {
-      val inner = try {
+      try {
         delegate.getReader[K, C](
           handle, startMapIndex, endMapIndex, startPartition, endPartition, context, metrics
         )
@@ -691,6 +691,20 @@ package org.apache.spark.flashpoint {
             throw mfe
           }
       }
+    }
+
+    def getReader[K, C](
+        handle: ShuffleHandle,
+        startMapIndex: Int,
+        endMapIndex: Int,
+        startPartition: Int,
+        endPartition: Int,
+        context: TaskContext,
+        metrics: ShuffleReadMetricsReporter
+    ): ShuffleReader[K, C] = {
+      val inner = fetchDelegateReader[K, C](
+        handle, startMapIndex, endMapIndex, startPartition, endPartition, context, metrics
+      )
       wrapReader(inner, handle, startMapIndex, endMapIndex, startPartition, endPartition, context, metrics)
     }
 
@@ -730,24 +744,99 @@ package org.apache.spark.flashpoint {
       }
     }
 
-    def recoverRawStream(ffe: FetchFailedException, context: TaskContext): java.io.InputStream = {
-      recoverFetchFailedBlock(ffe, context) match {
-        case Right((_, _, _, _, _, buf)) => buf.createInputStream()
-        case Left(orig) =>
-          val fieldBm = classOf[FetchFailedException].getDeclaredField("bmAddress")
-          val fieldShuf = classOf[FetchFailedException].getDeclaredField("shuffleId")
-          val fieldMapId = classOf[FetchFailedException].getDeclaredField("mapId")
-          val fieldMapIdx = classOf[FetchFailedException].getDeclaredField("mapIndex")
-          val fieldRedId = classOf[FetchFailedException].getDeclaredField("reduceId")
-          Seq(fieldBm, fieldShuf, fieldMapId, fieldMapIdx, fieldRedId).foreach(_.setAccessible(true))
-          FlashpointMapStatusBridge.throwExactFetchFailed(
-            fieldBm.get(orig).asInstanceOf[BlockManagerId],
-            fieldShuf.getInt(orig),
-            fieldMapId.getLong(orig),
-            fieldMapIdx.getInt(orig),
-            fieldRedId.getInt(orig),
-            orig
-          )
+    private def rethrowFetchFailed(orig: FetchFailedException): Nothing = {
+      val fieldBm = classOf[FetchFailedException].getDeclaredField("bmAddress")
+      val fieldShuf = classOf[FetchFailedException].getDeclaredField("shuffleId")
+      val fieldMapId = classOf[FetchFailedException].getDeclaredField("mapId")
+      val fieldMapIdx = classOf[FetchFailedException].getDeclaredField("mapIndex")
+      val fieldRedId = classOf[FetchFailedException].getDeclaredField("reduceId")
+      Seq(fieldBm, fieldShuf, fieldMapId, fieldMapIdx, fieldRedId).foreach(_.setAccessible(true))
+      FlashpointMapStatusBridge.throwExactFetchFailed(
+        fieldBm.get(orig).asInstanceOf[BlockManagerId],
+        fieldShuf.getInt(orig),
+        fieldMapId.getLong(orig),
+        fieldMapIdx.getInt(orig),
+        fieldRedId.getInt(orig),
+        orig
+      )
+    }
+
+    /** Frame-safe raw Arrow IPC stream wrapper for CometBlockStoreShuffleReader.
+     *  If FetchFailed fires before any byte is delivered to Comet's Rust decoder,
+     *  relocate + reopen the full multi-map Comet stream cleanly. If bytes were
+     *  already delivered (potentially mid-Arrow-IPC frame), never splice a reset
+     *  stream: clear FetchFailed on TaskContext and throw IOException so Spark
+     *  retries only this single reduce task with zero map-stage recompute and
+     *  zero Arrow IPC flatbuffer corruption.
+     */
+    def wrapRawStream[K, C](
+        openStream: () => java.io.InputStream,
+        reopenStream: () => java.io.InputStream,
+        context: TaskContext
+    ): java.io.InputStream = {
+      var reopenAttempts = 0
+      def recoverOrRetry(ffe: FetchFailedException, bytesDelivered: Long): java.io.InputStream = {
+        recoverFetchFailedBlock(ffe, context) match {
+          case Right((_, shuffleId, _, _, _, buf)) =>
+            Try(buf.release())
+            FlashpointMapStatusBridge.invalidateWorkerShuffleCache(shuffleId)
+            if (bytesDelivered == 0L && reopenAttempts < 2) {
+              reopenAttempts += 1
+              println(s"[FP-COMET-RAW-REOPEN] shuffle=$shuffleId reopening full Comet raw stream (0 bytes delivered)")
+              reopenStream()
+            } else {
+              println(
+                s"[FP-COMET-RAW-RETRY-TASK] shuffle=$shuffleId bytes=$bytesDelivered " +
+                  s"retrying single reduce task cleanly (no mid-frame splice)"
+              )
+              throw new java.io.IOException(
+                s"Flashpoint relocated lost shuffle=$shuffleId Comet raw Arrow IPC blocks after " +
+                  s"$bytesDelivered bytes; retrying single reduce task"
+              )
+            }
+          case Left(orig) => rethrowFetchFailed(orig)
+        }
+      }
+
+      var active: java.io.InputStream = try {
+        openStream()
+      } catch {
+        case ffe: FetchFailedException => recoverOrRetry(ffe, bytesDelivered = 0L)
+      }
+
+      new java.io.InputStream {
+        private var bytesDelivered = 0L
+        private var eof = false
+
+        override def read(): Int = {
+          val b = new Array[Byte](1)
+          val n = read(b, 0, 1)
+          if (n <= 0) -1 else (b(0) & 0xff)
+        }
+
+        override def read(buf: Array[Byte], off: Int, len: Int): Int = {
+          if (eof) return -1
+          while (true) {
+            try {
+              val n = active.read(buf, off, len)
+              if (n < 0) {
+                eof = true
+                return -1
+              }
+              bytesDelivered += n.toLong
+              return n
+            } catch {
+              case ffe: FetchFailedException =>
+                Try(active.close())
+                active = recoverOrRetry(ffe, bytesDelivered)
+            }
+          }
+          -1
+        }
+
+        override def close(): Unit = {
+          Try(active.close())
+        }
       }
     }
 
@@ -768,7 +857,7 @@ package org.apache.spark.flashpoint {
             FlashpointMapStatusBridge.invalidateWorkerShuffleCache(shuffleId)
             if (!emittedAny) {
               println(s"[FP-HYDRATE-REOPEN] shuffle=$shuffleId reopening reader cleanly (0 rows emitted)")
-              delegate.getReader[K, C](
+              fetchDelegateReader[K, C](
                 handle, startMapIndex, endMapIndex, startPartition, endPartition, context, metrics
               ).read()
             } else {
@@ -779,21 +868,7 @@ package org.apache.spark.flashpoint {
                 s"Flashpoint relocated lost shuffle=$shuffleId blocks; retrying single reduce task"
               )
             }
-          case Left(orig) =>
-            val fieldBm = classOf[FetchFailedException].getDeclaredField("bmAddress")
-            val fieldShuf = classOf[FetchFailedException].getDeclaredField("shuffleId")
-            val fieldMapId = classOf[FetchFailedException].getDeclaredField("mapId")
-            val fieldMapIdx = classOf[FetchFailedException].getDeclaredField("mapIndex")
-            val fieldRedId = classOf[FetchFailedException].getDeclaredField("reduceId")
-            Seq(fieldBm, fieldShuf, fieldMapId, fieldMapIdx, fieldRedId).foreach(_.setAccessible(true))
-            FlashpointMapStatusBridge.throwExactFetchFailed(
-              fieldBm.get(orig).asInstanceOf[BlockManagerId],
-              fieldShuf.getInt(orig),
-              fieldMapId.getLong(orig),
-              fieldMapIdx.getInt(orig),
-              fieldRedId.getInt(orig),
-              orig
-            )
+          case Left(orig) => rethrowFetchFailed(orig)
         }
       }
 
