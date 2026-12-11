@@ -11,9 +11,10 @@ import org.apache.spark.sql.types.{DayTimeIntervalType, LongType, TimestampNTZTy
  *  bucketed equi-joins by expanding small build rows across their [bLow, bHigh] 1-hour bins.
  */
 case class RangeBucketOptimizerRule(spark: SparkSession) extends Rule[LogicalPlan] with PredicateHelper {
-  private val bucketSeconds = 3600L
+  private val minBucketSeconds = 60L
   private val maxWindowMicros = 6L * 3600L * 1000000L
   private val microUnit = 1L
+  private val microsPerSec = 1000000L
 
   private def unwrapCast(expr: Expression): Expression = expr match {
     case Cast(child, _: TimestampType | _: TimestampNTZType, _, _) => child
@@ -34,14 +35,14 @@ case class RangeBucketOptimizerRule(spark: SparkSession) extends Rule[LogicalPla
     case _                => Cast(Cast(expr, TimestampType, Some("UTC")), LongType, Some("UTC"))
   }
 
-  private def bucketExpr(expr: Expression): Expression =
-    IntegralDivide(toUnixSec(expr), Literal(bucketSeconds))
+  private def bucketExpr(expr: Expression, bucketSecs: Long): Expression =
+    IntegralDivide(toUnixSec(expr), Literal(bucketSecs))
 
   private def findRangePair(
       preds: Seq[Expression],
       streamPlan: LogicalPlan,
       buildPlan: LogicalPlan
-  ): Option[(Expression, Expression, Expression)] = {
+  ): Option[(Expression, Expression, Expression, Long)] = {
     val lowers = preds.collect {
       case GreaterThanOrEqual(l, r) if isTimestampExpr(l) && l.references.subsetOf(streamPlan.outputSet) && r.references.subsetOf(buildPlan.outputSet) => (l, r)
       case GreaterThan(l, r)        if isTimestampExpr(l) && l.references.subsetOf(streamPlan.outputSet) && r.references.subsetOf(buildPlan.outputSet) => (l, r)
@@ -56,7 +57,7 @@ case class RangeBucketOptimizerRule(spark: SparkSession) extends Rule[LogicalPla
       (base1, off1) <- extractOffset(rLow)
       (base2, off2) <- extractOffset(rHigh)
       if base1.semanticEquals(base2) && (off2 - off1) > microUnit && (off2 - off1) <= maxWindowMicros
-    } yield (l1, rLow, rHigh)
+    } yield (l1, rLow, rHigh, math.max(minBucketSeconds, (off2 - off1) / microsPerSec))
     matches.headOption
   }
 
@@ -66,13 +67,14 @@ case class RangeBucketOptimizerRule(spark: SparkSession) extends Rule[LogicalPla
       streamTs: Expression,
       buildLow: Expression,
       buildHigh: Expression,
+      bucketSecs: Long,
       cond: Expression
   ): (LogicalPlan, LogicalPlan, Expression) = {
-    val sBktAlias = Alias(bucketExpr(streamTs), "_fp_bkt_l")()
+    val sBktAlias = Alias(bucketExpr(streamTs, bucketSecs), "_fp_bkt_l")()
     val sBktRef = sBktAlias.toAttribute
     val streamWithBkt = Project(streamPlan.output :+ sBktAlias, streamPlan)
 
-    val bSeq = Sequence(bucketExpr(buildLow), bucketExpr(buildHigh), Some(Literal(1L)), Some("UTC"))
+    val bSeq = Sequence(bucketExpr(buildLow, bucketSecs), bucketExpr(buildHigh, bucketSecs), Some(Literal(1L)), Some("UTC"))
     val bOut = AttributeReference("_fp_bkt_r", LongType, nullable = false)()
     val buildWithBkt = Generate(Explode(bSeq), unrequiredChildIndex = Nil, outer = false, qualifier = None, generatorOutput = Seq(bOut), child = buildPlan)
 
@@ -99,15 +101,15 @@ case class RangeBucketOptimizerRule(spark: SparkSession) extends Rule[LogicalPla
 
         if (rightIsSmall) {
           findRangePair(preds, left, right) match {
-            case Some((sTs, bLow, bHigh)) =>
-              val (nl, nr, nc) = rewriteJoinSides(left, right, sTs, bLow, bHigh, cond)
+            case Some((sTs, bLow, bHigh, bktSecs)) =>
+              val (nl, nr, nc) = rewriteJoinSides(left, right, sTs, bLow, bHigh, bktSecs, cond)
               Join(nl, nr, Inner, Some(nc), hint)
             case None => j
           }
         } else if (leftIsSmall) {
           findRangePair(preds, right, left) match {
-            case Some((sTs, bLow, bHigh)) =>
-              val (nr, nl, nc) = rewriteJoinSides(right, left, sTs, bLow, bHigh, cond)
+            case Some((sTs, bLow, bHigh, bktSecs)) =>
+              val (nr, nl, nc) = rewriteJoinSides(right, left, sTs, bLow, bHigh, bktSecs, cond)
               Join(nl, nr, Inner, Some(nc), hint)
             case None => j
           }
