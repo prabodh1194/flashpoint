@@ -1,22 +1,22 @@
 package io.flashpoint
 
 import org.apache.spark.sql.SparkSession
-import org.apache.spark.sql.catalyst.expressions.{Alias, And, AttributeReference, Cast, EqualTo, Explode, Expression, GreaterThan, GreaterThanOrEqual, IntegralDivide, LessThan, LessThanOrEqual, Literal, PredicateHelper, Sequence, TimeAdd}
+import org.apache.spark.sql.catalyst.expressions.{Alias, And, Attribute, AttributeReference, AttributeSet, Cast, Coalesce, Divide, EqualTo, Explode, Expression, GreaterThan, GreaterThanOrEqual, If, IntegralDivide, LessThan, LessThanOrEqual, Literal, NamedExpression, PredicateHelper, Sequence, TimeAdd}
+import org.apache.spark.sql.catalyst.expressions.aggregate.{AggregateExpression, Average, Complete, Count, Max, Min, Sum}
 import org.apache.spark.sql.catalyst.plans.Inner
-import org.apache.spark.sql.catalyst.plans.logical.{BROADCAST, Generate, Join, LogicalPlan, Project}
+import org.apache.spark.sql.catalyst.plans.logical.{Aggregate, BROADCAST, Generate, Join, LogicalPlan, Project}
 import org.apache.spark.sql.catalyst.rules.Rule
-import org.apache.spark.sql.types.{DayTimeIntervalType, LongType, TimestampNTZType, TimestampType}
+import org.apache.spark.sql.types.{DayTimeIntervalType, DecimalType, DoubleType, LongType, TimestampNTZType, TimestampType}
+import scala.collection.mutable.ArrayBuffer
 
-/** Rewrites bounded temporal range joins (ts >= center - d1 AND ts < center + d2) into
- *  bucketed equi-joins by expanding small build rows across their [bLow, bHigh] 1-hour bins.
- */
-case class RangeBucketOptimizerRule(spark: SparkSession) extends Rule[LogicalPlan] with PredicateHelper {
+/** Shared bounded temporal range-predicate matcher for RangeBucketOptimizerRule & EagerRangeAggRule. */
+object RangeJoinMatcher extends PredicateHelper {
   private val minBucketSeconds = 60L
   private val maxWindowMicros = 6L * 3600L * 1000000L
   private val microUnit = 1L
   private val microsPerSec = 1000000L
 
-  private def unwrapCast(expr: Expression): Expression = expr match {
+  def unwrapCast(expr: Expression): Expression = expr match {
     case Cast(child, _: TimestampType | _: TimestampNTZType, _, _) => child
     case other => other
   }
@@ -29,16 +29,7 @@ case class RangeBucketOptimizerRule(spark: SparkSession) extends Rule[LogicalPla
   private def isTimestampExpr(expr: Expression): Boolean =
     expr.dataType == TimestampType || expr.dataType == TimestampNTZType
 
-  private def toUnixSec(expr: Expression): Expression = expr.dataType match {
-    case TimestampType    => Cast(expr, LongType, Some("UTC"))
-    case TimestampNTZType => Cast(Cast(expr, TimestampType, Some("UTC")), LongType, Some("UTC"))
-    case _                => Cast(Cast(expr, TimestampType, Some("UTC")), LongType, Some("UTC"))
-  }
-
-  private def bucketExpr(expr: Expression, bucketSecs: Long): Expression =
-    IntegralDivide(toUnixSec(expr), Literal(bucketSecs))
-
-  private def findRangePair(
+  def findRangePair(
       preds: Seq[Expression],
       streamPlan: LogicalPlan,
       buildPlan: LogicalPlan
@@ -60,6 +51,153 @@ case class RangeBucketOptimizerRule(spark: SparkSession) extends Rule[LogicalPla
     } yield (l1, rLow, rHigh, math.max(minBucketSeconds, (off2 - off1) / microsPerSec))
     matches.headOption
   }
+}
+
+/** Yan & Larson (VLDB'95) Eager Partial Aggregation pushed below bounded temporal range joins.
+ *  When an Aggregate groups only on build-side expressions and computes decomposable aggregates
+ *  (COUNT, SUM, AVG, MIN, MAX) over the stream side, pre-aggregating the stream side by its
+ *  range timestamp collapses duplicate-timestamp fact rows (e.g., ~140 ETH txs/block) before
+ *  the sliding-window range join explodes pairs.
+ */
+case class EagerRangeAggRule(spark: SparkSession) extends Rule[LogicalPlan] with PredicateHelper {
+  private val MarkerPrefix = "_fp_eager_"
+
+  private def unwrapProject(plan: LogicalPlan): Option[(Join, Map[org.apache.spark.sql.catalyst.expressions.ExprId, Expression])] =
+    plan match {
+      case j: Join => Some((j, Map.empty))
+      case Project(plist, j: Join) =>
+        val m = plist.collect { case a: Alias => a.exprId -> a.child }.toMap
+        Some((j, m))
+      case _ => None
+    }
+
+  private def inlineMap(expr: Expression, m: Map[org.apache.spark.sql.catalyst.expressions.ExprId, Expression]): Expression =
+    if (m.isEmpty) expr else expr.transformUp { case a: Attribute => m.getOrElse(a.exprId, a) }
+
+  private def tryRewriteAggregate(agg: Aggregate): Option[LogicalPlan] = {
+    val (j, projMap) = unwrapProject(agg.child).getOrElse(return None)
+    if (j.joinType != Inner || j.condition.isEmpty) return None
+    val cond = j.condition.get
+    if (j.left.output.exists(_.name.startsWith(MarkerPrefix)) || j.right.output.exists(_.name.startsWith(MarkerPrefix))) {
+      return None
+    }
+    val buildThreshold = FlashpointConf.longVal(spark, "spark.sql.autoBroadcastJoinThreshold", 10485760L)
+    val rightIsSmall = j.hint.rightHint.exists(_.strategy.contains(BROADCAST)) || j.right.stats.sizeInBytes <= buildThreshold
+    val leftIsSmall = j.hint.leftHint.exists(_.strategy.contains(BROADCAST)) || j.left.stats.sizeInBytes <= buildThreshold
+    val preds = splitConjunctivePredicates(cond)
+
+    val (streamPlan, buildPlan, streamTs, isRightBuild) = if (rightIsSmall) {
+      RangeJoinMatcher.findRangePair(preds, j.left, j.right).map(t => RangeJoinMatcher.unwrapCast(t._1)) match {
+        case Some(a: Attribute) => (j.left, j.right, a, true)
+        case _                  => return None
+      }
+    } else if (leftIsSmall) {
+      RangeJoinMatcher.findRangePair(preds, j.right, j.left).map(t => RangeJoinMatcher.unwrapCast(t._1)) match {
+        case Some(a: Attribute) => (j.right, j.left, a, false)
+        case _                  => return None
+      }
+    } else {
+      return None
+    }
+
+    // Join condition must reference only streamTs from streamPlan.
+    val streamCondRefs = cond.references.intersect(streamPlan.outputSet)
+    if (!streamCondRefs.subsetOf(AttributeSet(streamTs))) return None
+
+    val inlinedGroups = agg.groupingExpressions.map(inlineMap(_, projMap))
+    if (!inlinedGroups.forall(_.references.subsetOf(buildPlan.outputSet))) return None
+
+    val inlinedAggs = agg.aggregateExpressions.map(ne => inlineMap(ne, projMap).asInstanceOf[NamedExpression])
+    val preAggExprs = ArrayBuffer[NamedExpression](streamTs)
+    var sawAgg = false
+    var idx = 0
+
+    def nextName(tag: String): String = {
+      idx += 1
+      s"${MarkerPrefix}${tag}_$idx"
+    }
+
+    var failed = false
+    def rewriteExpr(expr: Expression): Expression = expr match {
+      case ae @ AggregateExpression(func, _, isDistinct, filter, _) =>
+        if (isDistinct || filter.isDefined) {
+          failed = true
+          ae
+        } else {
+          sawAgg = true
+          func match {
+            case Count(Seq(Literal(v, _))) if v != null =>
+              val pre = Alias(AggregateExpression(Count(Seq(Literal(1))), Complete, isDistinct = false), nextName("cnt"))()
+              preAggExprs += pre
+              Coalesce(Seq(AggregateExpression(Sum(pre.toAttribute), Complete, isDistinct = false), Literal(0L)))
+            case Count(Seq(e)) if e.references.subsetOf(streamPlan.outputSet) =>
+              val pre = Alias(AggregateExpression(Count(Seq(e)), Complete, isDistinct = false), nextName("cnt"))()
+              preAggExprs += pre
+              Coalesce(Seq(AggregateExpression(Sum(pre.toAttribute), Complete, isDistinct = false), Literal(0L)))
+            case Sum(e, _) if e.references.subsetOf(streamPlan.outputSet) && !e.dataType.isInstanceOf[DecimalType] =>
+              val pre = Alias(AggregateExpression(Sum(e), Complete, isDistinct = false), nextName("sum"))()
+              preAggExprs += pre
+              AggregateExpression(Sum(pre.toAttribute), Complete, isDistinct = false)
+            case Average(e, _) if e.references.subsetOf(streamPlan.outputSet) && !e.dataType.isInstanceOf[DecimalType] =>
+              val preSum = Alias(AggregateExpression(Sum(Cast(e, DoubleType)), Complete, isDistinct = false), nextName("asum"))()
+              val preCnt = Alias(AggregateExpression(Count(Seq(e)), Complete, isDistinct = false), nextName("acnt"))()
+              preAggExprs += preSum
+              preAggExprs += preCnt
+              val outerSum = AggregateExpression(Sum(preSum.toAttribute), Complete, isDistinct = false)
+              val outerCnt = AggregateExpression(Sum(preCnt.toAttribute), Complete, isDistinct = false)
+              If(EqualTo(outerCnt, Literal(0L)), Literal(null, DoubleType), Divide(outerSum, Cast(outerCnt, DoubleType)))
+            case Min(e) if e.references.subsetOf(streamPlan.outputSet) =>
+              val pre = Alias(AggregateExpression(Min(e), Complete, isDistinct = false), nextName("min"))()
+              preAggExprs += pre
+              AggregateExpression(Min(pre.toAttribute), Complete, isDistinct = false)
+            case Max(e) if e.references.subsetOf(streamPlan.outputSet) =>
+              val pre = Alias(AggregateExpression(Max(e), Complete, isDistinct = false), nextName("max"))()
+              preAggExprs += pre
+              AggregateExpression(Max(pre.toAttribute), Complete, isDistinct = false)
+            case _ =>
+              failed = true
+              ae
+          }
+        }
+      case other =>
+        other.mapChildren(rewriteExpr)
+    }
+
+    val rewrittenAggs = inlinedAggs.map(ne => rewriteExpr(ne).asInstanceOf[NamedExpression])
+    if (failed || !sawAgg) return None
+
+    val preAgg = Aggregate(Seq(streamTs), preAggExprs.toSeq, streamPlan)
+    val newJoin = if (isRightBuild) {
+      Join(preAgg, buildPlan, Inner, Some(cond), j.hint)
+    } else {
+      Join(buildPlan, preAgg, Inner, Some(cond), j.hint)
+    }
+    val newAgg = Aggregate(inlinedGroups, rewrittenAggs, newJoin)
+    if (newAgg.resolved && rewrittenAggs.forall(_.references.subsetOf(newJoin.outputSet))) Some(newAgg) else None
+  }
+
+  override def apply(plan: LogicalPlan): LogicalPlan = {
+    FlashpointTelemetryHook.ensureAttached(spark)
+    if (!FlashpointConf.bool(spark, "spark.flashpoint.rangeEquiJoin")) return plan
+    if (!spark.conf.get("spark.flashpoint.eagerRangeAgg", "true").equalsIgnoreCase("true")) return plan
+    plan.transformUp {
+      case agg: Aggregate => tryRewriteAggregate(agg).getOrElse(agg)
+    }
+  }
+}
+
+/** Rewrites bounded temporal range joins (ts >= center - d1 AND ts < center + d2) into
+ *  bucketed equi-joins by expanding small build rows across their adaptive [bLow, bHigh] bins.
+ */
+case class RangeBucketOptimizerRule(spark: SparkSession) extends Rule[LogicalPlan] with PredicateHelper {
+  private def toUnixSec(expr: Expression): Expression = expr.dataType match {
+    case TimestampType    => Cast(expr, LongType, Some("UTC"))
+    case TimestampNTZType => Cast(Cast(expr, TimestampType, Some("UTC")), LongType, Some("UTC"))
+    case _                => Cast(Cast(expr, TimestampType, Some("UTC")), LongType, Some("UTC"))
+  }
+
+  private def bucketExpr(expr: Expression, bucketSecs: Long): Expression =
+    IntegralDivide(toUnixSec(expr), Literal(bucketSecs))
 
   private def rewriteJoinSides(
       streamPlan: LogicalPlan,
@@ -100,14 +238,14 @@ case class RangeBucketOptimizerRule(spark: SparkSession) extends Rule[LogicalPla
         val leftIsSmall  = hint.leftHint.exists(_.strategy.contains(BROADCAST)) || left.stats.sizeInBytes <= buildThreshold
 
         if (rightIsSmall) {
-          findRangePair(preds, left, right) match {
+          RangeJoinMatcher.findRangePair(preds, left, right) match {
             case Some((sTs, bLow, bHigh, bktSecs)) =>
               val (nl, nr, nc) = rewriteJoinSides(left, right, sTs, bLow, bHigh, bktSecs, cond)
               Join(nl, nr, Inner, Some(nc), hint)
             case None => j
           }
         } else if (leftIsSmall) {
-          findRangePair(preds, right, left) match {
+          RangeJoinMatcher.findRangePair(preds, right, left) match {
             case Some((sTs, bLow, bHigh, bktSecs)) =>
               val (nr, nl, nc) = rewriteJoinSides(right, left, sTs, bLow, bHigh, bktSecs, cond)
               Join(nl, nr, Inner, Some(nc), hint)

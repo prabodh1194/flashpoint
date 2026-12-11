@@ -492,6 +492,7 @@ class FlashpointPlanExtensions extends (SparkSessionExtensions => Unit) {
     extensions.injectOptimizerRule(ParquetStatsBitmaskDistinctRule)
     extensions.injectOptimizerRule(TimestampBucketHoistRule)
     extensions.injectOptimizerRule(SelfJoinAggregateCollapseRule)
+    extensions.injectOptimizerRule(EagerRangeAggRule)
     extensions.injectOptimizerRule(RangeBucketOptimizerRule)
     extensions.injectQueryStagePrepRule(DirectBroadcastRule)
     extensions.injectQueryStagePrepRule(ReuseBroadcastSwapRule)

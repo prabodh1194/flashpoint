@@ -66,7 +66,18 @@ Executed on a live 4-node `us-central1-a` GCP Spot cluster (`16` vCPUs, `$0.33�
 |---|---:|---:|---:|---:|---|
 | **`B1` (±30m Range Join × 240 hr)** | `36.77s` | `9.41s` cold / `2.63s` warm | `1.85s` warm | **`2.78s` cold / `1.39s` warm** (**`1.33×` faster than Native SF FDN**, `1.90×` faster than Comet, `26.5×` vs Stock) | `87990d5157ec` |
 | **`Q1_8M` (Selective Range + Skewed Group-By)** | — | `1.23s` cold / `0.49s` warm | — | **`0.96s` cold (`1.28×`) / `0.36s` warm (`1.37×`)** | `7b572f26ff34` |
-| **`B4` (±5m Range Join × 14,300 min)** | — | `6.41s` cold / `5.83s` warm | `3.55s` cold / `2.01s` warm | `6.82s` cold / `6.71s` warm *(honest bottleneck: ~46M-row join output explosion across 10 file partitions, not scan I/O)* | `1f2206d825ef` |
+| **`B4` (±5m Range Join × 14,300 min)** | — | `6.41s` cold / `5.83s` warm | `3.55s` cold / `2.01s` warm | `6.82s` cold / `6.71s` warm *(pre-fix: ~46M-row join explosion across 10 partitions; fixed below via `EagerRangeAggRule`)* | `1f2206d825ef` |
+
+### 6a-fix. `EagerRangeAggRule` Fix for `B4` (Verified `$0` Local on `787,722` ETH × `1,440` Minute Windows)
+
+Added Yan & Larson (VLDB'95) **Eager Partial Aggregation** (`EagerRangeAggRule` in [`RangeBucketOptimizerRule.scala`](../driver/ext/src/main/scala/io/flashpoint/RangeBucketOptimizerRule.scala)) pushed below bounded temporal range joins — collapsing duplicate-timestamp fact rows (`~140` Ethereum txs/block) *before* the sliding-window range join explodes pairs, while preserving exact `NULL`-safe semantics for `COUNT(*)`, `COUNT(col)`, `SUM`, `AVG`, `MIN`, and `MAX`:
+
+| Local `$0` Spark 4.0.2 `B4` Path (`787,722` ETH × `1,440` min windows) | Cold | Warm | Speedup vs RangeBucket-Only | SHA-256 Parity |
+|---|---:|---:|---:|---|
+| `RangeBucketOptimizerRule` only (previous GCP path) | `1,727.1 ms` | `1,233.6 ms` | `1.00×` | `bd0dcdd9c824` |
+| **`EagerRangeAggRule` + `RangeBucketOptimizerRule` (Parquet)** | **`416.3 ms`** | **`201.5 ms`** | **`6.12×`** | `bd0dcdd9c824` |
+| **`EagerRangeAggRule` + `RangeBucketOptimizerRule` + `flashpoint-liquid` JNI** | **`351.7 ms`** | **`217.7 ms`** | **`5.67×`** (`15.1×` vs `3,285 ms` pre-fix Liquid `B4`) | `bd0dcdd9c824` |
+| Adversarial `NULL`-gas guard (`COUNT(*)`, `COUNT(gas)`, `AVG`, `SUM`, `MIN`, `MAX`) | verified | verified | exact match | `a1686a0c3cda` |
 
 ### 6b. Live Linux `libcomet.so` `CometShuffleManager` Mid-Query `SIGKILL` (`worker-2`)
 
