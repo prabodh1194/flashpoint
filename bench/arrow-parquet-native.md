@@ -47,7 +47,16 @@ Query: `SELECT customer_id, order_day, amount FROM orders WHERE order_day BETWEE
 | Python `adbc_driver_manager` (from `bench/local-fdn.md`) | `1,007,014` | `50.0 ms` | `16.3×` | C-API ADBC into PyArrow |
 | **Rust Zero-Copy `FFI_ArrowArrayStream` (`adbc_ffi.rs` + `libduckdb.dylib`)** | **`1,007,014`** (`492` batches) | **`39.51 ms`** warm (`52.65 ms` cold) | **`20.6×`** | Zero Parquet staging, zero Python/JVM copies (`amount_sum = 110,960,964.00`, SHA `0c77dcdaccc1`) |
 
-## 5. Exact Local Reproduction Commands (`$0`)
+## 5. End-to-End Spark 4.0.2 SQL + Rust JNI DataSource V2 (`format("flashpoint-liquid")`)
+
+Wired [`driver/native-engine/`](../driver/native-engine/src/kernels/jni_bridge.rs) (`libflashpoint_native.{dylib,so}`) directly into Spark 4.0.2 via [`FlashpointLiquidDataSource.scala`](../driver/ext/src/main/scala/io/flashpoint/liquid/FlashpointLiquidDataSource.scala) (`SupportsPushDownFilters` + `SupportsPushDownRequiredColumns` + `SupportsColumnarReads` + zero-copy `FlashpointUtf8Dictionary` into `OnHeapColumnVector`), verified locally via [`scripts/spark_liquid_v2_bench.py`](../scripts/spark_liquid_v2_bench.py):
+
+| Spark 4.0.2 SQL Query (`787,722` `eth_tx` / `256,807` `eth_addrs`) | Stock Spark Parquet | Flashpoint Native V2 Cold | Flashpoint Native V2 Warm | Cold / Warm Speedup | SHA-256 Parity |
+|---|---:|---:|---:|---:|---|
+| **Q1 Range + Skewed Group-By** (`block_number BETWEEN 5542000 AND 5542150`) | `180.2 ms` | **`125.1 ms`** | **`86.4 ms`** | **`1.44×` / `2.09×`** | `1a68c7d1214f` |
+| **Q2 2-Table Skewed Join** (`eth_tx JOIN eth_addrs ON to_address = addr`) | `1,252.4 ms` | **`849.8 ms`** | **`528.8 ms`** | **`1.47×` / `2.37×`** | `49e7ad275d21` |
+
+## 6. Exact Local Reproduction Commands (`$0`)
 
 ```bash
 cd driver/ext && mvn -q package

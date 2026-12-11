@@ -2,13 +2,10 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::time::Instant;
 
-use arrow::array::{Array, BooleanArray, Int64Array, StringArray};
-use arrow::compute::{and, kernels::cmp};
-use parquet::arrow::arrow_reader::{ArrowPredicateFn, RowFilter};
-use parquet::arrow::ProjectionMask;
+use arrow::array::{Array, StringArray};
 use parquet::file::metadata::PageIndexPolicy;
 
-use crate::digest::{col_dict, col_i64, hash_group_totals, open_parquet_builder, open_projected_reader, scan_parquet_triples};
+use crate::digest::{col_dict, col_i64, hash_group_totals, make_i64_row_filter, open_parquet_builder, open_projected_reader, scan_parquet_triples};
 
 const BATCH_SIZE: usize = 8_192;
 const MS_PER_SEC: f64 = 1000.0;
@@ -40,21 +37,11 @@ fn run_naive_utf8_scan(spec: &ScanSpec<'_>) -> Result<(f64, usize, String), Stri
     Ok(finalize_agg(agg, t0, matched))
 }
 
-fn build_range_filter(spec: &ScanSpec<'_>) -> Result<RowFilter, String> {
-    let bld = open_parquet_builder(spec.path, None, PageIndexPolicy::Required)?;
-    let fi = bld.schema().index_of(spec.filter_col).map_err(|e| e.to_string())?;
-    let (lo, hi) = (spec.lo, spec.hi);
-    let predicate = ArrowPredicateFn::new(ProjectionMask::roots(bld.parquet_schema(), [fi]), move |batch| {
-        let col = batch.column(0);
-        let res: BooleanArray = and(&cmp::gt_eq(col, &Int64Array::new_scalar(lo))?, &cmp::lt_eq(col, &Int64Array::new_scalar(hi))?)?;
-        Ok(res)
-    });
-    Ok(RowFilter::new(vec![Box::new(predicate)]))
-}
-
 fn run_late_mat_dict_scan(spec: &ScanSpec<'_>) -> Result<(f64, usize, String), String> {
     let t0 = Instant::now();
-    let rf = build_range_filter(spec)?;
+    let bld = open_parquet_builder(spec.path, None, PageIndexPolicy::Required)?;
+    let fi = bld.schema().index_of(spec.filter_col).map_err(|e| e.to_string())?;
+    let rf = make_i64_row_filter(bld.parquet_schema(), fi, (Some(spec.lo), Some(spec.hi)), false);
     let (reader, out_gi, out_vi) = open_projected_reader(
         spec.path, Some(spec.group_col), [spec.group_col, spec.val_col], BATCH_SIZE, Some((PageIndexPolicy::Required, rf)),
     )?;

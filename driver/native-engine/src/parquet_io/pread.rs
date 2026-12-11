@@ -4,7 +4,7 @@ use std::os::unix::fs::FileExt;
 use std::path::Path;
 use std::time::Instant;
 
-use crate::parquet_sidecar::{load_sidecar_mmap, sbbf_check, PageEntry, SidecarData};
+use crate::parquet_io::sidecar::{load_sidecar_mmap, sbbf_check, PageEntry, SidecarData};
 
 const SLAB_BYTES: u64 = 4 * 1024 * 1024;
 const MS_PER_SEC: f64 = 1000.0;

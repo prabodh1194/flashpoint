@@ -6,7 +6,7 @@ use std::time::Instant;
 
 use memmap2::Mmap;
 
-use crate::digest::{hash_group_totals, scan_parquet_triples};
+use crate::digest::{hash_group_totals, intern_str, scan_parquet_triples, write_dict_section};
 
 const LIQUID_MAGIC: &[u8; 8] = b"FPLIQ002";
 const BLOCK_ROWS: usize = 1_024;
@@ -74,13 +74,9 @@ fn encode_and_write_col(buf: &mut Vec<u8>, vals: &[i64]) {
 }
 
 fn read_triples(pq_path: &Path, fcol: &str, gcol: &str, vcol: &str) -> Result<(Vec<i64>, Vec<i64>, Vec<i64>, Vec<String>), String> {
-    let (mut fv, mut gc, mut vv, mut dmap, mut dvals) = (Vec::new(), Vec::new(), Vec::new(), HashMap::<String, i64>::new(), Vec::new());
+    let (mut fv, mut gc, mut vv, mut dmap, mut dvals) = (Vec::new(), Vec::new(), Vec::new(), HashMap::<String, i32>::new(), Vec::new());
     scan_parquet_triples(pq_path, [fcol, gcol, vcol], |f_v, g_s, v_v| {
-        let code = if let Some(&c) = dmap.get(g_s) { c } else {
-            let c = dvals.len() as i64;
-            (dvals.push(g_s.to_string()), dmap.insert(g_s.to_string(), c));
-            c
-        };
+        let code = intern_str(&mut dmap, &mut dvals, g_s) as i64;
         (fv.push(f_v), gc.push(code), vv.push(v_v));
     })?;
     Ok((fv, gc, vv, dvals))
@@ -92,11 +88,7 @@ pub fn transcode_to_liquid(pq_path: &Path, out_path: &Path, fcol: &str, gcol: &s
     let mut buf = Vec::new();
     [&LIQUID_MAGIC[..], &(fv.len() as u64).to_le_bytes()].iter().for_each(|s| buf.extend_from_slice(s));
     [&fv, &gc, &vv].iter().for_each(|c| encode_and_write_col(&mut buf, c));
-    buf.extend_from_slice(&(dvals.len() as u32).to_le_bytes());
-    let mut off = 0u32;
-    buf.extend_from_slice(&off.to_le_bytes());
-    dvals.iter().for_each(|s| { off += s.len() as u32; buf.extend_from_slice(&off.to_le_bytes()); });
-    dvals.iter().for_each(|s| buf.extend_from_slice(s.as_bytes()));
+    write_dict_section(&mut buf, &dvals);
     File::create(out_path).map_err(|e| e.to_string())?.write_all(&buf).map_err(|e| e.to_string())?;
     Ok((fv.len(), buf.len(), t0.elapsed().as_secs_f64() * MS_PER_SEC))
 }

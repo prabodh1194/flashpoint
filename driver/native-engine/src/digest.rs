@@ -1,12 +1,14 @@
+use std::collections::HashMap;
 use std::fs::File;
 use std::path::Path;
 use std::sync::Arc;
 
-use arrow::array::{Array, Decimal128Array, DictionaryArray, Float64Array, Int64Array, StringArray};
+use arrow::array::{Array, BooleanArray, Decimal128Array, DictionaryArray, Float64Array, Int64Array, StringArray, TimestampMicrosecondArray};
+use arrow::compute::{and, kernels::cmp};
 use arrow::datatypes::{DataType, Field, Int32Type, Schema};
 use arrow::record_batch::RecordBatch;
 use parquet::arrow::arrow_reader::{
-    ArrowReaderMetadata, ArrowReaderOptions, ParquetRecordBatchReader, ParquetRecordBatchReaderBuilder, RowFilter,
+    ArrowPredicateFn, ArrowReaderMetadata, ArrowReaderOptions, ParquetRecordBatchReader, ParquetRecordBatchReaderBuilder, RowFilter,
 };
 use parquet::arrow::ProjectionMask;
 use parquet::file::metadata::PageIndexPolicy;
@@ -98,6 +100,49 @@ pub fn open_projected_reader(
         bld = bld.with_row_filter(rf);
     }
     Ok((bld.build().map_err(|e| e.to_string())?, usize::from(c0 > c1), usize::from(c1 > c0)))
+}
+
+pub fn intern_str(dmap: &mut HashMap<String, i32>, dvals: &mut Vec<String>, s: &str) -> i32 {
+    if let Some(&id) = dmap.get(s) {
+        return id;
+    }
+    let id = dvals.len() as i32;
+    dvals.push(s.to_string());
+    dmap.insert(s.to_string(), id);
+    id
+}
+
+pub fn make_i64_row_filter(
+    pq_schema: &parquet::schema::types::SchemaDescriptor,
+    fi: usize,
+    bounds: (Option<i64>, Option<i64>),
+    is_ts: bool,
+) -> RowFilter {
+    let (lo, hi) = bounds;
+    let pred = ArrowPredicateFn::new(ProjectionMask::roots(pq_schema, [fi]), move |batch| {
+        let col = batch.column(0);
+        let mk = |v: i64| -> Arc<dyn Array> {
+            if is_ts { Arc::new(TimestampMicrosecondArray::from(vec![v])) } else { Arc::new(Int64Array::from(vec![v])) }
+        };
+        let mut mask: Option<BooleanArray> = lo.map(|l| cmp::gt_eq(col, &arrow::array::Scalar::new(mk(l)))).transpose()?;
+        if let Some(h) = hi {
+            let le = cmp::lt_eq(col, &arrow::array::Scalar::new(mk(h)))?;
+            mask = Some(match mask { Some(m) => and(&m, &le)?, None => le });
+        }
+        Ok(mask.unwrap_or_else(|| BooleanArray::from(vec![true; batch.num_rows()])))
+    });
+    RowFilter::new(vec![Box::new(pred)])
+}
+
+pub fn write_dict_section(buf: &mut Vec<u8>, dict_vals: &[String]) {
+    buf.extend_from_slice(&(dict_vals.len() as u32).to_le_bytes());
+    let mut off = 0u32;
+    buf.extend_from_slice(&off.to_le_bytes());
+    dict_vals.iter().for_each(|s| {
+        off += s.len() as u32;
+        buf.extend_from_slice(&off.to_le_bytes());
+    });
+    dict_vals.iter().for_each(|s| buf.extend_from_slice(s.as_bytes()));
 }
 
 pub fn scan_parquet_triples<F>(path: &Path, cols: [&str; 3], mut on_row: F) -> Result<(), String>
