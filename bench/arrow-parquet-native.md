@@ -56,7 +56,25 @@ Wired [`driver/native-engine/`](../driver/native-engine/src/kernels/jni_bridge.r
 | **Q1 Range + Skewed Group-By** (`block_number BETWEEN 5542000 AND 5542150`) | `180.2 ms` | **`125.1 ms`** | **`86.4 ms`** | **`1.44×` / `2.09×`** | `1a68c7d1214f` |
 | **Q2 2-Table Skewed Join** (`eth_tx JOIN eth_addrs ON to_address = addr`) | `1,252.4 ms` | **`849.8 ms`** | **`528.8 ms`** | **`1.47×` / `2.37×`** | `49e7ad275d21` |
 
-## 6. Exact Local Reproduction Commands (`$0`)
+## 6. Live 16-vCPU Linux GCP Spot Cloud Proof (`8.12M` Ethereum Mainnet + Linux `libcomet.so` `SIGKILL`)
+
+Executed on a live 4-node `us-central1-a` GCP Spot cluster (`16` vCPUs, `$0.33–$0.55/hr`, torn down immediately after via `scripts/teardown-gcp.sh dev.tfvars` -> `0` VMs/disks/buckets left) with `libflashpoint_native.so` compiled natively on Linux x86_64 and Apache Comet `1.2.0` (`libcomet.so`) active:
+
+### 6a. `B1` / `Q1_8M` / `B4` on `8,118,122` Real Ethereum Mainnet Rows (`us-central1`)
+
+| Query (`8.12M` real HF ETH) | Stock Spark | Comet 1.2.0 GCS | Native Snowflake FDN `SMALL` (`$4.00/hr`) | **Flashpoint Native Rust V2/LiquidCache JNI** | SHA-256 Parity |
+|---|---:|---:|---:|---:|---|
+| **`B1` (±30m Range Join × 240 hr)** | `36.77s` | `9.41s` cold / `2.63s` warm | `1.85s` warm | **`2.78s` cold / `1.39s` warm** (**`1.33×` faster than Native SF FDN**, `1.90×` faster than Comet, `26.5×` vs Stock) | `87990d5157ec` |
+| **`Q1_8M` (Selective Range + Skewed Group-By)** | — | `1.23s` cold / `0.49s` warm | — | **`0.96s` cold (`1.28×`) / `0.36s` warm (`1.37×`)** | `7b572f26ff34` |
+| **`B4` (±5m Range Join × 14,300 min)** | — | `6.41s` cold / `5.83s` warm | `3.55s` cold / `2.01s` warm | `6.82s` cold / `6.71s` warm *(honest bottleneck: ~46M-row join output explosion across 10 file partitions, not scan I/O)* | `1f2206d825ef` |
+
+### 6b. Live Linux `libcomet.so` `CometShuffleManager` Mid-Query `SIGKILL` (`worker-2`)
+
+- **Engine:** `Comet native library version 1.2.0 initialized` (`CometHashAggregate` + `CometShuffleManager` wrapped by `FlashpointCometHybridShuffleManager.wrapRawStream` + `FlashpointShuffleDataIO` flushing to GCS).
+- **Clean baseline (`8.12M` `eth_tx` × `1.65M` `eth_addrs`):** `10,618.1 ms`, `29` GCS manifests, `max_stage_attempts = 1`, SHA `793f533414ce`.
+- **Live mid-query `SIGKILL` (`flashpoint-dev-spark-worker-2` killed after `13` fresh GCS manifests, `7.12s` before completion):** **`12,143.5 ms`** (`+1.53s` recovery delta), `38` GCS manifests, **`max_stage_attempts = 1`**, exact SHA **`793f533414ce`**.
+
+## 7. Exact Local Reproduction Commands (`$0`)
 
 ```bash
 cd driver/ext && mvn -q package
