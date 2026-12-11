@@ -2347,7 +2347,7 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
     if (!sections[id]) id = 'cover';
     CHAPTERS.forEach(function (c) { if (sections[c.id]) sections[c.id].hidden = (c.id !== id); });
     toc.querySelectorAll('a[data-ch]').forEach(function (a) {
-      if (a.getAttribute('data-ch') === id) a.setAttribute('aria-current', 'page');
+      if (a.getAttribute('data-ch') === id) a.setAttribute('aria-current', 'location');
       else a.removeAttribute('aria-current');
     });
     var c = byId[id], idx = CHAPTERS.indexOf(c);
