@@ -35,11 +35,16 @@ final class FlashpointNativeBridge {
   @native def nextBatch(handle: Long): Array[Byte]
 
   @native def closeScan(handle: Long): Unit
+
+  @native def evalRangePrefixAgg(req: Array[Byte]): Array[Byte]
 }
 
 object FlashpointNativeLoader {
   @volatile private var loaded = false
   private val instance = new FlashpointNativeBridge()
+
+  def tryBridge(): Option[FlashpointNativeBridge] =
+    scala.util.Try(bridge("")).toOption
 
   def bridge(explicitPath: String): FlashpointNativeBridge = {
     if (!loaded) {

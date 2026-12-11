@@ -2,7 +2,7 @@ use std::env;
 use std::path::Path;
 use std::process;
 
-use flashpoint_native::{adbc_ffi, kernels, parquet_io, shuffle_ipc};
+use flashpoint_native::{adbc_ffi, kernels, parquet_io, range_idx, shuffle_ipc};
 
 fn dispatch(args: &[String]) -> Result<(), String> {
     match args.get(1).map(String::as_str) {
@@ -34,7 +34,10 @@ fn dispatch(args: &[String]) -> Result<(), String> {
             kernels::liquid_cache::run_liquid_cascading_bench(liq, lo, hi)
         }
         Some("bench-dict-join") => kernels::dict_join::run_dict_join_bench(Path::new(args.get(2).ok_or("fact")?), Path::new(args.get(3).ok_or("dim")?)),
-        _ => Err("usage: flashpoint-native-engine <bench-shuffle|build-v2-sidecar|bench-parquet|bench-adbc|bench-liquid|bench-dict-join> ...".to_string()),
+        Some("bench-range-prefix") => range_idx::bench_prefix::run_prefix_bench(Path::new(args.get(2).ok_or("pq")?), args.get(3).ok_or("n_wins")?.parse().map_err(|_| "n_wins")?, args.get(4).ok_or("half_sec")?.parse().map_err(|_| "half_sec")?),
+        Some("bench-hint") => range_idx::hint_join::run_hint_bench(Path::new(args.get(2).ok_or("pq")?), args.get(3).ok_or("n_wins")?.parse().map_err(|_| "n_wins")?, args.get(4).ok_or("half_sec")?.parse().map_err(|_| "half_sec")?),
+        Some("bench-direct-agg") => range_idx::direct_agg::run_direct_agg_bench(Path::new(args.get(2).ok_or("pq")?), args.get(3).ok_or("reps")?.parse().map_err(|_| "reps")?),
+        _ => Err("usage: flashpoint-native-engine <bench-shuffle|build-v2-sidecar|bench-parquet|bench-adbc|bench-liquid|bench-dict-join|bench-range-prefix|bench-hint|bench-direct-agg> ...".to_string()),
     }
 }
 

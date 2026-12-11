@@ -29,28 +29,44 @@ object RangeJoinMatcher extends PredicateHelper {
   private def isTimestampExpr(expr: Expression): Boolean =
     expr.dataType == TimestampType || expr.dataType == TimestampNTZType
 
+  case class RangeDetail(
+      streamTs: Expression,
+      lowExpr: Expression,
+      highExpr: Expression,
+      loInc: Boolean,
+      hiInc: Boolean,
+      bucketSecs: Long
+  )
+
+  def findRangeDetail(
+      preds: Seq[Expression],
+      streamPlan: LogicalPlan,
+      buildPlan: LogicalPlan
+  ): Option[RangeDetail] = {
+    val lowers = preds.collect {
+      case GreaterThanOrEqual(l, r) if isTimestampExpr(l) && l.references.subsetOf(streamPlan.outputSet) && r.references.subsetOf(buildPlan.outputSet) => (l, r, true)
+      case GreaterThan(l, r)        if isTimestampExpr(l) && l.references.subsetOf(streamPlan.outputSet) && r.references.subsetOf(buildPlan.outputSet) => (l, r, false)
+    }
+    val uppers = preds.collect {
+      case LessThanOrEqual(l, r) if isTimestampExpr(l) && l.references.subsetOf(streamPlan.outputSet) && r.references.subsetOf(buildPlan.outputSet) => (l, r, true)
+      case LessThan(l, r)        if isTimestampExpr(l) && l.references.subsetOf(streamPlan.outputSet) && r.references.subsetOf(buildPlan.outputSet) => (l, r, false)
+    }
+    val matches = for {
+      (l1, rLow, loInc) <- lowers
+      (l2, rHigh, hiInc) <- uppers if l1.semanticEquals(l2)
+      (base1, off1) <- extractOffset(rLow)
+      (base2, off2) <- extractOffset(rHigh)
+      if base1.semanticEquals(base2) && (off2 - off1) > microUnit && (off2 - off1) <= maxWindowMicros
+    } yield RangeDetail(l1, rLow, rHigh, loInc, hiInc, math.max(minBucketSeconds, (off2 - off1) / microsPerSec))
+    matches.headOption
+  }
+
   def findRangePair(
       preds: Seq[Expression],
       streamPlan: LogicalPlan,
       buildPlan: LogicalPlan
-  ): Option[(Expression, Expression, Expression, Long)] = {
-    val lowers = preds.collect {
-      case GreaterThanOrEqual(l, r) if isTimestampExpr(l) && l.references.subsetOf(streamPlan.outputSet) && r.references.subsetOf(buildPlan.outputSet) => (l, r)
-      case GreaterThan(l, r)        if isTimestampExpr(l) && l.references.subsetOf(streamPlan.outputSet) && r.references.subsetOf(buildPlan.outputSet) => (l, r)
-    }
-    val uppers = preds.collect {
-      case LessThanOrEqual(l, r) if isTimestampExpr(l) && l.references.subsetOf(streamPlan.outputSet) && r.references.subsetOf(buildPlan.outputSet) => (l, r)
-      case LessThan(l, r)        if isTimestampExpr(l) && l.references.subsetOf(streamPlan.outputSet) && r.references.subsetOf(buildPlan.outputSet) => (l, r)
-    }
-    val matches = for {
-      (l1, rLow) <- lowers
-      (l2, rHigh) <- uppers if l1.semanticEquals(l2)
-      (base1, off1) <- extractOffset(rLow)
-      (base2, off2) <- extractOffset(rHigh)
-      if base1.semanticEquals(base2) && (off2 - off1) > microUnit && (off2 - off1) <= maxWindowMicros
-    } yield (l1, rLow, rHigh, math.max(minBucketSeconds, (off2 - off1) / microsPerSec))
-    matches.headOption
-  }
+  ): Option[(Expression, Expression, Expression, Long)] =
+    findRangeDetail(preds, streamPlan, buildPlan).map(d => (d.streamTs, d.lowExpr, d.highExpr, d.bucketSecs))
 }
 
 /** Yan & Larson (VLDB'95) Eager Partial Aggregation pushed below bounded temporal range joins.
@@ -86,15 +102,21 @@ case class EagerRangeAggRule(spark: SparkSession) extends Rule[LogicalPlan] with
     val leftIsSmall = j.hint.leftHint.exists(_.strategy.contains(BROADCAST)) || j.left.stats.sizeInBytes <= buildThreshold
     val preds = splitConjunctivePredicates(cond)
 
-    val (streamPlan, buildPlan, streamTs, isRightBuild) = if (rightIsSmall) {
-      RangeJoinMatcher.findRangePair(preds, j.left, j.right).map(t => RangeJoinMatcher.unwrapCast(t._1)) match {
-        case Some(a: Attribute) => (j.left, j.right, a, true)
-        case _                  => return None
+    val (streamPlan, buildPlan, streamTs, detail, isRightBuild) = if (rightIsSmall) {
+      RangeJoinMatcher.findRangeDetail(preds, j.left, j.right) match {
+        case Some(d) => RangeJoinMatcher.unwrapCast(d.streamTs) match {
+          case a: Attribute => (j.left, j.right, a, d, true)
+          case _            => return None
+        }
+        case None => return None
       }
     } else if (leftIsSmall) {
-      RangeJoinMatcher.findRangePair(preds, j.right, j.left).map(t => RangeJoinMatcher.unwrapCast(t._1)) match {
-        case Some(a: Attribute) => (j.right, j.left, a, false)
-        case _                  => return None
+      RangeJoinMatcher.findRangeDetail(preds, j.right, j.left) match {
+        case Some(d) => RangeJoinMatcher.unwrapCast(d.streamTs) match {
+          case a: Attribute => (j.right, j.left, a, d, false)
+          case _            => return None
+        }
+        case None => return None
       }
     } else {
       return None
@@ -166,11 +188,40 @@ case class EagerRangeAggRule(spark: SparkSession) extends Rule[LogicalPlan] with
     val rewrittenAggs = inlinedAggs.map(ne => rewriteExpr(ne).asInstanceOf[NamedExpression])
     if (failed || !sawAgg) return None
 
-    val preAgg = Aggregate(Seq(streamTs), preAggExprs.toSeq, streamPlan)
-    val newJoin = if (isRightBuild) {
-      Join(preAgg, buildPlan, Inner, Some(cond), j.hint)
+    val usePrefix = spark.conf.get("spark.flashpoint.rangePrefixAgg", "true").equalsIgnoreCase("true")
+    val prefixKindsOpt: Option[Seq[Byte]] = if (
+      usePrefix &&
+      preds.length == 2 &&
+      detail.lowExpr.dataType == detail.streamTs.dataType &&
+      detail.highExpr.dataType == detail.streamTs.dataType
+    ) {
+      val mapped = preAggExprs.drop(1).map { ne =>
+        (ne.name, ne.dataType) match {
+          case (n, LongType) if n.startsWith(s"${MarkerPrefix}cnt_") || n.startsWith(s"${MarkerPrefix}acnt_") || n.startsWith(s"${MarkerPrefix}sum_") => Some(RangePrefixKinds.SumI64)
+          case (n, DoubleType) if n.startsWith(s"${MarkerPrefix}sum_") || n.startsWith(s"${MarkerPrefix}asum_") => Some(RangePrefixKinds.SumF64)
+          case (n, LongType | org.apache.spark.sql.types.IntegerType) if n.startsWith(s"${MarkerPrefix}min_") => Some(RangePrefixKinds.MinI64)
+          case (n, LongType | org.apache.spark.sql.types.IntegerType) if n.startsWith(s"${MarkerPrefix}max_") => Some(RangePrefixKinds.MaxI64)
+          case (n, DoubleType) if n.startsWith(s"${MarkerPrefix}min_") => Some(RangePrefixKinds.MinF64)
+          case (n, DoubleType) if n.startsWith(s"${MarkerPrefix}max_") => Some(RangePrefixKinds.MaxF64)
+          case _ => None
+        }
+      }
+      if (mapped.forall(_.isDefined)) Some(mapped.map(_.get).toSeq) else None
     } else {
-      Join(buildPlan, preAgg, Inner, Some(cond), j.hint)
+      None
+    }
+    val newJoin: LogicalPlan = prefixKindsOpt match {
+      case Some(kinds) =>
+        val (tsGrpExpr, tsOutExpr) = detail.streamTs match {
+          case a: Attribute => (a, a)
+          case other        => (other, Alias(other, s"${MarkerPrefix}ts")())
+        }
+        val prefixPreAgg = Aggregate(Seq(tsGrpExpr), tsOutExpr +: preAggExprs.drop(1).toSeq, streamPlan)
+        RangePrefixJoin(prefixPreAgg, buildPlan, tsOutExpr.toAttribute, detail.lowExpr, detail.highExpr, detail.loInc, detail.hiInc, kinds)
+      case None =>
+        val preAgg = Aggregate(Seq(streamTs), preAggExprs.toSeq, streamPlan)
+        if (isRightBuild) Join(preAgg, buildPlan, Inner, Some(cond), j.hint)
+        else Join(buildPlan, preAgg, Inner, Some(cond), j.hint)
     }
     val newAgg = Aggregate(inlinedGroups, rewrittenAggs, newJoin)
     if (newAgg.resolved && rewrittenAggs.forall(_.references.subsetOf(newJoin.outputSet))) Some(newAgg) else None

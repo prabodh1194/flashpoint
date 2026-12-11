@@ -1,10 +1,11 @@
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
-use jni::objects::{JObject, JObjectArray, JString};
+use jni::objects::{JByteArray, JObject, JObjectArray, JString};
 use jni::sys::{jboolean, jbyteArray, jlong, JNI_TRUE};
 use jni::JNIEnv;
 
 use crate::kernels::wire_encode::{next_cursor_batch, open_scan_cursor, NativeScanCursor, WireScanReq};
+use crate::range_idx::prefix_agg::eval_prefix_wire;
 
 fn read_jstring_opt(env: &mut JNIEnv<'_>, s: JString<'_>) -> Result<Option<String>, String> {
     if s.is_null() {
@@ -87,5 +88,22 @@ pub extern "system" fn Java_io_flashpoint_liquid_FlashpointNativeBridge_closeSca
     if handle == 0 { return; }
     if catch_unwind(AssertUnwindSafe(|| unsafe { drop(Box::from_raw(handle as *mut NativeScanCursor)); })).is_err() {
         throw_jni_err(&mut env, "Rust panic inside closeScan".to_string());
+    }
+}
+
+#[no_mangle]
+pub extern "system" fn Java_io_flashpoint_liquid_FlashpointNativeBridge_evalRangePrefixAgg(
+    mut env: JNIEnv<'_>,
+    _this: JObject<'_>,
+    jreq: JByteArray<'_>,
+) -> jbyteArray {
+    let guarded = catch_unwind(AssertUnwindSafe(|| -> Result<Vec<u8>, String> {
+        let req = env.convert_byte_array(&jreq).map_err(|e| e.to_string())?;
+        eval_prefix_wire(&req)
+    }));
+    match guarded {
+        Ok(Ok(bytes)) => env.byte_array_from_slice(&bytes).map(|a| a.into_raw()).unwrap_or(std::ptr::null_mut()),
+        Ok(Err(e)) => { throw_jni_err(&mut env, e); std::ptr::null_mut() }
+        Err(_) => { throw_jni_err(&mut env, "Rust panic inside evalRangePrefixAgg".to_string()); std::ptr::null_mut() }
     }
 }
