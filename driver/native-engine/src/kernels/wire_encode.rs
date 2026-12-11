@@ -26,6 +26,7 @@ pub struct WireScanReq {
     pub min_val: Option<i64>,
     pub max_val: Option<i64>,
     pub liquid_dir: Option<String>,
+    pub row_groups: Option<Vec<usize>>,
 }
 
 pub enum NativeScanCursor {
@@ -48,7 +49,7 @@ pub struct ParquetCursor {
     proj_names: Vec<String>,
 }
 
-fn write_null_bitmap(buf: &mut Vec<u8>, nulls: &[bool]) {
+pub fn write_null_bitmap(buf: &mut Vec<u8>, nulls: &[bool]) {
     let null_cnt = nulls.iter().filter(|&&b| b).count() as u32;
     buf.extend_from_slice(&null_cnt.to_le_bytes());
     if null_cnt == 0 { return; }
@@ -107,21 +108,29 @@ fn encode_liquid_col_slice(buf: &mut Vec<u8>, col: &LiquidColMmap, sel: &[(usize
     }
 }
 
+pub fn matching_block_rows(fcol: Option<&LiquidColMmap>, ref_col: &LiquidColMmap, b: usize, bounds: (Option<i64>, Option<i64>), out: &mut Vec<usize>) {
+    if let Some(fc) = fcol {
+        let m = fc.blk(b);
+        if (m.null_cnt as usize) == m.rows || bounds.0.is_some_and(|l| m.max_v < l) || bounds.1.is_some_and(|h| m.min_v > h) { return; }
+        for i in 0..m.rows {
+            if !fc.is_null(&m, i) {
+                let v = fc.unpack_i64(&m, i);
+                if bounds.0.is_none_or(|l| v >= l) && bounds.1.is_none_or(|h| v <= h) { out.push(i); }
+            }
+        }
+    } else {
+        out.extend(0..ref_col.blk(b).rows);
+    }
+}
+
 fn next_liquid_wire(cur: &mut LiquidCursor) -> Result<Option<Vec<u8>>, String> {
-    let mut sel: Vec<(usize, usize)> = Vec::new();
+    let (mut sel, mut rows) = (Vec::<(usize, usize)>::new(), Vec::new());
     while cur.cur_blk < cur.n_blks && sel.is_empty() {
         let end = (cur.cur_blk + BLOCKS_PER_BATCH).min(cur.n_blks);
         for b in cur.cur_blk..end {
-            if let Some(fc) = &cur.filter {
-                let m = fc.blk(b);
-                if (m.null_cnt as usize) == m.rows || cur.lo.is_some_and(|l| m.max_v < l) || cur.hi.is_some_and(|h| m.min_v > h) { continue; }
-                for i in 0..m.rows {
-                    if !fc.is_null(&m, i) {
-                        let v = fc.unpack_i64(&m, i);
-                        if cur.lo.is_none_or(|l| v >= l) && cur.hi.is_none_or(|h| v <= h) { sel.push((b, i)); }
-                    }
-                }
-            } else { (0..cur.proj[0].blk(b).rows).for_each(|i| sel.push((b, i))); }
+            rows.clear();
+            matching_block_rows(cur.filter.as_ref(), &cur.proj[0], b, (cur.lo, cur.hi), &mut rows);
+            rows.iter().for_each(|&i| sel.push((b, i)));
         }
         cur.cur_blk = end;
     }
@@ -150,6 +159,7 @@ fn open_parquet_cursor(req: &WireScanReq) -> Result<ParquetCursor, String> {
         bld = bld.with_row_filter(rf);
     }
     let proj = ProjectionMask::roots(bld.parquet_schema(), idxs);
+    if let Some(rgs) = &req.row_groups { bld = bld.with_row_groups(rgs.clone()); }
     let reader = bld.with_projection(proj).with_batch_size(BATCH_SIZE).build().map_err(|e| e.to_string())?;
     Ok(ParquetCursor { reader, req_cols: req.cols.clone(), proj_names })
 }

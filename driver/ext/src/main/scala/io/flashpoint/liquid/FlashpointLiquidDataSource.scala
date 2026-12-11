@@ -9,17 +9,17 @@ import org.apache.hadoop.fs.Path
 import org.apache.spark.sql.SparkSession
 import org.apache.spark.sql.catalyst.InternalRow
 import org.apache.spark.sql.connector.catalog.{SupportsRead, Table, TableCapability, TableProvider}
-import org.apache.spark.sql.connector.expressions.Transform
-import org.apache.spark.sql.connector.read.{Batch, InputPartition, PartitionReader, PartitionReaderFactory, Scan, ScanBuilder, SupportsPushDownFilters, SupportsPushDownRequiredColumns}
+import org.apache.spark.sql.connector.expressions.{NamedReference, Transform}
+import org.apache.spark.sql.connector.expressions.aggregate.{Aggregation, Count, CountStar, Max, Min, Sum}
+import org.apache.spark.sql.connector.read.{Batch, InputPartition, PartitionReader, PartitionReaderFactory, Scan, ScanBuilder, SupportsPushDownAggregates, SupportsPushDownFilters, SupportsPushDownRequiredColumns}
 import org.apache.spark.sql.execution.vectorized.{Dictionary, OnHeapColumnVector}
-import org.apache.spark.sql.sources.{DataSourceRegister, EqualTo, Filter, GreaterThan, GreaterThanOrEqual, LessThan, LessThanOrEqual}
-import org.apache.spark.sql.types.{DataType, DoubleType, IntegerType, LongType, StringType, StructType, TimestampNTZType, TimestampType}
+import org.apache.spark.sql.sources.{DataSourceRegister, EqualTo, Filter, GreaterThan, GreaterThanOrEqual, IsNotNull, LessThan, LessThanOrEqual}
+import org.apache.spark.sql.types.{DataType, DoubleType, IntegerType, LongType, StringType, StructField, StructType, TimestampNTZType, TimestampType}
 import org.apache.spark.sql.util.CaseInsensitiveStringMap
 import org.apache.spark.sql.vectorized.{ColumnVector, ColumnarBatch}
 import scala.collection.mutable.ArrayBuffer
-import scala.jdk.CollectionConverters._
 
-/** Streaming JNI bridge class (16K-row cursor + catch_unwind in Rust). */
+/** Streaming JNI bridge class (16K-row cursor + sidecar planner + L3 direct-agg + catch_unwind in Rust). */
 final class FlashpointNativeBridge {
   @native def openScan(
       path: String,
@@ -29,7 +29,8 @@ final class FlashpointNativeBridge {
       minVal: Long,
       hasMax: Boolean,
       maxVal: Long,
-      liquidDir: String
+      liquidDir: String,
+      rowGroups: Array[Int]
   ): Long
 
   @native def nextBatch(handle: Long): Array[Byte]
@@ -37,6 +38,30 @@ final class FlashpointNativeBridge {
   @native def closeScan(handle: Long): Unit
 
   @native def evalRangePrefixAgg(req: Array[Byte]): Array[Byte]
+
+  @native def planSidecarRgs(
+      sidecarPath: String,
+      filterCol: String,
+      hasMin: Boolean,
+      minVal: Long,
+      hasMax: Boolean,
+      maxVal: Long,
+      bloomCol: String,
+      bloomVal: String
+  ): Array[Int]
+
+  @native def evalDirectAgg(
+      path: String,
+      liquidDir: String,
+      groupCols: Array[String],
+      aggKinds: Array[Byte],
+      aggCols: Array[String],
+      filterCol: String,
+      hasMin: Boolean,
+      minVal: Long,
+      hasMax: Boolean,
+      maxVal: Long
+  ): Array[Byte]
 }
 
 object FlashpointNativeLoader {
@@ -80,6 +105,12 @@ final class FlashpointUtf8Dictionary(offsets: Array[Int], blob: Array[Byte]) ext
   }
 }
 
+final case class PushedAggSpec(
+    groupCols: Array[String],
+    aggKinds: Array[Byte],
+    aggCols: Array[String]
+) extends Serializable
+
 final case class LiquidPartition(
     filePath: String,
     colNames: Array[String],
@@ -90,8 +121,35 @@ final case class LiquidPartition(
     hasMax: Boolean,
     maxVal: Long,
     nativeLibPath: String,
-    liquidDir: String
+    liquidDir: String,
+    rowGroups: Array[Int],
+    aggSpec: Option[PushedAggSpec]
 ) extends InputPartition
+
+object LiquidFileResolver {
+  def resolveParquetFiles(path: String): Array[String] = {
+    if (path.startsWith("gs://") || path.startsWith("s3://") || path.startsWith("s3a://")) {
+      throw new IllegalArgumentException(s"flashpoint-liquid requires local/NVMe POSIX paths; got remote URI: $path")
+    }
+    val clean = path.stripPrefix("file://")
+    val f = new File(clean)
+    if (f.isFile) return Array(f.getAbsolutePath)
+    if (f.isDirectory) {
+      return f.listFiles()
+        .filter(c => c.isFile && c.getName.endsWith(".parquet"))
+        .map(_.getAbsolutePath)
+        .sorted
+    }
+    val spark = SparkSession.active
+    val hconf = spark.sessionState.newHadoopConf()
+    val hp = new Path(path)
+    val fs = hp.getFileSystem(hconf)
+    fs.listStatus(hp)
+      .filter(st => st.isFile && st.getPath.getName.endsWith(".parquet"))
+      .map(st => st.getPath.toUri.getPath)
+      .sorted
+  }
+}
 
 final class FlashpointLiquidDataSource extends TableProvider with DataSourceRegister {
   override def shortName(): String = "flashpoint-liquid"
@@ -110,15 +168,16 @@ final class FlashpointLiquidDataSource extends TableProvider with DataSourceRegi
     val opts = new CaseInsensitiveStringMap(properties)
     val path = requirePath(opts)
     val libPath = Option(opts.get("nativeLibPath")).getOrElse("")
-    val liqDir = Option(opts.get("liquidCacheDir")).getOrElse("")
+    val liqDir = Option(opts.get("liquidCacheDir")).filter(_.nonEmpty)
+      .orElse(Option(opts.get("liquid_dir")).filter(_.nonEmpty))
+      .getOrElse("")
     new FlashpointLiquidTable(path, schema, libPath, liqDir)
   }
 
   private def requirePath(options: CaseInsensitiveStringMap): String = {
-    val p = Option(options.get("path")).filter(_.nonEmpty).getOrElse(
+    Option(options.get("path")).filter(_.nonEmpty).getOrElse(
       throw new IllegalArgumentException("flashpoint-liquid requires .option(\"path\", ...) or .load(path)")
     )
-    p
   }
 }
 
@@ -135,7 +194,9 @@ final class FlashpointLiquidTable(
 
   override def newScanBuilder(options: CaseInsensitiveStringMap): ScanBuilder = {
     val effectiveLib = Option(options.get("nativeLibPath")).filter(_.nonEmpty).getOrElse(nativeLibPath)
-    val effectiveLiq = Option(options.get("liquidCacheDir")).filter(_.nonEmpty).getOrElse(liquidDir)
+    val effectiveLiq = Option(options.get("liquidCacheDir")).filter(_.nonEmpty)
+      .orElse(Option(options.get("liquid_dir")).filter(_.nonEmpty))
+      .getOrElse(liquidDir)
     new FlashpointLiquidScanBuilder(path, schema, effectiveLib, effectiveLiq)
   }
 }
@@ -147,18 +208,23 @@ final class FlashpointLiquidScanBuilder(
     liquidDir: String
 ) extends ScanBuilder
     with SupportsPushDownFilters
-    with SupportsPushDownRequiredColumns {
+    with SupportsPushDownRequiredColumns
+    with SupportsPushDownAggregates {
 
   private var required: StructType = tableSchema
   private var pushed: Array[Filter] = Array.empty
+  private var hasUnpushedFilters: Boolean = false
   private var filterCol: String = ""
   private var hasMin: Boolean = false
   private var minVal: Long = Long.MinValue
   private var hasMax: Boolean = false
   private var maxVal: Long = Long.MaxValue
+  private var bloomCol: String = ""
+  private var bloomVal: String = ""
+  private var pushedAgg: Option[PushedAggSpec] = None
 
   override def pruneColumns(requiredSchema: StructType): Unit = {
-    required = requiredSchema
+    if (pushedAgg.isEmpty) required = requiredSchema
   }
 
   private def toLongBound(v: Any, dt: DataType): Option[Long] = (v, dt) match {
@@ -211,19 +277,127 @@ final class FlashpointLiquidScanBuilder(
   override def pushFilters(filters: Array[Filter]): Array[Filter] = {
     val kept = ArrayBuffer[Filter]()
     val remaining = ArrayBuffer[Filter]()
-    filters.foreach { f =>
-      if (tryConsumeFilter(f)) kept += f
-      remaining += f
+    filters.foreach {
+      case eq @ EqualTo(a, s: String) if tableSchema.fieldNames.contains(a) && tableSchema(a).dataType == StringType =>
+        if (bloomCol.isEmpty) { bloomCol = a; bloomVal = s }
+        remaining += eq
+      case f if tryConsumeFilter(f) =>
+        kept += f
+      case f =>
+        remaining += f
+    }
+    // Any IsNotNull(filterCol) is already guaranteed by a range filter on filterCol.
+    val finalRem = remaining.filterNot {
+      case IsNotNull(a) if filterCol.nonEmpty && a == filterCol && (hasMin || hasMax) => true
+      case _ => false
     }
     pushed = kept.toArray
-    // Return all filters as post-scan guards too for 100% Spark SQL semantic safety.
-    remaining.toArray
+    hasUnpushedFilters = finalRem.nonEmpty
+    finalRem.toArray
   }
 
   override def pushedFilters(): Array[Filter] = pushed
 
+  override def supportCompletePushDown(aggregation: Aggregation): Boolean =
+    LiquidFileResolver.resolveParquetFiles(path).length == 1
+
+  override def pushAggregation(aggregation: Aggregation): Boolean = {
+    val enabled = SparkSession.active.conf.get("spark.flashpoint.directAggPushdown", "true").equalsIgnoreCase("true")
+    if (!enabled || liquidDir.isEmpty || hasUnpushedFilters || bloomCol.nonEmpty) return false
+    val gExprs = aggregation.groupByExpressions()
+    val aExprs = aggregation.aggregateExpressions()
+    if (gExprs.isEmpty || gExprs.length > 3 || aExprs.isEmpty) return false
+
+    val groupCols = ArrayBuffer[String]()
+    val outFields = ArrayBuffer[StructField]()
+    for (ge <- gExprs) ge match {
+      case fr: NamedReference if fr.fieldNames().length == 1 =>
+        val name = fr.fieldNames()(0)
+        if (!tableSchema.fieldNames.contains(name)) return false
+        tableSchema(name).dataType match {
+          case LongType | IntegerType =>
+            groupCols += name
+            outFields += tableSchema(name)
+          case _ => return false
+        }
+      case _ => return false
+    }
+
+    val aggKinds = ArrayBuffer[Byte]()
+    val aggCols = ArrayBuffer[String]()
+    for (ae <- aExprs) ae match {
+      case _: CountStar =>
+        aggKinds += 0.toByte; aggCols += ""
+        outFields += StructField("count(*)", LongType, nullable = false)
+      case c: Count if !c.isDistinct =>
+        c.column() match {
+          case fr: NamedReference if fr.fieldNames().length == 1 && tableSchema.fieldNames.contains(fr.fieldNames()(0)) =>
+            val nm = fr.fieldNames()(0)
+            tableSchema(nm).dataType match {
+              case LongType | IntegerType | DoubleType | TimestampType | TimestampNTZType =>
+                aggKinds += 1.toByte; aggCols += nm
+                outFields += StructField(s"count($nm)", LongType, nullable = false)
+              case _ => return false
+            }
+          case _ => return false
+        }
+      case s: Sum if !s.isDistinct =>
+        s.column() match {
+          case fr: NamedReference if fr.fieldNames().length == 1 && tableSchema.fieldNames.contains(fr.fieldNames()(0)) =>
+            val nm = fr.fieldNames()(0)
+            tableSchema(nm).dataType match {
+              case LongType | IntegerType =>
+                aggKinds += 2.toByte; aggCols += nm
+                outFields += StructField(s"sum($nm)", LongType, nullable = true)
+              case DoubleType =>
+                aggKinds += 3.toByte; aggCols += nm
+                outFields += StructField(s"sum($nm)", DoubleType, nullable = true)
+              case _ => return false
+            }
+          case _ => return false
+        }
+      case mn: Min =>
+        mn.column() match {
+          case fr: NamedReference if fr.fieldNames().length == 1 && tableSchema.fieldNames.contains(fr.fieldNames()(0)) =>
+            val nm = fr.fieldNames()(0)
+            tableSchema(nm).dataType match {
+              case dt @ (LongType | IntegerType) =>
+                aggKinds += 4.toByte; aggCols += nm
+                outFields += StructField(s"min($nm)", dt, nullable = true)
+              case DoubleType =>
+                aggKinds += 6.toByte; aggCols += nm
+                outFields += StructField(s"min($nm)", DoubleType, nullable = true)
+              case _ => return false
+            }
+          case _ => return false
+        }
+      case mx: Max =>
+        mx.column() match {
+          case fr: NamedReference if fr.fieldNames().length == 1 && tableSchema.fieldNames.contains(fr.fieldNames()(0)) =>
+            val nm = fr.fieldNames()(0)
+            tableSchema(nm).dataType match {
+              case dt @ (LongType | IntegerType) =>
+                aggKinds += 5.toByte; aggCols += nm
+                outFields += StructField(s"max($nm)", dt, nullable = true)
+              case DoubleType =>
+                aggKinds += 7.toByte; aggCols += nm
+                outFields += StructField(s"max($nm)", DoubleType, nullable = true)
+              case _ => return false
+            }
+          case _ => return false
+        }
+      case _ => return false
+    }
+
+    required = StructType(outFields.toArray)
+    pushedAgg = Some(PushedAggSpec(groupCols.toArray, aggKinds.toArray, aggCols.toArray))
+    true
+  }
+
   override def build(): Scan =
-    new FlashpointLiquidScan(path, required, filterCol, hasMin, minVal, hasMax, maxVal, nativeLibPath, liquidDir)
+    new FlashpointLiquidScan(
+      path, required, filterCol, hasMin, minVal, hasMax, maxVal, bloomCol, bloomVal, nativeLibPath, liquidDir, pushedAgg
+    )
 }
 
 final class FlashpointLiquidScan(
@@ -234,43 +408,47 @@ final class FlashpointLiquidScan(
     minVal: Long,
     hasMax: Boolean,
     maxVal: Long,
+    bloomCol: String,
+    bloomVal: String,
     nativeLibPath: String,
-    liquidDir: String
+    liquidDir: String,
+    pushedAgg: Option[PushedAggSpec]
 ) extends Scan with Batch {
 
   override def readSchema(): StructType = required
   override def toBatch: Batch = this
 
-  private def resolveParquetFiles(): Array[String] = {
-    if (path.startsWith("gs://") || path.startsWith("s3://") || path.startsWith("s3a://")) {
-      throw new IllegalArgumentException(s"flashpoint-liquid requires local/NVMe POSIX paths; got remote URI: $path")
-    }
-    val clean = path.stripPrefix("file://")
-    val f = new File(clean)
-    if (f.isFile) return Array(f.getAbsolutePath)
-    if (f.isDirectory) {
-      return f.listFiles()
-        .filter(c => c.isFile && c.getName.endsWith(".parquet"))
-        .map(_.getAbsolutePath)
-        .sorted
-    }
-    val spark = SparkSession.active
-    val hconf = spark.sessionState.newHadoopConf()
-    val hp = new Path(path)
-    val fs = hp.getFileSystem(hconf)
-    fs.listStatus(hp)
-      .filter(st => st.isFile && st.getPath.getName.endsWith(".parquet"))
-      .map(st => st.getPath.toUri.getPath)
-      .sorted
+  override def description(): String = {
+    val aggTag = pushedAgg.map(a => s"DirectAgg(${a.groupCols.mkString(",")})").getOrElse("Scan")
+    val bloomTag = if (bloomCol.nonEmpty) s", bloom=$bloomCol" else ""
+    s"FlashpointLiquid[$aggTag$bloomTag]($path)"
   }
 
   override def planInputPartitions(): Array[InputPartition] = {
-    val files = resolveParquetFiles()
+    val files = LiquidFileResolver.resolveParquetFiles(path)
     val cols = required.fieldNames
     val types = required.fields.map(_.dataType)
-    files.map { fp =>
-      LiquidPartition(fp, cols, types, filterCol, hasMin, minVal, hasMax, maxVal, nativeLibPath, liquidDir)
+    val canPruneSidecar = (filterCol.nonEmpty && (hasMin || hasMax)) || (bloomCol.nonEmpty && bloomVal.nonEmpty)
+    val parts = ArrayBuffer[InputPartition]()
+    files.foreach { fp =>
+      val scFile = new File(fp + ".fpsidecar")
+      var rgs: Array[Int] = null
+      var skipFile = false
+      if (canPruneSidecar && scFile.isFile) {
+        val bridge = FlashpointNativeLoader.bridge(nativeLibPath)
+        val kept = bridge.planSidecarRgs(
+          scFile.getAbsolutePath, filterCol, hasMin, minVal, hasMax, maxVal, bloomCol, bloomVal
+        )
+        if (kept == null || kept.isEmpty) skipFile = true
+        else rgs = kept
+      }
+      if (!skipFile) {
+        parts += LiquidPartition(
+          fp, cols, types, filterCol, hasMin, minVal, hasMax, maxVal, nativeLibPath, liquidDir, rgs, pushedAgg
+        )
+      }
     }
+    parts.toArray
   }
 
   override def createReaderFactory(): PartitionReaderFactory = new FlashpointLiquidReaderFactory()
@@ -353,24 +531,7 @@ final class FlashpointLiquidColumnarReader(p: LiquidPartition) extends Partition
     vec
   }
 
-  override def next(): Boolean = {
-    if (eof) return false
-    if (currentBatch != null) {
-      currentBatch.close()
-      currentBatch = null
-    }
-    val bridge = FlashpointNativeLoader.bridge(p.nativeLibPath)
-    if (!opened) {
-      opened = true
-      handle = bridge.openScan(
-        p.filePath, p.colNames, p.filterCol, p.hasMin, p.minVal, p.hasMax, p.maxVal, p.liquidDir
-      )
-      if (handle == 0L) {
-        eof = true
-        return false
-      }
-    }
-    val wire = bridge.nextBatch(handle)
+  private def decodeWireBatch(wire: Array[Byte]): Boolean = {
     if (wire == null || wire.length < 8) {
       eof = true
       return false
@@ -390,6 +551,36 @@ final class FlashpointLiquidColumnarReader(p: LiquidPartition) extends Partition
     }
     currentBatch = new ColumnarBatch(cols, numRows)
     true
+  }
+
+  override def next(): Boolean = {
+    if (eof) return false
+    if (currentBatch != null) {
+      currentBatch.close()
+      currentBatch = null
+    }
+    val bridge = FlashpointNativeLoader.bridge(p.nativeLibPath)
+    p.aggSpec match {
+      case Some(spec) =>
+        eof = true
+        val wire = bridge.evalDirectAgg(
+          p.filePath, p.liquidDir, spec.groupCols, spec.aggKinds, spec.aggCols,
+          p.filterCol, p.hasMin, p.minVal, p.hasMax, p.maxVal
+        )
+        decodeWireBatch(wire)
+      case None =>
+        if (!opened) {
+          opened = true
+          handle = bridge.openScan(
+            p.filePath, p.colNames, p.filterCol, p.hasMin, p.minVal, p.hasMax, p.maxVal, p.liquidDir, p.rowGroups
+          )
+          if (handle == 0L) {
+            eof = true
+            return false
+          }
+        }
+        decodeWireBatch(bridge.nextBatch(handle))
+    }
   }
 
   override def get(): ColumnarBatch = currentBatch

@@ -37,7 +37,16 @@ fn dispatch(args: &[String]) -> Result<(), String> {
         Some("bench-range-prefix") => range_idx::bench_prefix::run_prefix_bench(Path::new(args.get(2).ok_or("pq")?), args.get(3).ok_or("n_wins")?.parse().map_err(|_| "n_wins")?, args.get(4).ok_or("half_sec")?.parse().map_err(|_| "half_sec")?),
         Some("bench-hint") => range_idx::hint_join::run_hint_bench(Path::new(args.get(2).ok_or("pq")?), args.get(3).ok_or("n_wins")?.parse().map_err(|_| "n_wins")?, args.get(4).ok_or("half_sec")?.parse().map_err(|_| "half_sec")?),
         Some("bench-direct-agg") => range_idx::direct_agg::run_direct_agg_bench(Path::new(args.get(2).ok_or("pq")?), args.get(3).ok_or("reps")?.parse().map_err(|_| "reps")?),
-        _ => Err("usage: flashpoint-native-engine <bench-shuffle|build-v2-sidecar|bench-parquet|bench-adbc|bench-liquid|bench-dict-join|bench-range-prefix|bench-hint|bench-direct-agg> ...".to_string()),
+        Some("bench-sidecar-plan") => {
+            let (pq, sc) = (Path::new(args.get(2).ok_or("pq")?), Path::new(args.get(3).ok_or("sc")?));
+            let (fcol, bcol, needle) = (args.get(4).ok_or("fcol")?, args.get(7).ok_or("bcol")?, args.get(8).ok_or("needle")?);
+            let lo = args.get(5).ok_or("lo")?.parse().map_err(|_| "lo")?;
+            let hi = args.get(6).ok_or("hi")?.parse().map_err(|_| "hi")?;
+            parquet_io::range_plan::run_sidecar_plan_bench(&parquet_io::pread::PreadQuery {
+                parquet_path: pq, sidecar_path: sc, filter_col: fcol, val_col: "gas", lo, hi, bloom_col: bcol, rare_needle: needle,
+            })
+        }
+        _ => Err("usage: flashpoint-native-engine <bench-shuffle|build-v2-sidecar|bench-parquet|bench-adbc|bench-liquid|bench-dict-join|bench-range-prefix|bench-hint|bench-direct-agg|bench-sidecar-plan> ...".to_string()),
     }
 }
 

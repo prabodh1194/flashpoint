@@ -54,7 +54,36 @@ Bounded multi-column integer key packing `(block_delta 13-bit | receipt_status 2
 | `HashMap<usize, (u64, i64)>` | `7,877,220` | `61,929` | `127.28 ms` | `1.00×` | `61c169769e54` |
 | **Bit-Packed Direct Array (`agg[packed_key]`)** | **`7,877,220`** | **`61,929`** | **`55.79 ms`** | **`2.28×`** | `61c169769e54` |
 
-## 3. Exact `$0` Local Reproduction Commands
+## 3. Driver-Planned Zero-RTT `.fpsidecar` Pruning + 16-Stream Parallel `pread` (Technique #2)
+
+Wired [`range_plan.rs`](../driver/native-engine/src/parquet_io/range_plan.rs) (`planSidecarRgs` JNI, `catch_unwind` guarded) into `FlashpointLiquidScan.planInputPartitions()` ([`FlashpointLiquidDataSource.scala`](../driver/ext/src/main/scala/io/flashpoint/liquid/FlashpointLiquidDataSource.scala)) and `ParquetRecordBatchReaderBuilder::with_row_groups(...)` ([`wire_encode.rs`](../driver/native-engine/src/kernels/wire_encode.rs)).
+
+### 3a. Standalone Driver `.fpsidecar` Coalesced Range Plan & 16-Stream Striped `pread` (`bench-sidecar-plan`)
+
+| Dataset (`787,722` ETH, `13` Row Groups) | Driver Plan Time | Kept RGs | Coalesced Ranges | Exact Bytes vs `4 MiB` Slabs | Sequential `pread` | **16-Stream Striped `pread`** | Negative Bloom Plan (`0/13` RGs) |
+|---|---:|---:|---:|---|---:|---:|---:|
+| Clustered `eth_tx_sorted_v2.parquet` (`2.6%` range) | `3.65 ms` | `2/13` | `5` | `121.9 KB` vs `8.39 MB` (**`68.81×`** less I/O) | `0.767 ms` | **`0.087 ms` (`8.83×`)** | **`204 µs`** (`0/13` RGs) |
+| Unclustered `eth_tx_v2.parquet` (`2.6%` range) | `3.19 ms` | `12/13` | `36` | `2.14 MB` vs `54.53 MB` (**`25.53×`** less I/O) | `5.252 ms` | **`0.206 ms` (`25.45×`)** | **`240 µs`** (`0/13` RGs) |
+
+### 3b. End-to-End Spark 4.0.2 Driver `.fpsidecar` Pruning (`scripts/sidecar_direct_agg_bench.py`)
+
+| Spark 4.0.2 Query (`eth_tx_sorted_v2.parquet` + `.fpsidecar`) | Stock Spark Parquet | **`flashpoint-liquid` + `.fpsidecar` Driver Plan** | Speedup | SHA-256 Parity |
+|---|---:|---:|---:|---|
+| **`SIDECAR_NEG_BLOOM`** (`to_address = '0xdeadbeef...01'`, `0` tasks launched!) | `78.7 ms` | **`39.2 ms`** *(0 executor tasks, 0 bytes read)* | **`2.01×`** | `994897baada5` |
+| **`SIDECAR_POS_BLOOM`** (real 1-row rare Ethereum `to_address`) | `57.5 ms` | **`52.9 ms`** *(Bloom RG pruning + exact Spark check)* | **`1.09×`** | `5e7590aa5821` |
+| **`SIDECAR_RANGE_2_6PCT`** (`block_number BETWEEN 5541500 AND 5541650`) | `117.2 ms` | **`83.3 ms`** *(`13 -> 2` RGs via `with_row_groups`)* | **`1.41×`** | `72e0d159acc3` |
+
+## 4. End-to-End Spark V2 `SupportsPushDownAggregates` → Rust L3 Direct-Array `GROUP BY` (Technique #3)
+
+Implemented Spark 4.0.2 `SupportsPushDownAggregates` in [`FlashpointLiquidDataSource.scala`](../driver/ext/src/main/scala/io/flashpoint/liquid/FlashpointLiquidDataSource.scala) backed by [`direct_pushdown.rs`](../driver/native-engine/src/range_idx/direct_pushdown.rs) (`evalDirectAgg` JNI): reads exact `(min, max)` bounds from `.fplqcol` block headers in `~2 µs`, packs bounded integer group keys (`<= 2^22` slots) into a flat L3-resident direct array (with automatic `HashMap` fallback for unbounded keys), and eliminates Spark's `HashAggregateExec` completely on single-file tables (`EXPLAIN` verified `DirectAgg(block_number,receipt_status)` with **`0` `HashAggregate`**).
+
+| Spark 4.0.2 `GROUP BY` Query (`787,722` ETH) | Groups | Stock Spark Parquet | Liquid + Spark `HashAggregate` | **Rust L3 Direct-Array Pushdown (`0` `HashAggregate`)** | Speedup vs Stock / `HashAgg` | SHA-256 Parity |
+|---|---:|---:|---:|---:|---:|---|
+| **`DIRECT_AGG_FULL`** (`COUNT(*)`, `COUNT(gas)`, `SUM`, `MIN`, `MAX`) | `10,211` | `125.3 ms` | `137.0 ms` | **`60.0 ms`** | **`2.09×` / `2.28×`** | `142184ed1499` |
+| **`DIRECT_AGG_FILTERED`** (`block_number BETWEEN 5541500 AND 5543500`) | `3,589` | `102.5 ms` | `89.5 ms` | **`34.1 ms`** | **`3.01×` / `2.63×`** | `744565257e58` |
+| **`ADV_NULL_DIRECT_AGG`** (`NULL` group keys + all-`NULL` agg groups) | `364` | verified | verified | **`19.8 ms` (PASS)** | exact match | `adea9f4c98cc` |
+
+## 5. Exact `$0` Local Reproduction Commands
 
 ```bash
 cd driver/native-engine && cargo build --release
@@ -64,6 +93,9 @@ $BIN bench-range-prefix /tmp/flashpoint-hf/eth_tx_spark.parquet 14300 1800
 $BIN bench-hint /tmp/flashpoint-hf/eth_tx_spark.parquet 1440 300
 $BIN bench-hint /tmp/flashpoint-hf/eth_tx_spark.parquet 1440 1800
 $BIN bench-direct-agg /tmp/flashpoint-hf/eth_tx_spark.parquet 10
+$BIN bench-sidecar-plan /tmp/flashpoint-native-bench/eth_tx_sorted_v2.parquet /tmp/flashpoint-native-bench/eth_tx_sorted_v2.parquet.fpsidecar block_number 5541500 5541650 to_address 0xdeadbeef00000000000000000000000000000001
 cd ../ext && mvn -q package
 cd ../.. && uv --project gateway run python scripts/range_prefix_bench.py
+uv --project gateway run python scripts/sidecar_direct_agg_bench.py
+uv --project gateway run python scripts/spark_liquid_v2_bench.py
 ```

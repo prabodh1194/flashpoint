@@ -56,28 +56,36 @@ fn select_surviving_pages<'a>(
     (ranges, filter_pages_total)
 }
 
+pub fn read_byte_ranges(file: &File, ranges: &[(u64, u64)]) -> Result<usize, String> {
+    let (mut total_bytes, mut buf) = (0usize, Vec::new());
+    for &(off, len) in ranges {
+        buf.resize(len as usize, 0);
+        file.read_exact_at(&mut buf, off).map_err(|e| e.to_string())?;
+        total_bytes += len as usize;
+    }
+    Ok(total_bytes)
+}
+
 fn pread_exact_ranges(file: &File, pages: &[&PageEntry]) -> Result<(usize, f64), String> {
     let t0 = Instant::now();
-    let (mut total_bytes, mut buf) = (0usize, Vec::new());
-    for p in pages {
-        let len = p.compressed_size as usize;
-        buf.resize(len, 0);
-        file.read_exact_at(&mut buf, p.offset).map_err(|e| e.to_string())?;
-        total_bytes += len;
-    }
+    let ranges: Vec<(u64, u64)> = pages.iter().map(|p| (p.offset, u64::from(p.compressed_size))).collect();
+    let total_bytes = read_byte_ranges(file, &ranges)?;
     Ok((total_bytes, t0.elapsed().as_secs_f64() * MS_PER_SEC))
 }
 
-fn aligned_slab_bytes(file_len: u64, pages: &[&PageEntry]) -> u64 {
+pub fn aligned_slab_bytes_for(ranges: &[(u64, u64)]) -> u64 {
     let mut slabs: HashSet<u64> = HashSet::new();
-    for p in pages {
-        let first = p.offset / SLAB_BYTES;
-        let last = (p.offset + p.compressed_size as u64) / SLAB_BYTES;
-        for s in first..=last {
+    for &(off, len) in ranges {
+        for s in (off / SLAB_BYTES)..=((off + len) / SLAB_BYTES) {
             slabs.insert(s);
         }
     }
-    ((slabs.len() as u64) * SLAB_BYTES).min(file_len)
+    (slabs.len() as u64) * SLAB_BYTES
+}
+
+fn aligned_slab_bytes(file_len: u64, pages: &[&PageEntry]) -> u64 {
+    let ranges: Vec<(u64, u64)> = pages.iter().map(|p| (p.offset, u64::from(p.compressed_size))).collect();
+    aligned_slab_bytes_for(&ranges).min(file_len)
 }
 
 pub fn bench_sidecar_pread(q: &PreadQuery<'_>) -> Result<(), String> {
