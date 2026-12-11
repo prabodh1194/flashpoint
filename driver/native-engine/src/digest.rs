@@ -1,14 +1,20 @@
 use std::collections::HashMap;
-use std::fs::File;
+use std::fs::{self, File};
+use std::io::Write;
 use std::path::Path;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
-use arrow::array::{Array, BooleanArray, Decimal128Array, DictionaryArray, Float64Array, Int64Array, StringArray, TimestampMicrosecondArray};
+use arrow::array::{
+    Array, BooleanArray, Decimal128Array, DictionaryArray, Float64Array, Int32Array, Int64Array, Scalar, StringArray,
+    TimestampMicrosecondArray, TimestampMillisecondArray, TimestampNanosecondArray, TimestampSecondArray,
+};
 use arrow::compute::{and, kernels::cmp};
-use arrow::datatypes::{DataType, Field, Int32Type, Schema};
+use arrow::datatypes::{DataType, Field, Int32Type, Schema, TimeUnit};
 use arrow::record_batch::RecordBatch;
 use parquet::arrow::arrow_reader::{
-    ArrowPredicateFn, ArrowReaderMetadata, ArrowReaderOptions, ParquetRecordBatchReader, ParquetRecordBatchReaderBuilder, RowFilter,
+    ArrowPredicateFn, ArrowReaderMetadata, ArrowReaderOptions, ParquetRecordBatchReader,
+    ParquetRecordBatchReaderBuilder, RowFilter,
 };
 use parquet::arrow::ProjectionMask;
 use parquet::file::metadata::PageIndexPolicy;
@@ -16,6 +22,10 @@ use sha2::{Digest, Sha256};
 
 const HEX_LEN: usize = 12;
 const DECIMAL_SCALE_BASE: f64 = 10.0;
+const MICROS_PER_SEC: i64 = 1_000_000;
+const MICROS_PER_MILLI: i64 = 1_000;
+const NANOS_PER_MICRO: i64 = 1_000;
+static TMP_SEQ: AtomicU64 = AtomicU64::new(0);
 
 pub fn hash_lines(lines: &[String]) -> String {
     let mut hasher = Sha256::new();
@@ -31,6 +41,15 @@ pub fn hash_group_totals(mut pairs: Vec<(String, u64, f64)>) -> String {
     pairs.sort_by(|a, b| a.0.cmp(&b.0));
     let lines: Vec<String> = pairs.into_iter().map(|(k, c, s)| format!("{k}|{c}|{s:.2}")).collect();
     hash_lines(&lines)
+}
+
+pub fn atomic_write_file(dest: &Path, bytes: &[u8]) {
+    let _ = dest.parent().map(fs::create_dir_all);
+    let seq = TMP_SEQ.fetch_add(1, Ordering::Relaxed);
+    let tmp = dest.with_extension(format!("tmp.{}.{seq}", std::process::id()));
+    if File::create(&tmp).and_then(|mut f| f.write_all(bytes)).is_ok() {
+        let _ = fs::rename(&tmp, dest);
+    }
 }
 
 pub fn sum_i64_array(col: &dyn Array) -> i128 {
@@ -112,21 +131,39 @@ pub fn intern_str(dmap: &mut HashMap<String, i32>, dvals: &mut Vec<String>, s: &
     id
 }
 
+fn typed_scalar_for(dt: &DataType, val: i64, is_upper: bool) -> Arc<dyn Array> {
+    match dt {
+        DataType::Int32 => Arc::new(Int32Array::from(vec![val.clamp(i32::MIN as i64, i32::MAX as i64) as i32])),
+        DataType::Timestamp(TimeUnit::Second, tz) => {
+            let scaled = if is_upper { val.div_euclid(MICROS_PER_SEC) } else { (val + MICROS_PER_SEC - 1).div_euclid(MICROS_PER_SEC) };
+            Arc::new(TimestampSecondArray::from(vec![scaled]).with_timezone_opt(tz.clone()))
+        }
+        DataType::Timestamp(TimeUnit::Millisecond, tz) => {
+            let scaled = if is_upper { val.div_euclid(MICROS_PER_MILLI) } else { (val + MICROS_PER_MILLI - 1).div_euclid(MICROS_PER_MILLI) };
+            Arc::new(TimestampMillisecondArray::from(vec![scaled]).with_timezone_opt(tz.clone()))
+        }
+        DataType::Timestamp(TimeUnit::Microsecond, tz) => {
+            Arc::new(TimestampMicrosecondArray::from(vec![val]).with_timezone_opt(tz.clone()))
+        }
+        DataType::Timestamp(TimeUnit::Nanosecond, tz) => {
+            Arc::new(TimestampNanosecondArray::from(vec![val.saturating_mul(NANOS_PER_MICRO)]).with_timezone_opt(tz.clone()))
+        }
+        _ => Arc::new(Int64Array::from(vec![val])),
+    }
+}
+
 pub fn make_i64_row_filter(
     pq_schema: &parquet::schema::types::SchemaDescriptor,
     fi: usize,
     bounds: (Option<i64>, Option<i64>),
-    is_ts: bool,
+    filter_dt: DataType,
 ) -> RowFilter {
     let (lo, hi) = bounds;
     let pred = ArrowPredicateFn::new(ProjectionMask::roots(pq_schema, [fi]), move |batch| {
         let col = batch.column(0);
-        let mk = |v: i64| -> Arc<dyn Array> {
-            if is_ts { Arc::new(TimestampMicrosecondArray::from(vec![v])) } else { Arc::new(Int64Array::from(vec![v])) }
-        };
-        let mut mask: Option<BooleanArray> = lo.map(|l| cmp::gt_eq(col, &arrow::array::Scalar::new(mk(l)))).transpose()?;
+        let mut mask: Option<BooleanArray> = lo.map(|l| cmp::gt_eq(col, &Scalar::new(typed_scalar_for(&filter_dt, l, false)))).transpose()?;
         if let Some(h) = hi {
-            let le = cmp::lt_eq(col, &arrow::array::Scalar::new(mk(h)))?;
+            let le = cmp::lt_eq(col, &Scalar::new(typed_scalar_for(&filter_dt, h, true)))?;
             mask = Some(match mask { Some(m) => and(&m, &le)?, None => le });
         }
         Ok(mask.unwrap_or_else(|| BooleanArray::from(vec![true; batch.num_rows()])))
@@ -150,13 +187,18 @@ where
     F: FnMut(i64, &str, i64),
 {
     let bld = open_parquet_builder(path, None, PageIndexPolicy::Skip)?;
-    let (i0, i1, i2) = (
+    let raw = [
         bld.schema().index_of(cols[0]).map_err(|e| e.to_string())?,
         bld.schema().index_of(cols[1]).map_err(|e| e.to_string())?,
         bld.schema().index_of(cols[2]).map_err(|e| e.to_string())?,
-    );
-    for b in bld.build().map_err(|e| e.to_string())?.flatten() {
-        let (a0, a1, a2) = (col_i64(&b, i0)?, col_utf8(&b, i1)?, col_i64(&b, i2)?);
+    ];
+    let mut sorted = raw.to_vec();
+    (sorted.sort_unstable(), sorted.dedup());
+    let pos = |r: usize| sorted.iter().position(|&x| x == r).unwrap();
+    let (p0, p1, p2) = (pos(raw[0]), pos(raw[1]), pos(raw[2]));
+    let proj = ProjectionMask::roots(bld.parquet_schema(), sorted);
+    for b in bld.with_projection(proj).build().map_err(|e| e.to_string())?.flatten() {
+        let (a0, a1, a2) = (col_i64(&b, p0)?, col_utf8(&b, p1)?, col_i64(&b, p2)?);
         for row in 0..b.num_rows() {
             if !a0.is_null(row) && !a1.is_null(row) && !a2.is_null(row) {
                 on_row(a0.value(row), a1.value(row), a2.value(row));

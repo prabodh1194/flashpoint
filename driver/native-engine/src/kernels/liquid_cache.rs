@@ -7,6 +7,7 @@ use std::time::Instant;
 use memmap2::Mmap;
 
 use crate::digest::{hash_group_totals, intern_str, scan_parquet_triples, write_dict_section};
+use crate::kernels::liquid_col::pack_block_bits;
 
 const LIQUID_MAGIC: &[u8; 8] = b"FPLIQ002";
 const BLOCK_ROWS: usize = 1_024;
@@ -35,44 +36,6 @@ struct LiquidViews<'a> {
     total_rows: usize,
 }
 
-fn pack_ffor_block(vals: &[i64], out: &mut Vec<u64>) -> (i64, i64, u8) {
-    let (min_v, max_v) = (vals.iter().copied().min().unwrap_or(0), vals.iter().copied().max().unwrap_or(0));
-    let span = max_v.wrapping_sub(min_v) as u64;
-    let bw = if span == 0 { 0 } else { (WORD_BITS - span.leading_zeros() as usize).min(MAX_BIT_WIDTH as usize) as u8 };
-    if bw == 0 {
-        return (min_v, max_v, 0);
-    }
-    let base = out.len();
-    out.resize(base + (vals.len() * (bw as usize)).div_ceil(WORD_BITS), 0u64);
-    for (i, &v) in vals.iter().enumerate() {
-        let (delta, bp) = (v.wrapping_sub(min_v) as u64, i * (bw as usize));
-        let (wi, sh) = (base + bp / WORD_BITS, bp % WORD_BITS);
-        out[wi] |= delta << sh;
-        if sh + (bw as usize) > WORD_BITS {
-            out[wi + 1] |= delta >> (WORD_BITS - sh);
-        }
-    }
-    (min_v, max_v, bw)
-}
-
-fn encode_and_write_col(buf: &mut Vec<u8>, vals: &[i64]) {
-    let (mut meta, mut data) = (Vec::new(), Vec::new());
-    for chunk in vals.chunks(BLOCK_ROWS) {
-        let woff = data.len() as u32;
-        let (lo, hi, bw) = pack_ffor_block(chunk, &mut data);
-        meta.push((lo, hi, woff, bw));
-    }
-    buf.extend_from_slice(&(meta.len() as u32).to_le_bytes());
-    buf.extend_from_slice(&(data.len() as u32).to_le_bytes());
-    for (lo, hi, woff, bw) in meta {
-        buf.extend_from_slice(&lo.to_le_bytes());
-        buf.extend_from_slice(&hi.to_le_bytes());
-        buf.extend_from_slice(&woff.to_le_bytes());
-        buf.push(bw);
-    }
-    data.iter().for_each(|w| buf.extend_from_slice(&w.to_le_bytes()));
-}
-
 fn read_triples(pq_path: &Path, fcol: &str, gcol: &str, vcol: &str) -> Result<(Vec<i64>, Vec<i64>, Vec<i64>, Vec<String>), String> {
     let (mut fv, mut gc, mut vv, mut dmap, mut dvals) = (Vec::new(), Vec::new(), Vec::new(), HashMap::<String, i32>::new(), Vec::new());
     scan_parquet_triples(pq_path, [fcol, gcol, vcol], |f_v, g_s, v_v| {
@@ -83,13 +46,18 @@ fn read_triples(pq_path: &Path, fcol: &str, gcol: &str, vcol: &str) -> Result<(V
 }
 
 pub fn transcode_to_liquid(pq_path: &Path, out_path: &Path, fcol: &str, gcol: &str, vcol: &str) -> Result<(usize, usize, f64), String> {
-    let t0 = Instant::now();
-    let (fv, gc, vv, dvals) = read_triples(pq_path, fcol, gcol, vcol)?;
-    let mut buf = Vec::new();
+    let (t0, (fv, gc, vv, dvals)) = (Instant::now(), read_triples(pq_path, fcol, gcol, vcol)?);
+    let (mut buf, no_nulls) = (Vec::new(), [false; BLOCK_ROWS]);
     [&LIQUID_MAGIC[..], &(fv.len() as u64).to_le_bytes()].iter().for_each(|s| buf.extend_from_slice(s));
-    [&fv, &gc, &vv].iter().for_each(|c| encode_and_write_col(&mut buf, c));
+    for col in [&fv, &gc, &vv] {
+        let (mut meta, mut data) = (Vec::new(), Vec::new());
+        col.chunks(BLOCK_ROWS).for_each(|ch| { let (wo, (lo, hi, bw)) = (data.len() as u32, pack_block_bits(ch, &no_nulls[..ch.len()], false, &mut data)); meta.push((lo, hi, wo, bw)); });
+        [&(meta.len() as u32).to_le_bytes()[..], &(data.len() as u32).to_le_bytes()].iter().for_each(|s| buf.extend_from_slice(s));
+        meta.iter().for_each(|(lo, hi, wo, bw)| [&lo.to_le_bytes()[..], &hi.to_le_bytes(), &wo.to_le_bytes(), &[*bw]].iter().for_each(|s| buf.extend_from_slice(s)));
+        data.iter().for_each(|w| buf.extend_from_slice(&w.to_le_bytes()));
+    }
     write_dict_section(&mut buf, &dvals);
-    File::create(out_path).map_err(|e| e.to_string())?.write_all(&buf).map_err(|e| e.to_string())?;
+    File::create(out_path).and_then(|mut f| f.write_all(&buf)).map_err(|e| e.to_string())?;
     Ok((fv.len(), buf.len(), t0.elapsed().as_secs_f64() * MS_PER_SEC))
 }
 

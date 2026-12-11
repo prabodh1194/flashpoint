@@ -19,9 +19,9 @@ import org.apache.spark.sql.vectorized.{ColumnVector, ColumnarBatch}
 import scala.collection.mutable.ArrayBuffer
 import scala.jdk.CollectionConverters._
 
-/** JNI bridge class (non-object so JVM registers clean symbol Java_io_flashpoint_liquid_FlashpointNativeBridge_scanParquetColumnar). */
+/** Streaming JNI bridge class (16K-row cursor + catch_unwind in Rust). */
 final class FlashpointNativeBridge {
-  @native def scanParquetColumnar(
+  @native def openScan(
       path: String,
       cols: Array[String],
       filterCol: String,
@@ -30,7 +30,11 @@ final class FlashpointNativeBridge {
       hasMax: Boolean,
       maxVal: Long,
       liquidDir: String
-  ): Array[Byte]
+  ): Long
+
+  @native def nextBatch(handle: Long): Array[Byte]
+
+  @native def closeScan(handle: Long): Unit
 }
 
 object FlashpointNativeLoader {
@@ -156,7 +160,9 @@ final class FlashpointLiquidScanBuilder(
     case (n: java.lang.Long, LongType)         => Some(n.longValue())
     case (n: java.lang.Integer, LongType)      => Some(n.longValue())
     case (n: java.lang.Integer, IntegerType)   => Some(n.longValue())
-    case (ts: Timestamp, TimestampType)        => Some(ts.getTime * 1000L + (ts.getNanos % 1000000) / 1000L)
+    case (ts: Timestamp, TimestampType)        =>
+      val ins = ts.toInstant
+      Some(ins.getEpochSecond * 1000000L + ins.getNano / 1000L)
     case (ins: Instant, TimestampType)         => Some(ins.getEpochSecond * 1000000L + ins.getNano / 1000L)
     case (ldt: LocalDateTime, TimestampNTZType) =>
       val ins = ldt.toInstant(ZoneOffset.UTC)
@@ -172,6 +178,8 @@ final class FlashpointLiquidScanBuilder(
       if (filterCol.nonEmpty && filterCol != attr) return false
       toLongBound(v, dt) match {
         case Some(b) =>
+          if (isLo && delta > 0L && b > Long.MaxValue - delta) return false
+          if (isHi && delta > 0L && b < Long.MinValue + delta) return false
           filterCol = attr
           if (isLo) {
             minVal = if (hasMin) math.max(minVal, b + delta) else (b + delta)
@@ -229,6 +237,9 @@ final class FlashpointLiquidScan(
   override def toBatch: Batch = this
 
   private def resolveParquetFiles(): Array[String] = {
+    if (path.startsWith("gs://") || path.startsWith("s3://") || path.startsWith("s3a://")) {
+      throw new IllegalArgumentException(s"flashpoint-liquid requires local/NVMe POSIX paths; got remote URI: $path")
+    }
     val clean = path.stripPrefix("file://")
     val f = new File(clean)
     if (f.isFile) return Array(f.getAbsolutePath)
@@ -275,7 +286,9 @@ final class FlashpointLiquidColumnarReader(p: LiquidPartition) extends Partition
   private val TAG_F64: Byte = 1
   private val TAG_DICT_UTF8: Byte = 3
 
-  private var consumed: Boolean = false
+  private var opened: Boolean = false
+  private var eof: Boolean = false
+  private var handle: Long = 0L
   private var currentBatch: ColumnarBatch = _
 
   private def applyNulls(bb: ByteBuffer, vec: OnHeapColumnVector, n: Int): Unit = {
@@ -336,15 +349,34 @@ final class FlashpointLiquidColumnarReader(p: LiquidPartition) extends Partition
   }
 
   override def next(): Boolean = {
-    if (consumed) return false
-    consumed = true
-    val wire = FlashpointNativeLoader.bridge(p.nativeLibPath).scanParquetColumnar(
-      p.filePath, p.colNames, p.filterCol, p.hasMin, p.minVal, p.hasMax, p.maxVal, p.liquidDir
-    )
+    if (eof) return false
+    if (currentBatch != null) {
+      currentBatch.close()
+      currentBatch = null
+    }
+    val bridge = FlashpointNativeLoader.bridge(p.nativeLibPath)
+    if (!opened) {
+      opened = true
+      handle = bridge.openScan(
+        p.filePath, p.colNames, p.filterCol, p.hasMin, p.minVal, p.hasMax, p.maxVal, p.liquidDir
+      )
+      if (handle == 0L) {
+        eof = true
+        return false
+      }
+    }
+    val wire = bridge.nextBatch(handle)
+    if (wire == null || wire.length < 8) {
+      eof = true
+      return false
+    }
     val bb = ByteBuffer.wrap(wire).order(ByteOrder.LITTLE_ENDIAN)
     val numRows = bb.getInt()
     val numCols = bb.getInt()
-    if (numRows <= 0) return false
+    if (numRows <= 0) {
+      eof = true
+      return false
+    }
     val cols = new Array[ColumnVector](numCols)
     var c = 0
     while (c < numCols) {
@@ -361,6 +393,11 @@ final class FlashpointLiquidColumnarReader(p: LiquidPartition) extends Partition
     if (currentBatch != null) {
       currentBatch.close()
       currentBatch = null
+    }
+    if (handle != 0L) {
+      val h = handle
+      handle = 0L
+      FlashpointNativeLoader.bridge(p.nativeLibPath).closeScan(h)
     }
   }
 }

@@ -41,7 +41,8 @@ fn run_late_mat_dict_scan(spec: &ScanSpec<'_>) -> Result<(f64, usize, String), S
     let t0 = Instant::now();
     let bld = open_parquet_builder(spec.path, None, PageIndexPolicy::Required)?;
     let fi = bld.schema().index_of(spec.filter_col).map_err(|e| e.to_string())?;
-    let rf = make_i64_row_filter(bld.parquet_schema(), fi, (Some(spec.lo), Some(spec.hi)), false);
+    let fdt = bld.schema().field(fi).data_type().clone();
+    let rf = make_i64_row_filter(bld.parquet_schema(), fi, (Some(spec.lo), Some(spec.hi)), fdt);
     let (reader, out_gi, out_vi) = open_projected_reader(
         spec.path, Some(spec.group_col), [spec.group_col, spec.val_col], BATCH_SIZE, Some((PageIndexPolicy::Required, rf)),
     )?;
