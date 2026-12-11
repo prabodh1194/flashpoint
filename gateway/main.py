@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+import os
 from contextlib import asynccontextmanager
 
 import uvicorn
@@ -15,7 +16,12 @@ from infrastructure import store_warehouses
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s')
 log = logging.getLogger(__name__)
-GATEWAY_PORT = 8080
+DEFAULT_GATEWAY_PORT = 8080
+GATEWAY_PORT = (
+    int(os.environ['FLASHPOINT_GATEWAY_PORT'])
+    if 'FLASHPOINT_GATEWAY_PORT' in os.environ and os.environ['FLASHPOINT_GATEWAY_PORT'].strip()
+    else DEFAULT_GATEWAY_PORT
+)
 
 
 @asynccontextmanager

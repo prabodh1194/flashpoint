@@ -6,8 +6,26 @@ from demo_net import die, expect_status, http_json, ok
 
 PREVIEW_LIMIT = 12
 SPARK_BINS_COUNT = 5
+HTTP_BAD_REQUEST = 400
 HTTP_FORBIDDEN = 403
 MIN_WAREHOUSES_DAYS = 7
+DEMO_MIRROR_SIZE_GB = 1.2  # 10M demo orders slice size in GB for Gear-1 routing check
+DEMO_OFFLOAD_SPEC = {
+    'source_table': 'orders', 'spark_view': 'orders',
+    'ts_col': 'order_date', 'ts_floor_iso': '2024-01-01', 'size_gb': DEMO_MIRROR_SIZE_GB,
+}
+
+MIRROR_COLS = [
+    {'name': 'customer_id', 'data_type': 'NUMBER(38,0)'},
+    {'name': 'amount', 'data_type': 'DECIMAL(10,2)'},
+    {'name': 'order_date', 'data_type': 'TIMESTAMP_NTZ'},
+]
+OFFLOAD_FAIL_CLOSED_SQLS = (
+    "SELECT amount + 1 AS b, b * 2 AS c FROM orders WHERE order_date >= '2024-06-01'",
+    "SELECT PARSE_JSON(order_date) FROM orders WHERE order_date >= '2024-06-01'",
+    "SELECT customer_id FROM orders WHERE order_date >= '2024-06-01' OR customer_id = 1",
+    "SELECT customer_id FROM orders WHERE order_date >= '2023-01-01'",
+)
 
 
 def _verify_catalog(base: str) -> None:
@@ -98,11 +116,40 @@ def _verify_optimize(base: str, sql: str) -> None:
     )
 
 
+def _check_offload_guards(base: str, base_mirror: dict) -> None:
+    m_url, p_url = f'{base}/warehouses/demo/offload/mirrors', f'{base}/warehouses/demo/offload/plan'
+    expect_status('POST', m_url, HTTP_BAD_REQUEST, json.dumps({**base_mirror, 'policy_ref_count': 1}).encode())
+    expect_status('POST', m_url, HTTP_BAD_REQUEST, json.dumps({**base_mirror, 'ts_floor_iso': 'CURRENT_DATE - 30'}).encode())
+    for bad_sql in OFFLOAD_FAIL_CLOSED_SQLS:
+        res = http_json('POST', p_url, json.dumps({'sql': bad_sql}).encode())
+        if res['target'] != 'snowflake':
+            die(f'expected fail-closed snowflake route for `{bad_sql}`, got {res}')
+
+
+def _verify_fdn_offload(base: str) -> None:
+    m_url, p_url = f'{base}/warehouses/demo/offload/mirrors', f'{base}/warehouses/demo/offload/plan'
+    spec = {**DEMO_OFFLOAD_SPEC, 'columns': MIRROR_COLS}
+    canary = http_json('POST', m_url, json.dumps(spec).encode())
+    if canary['status'] != 'CANARY' or 'REFRESH_MODE = INCREMENTAL' not in canary['diit_ddl'] or 'TIMESTAMP_NTZ(6)' not in canary['diit_ddl']:
+        die(f'invalid DIIT canary mirror: {canary}')
+    active = http_json('POST', m_url, json.dumps({**spec, 'verified_sha': 'abc123def456'}).encode())
+    good_sql = "SELECT customer_id, COUNT(*) AS cnt FROM orders WHERE order_date >= '2024-06-01' GROUP BY customer_id LIMIT 5"
+    plan = http_json('POST', p_url, json.dumps({'sql': good_sql}).encode())
+    if active['status'] != 'ACTIVE' or plan['target'] != 'flashpoint' or plan['est_savings_usd'] <= 0:
+        die(f'expected flashpoint offload after ACTIVE promotion: {plan}')
+    exec_res = http_json('POST', f'{base}/warehouses/demo/query', json.dumps({'sql': plan['spark_sql']}).encode())
+    if exec_res['row_count'] < 1:
+        die('transpiled offload spark_sql returned zero rows')
+    _check_offload_guards(base, spec)
+    ok(f"FDN offload router verified (CANARY->ACTIVE, spark_sql ran {exec_res['row_count']} rows, 6 fail-closed blocks)")
+
+
 def verify_platform_features(base: str, qid: str, query_resp: dict, sql: str) -> None:
-    """Verify catalog, metering, optimizer (#78/#83), RBAC, and table ACLs against local gateway."""
+    """Verify catalog, metering, optimizer, FDN offload router, RBAC, and table ACLs."""
     _verify_catalog(base)
     _verify_metering(base, qid, query_resp)
     _verify_optimize(base, sql)
+    _verify_fdn_offload(base)
     _verify_rbac(base)
     _verify_table_acl(base)
     ok('RBAC & table-grain grant/revoke verified')

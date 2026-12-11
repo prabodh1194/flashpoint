@@ -20,8 +20,12 @@ def _update_plan_status(qid: str, status: str, **extra) -> None:
         _plans[qid].update(extra)
 
 
+def _list_all_plan_items() -> list[dict]:
+    return list(_plans.values())
+
+
 def _list_plans(warehouse_name: str = '') -> list[dict]:
-    items = list(_plans.values())
+    items = [p for p in _plans.values() if not str(pick(p, 'qid', '')).startswith('mirror#')]
     if not warehouse_name:
         return items
     return [item for item in items if pick(item, 'warehouse_name', '') == warehouse_name]
@@ -36,6 +40,7 @@ def plan_patches() -> dict[str, object]:
         'put_plan': _put_plan,
         'get_plan': _get_plan,
         'update_plan_status': _update_plan_status,
+        'list_all_plan_items': _list_all_plan_items,
         'list_plans': _list_plans,
         'delete_plan': _delete_plan,
     }

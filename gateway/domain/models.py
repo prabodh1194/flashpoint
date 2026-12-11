@@ -175,3 +175,59 @@ class OptimizeResponse(BaseModel):
     proof_steps: list[ProofStepModel] = []
     baseline_profile: QueryProfile | None = None
     bespoke_profile: QueryProfile | None = None
+
+
+class MirrorColumnModel(BaseModel):
+    name: str
+    data_type: str
+
+
+class MirrorUpsertRequest(BaseModel):
+    source_table: str
+    default_db: str = 'PROD'
+    default_schema: str = 'PUBLIC'
+    columns: list[MirrorColumnModel]
+    full_columns: bool = False
+    table_type: str = 'BASE TABLE'
+    policy_ref_count: int = 0
+    ts_col: str = ''
+    ts_floor_iso: str = ''
+    target_lag_min: int = 15
+    warehouse: str = 'FLASHPOINT_BENCH_WH'
+    external_volume: str = 'FP_ICEBERG_VOL'
+    spark_view: str = ''
+    metadata_location: str = ''
+    snapshot_ts_ms: int = 0
+    size_gb: float = 1.0
+    verified_sha: str = ''
+
+
+class MirrorResponse(BaseModel):
+    source_table: str
+    mirror_name: str
+    base_location: str
+    metadata_location: str = ''
+    status: str
+    diit_ddl: str = ''
+    canary_runs_left: int = 0
+    verified_sha: str = ''
+
+
+class OffloadPlanRequest(BaseModel):
+    sql: str
+    default_db: str = 'PROD'
+    default_schema: str = 'PUBLIC'
+    max_staleness_s: int = 900
+    est_exec_s: float = 4.0
+    sf_warehouse_cold: bool = True
+
+
+class OffloadPlanResponse(BaseModel):
+    target: str
+    reason: str
+    spark_sql: str = ''
+    recommended_gear: str = 'spark_spot'
+    matched_mirrors: list[str] = []
+    est_sf_cost_usd: float = 0.0
+    est_fp_cost_usd: float = 0.0
+    est_savings_usd: float = 0.0

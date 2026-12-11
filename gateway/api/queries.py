@@ -9,7 +9,16 @@ from api import plans
 from application import query_runner, warehouse_lifecycle
 from application.acl import permissions
 from config import QUERY_RESULT_TTL_DAYS
-from domain.models import OptimizeResponse, QueryRequest, QueryResponse, pick
+from domain.models import (
+    MirrorResponse,
+    MirrorUpsertRequest,
+    OffloadPlanRequest,
+    OffloadPlanResponse,
+    OptimizeResponse,
+    QueryRequest,
+    QueryResponse,
+    pick,
+)
 from domain.state import (
     WRITE_ROLES,
     QueryStatus,
@@ -18,6 +27,7 @@ from domain.state import (
     assert_tenant_role,
 )
 from infrastructure import spark_client, store_queries, store_warehouses
+from planner import fdn_service
 
 router = APIRouter(prefix='/warehouses', tags=['queries'])
 SECONDS_PER_DAY = 86400
@@ -150,3 +160,28 @@ def cancel_query(
     if qid:
         store_queries.update_query_status(qid, QueryStatus.CANCELLED)
     return {'status': 'cancelled'}
+
+
+@router.post('/{name}/offload/mirrors', response_model=MirrorResponse)
+def register_offload_mirror(
+    name: str,
+    req: MirrorUpsertRequest,
+    x_flashpoint_tenant: str = Header(default='default'),
+    x_flashpoint_role: str = Header(default='admin'),
+):
+    assert_tenant_role(x_flashpoint_role, WRITE_ROLES)
+    record = warehouse_lifecycle.require_warehouse(name)
+    assert_tenant_owner(record, x_flashpoint_tenant, x_flashpoint_role)
+    return fdn_service.upsert_mirror(x_flashpoint_tenant, req)
+
+
+@router.post('/{name}/offload/plan', response_model=OffloadPlanResponse)
+def plan_offload_route(
+    name: str,
+    req: OffloadPlanRequest,
+    x_flashpoint_tenant: str = Header(default='default'),
+    x_flashpoint_role: str = Header(default='admin'),
+):
+    record = warehouse_lifecycle.require_warehouse(name)
+    assert_tenant_owner(record, x_flashpoint_tenant, x_flashpoint_role)
+    return fdn_service.plan_offload(x_flashpoint_tenant, req)

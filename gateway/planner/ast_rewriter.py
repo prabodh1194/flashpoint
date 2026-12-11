@@ -37,6 +37,8 @@ class JoinParts:
 
 
 def _find_join_parts(tree: exp.Select) -> JoinParts:
+    if tree.find(exp.With) is not None:
+        return JoinParts()
     joins = list(tree.args['joins']) if 'joins' in tree.args else []
     from_node = tree.find(exp.From)
     if not joins or from_node is None or not isinstance(from_node.this, exp.Table):
@@ -72,13 +74,17 @@ def _extract_join_spec(tree: exp.Select) -> JoinSpec:
     )
 
 
-def _rewrite_col_refs(node: exp.Expr, aliases: set[str], carried: dict[str, str]) -> None:
+def _rewrite_col_refs(node: exp.Select, aliases: set[str], carried: dict[str, str]) -> bool:
+    out_aliases = {e.alias for e in node.expressions if isinstance(e, exp.Alias)}
     for col in list(node.find_all(exp.Column)):
         if col.table in aliases:
             flat = f'__fp_{col.table}_{col.name}'
             carried[flat] = f'{col.table}.{col.name} AS {flat}'
             col.set('table', None)
             col.set('this', exp.to_identifier(flat))
+        elif not col.table and col.name not in out_aliases:
+            return False
+    return True
 
 
 def _build_outer_query(tree: exp.Select, spec: JoinSpec, carried: dict[str, str]) -> str:
@@ -86,7 +92,8 @@ def _build_outer_query(tree: exp.Select, spec: JoinSpec, carried: dict[str, str]
     rest_joins = list(outer.args['joins'])[1:] if 'joins' in outer.args else []
     outer.set('joins', rest_joins or None)
     outer.set('from_', exp.From(this=exp.to_table('__fp_combined')))
-    _rewrite_col_refs(outer, {spec.fact_alias, spec.dim_alias}, carried)
+    if not _rewrite_col_refs(outer, {spec.fact_alias, spec.dim_alias}, carried):
+        return ''
     if not carried:
         carried['__fp_one'] = '1 AS __fp_one'
     return outer.sql(dialect='spark')
@@ -152,6 +159,8 @@ def rewrite_sql_splitjoin(sql: str, threshold: int = DEFAULT_HOT_THRESHOLD) -> R
         return RewriteResult(sql=tree.sql(dialect='spark'), proof_steps=steps, changed=bool(steps))
     carried: dict[str, str] = {}
     outer_sql = _build_outer_query(tree, spec, carried)
+    if not outer_sql:
+        return RewriteResult(sql=tree.sql(dialect='spark'), proof_steps=steps, changed=bool(steps))
     rewritten = _assemble_splitjoin_sql(spec, carried, outer_sql, threshold)
     tbl_n = spec.join_count + 1
     summary = f'NULL-safe SplitJoin ({tbl_n}-table) on {spec.fact_alias}.{spec.fact_key}'

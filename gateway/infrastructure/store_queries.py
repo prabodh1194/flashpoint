@@ -65,9 +65,17 @@ def update_plan_status(qid: str, status: str, **extra) -> None:
     )
 
 
-def list_plans(warehouse_name: str = '') -> list[dict]:
+def list_all_plan_items() -> list[dict]:
+    """Return every raw item in the plans DynamoDB table (plans + FDN mirrors)."""
     resp = plans_table().scan()
-    items = [from_ddb(item) for item in pick(resp, 'Items', [])]
+    return [from_ddb(item) for item in pick(resp, 'Items', [])]
+
+
+def list_plans(warehouse_name: str = '') -> list[dict]:
+    items = [
+        item for item in list_all_plan_items()
+        if not str(pick(item, 'qid', '')).startswith('mirror#')
+    ]
     if not warehouse_name:
         return items
     return [item for item in items if pick(item, 'warehouse_name', '') == warehouse_name]
