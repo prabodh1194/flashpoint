@@ -8,6 +8,7 @@ export function PlanDiff({ plan, onApplySql, onUnpin }) {
     <div style={pd.root}>
       <PlanMetricsHeader plan={plan} onUnpin={onUnpin} />
       <ColdWarmParityBar plan={plan} />
+      <ShuffleSpillDelta baseline={plan.baseline_profile} bespoke={plan.bespoke_profile} />
       <div style={pd.rationale}>
         <Sparkles size={13} style={{ color: 'var(--amber)', flexShrink: 0 }} />
         <span>{plan.rationale}</span>
@@ -40,6 +41,40 @@ function ColdWarmParityBar({ plan }) {
       {warmMs != null && <span style={pd.parityTag}>Warm cache: {warmMs}ms</span>}
       <span style={pd.parityTag}>{parity}</span>
       <span style={pd.parityTag}>BYOC Data Plane · 0 bytes to Control Plane</span>
+    </div>
+  )
+}
+
+function parseMB(raw) {
+  const m = String(raw).match(/([\d,.]+)\s*(GB|MB|KiB|B)\b/)
+  if (!m) return null
+  const v = parseFloat(m[1].replace(/,/g, ''))
+  const f = { GB: 1024, MB: 1, KiB: 1 / 1024, B: 1 / 1048576 }[m[2]] || 1
+  return v * f
+}
+
+function shuffleSpillTotals(profile) {
+  if (!profile?.nodes) return null
+  let mb = 0
+  let seen = false
+  let spill = 0
+  for (const n of profile.nodes) {
+    const parsed = parseMB(n.metrics?.['shuffle bytes written'] || '')
+    if (parsed != null) { mb += parsed; seen = true }
+    if (n.has_spill) spill++
+  }
+  return seen ? { mb, spill } : null
+}
+
+function ShuffleSpillDelta({ baseline, bespoke }) {
+  const a = shuffleSpillTotals(baseline)
+  const b = shuffleSpillTotals(bespoke)
+  if (!a || !b) return null
+  const fmt = (v) => (v >= 1000 ? `${(v / 1024).toFixed(2)} GB` : `${Math.round(v)} MB`)
+  return (
+    <div style={pd.parityBar}>
+      <span style={pd.parityTag}>Shuffle {fmt(a.mb)} → {fmt(b.mb)}</span>
+      <span style={pd.parityTag}>Spill nodes {a.spill} → {b.spill}</span>
     </div>
   )
 }
