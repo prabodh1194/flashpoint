@@ -12,7 +12,7 @@ use parquet::file::metadata::PageIndexPolicy;
 
 use crate::digest::{intern_str, make_i64_row_filter, write_dict_section};
 use crate::kernels::liquid_col::{
-    append_arrow_col, col_cache_path, ensure_columns_cached, LiquidColMmap, TAG_DICT_UTF8,
+    append_arrow_col, col_cache_path, ensure_columns_cached, LiquidColMmap, BLOCK_ROWS, TAG_DICT_UTF8,
 };
 
 const BATCH_SIZE: usize = 16_384;
@@ -39,8 +39,8 @@ pub struct LiquidCursor {
     filter: Option<LiquidColMmap>,
     lo: Option<i64>,
     hi: Option<i64>,
-    cur_blk: usize,
-    n_blks: usize,
+    blk_list: Vec<usize>,
+    cur_pos: usize,
 }
 
 pub struct ParquetCursor {
@@ -125,14 +125,14 @@ pub fn matching_block_rows(fcol: Option<&LiquidColMmap>, ref_col: &LiquidColMmap
 
 fn next_liquid_wire(cur: &mut LiquidCursor) -> Result<Option<Vec<u8>>, String> {
     let (mut sel, mut rows) = (Vec::<(usize, usize)>::new(), Vec::new());
-    while cur.cur_blk < cur.n_blks && sel.is_empty() {
-        let end = (cur.cur_blk + BLOCKS_PER_BATCH).min(cur.n_blks);
-        for b in cur.cur_blk..end {
+    while cur.cur_pos < cur.blk_list.len() && sel.is_empty() {
+        let end = (cur.cur_pos + BLOCKS_PER_BATCH).min(cur.blk_list.len());
+        for &b in &cur.blk_list[cur.cur_pos..end] {
             rows.clear();
             matching_block_rows(cur.filter.as_ref(), &cur.proj[0], b, (cur.lo, cur.hi), &mut rows);
             rows.iter().for_each(|&i| sel.push((b, i)));
         }
-        cur.cur_blk = end;
+        cur.cur_pos = end;
     }
     if sel.is_empty() { return Ok(None); }
     let mut buf = Vec::new();
@@ -164,21 +164,37 @@ fn open_parquet_cursor(req: &WireScanReq) -> Result<ParquetCursor, String> {
     Ok(ParquetCursor { reader, req_cols: req.cols.clone(), proj_names })
 }
 
-pub fn open_scan_cursor(req: &WireScanReq) -> Result<NativeScanCursor, String> {
-    if let Some(dir) = req.liquid_dir.as_ref().filter(|d| !d.is_empty() && !req.cols.is_empty()) {
-        let (pq_path, ldir) = (Path::new(&req.path), Path::new(dir));
-        let mut needed = req.cols.clone();
-        if let Some(fc) = &req.filter_col { needed.push(fc.clone()); }
-        ensure_columns_cached(pq_path, ldir, &needed)?;
-        let proj: Vec<_> = req.cols.iter().map(|c| LiquidColMmap::open(&col_cache_path(ldir, pq_path, c)?)).collect::<Result<_, _>>()?;
-        let filter = match (&req.filter_col, req.min_val.is_some() || req.max_val.is_some()) {
-            (Some(fc), true) => Some(LiquidColMmap::open(&col_cache_path(ldir, pq_path, fc)?)?),
-            _ => None,
-        };
-        let n_blks = proj[0].n_blks;
-        return Ok(NativeScanCursor::Liquid(LiquidCursor { proj, filter, lo: req.min_val, hi: req.max_val, cur_blk: 0, n_blks }));
+fn rg_blocks_for(pq_path: &Path, rgs: &[usize], n_blks: usize) -> Result<Vec<usize>, String> {
+    let f = File::open(pq_path).map_err(|e| e.to_string())?;
+    let arm = ArrowReaderMetadata::load(&f, ArrowReaderOptions::new().with_page_index_policy(PageIndexPolicy::Skip)).map_err(|e| e.to_string())?;
+    let (mut row_off, mut blks) = (0usize, Vec::new());
+    for (rg_i, rg) in arm.metadata().row_groups().iter().enumerate() {
+        let rows = rg.num_rows().max(0) as usize;
+        if rgs.contains(&rg_i) && rows > 0 {
+            let (b0, b1) = (row_off / BLOCK_ROWS, (row_off + rows).div_ceil(BLOCK_ROWS).min(n_blks));
+            blks.extend(b0..b1);
+        }
+        row_off += rows;
     }
-    Ok(NativeScanCursor::Parquet(open_parquet_cursor(req)?))
+    (blks.sort_unstable(), blks.dedup());
+    Ok(blks)
+}
+
+pub fn open_scan_cursor(req: &WireScanReq) -> Result<NativeScanCursor, String> {
+    let Some(dir) = req.liquid_dir.as_ref().filter(|d| !d.is_empty() && !req.cols.is_empty()) else {
+        return Ok(NativeScanCursor::Parquet(open_parquet_cursor(req)?));
+    };
+    let (pq_path, ldir) = (Path::new(&req.path), Path::new(dir));
+    let mut needed = req.cols.clone();
+    if let Some(fc) = &req.filter_col { needed.push(fc.clone()); }
+    ensure_columns_cached(pq_path, ldir, &needed)?;
+    let proj: Vec<_> = req.cols.iter().map(|c| LiquidColMmap::open(&col_cache_path(ldir, pq_path, c)?)).collect::<Result<_, _>>()?;
+    let filter = match (&req.filter_col, req.min_val.is_some() || req.max_val.is_some()) {
+        (Some(fc), true) => Some(LiquidColMmap::open(&col_cache_path(ldir, pq_path, fc)?)?),
+        _ => None,
+    };
+    let blk_list = match &req.row_groups { Some(rgs) => rg_blocks_for(pq_path, rgs, proj[0].n_blks)?, None => (0..proj[0].n_blks).collect() };
+    Ok(NativeScanCursor::Liquid(LiquidCursor { proj, filter, lo: req.min_val, hi: req.max_val, blk_list, cur_pos: 0 }))
 }
 
 pub fn next_cursor_batch(cursor: &mut NativeScanCursor) -> Result<Option<Vec<u8>>, String> {

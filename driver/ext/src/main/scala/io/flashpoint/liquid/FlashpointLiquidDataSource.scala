@@ -37,7 +37,11 @@ final class FlashpointNativeBridge {
 
   @native def closeScan(handle: Long): Unit
 
-  @native def evalRangePrefixAgg(req: Array[Byte]): Array[Byte]
+  @native def buildPrefixIndex(indexWire: Array[Byte]): Long
+
+  @native def queryPrefixIndex(handle: Long, winWire: Array[Byte]): Array[Byte]
+
+  @native def freePrefixIndex(handle: Long): Unit
 
   @native def planSidecarRgs(
       sidecarPath: String,

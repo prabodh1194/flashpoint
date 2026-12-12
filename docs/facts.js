@@ -1,6 +1,6 @@
 /* Generated from docs/facts.json by scripts/sync_facts.py — single source of truth for static charts and data-fact elements. */
 window.FP_FACTS = {
-  "version": "2026-12-06",
+  "version": "2026-12-12",
   "rates": {
     "aws_xs": {
       "label": "AWS Fargate XS",
@@ -148,6 +148,18 @@ window.FP_FACTS = {
       "sf_sm_spill_mb": 0.0,
       "stock_shuf_mb": 3860.06,
       "detail_warm": "Snowflake Small warm 52.3s ($0.067) vs Flashpoint 53.3s ($0.0049, 203.9 MB shuf); SF X-Small 89.4s spilled 1.95 GB"
+    },
+    "native_fdn_b4": {
+      "name": "8.12M ETH x 14,300 Min Windows (116B Pairs)",
+      "cluster_meta": "4x n2d-standard-4 · $0.33/hr vs Native SF FDN SMALL $4/hr",
+      "fp_diit_cold_s": 1.12,
+      "fp_diit_warm_s": 1.13,
+      "sf_sm_cold_s": 3.55,
+      "sf_sm_warm_s": 2.01,
+      "speedup_vs_sm_cold": "3.16x faster",
+      "speedup_vs_sm_warm": "1.78x faster",
+      "sha": "8aa3eeb9bdbb",
+      "sf_qid": "01c8fd24-000e-428e-0003-5ad6000834a2"
     }
   }
 };

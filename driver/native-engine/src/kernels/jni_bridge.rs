@@ -8,7 +8,6 @@ use jni::JNIEnv;
 use crate::kernels::wire_encode::{next_cursor_batch, open_scan_cursor, NativeScanCursor, WireScanReq};
 use crate::parquet_io::range_plan::plan_sidecar_ranges;
 use crate::range_idx::direct_pushdown::{eval_direct_agg_pushdown, DirectPushdownReq};
-use crate::range_idx::prefix_agg::eval_prefix_wire;
 
 fn read_jstring_opt(env: &mut JNIEnv<'_>, s: JString<'_>) -> Result<Option<String>, String> {
     if s.is_null() { return Ok(None); }
@@ -93,12 +92,6 @@ pub extern "system" fn Java_io_flashpoint_liquid_FlashpointNativeBridge_closeSca
     if catch_unwind(AssertUnwindSafe(|| unsafe { drop(Box::from_raw(handle as *mut NativeScanCursor)); })).is_err() {
         let _ = env.throw_new("java/lang/RuntimeException", "Rust panic inside closeScan");
     }
-}
-
-#[no_mangle]
-pub extern "system" fn Java_io_flashpoint_liquid_FlashpointNativeBridge_evalRangePrefixAgg(mut env: JNIEnv<'_>, _this: JObject<'_>, jreq: JByteArray<'_>) -> jbyteArray {
-    let res = catch_unwind(AssertUnwindSafe(|| -> Result<Vec<u8>, String> { eval_prefix_wire(&env.convert_byte_array(&jreq).map_err(|e| e.to_string())?) }));
-    return_bytes_or_throw(&mut env, res, "evalRangePrefixAgg")
 }
 
 #[no_mangle]
