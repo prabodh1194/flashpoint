@@ -23,8 +23,8 @@ Spark 4.0.2 Driver + Spot Executors (driver/ext/ + driver/native-engine/)
 |---|---|---|---|
 | Control plane | `gateway/api/`, `gateway/application/`, `gateway/infrastructure/` | Wired e2e | Stateless FastAPI gateway, warehouse CRUD, RBAC/ACLs, metering, Spark UI `:4040` DAG extraction |
 | FDN Offload Router | `gateway/planner/fdn_*.py` | Wired e2e | Fail-closed SQL allowlist (`Snowflake -> Spark`), DIIT `REFRESH_MODE = INCREMENTAL` DDL, `CANARY -> ACTIVE` mirror registry, `POST /warehouses/{name}/offload/{mirrors,plan}` |
-| AST Plan Synth | `gateway/planner/ast_rewriter.py`, `gateway/api/plans.py` | Wired e2e | Schema-agnostic `sqlglot` SplitJoin + DuckDB counterexample fuzzer + SHA-256 verification + `#83` cold/warm/proof_steps telemetry |
-| Spark Scala Ext | `driver/ext/src/main/scala/io/flashpoint/` | Wired e2e | `RangePrefixAggExec` (Rust JNI prefix-sum + sparse table), `EagerRangeAggRule`, `RangeBucketOptimizerRule`, `FlashpointLiquidDataSource` V2, Spot shuffle durability |
+| AST Plan Synth | `gateway/planner/ast_rewriter.py`, `gateway/planner/patch_cost.py`, `gateway/api/plans.py` | Wired e2e | `DBPlanBench` physical-plan patch blueprints (`BushyJoinOrderPatch`, `BroadcastBuildPatch`, `SplitJoinSkewPatch`, `RangePrefixPatch`, `DirectAggPatch`) scored by Track B MinFlow $2N^2$ shuffle cost + 50-row SQLite `NULL`/dup fuzzer (`<50 ms`) |
+| Spark Scala Ext | `driver/ext/src/main/scala/io/flashpoint/` | Wired e2e | `AqoraLogicalBushyRule` (`injectRuntimeOptimizerRule`) + `AqoraBushyJoinOrderRule` (mid-flight star/bushy AQE rotation + `SMJ->BHJ/SHJ`), `RangePrefixAggExec` (Rust JNI prefix-sum + sparse table), `FlashpointLiquidDataSource` V2, Spot shuffle durability |
 | Rust Native Lib | `driver/native-engine/src/` | Mixed (see below) | JNI `cdylib` (`libflashpoint_native.{dylib,so}`) + CLI benchmark binary (`flashpoint-native-engine`) |
 | Console UI | `web/src/` | Wired e2e | Worksheet (`Run`, `Optimize Plan`, `Route FDN`), Query Profile DAG with `NATIVE` operator badges, PlanDiff autopsy, Warehouses, Data Explorer, Costs |
 | Marketing / Docs | `docs/*.html`, `docs/facts.json` | Active (Track 3) | Public product site, case study, quickstart, deploy guides |
@@ -50,17 +50,23 @@ Never conflate the two tables below in external copy.
 - **External Iceberg (`docs/facts.json`):** `2.78×–32.3×` faster cold and `26×–264×` cheaper vs Snowflake Small (`$4/hr`) on `280M`/`560M` Taxi, ClickBench `100M×105`, `41M` Taxi×Weather, and `14M` Flights×Weather.
 - **Native `.snowflake.internal` FDN 4-for-4 Sweep (`bench/cloud-blitz.md`):** On strict 16-vCPU parity with `RangePrefixAggExec` + Comet `1.2.0` + live Snowflake DIIT (`01c90452-...`), Flashpoint beat Native Snowflake FDN `SMALL` across all 4 workloads with exact SHA-256 parity: **`B1`** (`1.58s`/`1.08s` vs `1.85s`/`1.87s`), **`B2`** (`1.61s` vs `1.94s` warm), **`B3`** (`1.54s`/`1.20s` vs `4.92s`/`1.97s`), and **`B4`** (`1.12s`/`1.13s` vs `3.55s`/`2.01s`, **`5.21×`** faster than `RangeBucket`).
 - **8.12M Linux `x86_64` Native Rust V2 (`bench/cloud-blitz.md`):** Unseen range `[5550000, 5551500]` after warming `[5545000, 5546500]` hit **`3.06×`** (`.fpsidecar` RG prune) and **`4.02×`** (`.fplqcol`, `596.4 ms` vs `2,399.1 ms`); negative Bloom `0`-task lookup hit **`3.11×`** (`173.8 ms`); V2 L3 `DirectAgg` (`103,951` groups, `0` `HashAggregate`) hit **`2.18×` cold / `2.72×` warm** (`713.0 ms` vs `1,938.9 ms`).
-- **Multi-GB Scale (`bench/cloud-blitz.md`, honest tradeoffs):** On `28.25M` ETH (`565B` pairs) `RangePrefixAgg` beat `RangeBucket` `3.0×` (`3.54s` vs `10.60s`), and on `28.25M` ETH skew + `25M×4.05M` Polymarket Native SF FDN `SMALL` led latency in-RAM (`1.16s–1.36s` cold, `0` spill) while Flashpoint 16-vCPU Spot ran `3.87s–11.03s` over open GCS Parquet at **`66×–190×` lower cold-query cost** (`$0.00035–$0.0010` vs `$0.0667` SF 60s wakeup).
+- **Multi-GB Scale (`bench/cloud-round2-mega.md`, `260M+` real rows on strict 16-vCPU Spot `$0.44/hr`):**
+  - `100M` Polymarket × `4.05M` Markets × `627K` Wallets (`M1a`, SHA `f92feac56090`): `AqoraLogicalBushyRule` rotated `3.88 MB` wallets below `324.2 MB` markets (`bc=true`), beating Stock Spark `AQE=true` **`2.33×`** (`13.19s` warm / `17.97s` cold vs `30.68s`).
+  - `113.05M` ETH × `17.78M` Addrs 3-way router skew (`M2a`, SHA `56cc4f384dc1`): **`2.32×`** faster than Stock Spark `AQE=true` (`17.69s` warm / `22.85s` cold vs `41.00s`); `113.05M` × `100K` `±30m` windows (`11.3T` virtual pairs, `M2b`): **`4.60s`** warm via `RangePrefixAggExec`.
+  - `27.6M` StackOverflow 5-way cyclic graph (`M3`, SHA `4e332dbccb79`): `AqoraLogicalBushyRule` fired 4 live star+bushy rotations, beating Stock Spark `AQE=true` **`2.08×`** (`4.62s` warm / `5.62s` cold vs `9.59s`).
+  - `113.05M` ETH Native Rust V2 across 51 shards (`M2c`): `.fpsidecar` unseen-range pruning **`1.79×`** (`542.7 ms` vs `973.2 ms`), V2 L3 `DirectAgg` **`3.38×`** warm (`217.8 ms` vs `737.1 ms`).
+  - Honest tradeoff vs Native `.snowflake.internal` FDN: Snowflake `X-SMALL` / `SMALL` kept all 5 queries in-memory (`0 B` spill, `1.04s–4.66s` cold on `SMALL`), while Flashpoint 16-vCPU Spot over open GCS Parquet stayed **`30×–104×` cheaper per cold query** (`$0.0006–$0.0022` vs `$0.0667` SF `SMALL` 60s wakeup).
 - **Live Linux `CometNativeShuffle` `SIGKILL` (`bench/cloud-blitz.md`):** Survived live mid-query `SIGKILL` of `worker-2` (`10.10.0.4`, executor `0`) with full native Comet operators (`CometNativeScan` + `CometExchange` + `CometNativeShuffle` + `CometSortMergeJoin`), triggering `[FP-HYDRATE-PROACTIVE] dead=0 relocating=28 map outputs` (`31` GCS manifests, `11.10s` vs clean `11.39s`, `max_stage_attempts=1`, exact SHA `d9d4da188801`).
 - **Live GCP IAM STS Tenant Isolation (`bench/cloud-blitz.md`):** Real `sts.googleapis.com` `CredentialAccessBoundary` token scoped to `tenants/tenant_a/diit/` returned `HTTP 200` on Tenant A and `HTTP 403` on Tenant B.
 
 ### `$0` Local Proofs & End-to-End Verification
-- **Full local product loop:** `python3 scripts/e2e_demo.py --exit` verifies Warehouse CRUD, Spark Connect, `RangePrefixAgg`, FDN Offload Router (`CANARY -> ACTIVE` + 6 fail-closed blocks), metering, RBAC, and table ACLs.
+- **Full local product loop:** `python3 scripts/e2e_demo.py --exit` verifies Warehouse CRUD, Spark Connect, `#78` `BushyJoinOrderPatch` + MinFlow shuffle-cost + `<50 ms` fuzzer, `RangePrefixAgg`, FDN Offload Router (`CANARY -> ACTIVE` + 6 fail-closed blocks), metering, RBAC, and table ACLs.
 - **Standalone Rust kernels (`bench/arrow-parquet-native.md`, `bench/range-prefix-hint.md`):** `HINT^m` raw range join, CWI `DictionaryArray` hash join, Arrow IPC CRC32 `mmap` shuffle rewind, and C-ABI `FFI_ArrowArrayStream` ADBC scan.
 
-## 4. Open Roadmap Boundaries
+## 4. Roadmap Status (`9/9` Issues Closed)
 
-| Area | Issues | Remaining Work |
+| Area | Issues | Status |
 |---|---|---|
-| Track A + multi-join AQE | `#78`, `#82` | Wire DBPlanBench physical-plan patches and true 3+ table bushy AQE re-ordering |
-| Cloud-verified closures | `#75`, `#76`, `#77`, `#79` | Verified live on 16-vCPU GCP Spot + Snowflake (`bench/cloud-blitz.md`), torn down to `$0.00/hr` |
+| Local `$0` Engine & UX Foundations | `#80`, `#81`, `#83` | Closed & verified |
+| Track A Patch Blueprints + Mid-Flight AQE Bushy | `#78`, `#82` | Closed & verified locally + live on `260M+` cloud rows (`bench/cloud-round2-mega.md`) |
+| Cloud FDN, 16-vCPU Rematch, Comet SIGKILL & STS | `#75`, `#76`, `#77`, `#79` | Closed & verified live on GCP + Snowflake (`bench/cloud-blitz.md`), torn down to `$0.00/hr` |

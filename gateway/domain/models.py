@@ -172,6 +172,11 @@ class OptimizeResponse(BaseModel):
     cold_ms: int | None = None
     warm_ms: int | None = None
     vcpu_parity: str = '16-vCPU core parity'
+    patch_id: str = ''
+    est_shuffle_saved_mb: float = 0.0
+    est_manifest_puts_saved: int = 0
+    est_cost_delta_pct: float = 0.0
+    fuzz_ms: float = 0.0
     proof_steps: list[ProofStepModel] = []
     baseline_profile: QueryProfile | None = None
     bespoke_profile: QueryProfile | None = None

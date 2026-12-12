@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 from config import LLM_BASE_URL, LLM_MODEL
 from domain.models import OptimizeResponse, ProofStepModel, SyncQueryData, pick
-from planner import ast_rewriter
+from planner import ast_rewriter, patch_cost
 
 log = logging.getLogger(__name__)
 
@@ -100,18 +100,19 @@ _DEFAULT_RATIONALE = 'Enabled CachedBroadcastLeafExec cross-query reuse.'
 
 
 def _heuristic_plan(sql: str, explain_text: str) -> dict:
-    strategy, rationale = _DEFAULT_STRATEGY, _DEFAULT_RATIONALE
-    for marker, cand_strategy, cand_rationale in _HEURISTIC_STRATEGIES:
-        if marker in explain_text:
-            strategy, rationale = cand_strategy, cand_rationale
-            break
-    rw = ast_rewriter.rewrite_sql_splitjoin(sql) if 'SortMergeJoin' in explain_text else None
+    best = patch_cost.synthesize_best_patch(sql, explain_text)
+    merged_conf = {**_HEURISTIC_CONF, **best.spark_conf}
     return {
-        'bespoke_sql': rw.sql if rw and rw.changed else sql,
-        'spark_conf': _HEURISTIC_CONF,
-        'strategy': strategy,
-        'rationale': rationale,
-        'proof_steps': rw.proof_steps if rw else [],
+        'bespoke_sql': best.bespoke_sql,
+        'spark_conf': merged_conf,
+        'strategy': best.strategy,
+        'rationale': best.rationale,
+        'patch_id': best.patch_id,
+        'est_shuffle_saved_mb': best.est_shuffle_saved_mb,
+        'est_manifest_puts_saved': best.est_manifest_puts_saved,
+        'est_cost_delta_pct': best.est_cost_delta_pct,
+        'fuzz_ms': best.fuzz_ms,
+        'proof_steps': best.proof_steps,
     }
 
 
@@ -199,6 +200,10 @@ def build_optimize_response(ctx: OptimizeContext) -> OptimizeResponse:
         speedup=speedup, strategy=ctx.cand['strategy'], rationale=ctx.cand['rationale'],
         bespoke_sql=ctx.cand['bespoke_sql'], spark_conf=ctx.cand['spark_conf'],
         verified_sha=verified, pinned=bool(ctx.pinned_sha), cold_ms=ctx.opt.duration_ms,
-        warm_ms=ctx.warm_ms, proof_steps=steps,
+        warm_ms=ctx.warm_ms, patch_id=str(pick(ctx.cand, 'patch_id', '')),
+        est_shuffle_saved_mb=float(pick(ctx.cand, 'est_shuffle_saved_mb', 0.0)),
+        est_manifest_puts_saved=int(pick(ctx.cand, 'est_manifest_puts_saved', 0)),
+        est_cost_delta_pct=float(pick(ctx.cand, 'est_cost_delta_pct', 0.0)),
+        fuzz_ms=float(pick(ctx.cand, 'fuzz_ms', 0.0)), proof_steps=steps,
         baseline_profile=ctx.base_prof or None, bespoke_profile=ctx.opt_prof or None,
     )

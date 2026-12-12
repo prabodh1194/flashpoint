@@ -159,6 +159,21 @@
       "speedup_vs_sm_warm": "1.78x faster",
       "sha": "8aa3eeb9bdbb",
       "sf_qid": "01c8fd24-000e-428e-0003-5ad6000834a2"
+    },
+    "mega_260m_round2": {
+      "name": "260M+ Row Round 2 (100M Polymarket, 113M ETH, 27.6M StackOverflow 5-Way)",
+      "cluster_meta": "16-vCPU Highmem Spot ($0.44/hr) vs Stock Spark AQE=true & Native SF FDN",
+      "poly100m_stock_s": 30.68,
+      "poly100m_fp_warm_s": 13.19,
+      "poly100m_sf_sm_cold_s": 4.66,
+      "poly100m_sha": "f92feac56090",
+      "eth113m_skew_stock_s": 41.0,
+      "eth113m_skew_fp_warm_s": 17.69,
+      "eth113m_range100k_fp_warm_s": 4.6,
+      "eth113m_skew_sha": "56cc4f384dc1",
+      "so27m_5way_stock_s": 9.59,
+      "so27m_5way_fp_warm_s": 4.62,
+      "so27m_5way_sha": "4e332dbccb79"
     }
   }
 }

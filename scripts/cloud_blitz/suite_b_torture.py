@@ -22,6 +22,7 @@ from suite_a_rematch import (
     register_normalized_view,
     time_cloud_query,
 )
+from suite_r2_mega import AQORA_EXTRA_CONF, R2_QUERIES, register_r2_views
 
 SIGKILL_PARTITIONS = 96
 
@@ -107,9 +108,9 @@ def execute_suite_c(spark: SparkSession, bucket: str) -> dict:
 
 
 def parse_args() -> argparse.Namespace:
-    """Parse CLI arguments for Suite A, B, or C cloud execution."""
-    parser = argparse.ArgumentParser(description='16-vCPU GCP Spot Cloud Blitz runner (Suites A/B/C).')
-    parser.add_argument('--suite', choices=('a', 'b', 'c'), default='b')
+    """Parse CLI arguments for Suite A, B, C, or R2 cloud execution."""
+    parser = argparse.ArgumentParser(description='16-vCPU GCP Spot Cloud Blitz runner (Suites A/B/C/R2).')
+    parser.add_argument('--suite', choices=('a', 'b', 'c', 'r2'), default='b')
     parser.add_argument('--bucket', default=DEFAULT_BUCKET)
     parser.add_argument('--master', default=DEFAULT_MASTER)
     parser.add_argument('--native-so', default=DEFAULT_NATIVE_SO)
@@ -136,14 +137,18 @@ def dispatch_suite(spark: SparkSession, args: argparse.Namespace) -> dict:
         return execute_suite_a(spark, args.bucket, args.diit_glob)
     if args.suite == 'c':
         return execute_suite_c(spark, args.bucket)
+    if args.suite == 'r2':
+        register_r2_views(spark, args.bucket)
+        return {f'{t}_{p}': time_cloud_query(spark, f'{t}_{p}', q).__dict__ for t, q in R2_QUERIES for p in ('cold', 'warm')}
     return execute_suite_b(spark, args.bucket)
 
 
 def main() -> None:
-    """Entrypoint dispatching Suite A rematch, Suite B torture, or Suite C CometNativeShuffle."""
+    """Entrypoint dispatching Suite A, B, C, or Round 2 260M+ mega-benchmarks."""
     require_cloud_spend('scripts/cloud_blitz/suite_b_torture.py')
     args = parse_args()
-    extra = sigkill_spark_extra(args.bucket) if args.suite == 'c' else {}
+    overrides = {'a': {}, 'b': {}, 'c': sigkill_spark_extra(args.bucket), 'r2': AQORA_EXTRA_CONF}
+    extra = overrides[args.suite]
     parts = SIGKILL_PARTITIONS if args.suite == 'c' else DEFAULT_PARTITIONS
     spark = open_cloud_spark(f'fp-suite-{args.suite}', parts, args.native_so, args.master, extra)
     result = dispatch_suite(spark, args)

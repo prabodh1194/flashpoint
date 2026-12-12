@@ -7,6 +7,7 @@ from demo_net import die, expect_status, http_json, ok
 PREVIEW_LIMIT = 12
 SPARK_BINS_COUNT = 5
 HTTP_BAD_REQUEST = 400
+MAX_FUZZ_MS = 50.0
 HTTP_FORBIDDEN = 403
 MIN_WAREHOUSES_DAYS = 7
 DEMO_MIRROR_SIZE_GB = 1.2  # 10M demo orders slice size in GB for Gear-1 routing check
@@ -107,14 +108,15 @@ def _verify_table_acl(base: str) -> None:
 
 def _verify_optimize(base: str, sql: str) -> None:
     opt = http_json('POST', f'{base}/warehouses/demo/query/optimize', json.dumps({'sql': sql}).encode())
-    if not opt['verified_sha'] or opt['cold_ms'] < 0 or not opt['vcpu_parity']:
-        die(f'optimize response missing #83 audit fields: {opt}')
-    if not isinstance(opt['proof_steps'], list):
-        die('optimize response missing proof_steps list')
+    if not opt['verified_sha'] or opt['cold_ms'] < 0 or not opt['patch_id']:
+        die(f'optimize response missing #78/#83 audit fields: {opt}')
+    if not opt['proof_steps'] or opt['est_shuffle_saved_mb'] < 0 or opt['fuzz_ms'] >= MAX_FUZZ_MS:
+        die(f'optimize response failed #78 patch/cost/fuzz gate: {opt}')
     rules = [s['rule_id'] for s in opt['proof_steps']]
     ok(
-        f"optimizer verified ({opt['strategy']}, {opt['baseline_ms']}ms -> {opt['bespoke_ms']}ms, "
-        f"warm={opt['warm_ms']}ms, sha={opt['verified_sha']}, proof={rules})"
+        f"optimizer verified ({opt['patch_id']} / {opt['strategy']}, "
+        f"{opt['baseline_ms']}ms -> {opt['bespoke_ms']}ms, saved={opt['est_shuffle_saved_mb']}MB, "
+        f"fuzz={opt['fuzz_ms']}ms, sha={opt['verified_sha']}, proof={rules})"
     )
 
 

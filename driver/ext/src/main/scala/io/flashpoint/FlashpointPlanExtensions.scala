@@ -494,6 +494,7 @@ class FlashpointPlanExtensions extends (SparkSessionExtensions => Unit) {
     extensions.injectOptimizerRule(SelfJoinAggregateCollapseRule)
     extensions.injectOptimizerRule(EagerRangeAggRule)
     extensions.injectOptimizerRule(RangeBucketOptimizerRule)
+    extensions.injectRuntimeOptimizerRule(AqoraLogicalBushyRule)
     extensions.injectPlannerStrategy(RangePrefixAggStrategy)
     extensions.injectQueryStagePrepRule(DirectBroadcastRule)
     extensions.injectQueryStagePrepRule(ReuseBroadcastSwapRule)
