@@ -58,7 +58,7 @@
         <span class="row sc-ink">The warehouse</span>
         <span class="row">isn&rsquo;t. <em>Until now.</em></span>
       </h1>
-      <p class="sc-sub">Apache Spark is free and open source. Flashpoint adds the warehouse around it: SQL worksheet, query profile, and per-second billing. Snowflake comfort at Spot compute prices, running in <strong>your</strong> AWS or GCP account. Same SQL, no license fee.</p>
+      <p class="sc-sub">Apache Spark is free and open source. Flashpoint adds the warehouse around it: SQL worksheet, query profile, and per-second billing. Snowflake comfort at Spot compute prices, running in <strong>your</strong> AWS or GCP account — including zero-migration offload: eligible Snowflake queries can run on your own Spot Spark under the same tables. Same SQL, no license fee.</p>
       <div class="cta sc-cta">
         <a class="btn primary" href="#waitlist">Join the waitlist</a>
         <a class="btn" href="#proof">See the proof ↓</a>
@@ -73,21 +73,21 @@
       <div class="poster-meta"><span>Proof</span><span class="slide-num">[02]</span><span>Cold runs · GCP us-central1</span></div>
       <h2 class="poster-title" style="font-size:clamp(40px,6vw,84px);line-height:1.08">Same SQL.<br><span class="strike">14.3&nbsp;min</span> <em>3.1&nbsp;sec.</em></h2>
       <p style="font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--brand-on-paper);margin-top:14px">41M range join · stock Spark nested loop → RangeBucket rule · cold</p>
-      <p class="lede" style="margin-top:20px">Same SQL on a complex analytical range join, before and after its tuning rule, with output verified byte-for-byte identical. And cold against Snowflake Small:</p>
+      <p class="lede" style="margin-top:20px">Same SQL on a complex analytical range join, before and after its tuning rule, with output verified byte-for-byte identical. In plain terms: matching 41M NYC rides to the weather of the hour they happened in — then the same cold work against Snowflake Small:</p>
 
       <div class="race reveal" aria-label="Cold query times on a shared 0 to 350 second scale, Flashpoint Spot versus Snowflake Small">
         <div class="race-group">
-          <div class="race-ghead"><span>Time-window range join (14M rows)</span><span class="mult">32× faster</span></div>
+          <div class="race-ghead"><span>Time-window range join — 14M flights matched to hourly weather</span><span class="mult">32× faster</span></div>
           <div class="race-row"><span class="race-lab">Snowflake Small</span><span class="race-track"><span class="race-fill them" style="--w:95%"></span></span><span class="race-val">333s</span></div>
           <div class="race-row"><span class="race-lab">Flashpoint Spot</span><span class="race-track"><span class="race-fill us" style="--w:3%"></span></span><span class="race-val">10.3s</span></div>
         </div>
         <div class="race-group">
-          <div class="race-ghead"><span>Wide-column web scan (100M rows)</span><span class="mult">6.1× faster</span></div>
+          <div class="race-ghead"><span>Wide-column web scan — 100M web rows, cold read</span><span class="mult">6.1× faster</span></div>
           <div class="race-row"><span class="race-lab">Snowflake Small</span><span class="race-track"><span class="race-fill them" style="--w:47%"></span></span><span class="race-val">164.6s</span></div>
           <div class="race-row"><span class="race-lab">Flashpoint Spot</span><span class="race-track"><span class="race-fill us" style="--w:8%"></span></span><span class="race-val">26.9s</span></div>
         </div>
         <div class="race-group">
-          <div class="race-ghead"><span>Multi-table Fact join (560M rows)</span><span class="mult">3.2× faster</span></div>
+          <div class="race-ghead"><span>Multi-table fact join — 560M rows across tables</span><span class="mult">3.2× faster</span></div>
           <div class="race-row"><span class="race-lab">Snowflake Small</span><span class="race-track"><span class="race-fill them" style="--w:35%"></span></span><span class="race-val">122.1s</span></div>
           <div class="race-row"><span class="race-lab">Flashpoint Spot</span><span class="race-track"><span class="race-fill us" style="--w:11%"></span></span><span class="race-val">38.6s</span></div>
         </div>

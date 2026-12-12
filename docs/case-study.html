@@ -70,7 +70,7 @@
 
   <section class="hero">
     <div class="wrap">
-      <p class="eyebrow">LLM-synthesized Spark plans &middot; $0.33/hr Spot</p>
+      <p class="eyebrow">LLM-synthesized Spark plans &middot; 16-vCPU Spot $0.33/hr vs Snowflake Small $4.00/hr</p>
       <h1 style="max-width:19ch"><em>303M dataset rows</em> on four VMs for under half a cent per query.</h1>
       <p class="sub" style="max-width:60ch">Flashpoint feeds raw <code>EXPLAIN</code> plans to an LLM off the query path (your key, your chosen provider) to write per-pipeline Spark hooks, and every hook must pass SHA-256 parity before it runs. A cold 280M-row join drops to ~$0.004; a 14.3-minute range join drops to 3.1s.</p>
       <div class="cta">
@@ -81,7 +81,7 @@
 
       <div class="cs-kpis">
         <div class="cs-kpi"><b><span class="hot">$0.0037</span> / query</b><span>280M cold join in 40.5s with Flashpoint + Comet · Snowflake Small: $0.1251, 112.6s</span></div>
-        <div class="cs-kpi"><b><span class="hot">272.9&times;</span> faster</b><span>41M range join, down from 14.3 min to 3.1s on plain Spark</span></div>
+        <div class="cs-kpi"><b><span class="hot">272.9&times;</span> faster</b><span>41M range join vs stock Spark, same SQL: 14.3 min &rarr; 3.1s</span></div>
         <div class="cs-kpi"><b><span class="hot">15&times; to 23&times;</span> less shuffle</b><span>349 MB on plain Spark or 232 MB with Comet vs 5.26 GB stock</span></div>
       </div>
     </div>
@@ -164,7 +164,7 @@
           <div class="story-body">
             <span class="story-state">Active &middot; Auto-tune live queries</span>
             <h3>Closed-loop telemetry arms safe flags by Run 2</h3>
-            <p>Even with no LLM call at all, setting <code>autoTelemetry=true</code> inspects Run 1 in the driver JVM and arms direct broadcasts with 128 MB runtime filters, broadcast reuse, plus 16 shuffle partitions for Run 2 (<code>129.5s &rarr; 49.0s</code>, <code>sort_ms 732,932 &rarr; 7</code>).</p>
+            <p>Even with no LLM call at all, setting <code>autoTelemetry=true</code> inspects Run 1 in the driver JVM and arms direct broadcasts with 128 MB runtime filters, broadcast reuse, plus 16 shuffle partitions for Run 2 (<code>129.5s &rarr; 49.0s</code> end-to-end; the SortExec stage is gone from the plan).</p>
             <pre data-label="Telemetry JSON · run 1" class="codeblk">[FP-TELEMETRY] { "wall_ms": 128947.1, "sort_ms": 732932, "shuffle_written_mb": 5264.69, "bottleneck": "HashAggregate",
   <span class="hi">"armed"</span>: ["directBroadcastJoin", "runtimeBroadcastMb=128", "runtimeFilter", "reuseBroadcast(cached=1)", "tightShufflePartitions=16"] }</pre>
           </div>
@@ -416,6 +416,7 @@
           <span><i style="background:#F3701E"></i>Flashpoint &middot; Plain Spark (Warm)</span>
           <span><i style="background:#F3701E"></i>Flashpoint + Comet (Warm)</span>
         </div>
+        <p style="font-size:12.5px;color:var(--ink-3);margin:10px 0 0;max-width:68ch">Cold rows: first run on a suspended warehouse — the single-query plan-rewrite win (129.5s &rarr; 48.2s). Warm rows: repeat runs reusing NVMe / BroadcastStageCache — no rewrite, cache only (36.6s / 34.5s). *Comet-alone digest <code>10a99ebdf4ad</code> flips with IEEE-754 AVG summation order over 200 shuffle partitions — same values, different float accumulation order; broadcast-rewritten runs converge to <code>fda85eadf412</code> on both engines (parity note below).</p>
       </div>
 
       <div class="chart-box">
@@ -492,9 +493,18 @@
         </div>
       </details>
     </div>
-  </section>
+  <div class="cs-prose">
+        <p class="eyebrow">$0 local · Spark 4.0.2 — next cloud rerun ready</p>
+        <h3>Native Rust kernel: range joins without exploding rows</h3>
+        <p><code>RangePrefixAggExec</code> replaces join-then-explode with FIRAS prefix sums plus a disjoint sparse table answered in the Rust JNI kernel (<code>catch_unwind</code> guarded): <strong>0 exploded rows</strong> where the stock path materializes pair explosions. On 787K Ethereum rows &times; 14,300 windows: &plusmn;5m <strong>201.9 ms</strong> (1.93&times; vs the eager pre-aggregation path; stock explodes 156M pairs), &plusmn;30m <strong>192.5 ms flat</strong> (7.34&times;; stock explodes 924M pairs) — window width no longer matters. SHA-256 verified against the eager path on every row.</p>
+        <p>The same kernel ships as a Spark DataSource V2 (<code>format("flashpoint-liquid")</code>): a 16,384-row streaming JNI cursor; a filter-agnostic per-column <code>.fplqcol</code> NVMe cache — an unseen block range <code>[5542000, 5542150]</code> runs <strong>1.88&times;</strong> faster than stock Parquet with <strong>0 new cache files</strong>; driver-planned <code>.fpsidecar</code> Bloom/PageIndex pruning that answers in <strong>204 &micro;s</strong> and launches <strong>0 tasks</strong> on a negative probe; and L3 direct-array <code>GROUP BY</code> pushdown that eliminates <code>HashAggregateExec</code> entirely (<strong>60.0 ms vs 125.3 ms</strong> stock, 2.09&times;).</p>
+        <p>One honest pending item: the live GCP Comet <code>SIGKILL</code> recovery ran the <code>wrapReadIterator</code> path (<code>CometHashAggregate</code> without <code>CometColumnarExchange</code>); the native-shuffle <code>wrapRawStream</code> receipt is still pending (#77). These local proofs await the next approved 16-vCPU cloud rerun (#75/#76) — they are <strong>not</strong> mixed into the live cloud charts above.</p>
+      </div>
 
-  <section id="telemetry">
+      </section>
+
+        
+<section id="telemetry">
     <div class="wrap">
       <div class="cs-prose">
         <p class="eyebrow">06 / Adaptive Tuning</p>
@@ -794,7 +804,22 @@
         <p class="econ-foot">Per-query cost divides compute-only wall seconds by cluster rate, with Snowflake's documented 60-second minimum credit charge per warehouse resume applied to cold starts and minimum single-query bursts.</p>
       </div>
 
-      <div class="cs-prose" id="sql-diffs">
+            <div class="cs-prose">
+        <p class="eyebrow">Live cloud · 16-vCPU parity</p>
+        <h3>Zero-migration Snowflake FDN offload</h3>
+        <p>Already on Snowflake? The same tables mirror to your bucket as Dynamic Iceberg Tables (<code>REFRESH_MODE = INCREMENTAL</code>, 15-minute lag) while a fail-closed router (<code>gateway/planner/fdn_*.py</code>) allows only allowlisted SQL shapes to execute on your Spot Spark — everything else stays on Snowflake and errors loud, never silent. Mirrors promote <code>CANARY &rarr; ACTIVE</code> only on SHA-256 proof, and tables carrying RAP/DDM policies are refused outright.</p>
+        <table>
+          <thead><tr><th>Mode</th><th>Measured</th><th>Cost</th><th>Proof</th></tr></thead>
+          <tbody>
+            <tr><td>Native SF FDN <code>SMALL</code> ($4/hr)</td><td>3,550.3 ms cold · 2,007.8 ms warm</td><td>$0.0667 / cold wakeup</td><td rowspan="3">SHA-256 <code>8aa3eeb9bdbb</code><br>(6,565,796 rows, all modes)</td></tr>
+            <tr><td>SF <code>XSMALL</code> pushdown + Flashpoint join</td><td>10,757.7 ms XS export (166.7 MB Parquet) + 8,180.7 ms join</td><td>$0.0333 XS + $0.0012 FP</td></tr>
+            <tr><td>Dynamic Iceberg Table + Flashpoint join</td><td>17,845.9 ms one-time init + 8,659.7 ms cold FP join</td><td>$0.0333 once / 15m + $0.0011 / query</td></tr>
+          </tbody>
+        </table>
+        <p>Head-to-head at 16-vCPU parity (Flashpoint <code>4&times; n2d-standard-4</code> Spot vs Snowflake <code>SMALL</code>, 16 threads): on the 4.51M StackOverflow 3-way join Flashpoint won both cold (<strong>1.90s vs 4.92s</strong>) and warm (<strong>1.23s vs 1.97s</strong>). Honest gap: on small single-table scans that fit Snowflake's micro-partition RAM, Native FDN led (1.85&ndash;3.55s vs Flashpoint 2.67&ndash;6.96s warm) — still at 60&ndash;160&times; lower cost per cold query. Break-even: over 25 repeat queries in a 15-minute window, DIIT offload costs <strong>$0.061</strong> vs <strong>$1.67</strong> of Snowflake cold wakeups.</p>
+      </div>
+
+<div class="cs-prose" id="sql-diffs">
         <h3>Live GCP EXPLAIN FORMATTED plans &amp; SQL</h3>
       </div>
       <div class="cs-tabs" role="tablist" aria-label="Dataset plan diffs">
@@ -810,39 +835,39 @@
         <div class="cs-diff">
           <div>
             <p class="cs-diff-lbl">Stock GCP Final Physical Plan (124,797.1 ms)</p>
-            <pre data-label="Physical plan · stock"><code>== Physical Plan ==
-AdaptiveSparkPlan (76)
-+- == Final Plan ==
-   ResultQueryStage (46)
-   +- TakeOrderedAndProject (45)
-      +- * Filter (44) [22 rows]
-         +- Window (43) / WindowGroupLimit (42)
-            +- * Sort (41)
-               +- AQEShuffleRead (40)
-                  +- ShuffleQueryStage (39), Statistics(sizeInBytes=7.6 KiB, rowCount=81)
-                     +- Exchange (38)
-                        +- WindowGroupLimit (37) / * Sort (36)
-                           +- * HashAggregate (35)
-                              +- ShuffleQueryStage (33)
-                                 +- * HashAggregate (31) / (30) [17.3m agg build]
-                                    +- ShuffleQueryStage (28), Statistics(sizeInBytes=3.0 GiB)
-                                       +- Exchange (27) [29,302,823 rows]
-                                          +- * HashAggregate (26)
-                                             +- * Project (25)
-                                                +- * BroadcastHashJoin LeftOuter BuildRight (24)
-                                                   :- * Project (19)
-                                                   :  +- * SortMergeJoin LeftOuter (18)  &lt;-- BOTTLENECK
-                                                   :     :- * Sort (7) [11.7m CPU]
-                                                   :     :  +- ShuffleQueryStage (5), 8.9 GiB, 2.39E+8 rows
-                                                   :     :     +- Exchange (4) [4,150.6 MB shuf]
-                                                   :     :        +- * Filter / Scan fhvhv (1)
-                                                   :     +- * Sort (17)
-                                                   :        +- * HashAggregate (16)
-                                                   :           +- ShuffleQueryStage (14), 684.0 MiB, 1.49E+7 rows
-                                                   :              +- Exchange (13) [252.7 MB shuf]
-                                                   :                 +- * HashAggregate (12)
-                                                   :                    +- * Filter / Scan yellow (8)
-                                                   +- BroadcastQueryStage (23), 1026.1 KiB, 265 rows</code></pre>
+            <pre data-label="Physical plan · stock"><code>L001 == Physical Plan ==
+L002 AdaptiveSparkPlan (76)
+L003 +- == Final Plan ==
+L004    ResultQueryStage (46)
+L005    +- TakeOrderedAndProject (45)
+L006       +- * Filter (44) [22 rows]
+L007 <span class="blunder">         +- Window (43) / WindowGroupLimit (42)</span>
+L008             +- * Sort (41)
+L009                +- AQEShuffleRead (40)
+L010                   +- ShuffleQueryStage (39), Statistics(sizeInBytes=7.6 KiB, rowCount=81)
+L011                      +- Exchange (38)
+L012                         +- WindowGroupLimit (37) / * Sort (36)
+L013                            +- * HashAggregate (35)
+L014                               +- ShuffleQueryStage (33)
+L015 <span class="blunder">                                 +- * HashAggregate (31) / (30) [17.3m agg build]</span>
+L016                                     +- ShuffleQueryStage (28), Statistics(sizeInBytes=3.0 GiB)
+L017                                        +- Exchange (27) [29,302,823 rows]
+L018                                           +- * HashAggregate (26)
+L019                                              +- * Project (25)
+L020                                                 +- * BroadcastHashJoin LeftOuter BuildRight (24)
+L021                                                    :- * Project (19)
+L022 <span class="blunder">                                                   :  +- * SortMergeJoin LeftOuter (18)  &lt;-- BOTTLENECK</span>
+L023 <span class="blunder">                                                   :     :- * Sort (7) [11.7m CPU]</span>
+L024                                                    :     :  +- ShuffleQueryStage (5), 8.9 GiB, 2.39E+8 rows
+L025 <span class="blunder">                                                   :     :     +- Exchange (4) [4,150.6 MB shuf]</span>
+L026                                                    :     :        +- * Filter / Scan fhvhv (1)
+L027                                                    :     +- * Sort (17)
+L028                                                    :        +- * HashAggregate (16)
+L029                                                    :           +- ShuffleQueryStage (14), 684.0 MiB, 1.49E+7 rows
+L030 <span class="blunder">                                                   :              +- Exchange (13) [252.7 MB shuf]</span>
+L031                                                    :                 +- * HashAggregate (12)
+L032                                                    :                    +- * Filter / Scan yellow (8)
+L033                                                    +- BroadcastQueryStage (23), 1026.1 KiB, 265 rows</code></pre>
           </div>
           <div>
             <p class="cs-diff-lbl hot">With DirectBroadcastRule + Live Node Metrics</p>
@@ -872,6 +897,17 @@ Warm Cache (JVM)  : 36,619.6 ms |  338.7s exec | 348.95 MB shuf (11 stages)
 Cold Hook + Comet : 40,465.8 ms |  393.8s exec | 232.26 MB shuf (14 stages)
 Warm + Comet      : 34,485.7 ms |  355.5s exec | 232.26 MB shuf (13 stages)</code></pre>
           </div>
+        </div>
+        <div class="autopsy-notes">
+          <p><strong>Autopsy — where stock Catalyst blunders (highlighted) and the patch for each:</strong></p>
+          <ul>
+            <li><strong>L022 SortMergeJoin LeftOuter</strong> — both sides are sorted and shuffled to implement the distance inequality as a merge. Patch: <code>DirectBroadcastRule</code> rewrites it to a BroadcastHashJoin with the inequality as a TimeAdd condition over 265 broadcast rows.</li>
+            <li><strong>L023 Sort (7) [11.7m CPU]</strong> — sorting 239M probe rows to feed that merge. Patch: stage deleted; the probe streams straight into the broadcast join.</li>
+            <li><strong>L025 + L030</strong> — exchanges shuffle 4,150.6 MB and 252.7 MB into the join. Patch: build side broadcasts (1,026.1 KiB); nothing shuffles on the probe side.</li>
+            <li><strong>L015</strong> — a second full aggregation (29.3M rows at L017 Exchange) builds before the join even starts. Patch: aggregations collapse above the broadcast join; one HashAggregate remains.</li>
+            <li><strong>L007</strong> — final Window/Sort ranking over 22 rows; retained as-is (cheap).</li>
+          </ul>
+          <p>Lines shown are the join subtree of the 113-line stock plan (node ids as printed). Tuned plan runs the identical SQL; SHA-256 <code>fda85eadf412</code> on both (22 corridor rows).</p>
         </div>
       </div>
 
@@ -1066,7 +1102,7 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
   "armed": []
 }
 -- Wall: 129,452.2 ms -&gt; 48,994.1 ms (2.64x faster)
--- SortExec removed (sort_ms 732,932 -&gt; 7) | sha fda85eadf412</code></pre>
+-- SortExec removed from the plan | sha fda85eadf412</code></pre>
           </div>
         </div>
       </div>
@@ -1404,7 +1440,7 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
       unit: 's',
       rows: [
         { k: 'Baseline · Stock (21 stg)', v: 124.80, raw: '124,797.1 ms ($0.0114)', c: '#4B607F', exec: '1,411.3s', shuf: '5,264.69 MB', sha: 'fda85eadf412' },
-        { k: 'Comet Alone (off-shelf)', v: 75.64, raw: '75,640.9 ms ($0.0069)', c: '#93A9BC', exec: '825.6s', shuf: '3,950.69 MB', sha: '10a99ebdf4ad (200-part Float AVG)' },
+        { k: 'Comet Alone (off-shelf)', v: 75.64, raw: '75,640.9 ms ($0.0069)', c: '#93A9BC', exec: '825.6s', shuf: '3,950.69 MB', sha: '10a99ebdf4ad (Float AVG order*)' },
         { k: 'Flashpoint (Plain Spark · Cold)', v: 48.21, raw: '48,206.4 ms ($0.0044)', c: '#DB5227', exec: '432.5s', shuf: '348.95 MB', sha: 'fda85eadf412' },
         { k: 'Flashpoint + Comet (Cold)', v: 40.47, raw: '40,465.8 ms ($0.0037)', c: '#F3701E', exec: '393.8s', shuf: '232.26 MB', sha: 'fda85eadf412' },
         { k: 'Flashpoint (Plain Spark · Warm)', v: 36.62, raw: '36,619.6 ms ($0.0034)', c: '#F3701E', exec: '338.7s', shuf: '348.95 MB', sha: 'fda85eadf412' },
@@ -1415,7 +1451,7 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
       unit: 's',
       rows: [
         { k: 'Baseline · Stock (21 stg)', v: 1411.3, raw: '1,411.3s exec', c: '#4B607F', exec: '1,411.3s', shuf: '5,264.69 MB', sha: 'fda85eadf412' },
-        { k: 'Comet Alone (off-shelf)', v: 825.6, raw: '825.6s exec (1.71x)', c: '#93A9BC', exec: '825.6s', shuf: '3,950.69 MB', sha: '10a99ebdf4ad (200-part Float AVG)' },
+        { k: 'Comet Alone (off-shelf)', v: 825.6, raw: '825.6s exec (1.71x)', c: '#93A9BC', exec: '825.6s', shuf: '3,950.69 MB', sha: '10a99ebdf4ad (Float AVG order*)' },
         { k: 'Flashpoint (Plain Spark · Cold)', v: 432.5, raw: '432.5s exec (3.26x)', c: '#DB5227', exec: '432.5s', shuf: '348.95 MB', sha: 'fda85eadf412' },
         { k: 'Flashpoint + Comet (Cold)', v: 393.8, raw: '393.8s exec (3.58x)', c: '#F3701E', exec: '393.8s', shuf: '232.26 MB', sha: 'fda85eadf412' },
         { k: 'Flashpoint (Plain Spark · Warm)', v: 338.7, raw: '338.7s exec (4.17x)', c: '#F3701E', exec: '338.7s', shuf: '348.95 MB', sha: 'fda85eadf412' },
@@ -1426,7 +1462,7 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
       unit: 'MB',
       rows: [
         { k: 'Baseline · Stock (21 stg)', v: 5264.69, raw: '5,264.69 MB', c: '#4B607F', exec: '1,411.3s', shuf: '5,264.69 MB', sha: 'fda85eadf412' },
-        { k: 'Comet Alone (off-shelf)', v: 3950.69, raw: '3,950.69 MB (1.33x)', c: '#93A9BC', exec: '825.6s', shuf: '3,950.69 MB', sha: '10a99ebdf4ad (200-part Float AVG)' },
+        { k: 'Comet Alone (off-shelf)', v: 3950.69, raw: '3,950.69 MB (1.33x)', c: '#93A9BC', exec: '825.6s', shuf: '3,950.69 MB', sha: '10a99ebdf4ad (Float AVG order*)' },
         { k: 'Flashpoint (Plain Spark · Cold)', v: 348.95, raw: '348.95 MB (15.1x drop)', c: '#DB5227', exec: '432.5s', shuf: '348.95 MB', sha: 'fda85eadf412' },
         { k: 'Flashpoint + Comet (Cold)', v: 232.26, raw: '232.26 MB (22.7x drop)', c: '#F3701E', exec: '393.8s', shuf: '232.26 MB', sha: 'fda85eadf412' },
         { k: 'Flashpoint (Plain Spark · Warm)', v: 348.95, raw: '348.95 MB (15.1x drop)', c: '#F3701E', exec: '338.7s', shuf: '348.95 MB', sha: 'fda85eadf412' },
@@ -1786,7 +1822,6 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
     { name: 'Query Wall Time (280.64M)', short: '129.5s -> 49.0s (2.64x)', r1: '129,452.2 ms ($0.0119)', r2: '48,994.1 ms ($0.0045)', pct: 37.85, drop: '2.64x faster on Run #2', note: 'No manual Spark flags or SQL edits' },
     { name: 'Distributed Shuffle Write', short: '5,265 -> 349 MB (15.1x)', r1: '5,264.69 MB', r2: '348.95 MB', pct: 6.63, drop: '15.1x less network I/O', note: 'Fact-side Exchange stripped' },
     { name: 'HashAggregate Build CPU', short: '1,165s -> 365s (3.19x)', r1: '1,164,614 ms', r2: '365,192 ms', pct: 31.36, drop: '3.19x less agg CPU', note: 'Tight shuffle partitions + reuse' },
-    { name: 'SortExec Operator CPU', short: '732.9s -> SortExec removed', r1: '732,932 ms', r2: '7 ms (SortExec bypassed)', pct: 0.001, drop: 'SortMergeJoin -> BHJ', note: 'Operator deleted from plan tree' }
   ];
   (function renderTelemetry() {
     var root = d3.select('#chart-telemetry-slope');
@@ -2257,7 +2292,7 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
         problem: [['art/v4/decomposition-v4.svg', 'Where the time goes: the exchange dominates, the math does not.'], ['art/v3/bars-shuffle.svg', 'Shuffle slabs to scale: 5,264.7 MB stock vs 232.3 MB tuned with Comet — 22.7× less.']],
         benchmarks: [['art/v4/weather-v4.svg', 'The join shape: broadcast the small side instead of sort-merging everything.'], ['art/v3/burst-fanin.svg', 'Eight clients, one shared broadcast: 53.3s / $0.0049 vs Snowflake Small 52.3s / $0.067 at the 60s minimum.']],
         range: ['art/v4/range-join-v4.svg', 'The range plan before and after its verified rule.'],
-        data: [['art/v4/economics-v4.svg', 'Per-query economics: Spot fractions of a cent vs Snowflake dimes.'], ['art/v3/bars-cost.svg', 'Per-cold-query cost slabs: Snowflake Small 37¢ vs Flashpoint 0.14¢ (264× cheaper, both numbers shown).'], ['art/v3/bars-speed.svg', 'Range-join speed slabs: Snowflake Small 333.0s vs Flashpoint 10.3s cold (32.3× faster).']],
+        data: [['art/v4/economics-v4.svg', 'Per-query economics: Spot fractions of a cent vs Snowflake dimes.']],
         platform: ['art/v3/payback-curve.svg', 'Verify once (~$0.015), save every run: $1.14 stock vs $0.35 tuned at 100 runs — pays back by run #2.']
       };
       if (FIGS[c.id]) {

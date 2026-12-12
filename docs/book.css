@@ -506,3 +506,11 @@ body[data-theme="dark"] #cover .chapter-head .ch-n { color: #16181D; }
 @media (max-width: 760px) {
   body[data-theme="dark"] .toc-n { color: #9AA6B2; }
 }
+
+/* EXPLAIN autopsy: highlighted Catalyst blunder lines + annotation list */
+pre code .blunder { background: #FBEADD; color: #16181D; padding: 0 2px; border-radius: 3px; font-weight: 700; }
+body[data-theme="dark"] pre code .blunder { background: #733635; color: #F5F4ED; }
+.autopsy-notes { margin: 14px 0 0; font-size: 12.5px; line-height: 1.55; color: #45403A; }
+body[data-theme="dark"] .autopsy-notes { color: #C3CAD3; }
+.autopsy-notes ul { margin: 6px 0; padding-left: 18px; }
+.autopsy-notes li { margin: 4px 0; }

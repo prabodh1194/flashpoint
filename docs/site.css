@@ -1046,3 +1046,10 @@ body.persona form.wlform input[type="email"]::placeholder { color: var(--ink-3);
 .dot-pass { background: var(--pass); }
 .dot-warn { background: var(--warn); }
 .dot-fail { background: var(--fail); }
+
+/* mobile cover CTAs: block stacking so the alt link wraps instead of overflowing */
+@media (max-width: 640px) {
+  header.wrap .cta, section.hero .hero-cta { display: block; }
+  header.wrap .cta .btn, section.hero .hero-cta .btn { display: block; width: 100%; text-align: center; }
+  header.wrap .cta .alt, section.hero .hero-cta .alt { display: inline-block; margin-top: 10px; }
+}
