@@ -83,7 +83,7 @@
     </div>
     <figure class="diagram">
       <img src="art/v3/warehouse-scale.svg" alt="Three warehouse slabs to scale: XS at $0.21/hr Spot estimate with one worker cube, 16-vCPU at $0.33/hr with three, 28-vCPU at $0.49/hr with three." loading="lazy">
-      <figcaption>Pick a size, pay per second while it runs — XS $0.21/hr Spot estimate (metering caps at $0.2797/hr on-demand), $0 idle compute when suspended.</figcaption>
+      <figcaption>Pick a size, pay per second while it runs: XS $0.21/hr Spot estimate (metering caps at $0.2797/hr on-demand), $0 idle compute when suspended.</figcaption>
     </figure>
     <div class="budget-plate" aria-label="Default budget ledger">
       <div class="bp-row"><span>Default monthly Spark ceiling (try-it)</span><b>$3.<span class="bp-dim">00</span></b></div>
@@ -109,7 +109,7 @@
       </div>
       <figure class="diagram">
         <img src="art/v4/metering-flow.svg" width="1200" height="800" alt="Threaded flow: 60 second tick, seconds times rate, day row dollars in the state store, flush on suspend." loading="lazy">
-        <figcaption>Every 60 seconds, a tick — atomic adds into the day row, flushed on suspend.</figcaption>
+        <figcaption>Every 60 seconds, a tick: atomic adds into the day row, flushed on suspend.</figcaption>
       </figure>
       <pre data-label="State-store table · meters">Table: flashpoint-dev-meters (gateway/application/meters.py)
 Key:   pk = "wh:&lt;name&gt;"   sk = "day:YYYY-MM-DD"
@@ -146,7 +146,7 @@ Op:    ADD compute_seconds :s, cost_usd :c</pre>
       <h2>Inventory, daily spend, and auto-suspend</h2>
       <div class="ledger-rows">
         <div class="ledger-row"><span class="ledger-lab">01 · Inventory — <code>GET /resources</code></span><span class="ledger-val">$0.0084/hr</span><p class="ledger-note">Live join of Fargate tasks + tagged EC2 nodes (like the <code>$0.0084/hr</code> <code>t4g.micro</code> gateway), EBS volumes at <code>$0.08/GB-mo</code>, and tagged storage or network resources.</p></div>
-        <div class="ledger-row"><span class="ledger-lab">02 · Daily spend — <code>GET /costs?days=30</code></span><span class="ledger-val">7–90 days</span><p class="ledger-note">AWS Cost Explorer data, cached 5 minutes, stitched with recent warehouse meter ticks so today&rsquo;s bill stays current. Month-end projection from the trailing week vs your <code>$20.00</code> default budget — any day above 1.5&times; normal spend is flagged.</p></div>
+        <div class="ledger-row"><span class="ledger-lab">02 · Daily spend — <code>GET /costs?days=30</code></span><span class="ledger-val">7–90 days</span><p class="ledger-note">AWS Cost Explorer data, cached 5 minutes, stitched with recent warehouse meter ticks so today&rsquo;s bill stays current. Month-end projection from the trailing week vs your <code>$20.00</code> default budget; any day above 1.5&times; normal spend is flagged.</p></div>
         <div class="ledger-row"><span class="ledger-lab">03 · Auto-suspend — hard stops</span><span class="ledger-val">7,200s · $2.90</span><p class="ledger-note">Warehouses shut down automatically at the 2-hour age cap or session cap. At <code>$2.90</code> of the <code>$3.00</code> try-it ceiling, a durable <code>kill_switch</code> row in the state store halts all active warehouses.</p></div>
       </div>
       <p>You can trace queries in the <a href="worksheet.html">Worksheet</a> or inspect slow stages in the <a href="query-profile.html">Query profile</a>.</p>
