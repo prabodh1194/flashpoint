@@ -1,8 +1,9 @@
 import { useState, useRef, useEffect, useMemo } from 'react'
-import { Play, Plus, ChevronDown, Clock, Rows, Database, Cpu, Hash, X, Loader, Unplug, Sparkles } from 'lucide-react'
-import { createWarehouse, deleteWarehouse, deletePlan, optimizeQuery, runQuery } from '../api'
+import { Play, Plus, ChevronDown, Clock, Rows, Database, Cpu, Hash, X, Loader, Unplug, Sparkles, GitFork } from 'lucide-react'
+import { createWarehouse, deleteWarehouse, deletePlan, optimizeQuery, planOffload, runQuery } from '../api'
 import { QueryDag } from '../components/QueryDag'
 import { PlanDiff } from '../components/PlanDiff'
+import { OffloadCard } from '../components/OffloadCard'
 import { OfflineBanner } from '../components/OfflineBanner'
 
 // Lightweight SQL highlighter — zero deps, one pass, good enough for a
@@ -104,6 +105,8 @@ export function Worksheet({ gatewayOnline }) {
   const [results, setResults] = useState(null)
   const [profile, setProfile] = useState(null)
   const [planDiff, setPlanDiff] = useState(null)
+  const [offloadPlan, setOffloadPlan] = useState(null)
+  const [routing, setRouting] = useState(false)
   const [resultTab, setResultTab] = useState('results')
   const [stats, setStats] = useState(null)
   const [error, setError] = useState(null)
@@ -126,6 +129,7 @@ export function Worksheet({ gatewayOnline }) {
     setResults(null)
     setProfile(null)
     setPlanDiff(null)
+    setOffloadPlan(null)
     setStats(null)
     setError(null)
   }
@@ -208,13 +212,28 @@ export function Worksheet({ gatewayOnline }) {
     }
   }
 
+  const routeOffload = async () => {
+    setRouting(true)
+    setError(null)
+    try {
+      const wh = await ensureWarehouse()
+      const res = await planOffload(wh.name, sql.trim())
+      setOffloadPlan(res)
+      setResultTab('offload')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setRouting(false)
+    }
+  }
+
   const unpin = async (qid) => {
     if (!session) return
     await deletePlan(session.name, qid).catch(() => {})
     setPlanDiff((prev) => (prev ? { ...prev, pinned: false } : null))
   }
 
-  const isLoading = running || optimizing || connecting
+  const isLoading = running || optimizing || routing || connecting
 
    return (
     <div style={s.root}>
@@ -294,6 +313,18 @@ export function Worksheet({ gatewayOnline }) {
           {optimizing ? 'Optimizing…' : 'Optimize Plan'}
         </button>
 
+        <button
+          style={{ ...s.optBtn, ...(isLoading || !gatewayOnline ? s.runBtnOffline : {}) }}
+          onClick={routeOffload}
+          disabled={isLoading || !gatewayOnline}
+          title="Evaluate fail-closed Snowflake FDN Offload routing and Spark SQL transpilation"
+        >
+          {routing
+            ? <Loader size={12} style={{ animation: 'spin 1s linear infinite' }} />
+            : <GitFork size={12} />}
+          {routing ? 'Routing…' : 'Route FDN'}
+        </button>
+
         <FlowStrip
           gatewayOnline={gatewayOnline}
           connecting={connecting}
@@ -307,7 +338,7 @@ export function Worksheet({ gatewayOnline }) {
       </div>
 
       {/* Results */}
-      {(results || planDiff || error) && (
+      {(results || planDiff || offloadPlan || error) && (
         <div style={s.resultsPane}>
           {error ? (
             <ErrorMsg msg={error} onDismiss={() => setError(null)} />
@@ -329,12 +360,20 @@ export function Worksheet({ gatewayOnline }) {
                     Plan Diff ({planDiff.speedup}×)
                   </ResultTab>
                 )}
+                {offloadPlan && (
+                  <ResultTab active={resultTab === 'offload'} onClick={() => setResultTab('offload')}>
+                    FDN Route ({offloadPlan.target})
+                  </ResultTab>
+                )}
               </div>
               <div style={s.resultBody}>
                 {resultTab === 'results' && results && <ResultTable results={results} />}
                 {resultTab === 'profile' && <QueryDag profile={profile} />}
                 {resultTab === 'plan' && planDiff && (
                   <PlanDiff plan={planDiff} onApplySql={(nextSql) => setSql(nextSql)} onUnpin={unpin} />
+                )}
+                {resultTab === 'offload' && offloadPlan && (
+                  <OffloadCard plan={offloadPlan} onApplySql={(nextSql) => setSql(nextSql)} />
                 )}
               </div>
             </>

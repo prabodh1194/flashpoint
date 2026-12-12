@@ -57,6 +57,15 @@ def ensure_venv() -> None:
         die('`uv sync --directory gateway` failed (see quickstart step 2)')
 
 
+def _native_lib_path() -> str:
+    rel = os.path.join(ROOT, 'driver', 'native-engine', 'build', 'release')
+    for fname in ('libflashpoint_native.dylib', 'libflashpoint_native.so'):
+        cand = os.path.join(rel, fname)
+        if os.path.exists(cand):
+            return cand
+    return ''
+
+
 def _spark_env() -> dict[str, str]:
     env = dict(os.environ)
     java_home = next(
@@ -66,21 +75,35 @@ def _spark_env() -> dict[str, str]:
     if java_home:
         env['JAVA_HOME'] = java_home
         env['PATH'] = f'{java_home}/bin:{read_env("PATH", "")}'
+    native_lib = _native_lib_path()
+    if native_lib:
+        env['FLASHPOINT_NATIVE_LIB'] = native_lib
     return env
+
+
+EXTENSION_ARGS = (
+    '--conf', 'spark.sql.extensions=io.flashpoint.FlashpointPlanExtensions',
+    '--conf', 'spark.plugins=io.flashpoint.FlashpointNvmePlugin',
+    '--conf', 'spark.shuffle.sort.io.plugin.class=io.flashpoint.FlashpointShuffleDataIO',
+    '--conf', 'spark.locality.wait=200ms',
+    '--conf', 'spark.flashpoint.autoTelemetry=true',
+    '--conf', 'spark.flashpoint.rangeEquiJoin=true',
+    '--conf', 'spark.flashpoint.eagerRangeAgg=true',
+    '--conf', 'spark.flashpoint.rangePrefixAgg=true',
+    '--conf', 'spark.flashpoint.directAggPushdown=true',
+)
 
 
 def _extension_args() -> list[str]:
     ext_jar = os.path.join(ROOT, 'driver', 'ext', 'target', 'flashpoint-plan-ext-0.1.0.jar')
     if not os.path.exists(ext_jar):
         return []
-    return [
-        '--jars', ext_jar,
-        '--conf', 'spark.sql.extensions=io.flashpoint.FlashpointPlanExtensions',
-        '--conf', 'spark.plugins=io.flashpoint.FlashpointNvmePlugin',
-        '--conf', 'spark.shuffle.sort.io.plugin.class=io.flashpoint.FlashpointShuffleDataIO',
-        '--conf', 'spark.locality.wait=200ms',
-        '--conf', 'spark.flashpoint.autoTelemetry=true',
-    ]
+    args = ['--jars', ext_jar, *EXTENSION_ARGS]
+    native_lib = _native_lib_path()
+    if native_lib:
+        lib_dir = os.path.dirname(native_lib)
+        args.extend(['--conf', f'spark.driver.extraJavaOptions=-Djava.library.path={lib_dir} -Dflashpoint.native.lib={native_lib}'])
+    return args
 
 
 def _spark_cmd() -> list[str]:

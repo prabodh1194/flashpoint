@@ -102,6 +102,15 @@ function Branch({ id, model, selected, onSelect }) {
   )
 }
 
+function nativeEngineTag(node) {
+  const name = node.name || ''
+  const desc = node.description || ''
+  if (name.includes('RangePrefixAgg')) return 'Rust Prefix · 0-Explode'
+  if (desc.includes('DirectAgg(')) return 'Rust L3 DirectAgg'
+  if (desc.includes('FlashpointLiquid[')) return 'Rust Liquid V2'
+  return null
+}
+
 function OpCard({ row, selected, onSelect, isRoot }) {
   const { node, pct } = row
   const rowCount = node.metrics?.['number of output rows']
@@ -110,6 +119,7 @@ function OpCard({ row, selected, onSelect, isRoot }) {
   const location = scanLocation(node)
   const condition = filterCondition(node)
   const join = row.join
+  const nativeTag = nativeEngineTag(node)
   return (
     <button style={{ ...s.card, ...(isRoot ? s.cardRoot : {}), ...(selected ? s.cardSel : {}) }} onClick={() => onSelect(node.id)}>
       <div style={s.cardTop}>
@@ -119,6 +129,12 @@ function OpCard({ row, selected, onSelect, isRoot }) {
           {node.has_skew && <Zap size={11} style={{ color: 'var(--red)' }} />}
         </span>
       </div>
+      {nativeTag && (
+        <div style={s.locLine}>
+          <span style={s.condOp}>NATIVE</span>
+          <span style={s.locTable}>{nativeTag}</span>
+        </div>
+      )}
       {location && (
         <div style={s.locLine} title={location.full}>
           <span style={s.locTable}>{location.table}</span>

@@ -58,29 +58,31 @@ def _verify_metering(base: str, qid: str, query_resp: dict) -> None:
     )
 
 
-def _reject_query(base: str, sql: str, headers: dict[str, str]) -> None:
-    expect_status(
-        'POST',
-        f'{base}/warehouses/demo/query',
-        HTTP_FORBIDDEN,
-        payload=json.dumps({'sql': sql}).encode(),
-        headers=headers,
-    )
+RANGE_PREFIX_SQL = (
+    'WITH ev AS (SELECT timestamp_seconds(1704067200 + (id % 3600)) AS ev_ts, CAST(id % 100 AS BIGINT) AS val FROM range(50000)), '
+    'wins AS (SELECT CAST(id AS INT) AS wid, timestamp_seconds(1704067200 + id * 30) AS wts FROM range(120)) '
+    'SELECT /*+ BROADCAST(w) */ w.wid, COUNT(*) AS c, SUM(e.val) AS sv, MIN(e.val) AS mn, MAX(e.val) AS mx '
+    'FROM ev e JOIN wins w ON e.ev_ts >= w.wts - INTERVAL 300 SECONDS AND e.ev_ts < w.wts + INTERVAL 300 SECONDS GROUP BY w.wid'
+)
 
 
 def _verify_rbac(base: str) -> None:
-    expect_status(
-        'GET',
-        f'{base}/warehouses/demo',
-        HTTP_FORBIDDEN,
-        headers={'x-flashpoint-tenant': 'other', 'x-flashpoint-role': 'warehouse-operator'},
-    )
-    _reject_query(
-        base,
-        'SELECT * FROM tenant_secret.orders',
-        {'x-flashpoint-tenant': 'acme', 'x-flashpoint-role': 'warehouse-operator'},
-    )
-    _reject_query(base, 'DROP TABLE orders', {'x-flashpoint-role': 'data-reader'})
+    qurl = f'{base}/warehouses/demo/query'
+    expect_status('GET', f'{base}/warehouses/demo', HTTP_FORBIDDEN, headers={'x-flashpoint-tenant': 'other', 'x-flashpoint-role': 'warehouse-operator'})
+    expect_status('POST', qurl, HTTP_FORBIDDEN, payload=json.dumps({'sql': 'SELECT * FROM tenant_secret.orders'}).encode(), headers={'x-flashpoint-tenant': 'acme', 'x-flashpoint-role': 'warehouse-operator'})
+    expect_status('POST', qurl, HTTP_FORBIDDEN, payload=json.dumps({'sql': 'DROP TABLE orders'}).encode(), headers={'x-flashpoint-role': 'data-reader'})
+
+
+def _verify_range_prefix(base: str) -> None:
+    qurl = f'{base}/warehouses/demo/query'
+    exp = http_json('POST', qurl, json.dumps({'sql': f'EXPLAIN {RANGE_PREFIX_SQL}'}).encode())
+    plan_txt = str(exp['rows'][0][0])
+    if 'RangePrefixAgg' not in plan_txt or 'Generate' in plan_txt:
+        die(f'expected RangePrefixAgg with 0 Explode in EXPLAIN, got:\n{plan_txt[:400]}')
+    res = http_json('POST', qurl, json.dumps({'sql': RANGE_PREFIX_SQL}).encode())
+    if res['row_count'] < 1:
+        die(f'RangePrefixAgg returned zero rows: {res}')
+    ok(f"RangePrefixAgg verified end-to-end via gateway ({res['row_count']} windows, 0 Explode, {res['duration_ms']}ms)")
 
 
 def _post_acl(base: str, action: str, principal: str, table: str) -> None:
@@ -149,6 +151,7 @@ def verify_platform_features(base: str, qid: str, query_resp: dict, sql: str) ->
     _verify_catalog(base)
     _verify_metering(base, qid, query_resp)
     _verify_optimize(base, sql)
+    _verify_range_prefix(base)
     _verify_fdn_offload(base)
     _verify_rbac(base)
     _verify_table_acl(base)
