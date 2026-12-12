@@ -12,9 +12,13 @@ against your taste.
 1. `design-constitution.md` (repo root) — the spec. Where code and
    constitution disagree, that is a finding, not a judgment call.
 2. `docs/tokens.css` — palette/type source of truth.
-3. `docs/site.css`, `docs/persona.css` — shared systems.
+3. `docs/site.css` (deck, subpages, persona) and `docs/book.css`
+   (case-study book + sticky TOC + Paper ⇄ Ink switcher). `docs/persona.css`
+   and `docs/mockups.html` are permanently retired and must not exist.
 4. Every public page in `docs/*.html` + `docs/for/*.html`
-   (exclude `mockups.html` — internal, exempt).
+   (exclude `swatch.html` — internal palette proof, exempt).
+5. `scripts/check_design.py`, `scripts/design_guards.py`, and
+   `scripts/sync_poster_gist.py` (public Gist drift guard).
 
 ## Method
 - Grep + read the CSS/HTML. For visual claims also screenshot with
@@ -33,9 +37,18 @@ against your taste.
   tile colors (§6), comparative-stats rule (both numbers shown,
   multiplier only as badge alongside), flat code blocks, no shadows/
   glow/blur/gradients in chrome, palette hexes only from tokens.css.
-- Run `python3 scripts/check_design.py` and include its output verbatim.
-- Check the constitution itself against the code: any clause that no
-  longer matches shipped reality is a finding (stale constitution).
+- Check contrast traps in rendered computed styles (not regexes alone):
+  `#F3701E` fire-orange surfaces must use `#16181D` dark ink (`>=4.5:1`),
+  never `#FFF3E6` cream (`2.69:1`); `<18px` orange labels on `--paper`
+  `#F2E9DC` must use `#8A3A14` (`--brand-on-paper`, `5.6:1`), never
+  `#C34811` (`4.1:1`) or `#FF9E6B` (`1.69:1`); mobile (`390px`) heroes
+  must preserve `>=16px` `padding-inline` (`h1.left == logo.left`).
+- Verify every SVG in `docs/art/v3/` and `docs/art/v4/` naming `Anton`
+  or `Inter` embeds subset WOFF2 `@font-face` (`<img>` font sandboxing).
+- Run `python3 scripts/check_design.py` and `python3 scripts/sync_poster_gist.py --check`
+  and include both outputs verbatim.
+- Check the constitution and public Gist skill bundle against the code:
+  any clause that no longer matches shipped reality is a finding.
 
 ## Output format (strict)
 A findings list. Each finding:

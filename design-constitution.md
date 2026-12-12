@@ -26,11 +26,16 @@ document, the component loses. Source of truth: `docs/tokens.css`,
 | Cover deep | `#A83E0E` | `--cover-deep` | End stop of cover/ember gradient fields |
 
 Rules: orange is a *ramp* (terracotta → burnt → fire), never neon-on-black.
-Text on cream is always `#16181D` / `#45403A`. Text on dark is
-`#EDEFF2` / `#C3CAD3` / `#9AA6B2`. Green `#8FC1A0` means verified/win only.
-No gradients in chrome (flat fields); gradients allowed only in
-ember wave fields (cover + cost band), fire-ring/sunburst and
-`docs/art/v3/` energy-orb artwork, donut rings, and the budget barcode.
+Text on cream (`--paper` `#F2E9DC`) is always `#16181D` / `#45403A`; small
+orange labels (`<18px`) on cream MUST use `--brand-on-paper` `#8A3A14`
+(`5.6:1`), never raw `--terracotta` `#C34811` (`4.1:1`) or `--brand-text`
+`#FF9E6B` (`1.69:1`, dark fields only). Bright fire-orange `--brand`
+`#F3701E` (`.slide-ember`) ALWAYS takes dark ink `#16181D` (`6.7:1`),
+never cream `#FFF3E6` (`2.69:1`). Text on dark is `#EDEFF2` / `#C3CAD3` /
+`#9AA6B2`. Green `#8FC1A0` means verified/win only. No gradients in chrome
+(flat fields); gradients allowed only in ember wave fields (cover + cost
+band), fire-ring/sunburst and `docs/art/v3/` energy-orb artwork, donut
+rings, and the budget barcode.
 
 ## 2. Type
 
@@ -109,10 +114,21 @@ Case-study navbar is the same bar (paper), above the book.
   light text on the deep steps.
   Accent top-rule (3px) on principle cards. Label on top, giant Anton
   number anchored bottom. **Card type (canonical, no variants):** label =
-  mono 11px/.14em tile-ink; title = Inter 700 18px/1.2/-.02em; body =
-  Inter 15px/1.55 `#2A211C` on light tiles; stat = Anton 400 anchored
-  bottom; card links = Inter 700 tile-ink, offset underline. Book cards
-  keep Anton titles (chapter system) under the same mono labels.
+  mono 11px/.14em tile-ink (`#8A3A14` on open paper); title = Inter 700
+  18px/1.2/-.02em; body = Inter 15px/1.55 `#2A211C` on light tiles; stat =
+  Anton 400 anchored bottom; card links = Inter 700 tile-ink, offset
+  underline. Book cards keep Anton titles (chapter system) under the same
+  mono labels.
+- **Editorial rhythm ("Gardens, not prose walls"):** never stack identical
+  3-up card grids or multi-paragraph text walls back-to-back. Break up
+  sections across `.surf-rows` (oversized Anton `01`/`02` numeral + bold
+  title + 58ch body under a 2px ink top rule), `.ledger-rows` (mono 11px
+  label + Anton value + note), sage `.budget-plate` (`#B4BAA4` + barcode
+  ticks), and planted SVG garden posters (`docs/art/v3/` and `v4/`).
+- **Waitlist & TOC parity:** every public page ends with the unified dark
+  `slide slide-dark` `#waitlist` band above the canonical 13-link dark
+  footer. Navbar active links carry `aria-current="page"`; book TOC active
+  chapters carry `aria-current="location"`.
 - **Energy discipline** (AI-era principle, poster translation): energy =
   compute, and it is the site's single metaphor. Neutrals (paper/ink/
   slate) carry ~90% of every surface; fire→ember→gold appears only at
@@ -197,10 +213,19 @@ that fight reading, no parallax. Motion is narrative, not decoration.
 ## 9. Enforcement
 
 - `python3 scripts/check_design.py` must pass before any visual change
-  lands (palette, shadows, gradients, fonts, navbar spec, paired stats).
-- Standing reviewers: `.opencode/agents/design-reviewer.md` and
-  `.opencode/agents/content-reviewer.md`. Run them after major visual
-  work; fix or explicitly accept every blocker/major finding.
+  lands (palette, shadows, gradients, fonts, navbar spec, paired stats,
+  shell parity, SVG WOFF2 `@font-face` embedding, web app palette, and
+  public Gist sync state).
+- Standing agents in `.opencode/agents/`:
+  - `art-director.md` (flat poster & garden SVG production + WOFF2 embed)
+  - `design-reviewer.md` (independent constitution + rendered contrast audit)
+  - `content-reviewer.md` (fact/baseline parity against `docs/facts.json`)
+  - `design-gist-keeper.md` (generalizes new design decisions into
+    `~/.pi/agent/skills/retro-poster-design/` and pushes updates to the
+    canonical public GitHub Gist `https://gist.github.com/prabodh1194/3ba2c3f782ff9a48301f6cef7d9a7ee8` via `python3 scripts/sync_poster_gist.py --push`).
+- Whenever any design decision, token, component rule, or checker changes,
+  run `design-gist-keeper` / `python3 scripts/sync_poster_gist.py --push`
+  in the same turn so the public Gist never drifts.
 - This document is the spec only where it matches shipped code; when
   they disagree, fix one of them in the same commit.
 

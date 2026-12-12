@@ -26,7 +26,7 @@ _cache = {}
 
 def load_font(family, weight):
     if family == 'Inter':
-        font = TTFont(str(FONT_DIR / f'inter-{weight}.woff2'))
+        font = TTFont(str(FONT_DIR / 'inter-400.woff2'))
         instantiateVariableFont(font, {'wght': int(weight)}, inplace=True)
         return font
     if family == 'Anton':

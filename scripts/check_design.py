@@ -34,6 +34,8 @@ import sys
 from pathlib import Path
 
 from design_guards import (
+    check_comment_balance,
+    check_gist_sync,
     check_stylesheets_resolve,
     check_svg_fonts,
     check_web_palette,
@@ -195,6 +197,8 @@ if __name__ == "__main__":
     violations.extend(check_stylesheets_resolve(DOCS, ROOT, EXEMPT))
     violations.extend(check_svg_fonts(DOCS, ROOT))
     violations.extend(check_web_palette(ROOT))
+    violations.extend(check_comment_balance(DOCS, ROOT))
+    violations.extend(check_gist_sync(ROOT))
     if violations:
         print(f"DESIGN CHECK: {len(violations)} violation(s)")
         for v in violations:

@@ -3,6 +3,8 @@
 Split out of check_design.py to keep both files within code-guard limits.
 Each function returns violation strings; check_design.py aggregates them.
 """
+import hashlib
+import json
 import re
 from pathlib import Path
 
@@ -65,6 +67,15 @@ def check_svg_fonts(docs: Path, root: Path) -> list[str]:
     return out
 
 
+def check_comment_balance(docs: Path, root: Path) -> list[str]:
+    out = []
+    for p in sorted(docs.rglob("*.html")):
+        text = p.read_text(errors="ignore")
+        if text.count("<!--") != text.count("-->"):
+            out.append(f"{p.relative_to(root)}:1 unbalanced HTML comments (stray --> renders as text)")
+    return out
+
+
 def check_web_palette(root: Path) -> list[str]:
     web_src = root / "web" / "src"
     if not web_src.exists():
@@ -78,3 +89,22 @@ def check_web_palette(root: Path) -> list[str]:
             if bad in low:
                 out.append(f"{p.relative_to(root)}:1 legacy web palette literal {bad!r}")
     return out
+
+
+def _file_sha256(path: Path) -> str:
+    if not path.exists():
+        return "missing"
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def check_gist_sync(root: Path) -> list[str]:
+    manifest_path = root / ".opencode" / "poster-gist-manifest.json"
+    if not manifest_path.exists():
+        return [".opencode/poster-gist-manifest.json:1 missing public Gist sync manifest"]
+    data = json.loads(manifest_path.read_text())
+    hashes: dict[str, str] = data["repo_hashes"]
+    drifted = [rel for rel, exp in hashes.items() if _file_sha256(root / rel) != exp]
+    if drifted:
+        joined = ", ".join(drifted)
+        return [f"poster-gist-manifest.json:1 design drifted from public Gist ({joined}) — run: python3 scripts/sync_poster_gist.py --push"]
+    return []

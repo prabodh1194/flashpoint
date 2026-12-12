@@ -1,0 +1,20 @@
+{
+  "gist_id": "3ba2c3f782ff9a48301f6cef7d9a7ee8",
+  "gist_url": "https://gist.github.com/prabodh1194/3ba2c3f782ff9a48301f6cef7d9a7ee8",
+  "skill_dir": "/Users/pbd/.pi/agent/skills/retro-poster-design",
+  "synced_at": "2026-12-11T05:29:17.242588+00:00",
+  "skill_md_sha256": "7a389306f1531c4a1f007561afda1bf0adc7e93b7901965ba9dc227c389841fc",
+  "repo_hashes": {
+    "design-constitution.md": "d0108e46ddc276e364b7f56cdf322fb4b23ec79e9bcff91848042cc9056decbd",
+    "docs/tokens.css": "7dc4fc5e15379161be8a2261135c4447e0b3d4f9ecf31aa7fce920766cad7bdc",
+    "docs/site.css": "9fe7bcf7dfdb30b40f8a6948af0c5917498e3fc41f91169652f55632df0f5792",
+    "docs/book.css": "159ca9ac6c46b5107c15c78142bec6b80ae0fb2726f97520507a054b401044be",
+    "docs/swatch.html": "390bbbaf2c8390b7400ce3dff7ad2798f913618e66e2b37b6f5ce85ecd6f87d0",
+    ".opencode/agents/art-director.md": "79c68a733323b80a701d3e3b80b0aef3f286d08dc6dcfa175cd1b882f2905609",
+    ".opencode/agents/design-reviewer.md": "cb58bcb9090579e019808f1ada740d8439fb479a1b6d6f40a4f49b8617f665da",
+    ".opencode/agents/design-gist-keeper.md": "7c1cca80d764d50939c8392f457b6ff9ed82e09d5984eabb5401eb7b23ee10a4",
+    "scripts/check_design.py": "7d6044400d2f49ff0a3c115727cf50a841f0060b811092e83f22627cfb502426",
+    "scripts/design_guards.py": "8355c88cf70ffd132b861063edacd783f3fec876fb700ea31ffa5d4393fb9cb8",
+    "scripts/embed_svg_fonts.py": "ce4c804ce3b8f053e9ee2ae4d8a36451a223a0355766663031698543e44e9138"
+  }
+}

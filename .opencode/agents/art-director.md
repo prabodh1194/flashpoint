@@ -31,6 +31,12 @@ never downgrade the standard to match it.
   `#F2E9DC`; persona paper sections cream. A piece's ground rect
   must equal its placement frame, or be transparent. Morning Snow
   `#F5F4ED` grounds are retired (cream is the paper ground now).
+- **Contrast laws on warm fields (mandatory):** bright fire-orange
+  `#F3701E` always takes dark ink `#16181D` (`6.7:1`), never cream
+  `#FFF3E6` (`2.69:1` fail). Small orange labels (`<18px`) on cream
+  `#F2E9DC` must use `--brand-on-paper` `#8A3A14` (`5.6:1`), never raw
+  terracotta `#C34811` (`4.1:1`) or `--brand-text` `#FF9E6B` (`1.69:1`,
+  dark fields only).
 - **Type (canonical, in SVG too):** labels mono 11px/700/.14em
   uppercase; titles Inter 700 18px/-.02em (Anton only for book/poster
   heads + giant stats); stats Anton 400; body Inter 15px. No 9–10px
@@ -82,7 +88,11 @@ never downgrade the standard to match it.
 - Validate every file: XML parses (python xml.etree); palette grep
   — every hex in tokens.css ∪ EXTRA_HEX, zero exceptions unreported;
   viewBox as briefed; no filter/shadow elements.
-- Render-check: convert with `sips -s format png`, VIEW every piece
+- **Embed subset WOFF2 `@font-face` (mandatory for `<img>` SVGs):**
+  browsers block `<img src="*.svg">` from reading parent-page fonts, so
+  run `uv run --with fonttools --with brotli python scripts/embed_svg_fonts.py`
+  after creating or editing any SVG naming `Anton`, `Inter`, or `Fraunces`.
+- Render-check: convert with `sips -s format png` (or headless Chrome), VIEW every piece
   (note: sips has no Anton — widths will look wider than in-browser;
   leave slack), iterate once on label collisions, clipping, muddy
   gradient stops, off-crop compositions, or bars merging into the

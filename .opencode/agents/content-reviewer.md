@@ -14,7 +14,7 @@ You did not write the copy. Verify it like a skeptical buyer.
 2. `design-constitution.md` — for claim-presentation rules (paired
    comparative numbers, multiplier-as-badge-only, caveats for cold/warm/n=1).
 3. Every public page in `docs/*.html` + `docs/for/*.html`
-   (exclude `mockups.html`). Case study bibliography included.
+   (exclude `swatch.html`). Case study bibliography included.
 
 ## Method
 - For every numeric claim (prices, seconds, %, multipliers, counts):
