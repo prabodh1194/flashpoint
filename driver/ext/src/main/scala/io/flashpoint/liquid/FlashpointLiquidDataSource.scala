@@ -19,7 +19,19 @@ import org.apache.spark.sql.util.CaseInsensitiveStringMap
 import org.apache.spark.sql.vectorized.{ColumnVector, ColumnarBatch}
 import scala.collection.mutable.ArrayBuffer
 
-/** Streaming JNI bridge class (16K-row cursor + sidecar planner + L3 direct-agg + catch_unwind in Rust). */
+/** Streaming JNI bridge class for Flashpoint's Rust native engine (`libflashpoint_native`).
+ *
+ *  Exposes panic-safe (`catch_unwind`) native entrypoints:
+ *  - `openScan` / `nextBatch` / `closeScan`: 16K-row streaming cursor over Parquet V2 / `.fplqcol`
+ *    NVMe column cache (Hao et al., "LiquidCache", PVLDB 18:5662, 2025).
+ *  - `planSidecarRgs`: driver-planned `.fpsidecar` Bloom + PageIndex pruning and selective
+ *    dictionary-bitset semi-join pushdown foundations (Bekkers et al., "Shredded Yannakakis (SYA)",
+ *    PVLDB 18(8):2413-2426, 2025; Birler et al., "Diamond Hardened Joins", PVLDB 17(11):3215-3228, 2024).
+ *  - `buildPrefixIndex` / `queryPrefixIndex` / `freePrefixIndex`: FIRAS static prefix-sum + sparse table.
+ *  - `evalShardWindowsTiled`: FlashAttention-style L2-tiled shard-local window-broadcast range prefix
+ *    evaluator (Dao et al., NeurIPS 2022 arXiv:2205.14135; Dao, ICLR 2024 arXiv:2307.08691).
+ *  - `evalDirectAgg`: V2 L3 direct-array `GROUP BY` pushdown.
+ */
 final class FlashpointNativeBridge {
   @native def openScan(
       path: String,
@@ -42,6 +54,8 @@ final class FlashpointNativeBridge {
   @native def queryPrefixIndex(handle: Long, winWire: Array[Byte]): Array[Byte]
 
   @native def freePrefixIndex(handle: Long): Unit
+
+  @native def evalShardWindowsTiled(shardWire: Array[Byte], winWire: Array[Byte]): Array[Byte]
 
   @native def planSidecarRgs(
       sidecarPath: String,

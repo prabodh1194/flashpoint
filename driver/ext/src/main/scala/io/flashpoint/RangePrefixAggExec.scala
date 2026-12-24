@@ -14,8 +14,15 @@ import org.apache.spark.sql.execution.metric.SQLMetrics
 import org.apache.spark.sql.types.{DataType, DoubleType, IntegerType, LongType}
 import scala.collection.mutable.ArrayBuffer
 
-/** Logical operator emitted by EagerRangeAggRule replacing Join(preAgg, buildPlan) with
- *  zero-explode FIRAS Prefix-Sum + Disjoint Sparse Table range aggregation.
+/** Logical operator emitted by EagerRangeAggRule replacing Join(stream, buildPlan) with
+ *  zero-explode FIRAS Prefix-Sum + Disjoint Sparse Table range aggregation, supporting both:
+ *  - `shardLocal = true` (FlashAttention IO-aware window-broadcast L2-tiled mode: 0 pre-agg shuffle),
+ *  - `shardLocal = false` (driver-collected pre-aggregated PrefixBroadcastPayload mode).
+ *
+ *  References:
+ *  - Tri Dao et al., "FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness",
+ *    NeurIPS 2022 (arXiv:2205.14135); Tri Dao, "FlashAttention-2", ICLR 2024 (arXiv:2307.08691).
+ *  - Daichi Amagata, Panagiotis Bouros, Nikos Mamoulis, "FIRAS", PACMMOD / SIGMOD 2026.
  */
 case class RangePrefixJoin(
     left: LogicalPlan,
@@ -25,7 +32,8 @@ case class RangePrefixJoin(
     highExpr: Expression,
     loInc: Boolean,
     hiInc: Boolean,
-    metricKinds: Seq[Byte]
+    metricKinds: Seq[Byte],
+    shardLocal: Boolean = false
 ) extends BinaryNode {
   override def output: Seq[Attribute] = left.output ++ right.output
   override def references: AttributeSet = AttributeSet(streamTs) ++ lowExpr.references ++ highExpr.references
@@ -52,9 +60,19 @@ final case class PrefixBroadcastPayload(
     flags: Byte
 ) extends Serializable
 
+/** Broadcastable compact query-window payload for FlashAttention shard-local duality mode. */
+final case class BroadcastWindowPayload(
+    winRows: Array[InternalRow],
+    wLo: Array[Long],
+    wHi: Array[Long],
+    wValid: Array[Byte],
+    winWire: Array[Byte]
+) extends Serializable
+
 object RangePrefixKernel {
   private val bitsPerByte = 8
   private val winBatchSize = 65536
+  private val shardChunkRows = 262144
   private val maxCachedHandles = 8
   private val nextPayloadId = new AtomicLong(1L)
 
@@ -410,10 +428,114 @@ object RangePrefixKernel {
       }
     }
   }
+
+  /** Encodes collected query windows once on the driver for broadcast to all stream partitions. */
+  def buildWindowPayload(
+      winRows: Array[InternalRow],
+      lowExpr: Expression,
+      highExpr: Expression,
+      buildOutput: Seq[Attribute]
+  ): BroadcastWindowPayload = {
+    val boundProj = UnsafeProjection.create(Seq(lowExpr, highExpr), buildOutput)
+    val n = winRows.length
+    val copied = new Array[InternalRow](n)
+    val loArr = new Array[Long](n)
+    val hiArr = new Array[Long](n)
+    val bmWin = new Array[Byte]((n + bitsPerByte - 1) / bitsPerByte)
+    var i = 0
+    while (i < n) {
+      val row = winRows(i).copy()
+      copied(i) = row
+      val b = boundProj(row)
+      if (b.isNullAt(0) || b.isNullAt(1)) {
+        loArr(i) = Long.MaxValue
+        hiArr(i) = Long.MinValue
+      } else {
+        loArr(i) = b.getLong(0)
+        hiArr(i) = b.getLong(1)
+        if (loArr(i) <= hiArr(i)) {
+          bmWin(i / bitsPerByte) = (bmWin(i / bitsPerByte) | (1 << (i % bitsPerByte))).toByte
+        }
+      }
+      i += 1
+    }
+    BroadcastWindowPayload(copied, loArr, hiArr, bmWin, encodeWindowWire(loArr, hiArr, bmWin, n))
+  }
+
+  /** Streams a single stream partition in bounded chunks through Rust L2-tiled `evalShardWindowsTiled`
+   *  (or pure-JVM fallback), emitting partial monoidal window rows directly into outer HashAggregate.
+   */
+  def evalShardPartition(
+      wp: BroadcastWindowPayload,
+      streamIter: Iterator[InternalRow],
+      metricTypes: Array[DataType],
+      kinds: Array[Byte],
+      loInc: Boolean,
+      hiInc: Boolean
+  ): Iterator[InternalRow] = {
+    if (wp.winRows.isEmpty) return Iterator.empty
+    val nm = metricTypes.length
+    val bridgeOpt = FlashpointNativeLoader.tryBridge()
+    val buf = new ArrayBuffer[InternalRow](math.min(shardChunkRows, 4096))
+    val out = new ArrayBuffer[InternalRow]()
+
+    def flushChunk(): Unit = {
+      if (buf.isEmpty) return
+      val valid = buf.filterNot(_.isNullAt(0)).toArray
+      buf.clear()
+      if (valid.isEmpty) return
+      val payload = buildOnePayload(valid, 0, valid.length, metricTypes, kinds, loInc, hiInc)
+      val respBytes = bridgeOpt match {
+        case Some(br) => br.evalShardWindowsTiled(encodeIndexWire(payload), wp.winWire)
+        case None =>
+          val sorted = valid.sortBy(_.getLong(0))
+          val sp = buildOnePayload(sorted, 0, sorted.length, metricTypes, kinds, loInc, hiInc)
+          evalFallback(sp, wp.wLo, wp.wHi, wp.wValid, wp.winRows.length)
+      }
+      val bb = ByteBuffer.wrap(respBytes).order(ByteOrder.LITTLE_ENDIAN)
+      val matched = bb.getInt()
+      var k = 0
+      while (k < matched) {
+        val wi = bb.getInt()
+        val leftVals = new Array[Any](nm + 1)
+        leftVals(0) = null
+        var m = 0
+        while (m < nm) {
+          val isNull = bb.get() != 0
+          val raw = bb.getLong()
+          leftVals(m + 1) = if (isNull) null else metricTypes(m) match {
+            case LongType    => raw
+            case IntegerType => raw.toInt
+            case DoubleType  => java.lang.Double.longBitsToDouble(raw)
+            case other       => throw new IllegalStateException(s"unsupported metric type $other")
+          }
+          m += 1
+        }
+        out += new JoinedRow(new GenericInternalRow(leftVals), wp.winRows(wi))
+        k += 1
+      }
+    }
+
+    while (streamIter.hasNext) {
+      buf += streamIter.next().copy()
+      if (buf.size >= shardChunkRows) flushChunk()
+    }
+    flushChunk()
+    out.iterator
+  }
 }
 
 /** Physical Spark 4.0.2 operator executing FIRAS Prefix-Sum + Disjoint Sparse Table range
- *  aggregation via cached Rust JNI handle (0 exploded rows, O(K log K + M log K), bounded OOM chunks).
+ *  aggregation in two admission-routed modes:
+ *  1. **Window-Broadcast L2-Tiled Mode (`shardLocal = true`, `0 < W <= rangePrefixWindowBroadcastMax`):**
+ *     Broadcasts `W <= 250K` windows (`~800 KB - 4 MB`) and streams shard rows through Rust
+ *     `evalShardWindowsTiled` (`16K`-row L2 SRAM tiles) with 0 stream shuffle and 0 driver collect.
+ *  2. **Driver-Collect Fallback Mode (`shardLocal = false` or `W > rangePrefixWindowBroadcastMax`):**
+ *     Collects pre-aggregated distinct timestamps into bounded chunks and broadcasts `PrefixBroadcastPayload`.
+ *
+ *  References:
+ *  - Tri Dao et al., "FlashAttention", NeurIPS 2022 (arXiv:2205.14135); Dao, ICLR 2024 (arXiv:2307.08691).
+ *  - Daichi Amagata, Panagiotis Bouros, Nikos Mamoulis, "FIRAS", PACMMOD / SIGMOD 2026.
  */
 case class RangePrefixAggExec(
     left: SparkPlan,
@@ -423,22 +545,23 @@ case class RangePrefixAggExec(
     highExpr: Expression,
     loInc: Boolean,
     hiInc: Boolean,
-    metricKinds: Seq[Byte]
+    metricKinds: Seq[Byte],
+    shardLocal: Boolean = false
 ) extends BinaryExecNode {
 
   override lazy val metrics = Map(
     "numOutputRows" -> SQLMetrics.createMetric(sparkContext, "number of output rows"),
-    "distinctTimestamps" -> SQLMetrics.createMetric(sparkContext, "distinct stream timestamps")
+    "distinctTimestamps" -> SQLMetrics.createMetric(sparkContext, "distinct stream timestamps"),
+    "broadcastWindows" -> SQLMetrics.createMetric(sparkContext, "broadcast query windows")
   )
 
   override def output: Seq[Attribute] = left.output ++ right.output
 
-  override protected def doExecute(): RDD[InternalRow] = {
+  private def executeDriverCollect(metricTypes: Array[DataType]): RDD[InternalRow] = {
     val numOut = longMetric("numOutputRows")
     val distTs = longMetric("distinctTimestamps")
     val maxTs = session.conf.get("spark.flashpoint.rangePrefixMaxTimestamps", "2000000").toInt
     val preAggRows = left.executeCollect()
-    val metricTypes = left.output.drop(1).map(_.dataType).toArray
     val payloads = RangePrefixKernel.buildChunkedPayloads(preAggRows, metricTypes, metricKinds.toArray, loInc, hiInc, maxTs)
     distTs.set(payloads.map(_.ts.length.toLong).sum)
     val bcPayloads = sparkContext.broadcast(payloads)
@@ -451,14 +574,34 @@ case class RangePrefixAggExec(
     }
   }
 
+  override protected def doExecute(): RDD[InternalRow] = {
+    val metricTypes = left.output.drop(1).map(_.dataType).toArray
+    if (!shardLocal) return executeDriverCollect(metricTypes)
+    val maxWins = session.conf.get("spark.flashpoint.rangePrefixWindowBroadcastMax", "250000").toInt
+    val winRows = right.executeCollect()
+    if (winRows.isEmpty) return sparkContext.emptyRDD[InternalRow]
+    if (winRows.length > maxWins) return executeDriverCollect(metricTypes)
+    val numOut = longMetric("numOutputRows")
+    longMetric("broadcastWindows").set(winRows.length.toLong)
+    val wp = RangePrefixKernel.buildWindowPayload(winRows, lowExpr, highExpr, right.output)
+    val bcWins = sparkContext.broadcast(wp)
+    val kindsArr = metricKinds.toArray
+    val loI = loInc
+    val hiI = hiInc
+    left.execute().mapPartitions { iter =>
+      val outIter = RangePrefixKernel.evalShardPartition(bcWins.value, iter, metricTypes, kindsArr, loI, hiI)
+      outIter.map { r => numOut += 1; r }
+    }
+  }
+
   override protected def withNewChildrenInternal(newLeft: SparkPlan, newRight: SparkPlan): RangePrefixAggExec =
     copy(left = newLeft, right = newRight)
 }
 
 case class RangePrefixAggStrategy(spark: SparkSession) extends SparkStrategy {
   override def apply(plan: LogicalPlan): Seq[SparkPlan] = plan match {
-    case RangePrefixJoin(left, right, ts, lo, hi, loInc, hiInc, kinds) =>
-      Seq(RangePrefixAggExec(planLater(left), planLater(right), ts, lo, hi, loInc, hiInc, kinds))
+    case RangePrefixJoin(left, right, ts, lo, hi, loInc, hiInc, kinds, shardLocal) =>
+      Seq(RangePrefixAggExec(planLater(left), planLater(right), ts, lo, hi, loInc, hiInc, kinds, shardLocal))
     case _ => Nil
   }
 }

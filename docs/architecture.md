@@ -23,8 +23,8 @@ Spark 4.0.2 Driver + Spot Executors (driver/ext/ + driver/native-engine/)
 |---|---|---|---|
 | Control plane | `gateway/api/`, `gateway/application/`, `gateway/infrastructure/` | Wired e2e | Stateless FastAPI gateway, warehouse CRUD, RBAC/ACLs, metering, Spark UI `:4040` DAG extraction |
 | FDN Offload Router | `gateway/planner/fdn_*.py` | Wired e2e | Fail-closed SQL allowlist (`Snowflake -> Spark`), DIIT `REFRESH_MODE = INCREMENTAL` DDL, `CANARY -> ACTIVE` mirror registry, `POST /warehouses/{name}/offload/{mirrors,plan}` |
-| AST Plan Synth | `gateway/planner/ast_rewriter.py`, `gateway/planner/patch_cost.py`, `gateway/api/plans.py` | Wired e2e | `DBPlanBench` physical-plan patch blueprints (`BushyJoinOrderPatch`, `BroadcastBuildPatch`, `SplitJoinSkewPatch`, `RangePrefixPatch`, `DirectAggPatch`) scored by Track B MinFlow $2N^2$ shuffle cost + 50-row SQLite `NULL`/dup fuzzer (`<50 ms`) |
-| Spark Scala Ext | `driver/ext/src/main/scala/io/flashpoint/` | Wired e2e | `AqoraLogicalBushyRule` (`injectRuntimeOptimizerRule`) + `AqoraBushyJoinOrderRule` (mid-flight star/bushy AQE rotation + `SMJ->BHJ/SHJ`), `RangePrefixAggExec` (Rust JNI prefix-sum + sparse table), `FlashpointLiquidDataSource` V2, Spot shuffle durability |
+| AST Plan Synth | `gateway/planner/ast_rewriter.py`, `gateway/planner/patch_cost.py`, `gateway/planner/thermo/free_energy.py`, `gateway/api/plans.py` | Wired e2e | `DBPlanBench` physical-plan patch blueprints scored by Track B MinFlow $2N^2$ shuffle cost + **Gibbs Free-Energy & AGM Polymatroid (`F = E + T * H_AGM`)** + 50-row SQLite `NULL`/dup fuzzer (`<50 ms`) |
+| Spark Scala Ext | `driver/ext/src/main/scala/io/flashpoint/` | Wired e2e | `AqoraLogicalBushyRule` (`injectRuntimeOptimizerRule`) + `AqoraBushyJoinOrderRule` (mid-flight star/bushy AQE rotation + `SMJ->BHJ/SHJ`), `RangePrefixAggExec` (FlashAttention Window-Broadcast L2-tiled JNI + driver-collect fallback), `FlashpointLiquidDataSource` V2, Spot shuffle durability |
 | Rust Native Lib | `driver/native-engine/src/` | Mixed (see below) | JNI `cdylib` (`libflashpoint_native.{dylib,so}`) + CLI benchmark binary (`flashpoint-native-engine`) |
 | Console UI | `web/src/` | Wired e2e | Worksheet (`Run`, `Optimize Plan`, `Route FDN`), Query Profile DAG with `NATIVE` operator badges, PlanDiff autopsy, Warehouses, Data Explorer, Costs |
 | Marketing / Docs | `docs/*.html`, `docs/facts.json` | Active (Track 3) | Public product site, case study, quickstart, deploy guides |
@@ -36,7 +36,8 @@ Spark 4.0.2 Driver + Spot Executors (driver/ext/ + driver/native-engine/)
 | Streaming 16K-row Parquet V2 `RowFilter` + `.fplqcol` NVMe cache | `kernels/wire_encode.rs`, `kernels/liquid_col.rs`, `kernels/jni_bridge.rs` | **Yes** (`format("flashpoint-liquid")`, `openScan`/`nextBatch`/`closeScan` with `catch_unwind`) |
 | Driver-planned `.fpsidecar` Bloom + PageIndex RG pruning | `parquet_io/range_plan.rs`, `parquet_io/sidecar.rs` | **Yes** (`planSidecarRgs` JNI in `planInputPartitions()` -> `0` tasks on negative Bloom, `with_row_groups`) |
 | Spark V2 `SupportsPushDownAggregates` L3 Direct-Array `GROUP BY` | `range_idx/direct_pushdown.rs` | **Yes** (`evalDirectAgg` JNI -> `0` `HashAggregateExec` on single-file bounded `GROUP BY`) |
-| FIRAS Prefix-Sum + Disjoint Sparse Table range aggregation | `range_idx/prefix_agg.rs`, `range_idx/prefix_jni.rs` | **Yes** (`buildPrefixIndex`/`queryPrefixIndex` cached-handle JNI inside `RangePrefixAggExec`, `SUM_F64` NaN guard, `rangePrefixMaxTimestamps` ceiling) |
+| FIRAS Prefix-Sum + FlashAttention L2-Tiled Window-Broadcast | `range_idx/prefix_agg.rs`, `range_idx/prefix_jni.rs`, `physics/tiled_prefix.rs` | **Yes** (`evalShardWindowsTiled` zero-shuffle window-broadcast JNI + `buildPrefixIndex`/`queryPrefixIndex` fallback inside `RangePrefixAggExec`) |
+| Admission-routed Physics/AI Kernels (SYA Semi-Join, LeCo+Hex20/32, DeepSeek-V3 MoE Skew Router) | `physics/router.rs`, `physics/sya_semijoin.rs`, `physics/leco_hex.rs`, `physics/moe_skew.rs` | Admission-routed Rust library + CLI (`bench-physics`, `bench/physics-kernels.md`) |
 | Partition-based `HINT^m` raw range join | `range_idx/hint_join.rs` | Standalone CLI (`bench-hint`) |
 | CWI 2026 `DictionaryArray` remap hash join | `kernels/dict_join.rs` | Standalone CLI (`bench-dict-join`) |
 | Arrow IPC frame-aligned `mmap` shuffle + truncation rewind | `shuffle_ipc.rs` | Standalone CLI (`bench-shuffle`) |
@@ -61,7 +62,7 @@ Never conflate the two tables below in external copy.
 
 ### `$0` Local Proofs & End-to-End Verification
 - **Full local product loop:** `python3 scripts/e2e_demo.py --exit` verifies Warehouse CRUD, Spark Connect, `#78` `BushyJoinOrderPatch` + MinFlow shuffle-cost + `<50 ms` fuzzer, `RangePrefixAgg`, FDN Offload Router (`CANARY -> ACTIVE` + 6 fail-closed blocks), metering, RBAC, and table ACLs.
-- **Standalone Rust kernels (`bench/arrow-parquet-native.md`, `bench/range-prefix-hint.md`):** `HINT^m` raw range join, CWI `DictionaryArray` hash join, Arrow IPC CRC32 `mmap` shuffle rewind, and C-ABI `FFI_ArrowArrayStream` ADBC scan.
+- **Standalone Rust kernels (`bench/arrow-parquet-native.md`, `bench/range-prefix-hint.md`, `bench/physics-kernels.md`):** `HINT^m` raw range join, CWI `DictionaryArray` hash join, Arrow IPC CRC32 `mmap` shuffle rewind, C-ABI `FFI_ArrowArrayStream` ADBC scan, and all 5 admission-routed Physics & AI kernels (`PhysicsAdmissionRouter`, FlashAttention L2-tiled `RangePrefixAggExec`, SYA dict-bitset semi-join, `LeCo` + `Hex20/32` codecs, DeepSeek-V3 primal-dual skew router, and Gibbs Free-Energy planner).
 
 ## 4. Roadmap Status (`9/9` Issues Closed)
 

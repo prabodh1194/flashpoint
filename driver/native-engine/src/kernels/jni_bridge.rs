@@ -33,7 +33,7 @@ fn read_jint_opt(env: &mut JNIEnv<'_>, arr: JIntArray<'_>) -> Result<Option<Vec<
     Ok(Some(buf.into_iter().map(|x| x as usize).collect()))
 }
 
-fn return_bytes_or_throw(env: &mut JNIEnv<'_>, res: Result<Result<Vec<u8>, String>, Box<dyn std::any::Any + Send>>, tag: &str) -> jbyteArray {
+pub fn return_bytes_or_throw(env: &mut JNIEnv<'_>, res: Result<Result<Vec<u8>, String>, Box<dyn std::any::Any + Send>>, tag: &str) -> jbyteArray {
     match res {
         Ok(Ok(bytes)) => env.byte_array_from_slice(&bytes).map(|a| a.into_raw()).unwrap_or(std::ptr::null_mut()),
         Ok(Err(e)) => { let _ = env.throw_new("java/lang/RuntimeException", e); std::ptr::null_mut() }

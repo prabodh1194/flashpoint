@@ -92,7 +92,7 @@ pub fn query_metric(m: &MetricIdx, l: usize, r: usize) -> (u8, i64) {
     }
 }
 
-fn read_i64_vec(data: &[u8], pos: &mut usize, n: usize) -> Result<Vec<i64>, String> {
+pub fn read_i64_vec(data: &[u8], pos: &mut usize, n: usize) -> Result<Vec<i64>, String> {
     let end = *pos + n * WORD_BYTES;
     if end > data.len() { return Err("truncated i64 vec".to_string()); }
     let out = (0..n).map(|i| i64::from_le_bytes(data[*pos + i * WORD_BYTES..*pos + (i + 1) * WORD_BYTES].try_into().unwrap())).collect();
@@ -100,31 +100,58 @@ fn read_i64_vec(data: &[u8], pos: &mut usize, n: usize) -> Result<Vec<i64>, Stri
     Ok(out)
 }
 
-pub fn build_prefix_index(data: &[u8]) -> Result<BuiltPrefixIndex, String> {
+pub struct RawPrefixWire {
+    pub ts: Vec<i64>,
+    pub flags: u8,
+    pub kinds: Vec<u8>,
+    pub nulls: Vec<Vec<u8>>,
+    pub vals: Vec<Vec<i64>>,
+}
+
+pub struct RawWindowsWire {
+    pub w_lo: Vec<i64>,
+    pub w_hi: Vec<i64>,
+    pub w_valid: Vec<u8>,
+    pub n_wins: usize,
+}
+
+pub fn parse_prefix_wire(data: &[u8]) -> Result<RawPrefixWire, String> {
     if data.len() < IDX_HDR_BYTES { return Err("short idx hdr".to_string()); }
     let u32_at = |o: usize| u32::from_le_bytes(data[o..o + U32_BYTES].try_into().unwrap()) as usize;
     let (n_ts, n_metrics, flags) = (u32_at(0), u32_at(U32_BYTES), data[IDX_HDR_BYTES - 1]);
     let (mut pos, bm_len) = (IDX_HDR_BYTES, n_ts.div_ceil(BITS_PER_BYTE));
     let ts = read_i64_vec(data, &mut pos, n_ts)?;
-    let mut metrics = Vec::with_capacity(n_metrics);
+    let (mut kinds, mut nulls, mut vals) = (Vec::with_capacity(n_metrics), Vec::with_capacity(n_metrics), Vec::with_capacity(n_metrics));
     for _ in 0..n_metrics {
-        let kind = *data.get(pos).ok_or("kind")?;
-        let nulls = data.get(pos + 1..pos + 1 + bm_len).ok_or("nulls")?;
+        kinds.push(*data.get(pos).ok_or("kind")?);
+        nulls.push(data.get(pos + 1..pos + 1 + bm_len).ok_or("nulls")?.to_vec());
         pos += 1 + bm_len;
-        metrics.push(build_metric(kind, &read_i64_vec(data, &mut pos, n_ts)?, nulls)?);
+        vals.push(read_i64_vec(data, &mut pos, n_ts)?);
     }
-    Ok(BuiltPrefixIndex { ts, metrics, flags })
+    Ok(RawPrefixWire { ts, flags, kinds, nulls, vals })
 }
 
-pub fn query_prefix_windows(idx: &BuiltPrefixIndex, win_data: &[u8]) -> Result<Vec<u8>, String> {
+pub fn parse_windows_wire(win_data: &[u8]) -> Result<RawWindowsWire, String> {
     if win_data.len() < U32_BYTES { return Err("short win hdr".to_string()); }
     let (n_wins, mut pos) = (u32::from_le_bytes(win_data[0..U32_BYTES].try_into().unwrap()) as usize, U32_BYTES);
     let (w_lo, w_hi) = (read_i64_vec(win_data, &mut pos, n_wins)?, read_i64_vec(win_data, &mut pos, n_wins)?);
-    let w_val = win_data.get(pos..pos + n_wins.div_ceil(BITS_PER_BYTE)).ok_or("wval")?;
+    let w_valid = win_data.get(pos..pos + n_wins.div_ceil(BITS_PER_BYTE)).ok_or("wval")?.to_vec();
+    Ok(RawWindowsWire { w_lo, w_hi, w_valid, n_wins })
+}
+
+pub fn build_prefix_index(data: &[u8]) -> Result<BuiltPrefixIndex, String> {
+    let raw = parse_prefix_wire(data)?;
+    let mut metrics = Vec::with_capacity(raw.kinds.len());
+    for m in 0..raw.kinds.len() { metrics.push(build_metric(raw.kinds[m], &raw.vals[m], &raw.nulls[m])?); }
+    Ok(BuiltPrefixIndex { ts: raw.ts, metrics, flags: raw.flags })
+}
+
+pub fn query_prefix_windows(idx: &BuiltPrefixIndex, win_data: &[u8]) -> Result<Vec<u8>, String> {
+    let w = parse_windows_wire(win_data)?;
     let (lo_inc, hi_inc, mut out, mut matched) = ((idx.flags & FLAG_LO_INC) != 0, (idx.flags & FLAG_HI_INC) != 0, vec![0u8; U32_BYTES], 0u32);
-    for wi in (0..n_wins).filter(|&i| bit_set(w_val, i)) {
-        let l = if lo_inc { idx.ts.partition_point(|&t| t < w_lo[wi]) } else { idx.ts.partition_point(|&t| t <= w_lo[wi]) };
-        let r = if hi_inc { idx.ts.partition_point(|&t| t <= w_hi[wi]) } else { idx.ts.partition_point(|&t| t < w_hi[wi]) };
+    for wi in (0..w.n_wins).filter(|&i| bit_set(&w.w_valid, i)) {
+        let l = if lo_inc { idx.ts.partition_point(|&t| t < w.w_lo[wi]) } else { idx.ts.partition_point(|&t| t <= w.w_lo[wi]) };
+        let r = if hi_inc { idx.ts.partition_point(|&t| t <= w.w_hi[wi]) } else { idx.ts.partition_point(|&t| t < w.w_hi[wi]) };
         if r <= l { continue; }
         (matched += 1, out.extend_from_slice(&(wi as u32).to_le_bytes()));
         idx.metrics.iter().for_each(|m| { let (is_n, v) = query_metric(m, l, r); (out.push(is_n), out.extend_from_slice(&v.to_le_bytes())); });

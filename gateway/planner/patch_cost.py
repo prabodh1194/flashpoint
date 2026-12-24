@@ -7,12 +7,18 @@ import json
 import re
 import sqlite3
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import sqlglot
 from sqlglot import exp
 
 from planner import ast_rewriter
+from planner.thermo.free_energy import (
+    DEFAULT_SKEW_TEMP,
+    build_candidates_from_scores,
+    format_thermo_step,
+    select_min_free_energy,
+)
 
 SHUFFLE_MBPS = 250.0
 MINFLOW_PUT_MS = 12.0
@@ -230,7 +236,11 @@ def _score_spec(orig_sql: str, spec: PatchSpec) -> PatchCostScore:
 
 
 def synthesize_best_patch(sql: str, explain_text: str) -> PatchCostScore:
-    """Score DBPlanBench patch blueprints with Track B MinFlow cost & 50-row equivalence gate."""
-    scored = [_score_spec(sql, spec) for spec in _candidate_specs(sql, explain_text)]
+    """Score DBPlanBench patch blueprints with Track B MinFlow + Gibbs Free-Energy gate."""
+    scored = [_score_spec(sql, sp) for sp in _candidate_specs(sql, explain_text)]
     verified = [s for s in scored if s.fuzz_passed]
-    return min(verified, key=lambda s: s.score_ms)
+    joins = explain_text.count('SortMergeJoin') + explain_text.count('BroadcastHashJoin')
+    cands = build_candidates_from_scores(verified, DEFAULT_FACT_MB, joins)
+    verdict = select_min_free_energy(cands, DEFAULT_SKEW_TEMP)
+    chosen = next(s for s in verified if s.patch_id == verdict.patch_id)
+    return replace(chosen, proof_steps=[*chosen.proof_steps, format_thermo_step(verdict)])

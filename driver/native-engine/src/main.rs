@@ -2,7 +2,7 @@ use std::env;
 use std::path::Path;
 use std::process;
 
-use flashpoint_native::{adbc_ffi, kernels, parquet_io, range_idx, shuffle_ipc};
+use flashpoint_native::{adbc_ffi, kernels, parquet_io, physics, range_idx, shuffle_ipc};
 
 fn dispatch(args: &[String]) -> Result<(), String> {
     match args.get(1).map(String::as_str) {
@@ -46,7 +46,8 @@ fn dispatch(args: &[String]) -> Result<(), String> {
                 parquet_path: pq, sidecar_path: sc, filter_col: fcol, val_col: "gas", lo, hi, bloom_col: bcol, rare_needle: needle,
             })
         }
-        _ => Err("usage: flashpoint-native-engine <bench-shuffle|build-v2-sidecar|bench-parquet|bench-adbc|bench-liquid|bench-dict-join|bench-range-prefix|bench-hint|bench-direct-agg|bench-sidecar-plan> ...".to_string()),
+        Some("bench-physics") => physics::bench::run_physics_bench(Path::new(args.get(2).ok_or("eth_pq")?)),
+        _ => Err("usage: flashpoint-native-engine <bench-shuffle|build-v2-sidecar|bench-parquet|bench-adbc|bench-liquid|bench-dict-join|bench-range-prefix|bench-hint|bench-direct-agg|bench-sidecar-plan|bench-physics> ...".to_string()),
     }
 }
 

@@ -1,7 +1,7 @@
 package io.flashpoint
 
 import org.apache.spark.sql.SparkSession
-import org.apache.spark.sql.catalyst.expressions.{Alias, And, Attribute, AttributeReference, AttributeSet, Cast, Coalesce, Divide, EqualTo, Explode, Expression, GreaterThan, GreaterThanOrEqual, If, IntegralDivide, LessThan, LessThanOrEqual, Literal, NamedExpression, PredicateHelper, Sequence, TimeAdd}
+import org.apache.spark.sql.catalyst.expressions.{Alias, And, Attribute, AttributeReference, AttributeSet, Cast, Coalesce, Divide, EqualTo, Explode, Expression, GreaterThan, GreaterThanOrEqual, If, IntegralDivide, IsNull, LessThan, LessThanOrEqual, Literal, NamedExpression, PredicateHelper, Sequence, TimeAdd}
 import org.apache.spark.sql.catalyst.expressions.aggregate.{AggregateExpression, Average, Complete, Count, Max, Min, Sum}
 import org.apache.spark.sql.catalyst.plans.Inner
 import org.apache.spark.sql.catalyst.plans.logical.{Aggregate, BROADCAST, Generate, Join, LogicalPlan, Project}
@@ -69,11 +69,21 @@ object RangeJoinMatcher extends PredicateHelper {
     findRangeDetail(preds, streamPlan, buildPlan).map(d => (d.streamTs, d.lowExpr, d.highExpr, d.bucketSecs))
 }
 
-/** Yan & Larson (VLDB'95) Eager Partial Aggregation pushed below bounded temporal range joins.
- *  When an Aggregate groups only on build-side expressions and computes decomposable aggregates
- *  (COUNT, SUM, AVG, MIN, MAX) over the stream side, pre-aggregating the stream side by its
- *  range timestamp collapses duplicate-timestamp fact rows (e.g., ~140 ETH txs/block) before
- *  the sliding-window range join explodes pairs.
+/** Yan & Larson (VLDB'95) Eager Partial Aggregation + FlashAttention IO-Aware Window-Broadcast
+ *  Duality (`RangePrefixJoin`) pushed below bounded temporal range joins.
+ *
+ *  Admission & Fallback:
+ *  - When `spark.flashpoint.rangePrefixMode` != `"driver_collect"` (default `"auto"`) and all
+ *    metrics are monoidal (`COUNT`, `SUM`, `AVG`, `MIN`, `MAX`), emits `RangePrefixJoin(..., shardLocal = true)`
+ *    over a zero-shuffle `Project` of `streamPlan` so workers stream L2-resident 16K-row tiles
+ *    against broadcast windows (`<= 250K`), eliminating the 100M-row pre-agg shuffle and 2M-ts driver cap.
+ *  - Falls back to driver-collected pre-aggregated `RangePrefixJoin(..., shardLocal = false)` or
+ *    `RangeBucketOptimizerRule` whenever window count or predicate shape violates preconditions.
+ *
+ *  References:
+ *  - Weipeng Yan, Per-Åke Larson, "Eager Aggregation and Lazy Aggregation", VLDB 1995.
+ *  - Tri Dao et al., "FlashAttention", NeurIPS 2022 (arXiv:2205.14135); Dao, ICLR 2024 (arXiv:2307.08691).
+ *  - Daichi Amagata, Panagiotis Bouros, Nikos Mamoulis, "FIRAS", PACMMOD / SIGMOD 2026.
  */
 case class EagerRangeAggRule(spark: SparkSession) extends Rule[LogicalPlan] with PredicateHelper {
   private val MarkerPrefix = "_fp_eager_"
@@ -131,6 +141,7 @@ case class EagerRangeAggRule(spark: SparkSession) extends Rule[LogicalPlan] with
 
     val inlinedAggs = agg.aggregateExpressions.map(ne => inlineMap(ne, projMap).asInstanceOf[NamedExpression])
     val preAggExprs = ArrayBuffer[NamedExpression](streamTs)
+    val rawRowExprs = ArrayBuffer[NamedExpression]()
     var sawAgg = false
     var idx = 0
 
@@ -151,30 +162,37 @@ case class EagerRangeAggRule(spark: SparkSession) extends Rule[LogicalPlan] with
             case Count(Seq(Literal(v, _))) if v != null =>
               val pre = Alias(AggregateExpression(Count(Seq(Literal(1))), Complete, isDistinct = false), nextName("cnt"))()
               preAggExprs += pre
+              rawRowExprs += Alias(Literal(1L), pre.name)(exprId = pre.exprId)
               Coalesce(Seq(AggregateExpression(Sum(pre.toAttribute), Complete, isDistinct = false), Literal(0L)))
             case Count(Seq(e)) if e.references.subsetOf(streamPlan.outputSet) =>
               val pre = Alias(AggregateExpression(Count(Seq(e)), Complete, isDistinct = false), nextName("cnt"))()
               preAggExprs += pre
+              rawRowExprs += Alias(If(IsNull(e), Literal(0L), Literal(1L)), pre.name)(exprId = pre.exprId)
               Coalesce(Seq(AggregateExpression(Sum(pre.toAttribute), Complete, isDistinct = false), Literal(0L)))
             case Sum(e, _) if e.references.subsetOf(streamPlan.outputSet) && !e.dataType.isInstanceOf[DecimalType] =>
               val pre = Alias(AggregateExpression(Sum(e), Complete, isDistinct = false), nextName("sum"))()
               preAggExprs += pre
+              rawRowExprs += Alias(Cast(e, pre.dataType), pre.name)(exprId = pre.exprId)
               AggregateExpression(Sum(pre.toAttribute), Complete, isDistinct = false)
             case Average(e, _) if e.references.subsetOf(streamPlan.outputSet) && !e.dataType.isInstanceOf[DecimalType] =>
               val preSum = Alias(AggregateExpression(Sum(Cast(e, DoubleType)), Complete, isDistinct = false), nextName("asum"))()
               val preCnt = Alias(AggregateExpression(Count(Seq(e)), Complete, isDistinct = false), nextName("acnt"))()
               preAggExprs += preSum
               preAggExprs += preCnt
+              rawRowExprs += Alias(Cast(e, DoubleType), preSum.name)(exprId = preSum.exprId)
+              rawRowExprs += Alias(If(IsNull(e), Literal(0L), Literal(1L)), preCnt.name)(exprId = preCnt.exprId)
               val outerSum = AggregateExpression(Sum(preSum.toAttribute), Complete, isDistinct = false)
               val outerCnt = AggregateExpression(Sum(preCnt.toAttribute), Complete, isDistinct = false)
               If(EqualTo(outerCnt, Literal(0L)), Literal(null, DoubleType), Divide(outerSum, Cast(outerCnt, DoubleType)))
             case Min(e) if e.references.subsetOf(streamPlan.outputSet) =>
               val pre = Alias(AggregateExpression(Min(e), Complete, isDistinct = false), nextName("min"))()
               preAggExprs += pre
+              rawRowExprs += Alias(e, pre.name)(exprId = pre.exprId)
               AggregateExpression(Min(pre.toAttribute), Complete, isDistinct = false)
             case Max(e) if e.references.subsetOf(streamPlan.outputSet) =>
               val pre = Alias(AggregateExpression(Max(e), Complete, isDistinct = false), nextName("max"))()
               preAggExprs += pre
+              rawRowExprs += Alias(e, pre.name)(exprId = pre.exprId)
               AggregateExpression(Max(pre.toAttribute), Complete, isDistinct = false)
             case _ =>
               failed = true
@@ -216,8 +234,15 @@ case class EagerRangeAggRule(spark: SparkSession) extends Rule[LogicalPlan] with
           case a: Attribute => (a, a)
           case other        => (other, Alias(other, s"${MarkerPrefix}ts")())
         }
-        val prefixPreAgg = Aggregate(Seq(tsGrpExpr), tsOutExpr +: preAggExprs.drop(1).toSeq, streamPlan)
-        RangePrefixJoin(prefixPreAgg, buildPlan, tsOutExpr.toAttribute, detail.lowExpr, detail.highExpr, detail.loInc, detail.hiInc, kinds)
+        val mode = spark.conf.get("spark.flashpoint.rangePrefixMode", "auto").trim.toLowerCase
+        val useWinBc = mode != "driver_collect"
+        if (useWinBc) {
+          val rawProj = Project(tsOutExpr +: rawRowExprs.toSeq, streamPlan)
+          RangePrefixJoin(rawProj, buildPlan, tsOutExpr.toAttribute, detail.lowExpr, detail.highExpr, detail.loInc, detail.hiInc, kinds, shardLocal = true)
+        } else {
+          val prefixPreAgg = Aggregate(Seq(tsGrpExpr), tsOutExpr +: preAggExprs.drop(1).toSeq, streamPlan)
+          RangePrefixJoin(prefixPreAgg, buildPlan, tsOutExpr.toAttribute, detail.lowExpr, detail.highExpr, detail.loInc, detail.hiInc, kinds, shardLocal = false)
+        }
       case None =>
         val preAgg = Aggregate(Seq(streamTs), preAggExprs.toSeq, streamPlan)
         if (isRightBuild) Join(preAgg, buildPlan, Inner, Some(cond), j.hint)
