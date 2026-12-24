@@ -174,6 +174,25 @@
       "so27m_5way_stock_s": 9.59,
       "so27m_5way_fp_warm_s": 4.62,
       "so27m_5way_sha": "4e332dbccb79"
+    },
+    "mega_360m_round3_physics": {
+      "name": "360M+ Row Round 3 (#85 Physics & AI + 32-vCPU Spot $0.82/hr)",
+      "cluster_meta": "4x n2-highmem-8 (32 vCPU / 3 TB RAID-0 NVMe, $0.82/hr Spot) vs Stock Spark 32-vCPU & Native SF FDN",
+      "m1b_poly100m_drv16_warm_s": 27.52,
+      "m1b_poly100m_winbc16_warm_s": 4.46,
+      "m1b_poly100m_winbc32_warm_s": 2.79,
+      "m1b_poly100m_sha": "dd3c74d4362a",
+      "m2b_eth113m_winbc32_warm_s": 3.98,
+      "m2b_eth113m_sha": "aabe22285441",
+      "m2a_eth113m_stock32_s": 23.89,
+      "m2a_eth113m_fp32_warm_s": 11.54,
+      "m3_so27m_stock32_s": 7.88,
+      "m3_so27m_fp32_warm_s": 3.77,
+      "cb_q17_stock32_s": 7.12,
+      "cb_q17_fp32_warm_s": 2.62,
+      "native_10m_tiled_speedup": "2.17x",
+      "native_10m_leco_ratio": "27.41x",
+      "native_10m_moe_skew": "1.57x -> 1.00x"
     }
   }
 }
