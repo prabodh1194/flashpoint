@@ -136,7 +136,7 @@
         <li><strong>Snowflake Dynamic Iceberg offload</strong> uses <code>gateway/planner/fdn_ddl.py</code> (<code>REFRESH_MODE = INCREMENTAL INITIALIZE = ON_CREATE</code>, 15m lag) to mirror base Snowflake tables into your S3 or GCS bucket and routes allowlisted queries onto 16-vCPU Spot Spark + Rust <code>RangePrefixAggExec</code> after 16-char <code>SHA-256</code> verification (1.12s cold vs <s>3.55s</s> Native Snowflake FDN Small on 8.12M Ethereum &times; 14,300 minute windows, and $0.036 vs <s>$1.67</s> across 25 repeat queries per 15m window).</li>
       </ul>
       <figure class="diagram">
-        <img src="art/v4/fdn-offload-v4.svg" width="1200" height="800" loading="lazy" alt="Four-step zero-migration Snowflake FDN offload flow from Snowflake incremental Dynamic Iceberg Table DDL to GCS or S3 with STS prefix tokens, fail-closed AST router, and 16-vCPU Spot Spark plus Rust RangePrefixAggExec running B4 in 1,123.9 ms cold versus 3,550.3 ms on Native Snowflake FDN Small.">
+        <img src="art/v4/fdn-offload-v4.svg" width="1200" height="800" loading="lazy" alt="Four-step zero-migration Snowflake FDN offload flow from Snowflake incremental Dynamic Iceberg Table DDL to GCS or S3 with STS prefix tokens, fail-closed AST router, and 16-vCPU Spot Spark plus Rust RangePrefixAggExec running 8.12M Ethereum rows times 14,300 minute windows in 1,123.9 ms cold versus 3,550.3 ms on Native Snowflake FDN Small.">
         <figcaption><code>gateway/planner/fdn_*.py</code> keeps base tables in Snowflake, refreshes Iceberg mirrors every 15 minutes, and fails closed to Snowflake on non-allowlisted SQL.</figcaption>
       </figure>
     </div>

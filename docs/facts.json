@@ -148,7 +148,7 @@
       "stock_shuf_mb": 3860.06,
       "detail_warm": "Snowflake Small warm 52.3s ($0.067) vs Flashpoint 53.3s ($0.0049, 203.9 MB shuf); SF X-Small 89.4s spilled 1.95 GB"
     },
-    "native_fdn_b4": {
+    "native_fdn_eth8m": {
       "name": "8.12M ETH x 14,300 Min Windows (116B Pairs)",
       "cluster_meta": "4x n2d-standard-4 · $0.33/hr vs Native SF FDN SMALL $4/hr",
       "fp_diit_cold_s": 1.12,
@@ -160,8 +160,8 @@
       "sha": "8aa3eeb9bdbb",
       "sf_qid": "01c8fd24-000e-428e-0003-5ad6000834a2"
     },
-    "mega_260m_round2": {
-      "name": "260M+ Row Round 2 (100M Polymarket, 113M ETH, 27.6M StackOverflow 5-Way)",
+    "public_260m_16vcpu": {
+      "name": "260M+ Public Rows on 16-vCPU Spot (100M Polymarket, 113M ETH, 27.6M StackOverflow 5-Way)",
       "cluster_meta": "16-vCPU Highmem Spot ($0.44/hr) vs Stock Spark AQE=true & Native SF FDN",
       "poly100m_stock_s": 30.68,
       "poly100m_fp_warm_s": 13.19,
@@ -175,19 +175,19 @@
       "so27m_5way_fp_warm_s": 4.62,
       "so27m_5way_sha": "4e332dbccb79"
     },
-    "mega_360m_round3_physics": {
-      "name": "360M+ Row Round 3 (#85 Physics & AI + 32-vCPU Spot $0.82/hr)",
+    "public_360m_32vcpu": {
+      "name": "360M+ Public Rows on 32-vCPU Spot ($0.82/hr) & Native Rust Kernels",
       "cluster_meta": "4x n2-highmem-8 (32 vCPU / 3 TB RAID-0 NVMe, $0.82/hr Spot) vs Stock Spark 32-vCPU & Native SF FDN",
-      "m1b_poly100m_drv16_warm_s": 27.52,
-      "m1b_poly100m_winbc16_warm_s": 4.46,
-      "m1b_poly100m_winbc32_warm_s": 2.79,
-      "m1b_poly100m_sha": "dd3c74d4362a",
-      "m2b_eth113m_winbc32_warm_s": 3.98,
-      "m2b_eth113m_sha": "aabe22285441",
-      "m2a_eth113m_stock32_s": 23.89,
-      "m2a_eth113m_fp32_warm_s": 11.54,
-      "m3_so27m_stock32_s": 7.88,
-      "m3_so27m_fp32_warm_s": 3.77,
+      "poly100m_win50k_preagg16_warm_s": 27.52,
+      "poly100m_win50k_winbc16_warm_s": 4.46,
+      "poly100m_win50k_winbc32_warm_s": 2.79,
+      "poly100m_win50k_sha": "dd3c74d4362a",
+      "eth113m_win100k_winbc32_warm_s": 3.98,
+      "eth113m_win100k_sha": "aabe22285441",
+      "eth113m_skew_stock32_s": 23.89,
+      "eth113m_skew_fp32_warm_s": 11.54,
+      "so27m_5way_stock32_s": 7.88,
+      "so27m_5way_fp32_warm_s": 3.77,
       "cb_q17_stock32_s": 7.12,
       "cb_q17_fp32_warm_s": 2.62,
       "native_10m_tiled_speedup": "2.17x",

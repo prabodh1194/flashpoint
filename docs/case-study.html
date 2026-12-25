@@ -180,7 +180,7 @@
               <span class="status-pill">0.0 MB spill &middot; sha fda85eadf412 verified &middot; rollback guard armed</span>
             </div>
             <div class="limit-notes">
-              <div class="lnote-card"><b>Where Spark + hooks still lose</b> Cold GCS scans beat Snowflake Iceberg here; on the pre-NVMe 280M repeat Snowflake's local NVMe cache finishes faster, but NVMe warm flips ClickBench and range to Flashpoint.</div>
+              <div class="lnote-card"><b>Where Spark + hooks still lose</b> Cold GCS scans beat Snowflake Iceberg here; on the RAM-only 280M repeat Snowflake's local NVMe cache finishes faster, while NVMe warm flips ClickBench and range to Flashpoint.</div>
               <div class="lnote-card"><b>Where unit pricing diverges</b> The <code>$0.21/hr</code> AWS XS baseline uses 6 vCPUs (4-vCPU on-demand driver + 1 Spot 2-vCPU executor); these GCP Spot benches used 16 vCPU (<code>$0.33/hr</code>) and 28 vCPU (<code>~$0.49/hr</code>).</div>
             </div>
           </div>
@@ -489,7 +489,7 @@
       <details class="cs-acc">
         <summary><span>Why plain Spark (3.14s) beat Flashpoint + Comet (4.57s) on the range join</span></summary>
         <div class="cs-acc-body">
-          When <code>spark.comet.explainFallback.enabled=true</code> was turned on, Comet flagged <code>UnixSeconds</code> in the initial <code>RangeBucketOptimizerRule</code> as not supported. Native coverage fell to 30-41%, and columnar-to-row hops slowed the 16-vCPU run to 4.57s vs 3.14s on plain Spark. Swapping <code>UnixSeconds</code> for <code>Cast(expr, LongType)</code> and integer <code>IntegralDivide(..., 3600L)</code> raised Comet native coverage to 68% with zero transitions. That fix hit an upstream Comet limit on the 28-vCPU validation cluster: native <code>HashJoinInput[0](can spill: false)</code> exhausted 6 GiB off-heap memory on wide exploded builds and died with OOM at roughly 855 MB per task across 8 tasks. Bumping off-heap to 12 GiB let Comet finish in 7,633.8 ms, still behind the 4,657.3 ms JVM broadcast hash join.
+          When <code>spark.comet.explainFallback.enabled=true</code> was turned on, Comet flagged <code>UnixSeconds</code> as unsupported for native execution. Native coverage fell to 30-41%, and columnar-to-row hops slowed the 16-vCPU run to 4.57s vs 3.14s on plain Spark. Swapping <code>UnixSeconds</code> for <code>Cast(expr, LongType)</code> and integer <code>IntegralDivide(..., 3600L)</code> raised Comet native coverage to 68% with zero transitions. That fix hit an upstream Comet limit on the 28-vCPU validation cluster: native <code>HashJoinInput[0](can spill: false)</code> exhausted 6 GiB off-heap memory on wide exploded builds and died with OOM at roughly 855 MB per task across 8 tasks. Bumping off-heap to 12 GiB let Comet finish in 7,633.8 ms, still behind the 4,657.3 ms JVM broadcast hash join.
         </div>
       </details>
     </div>
@@ -497,13 +497,13 @@
         <p class="eyebrow">Live Linux x86_64 GCP · 16-vCPU parity</p>
         <h3>Native Rust kernel: range joins without exploding rows</h3>
         <p><code>RangePrefixAggExec</code> replaces join-then-explode with FIRAS prefix sums plus a disjoint sparse table answered in a cached-handle Rust JNI kernel (<code>catch_unwind</code> + <code>SUM_F64</code> non-finite guarded): <strong>0 exploded rows</strong> where stock Spark materializes pair explosions. Live on 16-vCPU GCP Spot over 8.12M real Ethereum rows &times; 14,300 minute windows (116B candidate pairs), <code>RangePrefixAggExec</code> cut latency from 5,872.2 ms (<code>RangeBucket</code>) to <strong>1,123.9 ms cold / 1,125.7 ms warm</strong>, beating Native Snowflake FDN <code>SMALL</code> (3,550.3 ms cold / 2,007.8 ms warm) by <strong>3.16&times; cold / 1.78&times; warm</strong> with bit-exact SHA-256 <code>8aa3eeb9bdbb</code>. On 28.25M ETH &times; 20,000 windows (565B pairs), it beat <code>RangeBucket</code> 3.0&times; (3.54s vs 10.60s).</p>
-        <p>The same Rust library ships as Spark DataSource V2 (<code>format("flashpoint-liquid")</code>) and was verified live on 8.12M Linux x86_64 ETH rows: an unseen block range <code>[5550000, 5551500]</code> after warming <code>[5545000, 5546500]</code> ran <strong>3.06&times;</strong> faster via driver <code>.fpsidecar</code> pruning (784.6 ms vs 2,399.1 ms) and <strong>4.02&times;</strong> via filter-agnostic <code>.fplqcol</code> (596.4 ms), negative Bloom probes launched <strong>0 tasks</strong> (173.8 ms vs 539.9 ms, 3.11&times;), and V2 L3 direct-array <code>GROUP BY</code> eliminated <code>HashAggregateExec</code> for 103,951 groups (<strong>713.0 ms warm vs 1,938.9 ms</strong> stock, 2.72&times;).</p>
-        <p>Live Linux <code>CometNativeShuffle</code> Spot durability (#77) also passed on 16-vCPU GCP: with <code>CometNativeScan</code> + <code>CometExchange</code> + <code>CometNativeShuffle</code> + <code>CometSortMergeJoin</code> active in <code>EXPLAIN</code>, <code>worker-2</code> (<code>10.10.0.4</code>, executor 0) was killed via <code>SIGKILL</code> mid-query, triggering <code>[FP-HYDRATE-PROACTIVE] dead=0 relocating=28 map outputs</code> across 31 GCS manifests and finishing in <strong>11.10s</strong> (vs 11.39s clean, <code>max_stage_attempts = 1</code>, exact SHA <code>d9d4da188801</code>).</p>
-        <p><strong>Round 3 zero-shuffle L2-tiled window broadcast (<code>#85</code> / <code>#86</code>):</strong> Ethereum blocks share 14-second timestamps (~868K unique values across 113M rows), whereas 100M Polymarket trades contain tens of millions of unique timestamps and trip the 2,000,000-timestamp <code>driver_collect</code> cap in <code>RangePrefixAggExec.scala</code>, forcing a distributed <code>HashAggregate</code> shuffle (31,947.5 ms cold / 27,520.7 ms warm at 16-vCPU). Flipping duality in <code>physics/tiled_prefix.rs</code> (<code>evalShardWindowsTiled</code> JNI) broadcasts the 50,000 query windows (800 KB) to every executor so each Rust thread runs L2-tiled prefix sums and disjoint sparse tables locally with <strong>0 MB stream shuffle</strong> and <strong>0 exploded rows</strong>: <strong>5,360.4 ms cold / 4,456.3 ms warm</strong> at 16-vCPU parity (6.18&times; warm vs <s>27,520.7 ms</s> <code>driver_collect</code>) and <strong>4,388.9 ms cold / 2,787.1 ms warm</strong> on 32-vCPU Spot (9.87&times; warm, $0.0010 vs <s>$0.0667</s> Snowflake Small wakeup, exact SHA <code>dd3c74d4362a</code>). On 113.05M ETH &times; 100,000 windows (11.3T pairs), 32-vCPU Spot ran <strong>4,019.7 ms cold / 3,977.2 ms warm</strong> (SHA <code>aabe22285441</code>).</p>
+        <p>The same Rust library ships as a native Spark scan source (<code>format("flashpoint-liquid")</code>) and was verified live on 8.12M Linux x86_64 ETH rows: an unseen block range <code>[5550000, 5551500]</code> after warming <code>[5545000, 5546500]</code> ran <strong>3.06&times;</strong> faster via driver <code>.fpsidecar</code> pruning (784.6 ms vs 2,399.1 ms) and <strong>4.02&times;</strong> via filter-agnostic <code>.fplqcol</code> (596.4 ms), negative Bloom probes launched <strong>0 tasks</strong> (173.8 ms vs 539.9 ms, 3.11&times;), and L3 direct-array <code>GROUP BY</code> eliminated <code>HashAggregateExec</code> for 103,951 groups (<strong>713.0 ms warm vs 1,938.9 ms</strong> stock, 2.72&times;).</p>
+        <p>Live Linux <code>CometNativeShuffle</code> Spot durability also passed on 16-vCPU GCP: with <code>CometNativeScan</code> + <code>CometExchange</code> + <code>CometNativeShuffle</code> + <code>CometSortMergeJoin</code> active in <code>EXPLAIN</code>, <code>worker-2</code> (<code>10.10.0.4</code>, executor 0) was killed via <code>SIGKILL</code> mid-query, triggering <code>[FP-HYDRATE-PROACTIVE] dead=0 relocating=28 map outputs</code> across 31 GCS manifests and finishing in <strong>11.10s</strong> (vs 11.39s clean, <code>max_stage_attempts = 1</code>, exact SHA <code>d9d4da188801</code>).</p>
+        <p><strong>Zero-shuffle L2-tiled window broadcast:</strong> Ethereum blocks share 14-second timestamps (~868K unique values across 113M rows), whereas 100M Polymarket trades carry tens of millions of distinct timestamps where pre-aggregating unique timestamps forces a full distributed <code>HashAggregate</code> shuffle (31,947.5 ms cold / 27,520.7 ms warm at 16-vCPU). Instead of collecting timestamps on the driver, <code>physics/tiled_prefix.rs</code> (<code>evalShardWindowsTiled</code> JNI) broadcasts the 50,000 query windows (800 KB) to every executor so each Rust thread runs L2-tiled prefix sums and disjoint sparse tables locally with <strong>0 MB stream shuffle</strong> and <strong>0 exploded rows</strong>: <strong>5,360.4 ms cold / 4,456.3 ms warm</strong> at 16-vCPU parity (6.18&times; warm vs <s>27,520.7 ms</s> shuffled pre-agg) and <strong>4,388.9 ms cold / 2,787.1 ms warm</strong> on 32-vCPU Spot (9.87&times; warm, $0.0010 vs <s>$0.0667</s> Snowflake Small wakeup, exact SHA <code>dd3c74d4362a</code>). On 113.05M ETH &times; 100,000 windows (11.3T pairs), 32-vCPU Spot ran <strong>4,019.7 ms cold / 3,977.2 ms warm</strong> (SHA <code>aabe22285441</code>).</p>
       </div>
       <div class="wrap">
         <figure class="diagram" style="margin-top:18px">
-          <img src="art/v4/window-broadcast-v4.svg" width="1200" height="800" loading="lazy" alt="Two-row comparison on 100M Polymarket trades times 50,000 windows (5 trillion pairs): legacy driver-collect prefix aggregation shuffles into executeCollect in 27.52s warm, whereas L2-tiled window broadcast runs with 0 MB shuffle in 4.46s at 16-vCPU and 2.79s at 32-vCPU with exact SHA dd3c74d4362a.">
+          <img src="art/v4/window-broadcast-v4.svg" width="1200" height="800" loading="lazy" alt="Two-row comparison on 100M Polymarket trades times 50,000 windows (5 trillion pairs): shuffled timestamp pre-aggregation runs in 27.52s warm, whereas Flashpoint L2-tiled window broadcast runs with 0 MB shuffle in 4.46s at 16-vCPU and 2.79s at 32-vCPU with exact SHA dd3c74d4362a.">
           <figcaption><code>evalShardWindowsTiled</code> broadcasts the 800 KB window vector to workers instead of shuffling 100M timestamps to the driver.</figcaption>
         </figure>
       </div>
@@ -530,9 +530,9 @@
       </div>
 
       <details class="cs-acc">
-        <summary><span>Two Spark and Comet bugs found in the 28-vCPU audit (commit <code>7196414</code>)</span></summary>
+        <summary><span>Two Spark and Comet planner edge cases on the 28-vCPU cluster</span></summary>
         <div class="cs-acc-body">
-          Reading raw plans on the 28-vCPU Spot validation cluster exposed two engine edge cases, both fixed in commit <code>7196414</code>. On the 2-month range probe, Spark compiled <code>PULocationID IN (132, 138)</code> into a low-cardinality <code>BroadcastHashJoinExec</code> carrying <code>TimeAdd</code> inside <code>BHJ.condition</code> instead of a <code>BroadcastNestedLoopJoinExec</code>. Because <code>rangeEquiJoin</code> stayed unset, runtime drifted from 65,636.4 ms to 69,785.8 ms. Teaching <code>FlashpointTelemetryHook</code> to scan equi-join conditions cut Run #2 from 64,717.3 ms to 3,830.7 ms, a 16.9&times; speedup with exact SHA <code>37a1222afe37</code>. The other fix set <code>spark.comet.expression.Hour.allowIncompatible=true</code> and matched Comet&apos;s <code>CometHashAggregateExec</code> inside <code>DirectBroadcastRule</code>. That pushed 280.64M native operator coverage from 30-41% to 62% with zero transitions, dropping cold runtime from 44,257.2 ms to 35,752.5 ms at <code>fda85eadf412</code>.
+          Reading raw plans on the 28-vCPU Spot validation cluster exposed two engine edge cases handled in <code>driver/ext/</code>. On the 2-month range probe, Spark compiled <code>PULocationID IN (132, 138)</code> into a low-cardinality <code>BroadcastHashJoinExec</code> carrying <code>TimeAdd</code> inside <code>BHJ.condition</code> instead of a <code>BroadcastNestedLoopJoinExec</code>. Because <code>rangeEquiJoin</code> stayed unset, runtime drifted from 65,636.4 ms to 69,785.8 ms. Teaching <code>FlashpointTelemetryHook</code> to scan equi-join conditions cut Run #2 from 64,717.3 ms to 3,830.7 ms, a 16.9&times; speedup with exact SHA <code>37a1222afe37</code>. The other fix set <code>spark.comet.expression.Hour.allowIncompatible=true</code> and matched Comet&apos;s <code>CometHashAggregateExec</code> inside <code>DirectBroadcastRule</code>. That pushed 280.64M native operator coverage from 30-41% to 62% with zero transitions, dropping cold runtime from 44,257.2 ms to 35,752.5 ms at <code>fda85eadf412</code>.
         </div>
       </details>
 
@@ -643,9 +643,9 @@
               <td><strong>560M NYC Taxi Corridor Join</strong><br><span style="color:var(--ink-3);font-size:12px">2023+2024 Parquet &middot; sha cd5f2e51ae47 / 2407425893c9</span></td>
               <td class="mono">189,787.6 ms<br><span style="color:var(--ink-3);font-size:11.5px">155.6s / 151.1s SMJ</span></td>
               <td class="mono">160,831.2 ms cold<br>153,970.8 ms warm</td>
-              <td class="mono" style="color:var(--green)">76,497.0 ms cold<br>64,660.7 ms warm (v2: 45.3s*)</td>
+              <td class="mono" style="color:var(--green)">76,497.0 ms cold<br>64,660.7 ms warm</td>
               <td class="mono" style="color:var(--green)">61,943.5 ms cold<br>54,012.3 ms warm @ 12g</td>
-              <td style="font-size:12.5px">Earlier run (pre-NVMe, older Comet): Comet 1.2.0 + NVMe lands 38.6s cold in the Snowflake table below. <code>512 MB</code> <code>BroadcastStageCache</code> and <code>ShuffleQueryStageExec</code> unwrap restored <code>[FP-SWAP-HIT]</code> on both engines: Comet cut shuffle <code>8,330.0 &rarr; 528.9 MB</code> (0 MB spill vs 9,737.8 MB JVM SMJ), while plain JVM hit <code>689.9 MB</code> shuffle (an earlier <code>v2</code> slice ran 45.3s* warm at 181.9 MB shuf).</td>
+              <td style="font-size:12.5px">Comet 0.16 RAM-only baseline (Comet 1.2.0 + NVMe lands 38.6s cold in the Snowflake table below). <code>512 MB</code> <code>BroadcastStageCache</code> and <code>ShuffleQueryStageExec</code> unwrap enabled <code>[FP-SWAP-HIT]</code> on both engines: Comet cut shuffle <code>8,330.0 &rarr; 528.9 MB</code> (0 MB spill vs 9,737.8 MB JVM SMJ), while plain JVM wrote <code>689.9 MB</code> shuffle.</td>
             </tr>
             <tr>
               <td><strong>ClickBench (99.997M &times; 105 cols)</strong><br><span style="color:var(--ink-3);font-size:12px">14.8 GB hits.parquet &middot; sha dfd27c2250eb</span></td>
@@ -653,7 +653,7 @@
               <td class="mono">48,796.8 ms cold<br>36,935.0 ms warm</td>
               <td class="mono">51,439.0 ms cold<br><span style="color:var(--green)">40,321.1 ms warm</span></td>
               <td class="mono" style="color:var(--green)">49,600.7 ms cold<br>35,591.4 ms warm</td>
-              <td style="font-size:12.5px">Earlier run (pre-NVMe): Comet 1.2.0 + NVMe lands 26.9s cold in the Snowflake table below. Async <code>/dev/shm</code> caching in <code>FlashpointCachedGcsFS</code> plus <code>readVectored</code> cut JVM ClickBench to 51.4s / 40.3s, ahead of stock. Comet + Hooks ran 49.6s / 35.6s warm to beat Comet alone at 36.9s warm, and an earlier bespoke JVM <code>BroadcastStageCache</code> hit 31.2s* warm.</td>
+              <td style="font-size:12.5px">Comet 0.16 RAM-only baseline (Comet 1.2.0 + NVMe lands 26.9s cold / 17.9s warm in the Snowflake table below). Async <code>/dev/shm</code> caching in <code>FlashpointCachedGcsFS</code> plus <code>readVectored</code> cut JVM ClickBench to 51.4s / 40.3s, ahead of stock, while Comet + Hooks ran 49.6s / 35.6s warm against Comet alone at 36.9s warm.</td>
             </tr>
             <tr>
               <td><strong>FineWeb 10BT (28.5 GB, ~15.7M pages)</strong><br><span style="color:var(--ink-3);font-size:12px">15 Parquet shards &middot; sha 74c45458ec89</span></td>
@@ -661,7 +661,7 @@
               <td class="mono">106,643.8 ms cold<br>102,508.9 ms warm</td>
               <td class="mono">76,569.3 ms cold<br>69,457.0 ms warm</td>
               <td class="mono" style="color:var(--green)">54,736.7 ms cold<br>47,472.7 ms warm (2.58&times;)</td>
-              <td style="font-size:12.5px"><code>SelfJoinAggregateCollapseRule</code> and <code>FastRegexExtractRule</code> collapsed unmodified FineWeb SQL into 1 Parquet scan with native <code>StartsWith</code> and <code>SubstringIndex</code> (<code>569.3 MB</code> shuffle, 0 MB spill), beating even the manual v3 SQL rewrite (<code>74.3s / 66.5s</code>).</td>
+              <td style="font-size:12.5px"><code>SelfJoinAggregateCollapseRule</code> and <code>FastRegexExtractRule</code> collapsed unmodified FineWeb SQL into 1 Parquet scan with native <code>StartsWith</code> and <code>SubstringIndex</code> (<code>569.3 MB</code> shuffle, 0 MB spill), beating even a hand-written single-scan SQL rewrite (<code>74.3s / 66.5s</code>).</td>
             </tr>
             <tr>
               <td><strong>Aviation Flights &times; NOAA Weather</strong><br><span style="color:var(--ink-3);font-size:12px">14.06M &times; 211 cols &times; 22.28M &middot; sha a5883408490e</span></td>
@@ -755,7 +755,7 @@
           </div>
         </div>
         <div class="chart-svg" id="chart-snowflake"></div>
-        <div class="chart-detail" id="winloss-detail" role="status"><strong>280M Warm (pre-NVMe)</strong> · SF Small 1.38x (25.0s vs 34.5s RAM) · the loss we still show; tap or focus a bar for its numbers</div>
+        <div class="chart-detail" id="winloss-detail" role="status"><strong>280M Warm (RAM-only)</strong> · SF Small 1.38x (25.0s vs 34.5s RAM) · the loss we still show; tap or focus a bar for its numbers</div>
         <div class="chart-legend" id="sf-chart-legend">
           <span><i style="background:#4B607F"></i>Snowflake Warm SSD Lead (&lt;1.0x)</span>
           <span><i style="background:#76828E"></i>Snowflake X-Small ($2.00/hr list)</span>
@@ -772,7 +772,7 @@
         </div>
       </details>
 
-      <p style="font-size:13.5px;color:var(--ink-2);margin:14px 0 0;max-width:74ch">Cold GCS scans favor Flashpoint on every join and range test above, and Flashpoint's bucket rewrite keeps warm range leads too (13.6&times; vs Small warm 42.3s, 157&times; vs X-Small warm 492.5s). Repeat warm non-range scans: Snowflake Small still leads the pre-NVMe 280M repeat (25.0s vs 34.5s), while with NVMe, Flashpoint warm leads ClickBench (17.9s vs 31.7s). Ratios computed from millisecond timings. <a href="https://github.com/prabodh1194/flashpoint/blob/main/docs/adr-0002-nvme-warm-cache.md" target="_blank" rel="noopener">See ADR-0002</a> for the consistent-hash NVMe columnar cache design targeting that warm gap.</p>
+      <p style="font-size:13.5px;color:var(--ink-2);margin:14px 0 0;max-width:74ch">Cold GCS scans favor Flashpoint on every join and range test above, and Flashpoint's bucket rewrite keeps warm range leads too (13.6&times; vs Small warm 42.3s, 157&times; vs X-Small warm 492.5s). Repeat warm non-range scans: Snowflake Small still leads the RAM-only 280M repeat (25.0s vs 34.5s), while with NVMe, Flashpoint warm leads ClickBench (17.9s vs 31.7s). Ratios computed from millisecond timings. <a href="https://github.com/prabodh1194/flashpoint/blob/main/docs/adr-0002-nvme-warm-cache.md" target="_blank" rel="noopener">See ADR-0002</a> for the consistent-hash NVMe columnar cache design targeting that warm gap.</p>
 
       <div class="econ-callout" id="unit-economics">
         <div class="econ-head">
@@ -816,7 +816,7 @@
         <h3>Zero-migration Snowflake FDN offload</h3>
         <p>Existing Snowflake base tables do not need a one-shot migration. <code>gateway/planner/fdn_ddl.py</code> generates <code>CREATE DYNAMIC ICEBERG TABLE</code> DDL with <code>REFRESH_MODE = INCREMENTAL INITIALIZE = ON_CREATE</code> at a 15-minute lag (verified live on Snowflake QID <code>01c90452-...507e</code>, 8,118,122 rows materialized to GCS in 22.02s). <code>gateway/planner/fdn_*.py</code> blocks any table carrying Row Access or Dynamic Data Masking policies, promotes <code>CANARY &rarr; ACTIVE</code> only after 16-char SHA-256 verification, mints GCP STS <code>CredentialAccessBoundary</code> prefix tokens (<code>200 OK</code> Tenant A, <code>403 Forbidden</code> Tenant B), and routes only allowlisted SQL shapes onto Spot Spark.</p>
         <table>
-          <thead><tr><th>Mode (B4: 8.12M ETH &times; 14,300 Min Windows)</th><th>Measured</th><th>Cost</th><th>Proof</th></tr></thead>
+          <thead><tr><th>Mode (8.12M ETH &times; 14,300 Min Windows, 116B Pairs)</th><th>Measured</th><th>Cost</th><th>Proof</th></tr></thead>
           <tbody>
             <tr><td>Native SF FDN <code>SMALL</code> ($4/hr, 16 threads)</td><td>3,550.3 ms cold &middot; 2,007.8 ms warm</td><td>$0.0667 / cold wakeup</td><td rowspan="3">SHA-256 <code>8aa3eeb9bdbb</code><br>(6,565,796 rows, all modes)</td></tr>
             <tr><td>SF <code>XSMALL</code> pushdown + Flashpoint join</td><td>10,757.7 ms XS export (166.7 MB Parquet) + 8,180.7 ms join</td><td>$0.0333 XS + $0.0012 FP</td></tr>
@@ -827,56 +827,56 @@
           <img src="art/v4/fdn-offload-v4.svg" width="1200" height="800" loading="lazy" alt="Four-step zero-migration Snowflake FDN offload pipeline from incremental Dynamic Iceberg DDL to GCS or S3 with GCP STS prefix boundary, fail-closed AST router, and 16-vCPU Spot Spark running 8.12M ETH times 14,300 windows in 1,123.9 ms cold versus 3,550.3 ms on Native Snowflake FDN Small.">
           <figcaption>Fail-closed Dynamic Iceberg offload: 1,123.9 ms cold vs <s>3,550.3 ms</s> Native Snowflake FDN Small ($0.036 vs <s>$1.67</s> across 25 repeat queries per 15m window).</figcaption>
         </figure>
-        <p>At strict 16-vCPU parity (<code>4&times; n2d-standard-4</code> Spot vs Snowflake <code>SMALL</code>), Flashpoint swept all four 8M/4.5M Native FDN benchmarks: <strong>B1</strong> (1.58s/1.08s vs 1.85s/1.87s), <strong>B2</strong> (1.61s vs 1.94s warm), <strong>B3</strong> StackOverflow 3-way (1.54s/1.20s vs 4.92s/1.97s), and <strong>B4</strong> (1.12s/1.13s vs 3.55s/2.01s). Scaling up to <strong>260M+ real public rows</strong> on 16-vCPU Spot (<code>100M</code> Polymarket 3-way, <code>113.05M</code> ETH &times; <code>17.78M</code> addrs, <code>27.6M</code> StackOverflow 5-way cyclic graph), <code>AqoraLogicalBushyRule</code> (#82) rotated star and bushy joins mid-flight to beat Stock Spark <code>AQE=true</code> <strong>2.08&times;&ndash;2.33&times;</strong> (13.19s vs 30.68s, 17.69s vs 41.00s, 4.62s vs 9.59s). Native Snowflake FDN <code>SMALL</code> kept those 260M+ queries in RAM (0 B spill, 1.04&ndash;4.66s cold) and led raw latency, whereas Flashpoint 16-vCPU Spot over open GCS Parquet cost <strong>$0.0006&ndash;$0.0022 vs <s>$0.0667</s></strong> per cold query (30&times;&ndash;104&times; cheaper; 25-query 15m DIIT window: <strong>$0.036 vs <s>$1.67</s></strong>).</p>
+        <p>At strict 16-vCPU parity (<code>4&times; n2d-standard-4</code> Spot vs Snowflake <code>SMALL</code>), Flashpoint led all four 8M/4.5M Native FDN queries: <strong>8.12M ETH range scan</strong> (1.58s/1.08s vs 1.85s/1.87s), <strong>router skew aggregation</strong> (1.61s vs 1.94s warm), <strong>4.5M StackOverflow 3-way join</strong> (1.54s/1.20s vs 4.92s/1.97s), and <strong>8.12M ETH &times; 14,300 minute windows</strong> (1.12s/1.13s vs 3.55s/2.01s). On <strong>260M+ real public rows</strong> at 16-vCPU Spot (<code>100M</code> Polymarket 3-way, <code>113.05M</code> ETH &times; <code>17.78M</code> addrs, <code>27.6M</code> StackOverflow 5-way cyclic graph), <code>AqoraLogicalBushyRule</code> reordered star and bushy joins to beat Stock Spark <code>AQE=true</code> <strong>2.08&times;&ndash;2.33&times;</strong> (13.19s vs 30.68s, 17.69s vs 41.00s, 4.62s vs 9.59s). Native Snowflake FDN <code>SMALL</code> held those 260M+ tables in RAM (0 B spill, 1.04&ndash;4.66s cold) and led raw latency, whereas Flashpoint 16-vCPU Spot over open GCS Parquet cost <strong>$0.0006&ndash;$0.0022 vs <s>$0.0667</s></strong> per cold query (30&times;&ndash;104&times; cheaper, and <strong>$0.036 vs <s>$1.67</s></strong> across 25 queries per 15m DIIT window).</p>
       </div>
 
-      <div class="cs-prose" id="round3-physics" style="margin-top:30px">
-        <p class="eyebrow">Cloud Round 3 · 32-vCPU Spot ($0.82/hr) &amp; Admission-Routed Rust Kernels (#85 / #86)</p>
+      <div class="cs-prose" id="scale-32vcpu" style="margin-top:30px">
+        <p class="eyebrow">32-vCPU Spot ($0.82/hr &middot; 3 TB NVMe) &amp; Admission-Routed Rust Kernels</p>
         <h3>360M+ public rows on 32-vCPU Spot + 3 TB RAID-0 NVMe</h3>
-        <p>Round 3 scaled up to <code>4&times; n2-highmem-8</code> in GCP <code>us-central1-a</code> (1 driver + 3 Spot workers = 32 vCPUs, 256 GB RAM, 3.0 TB local RAID-0 NVMe, ~$0.82/hr Spot vs $4.00/hr Snowflake Small) across 100M Polymarket trades, 113.05M Ethereum transactions, 27.6M StackOverflow posts, and 99.997M ClickBench hits:</p>
+        <p>On <code>4&times; n2-highmem-8</code> in GCP <code>us-central1-a</code> (1 driver + 3 Spot workers = 32 vCPUs, 256 GB RAM, 3.0 TB local RAID-0 NVMe, ~$0.82/hr Spot vs $4.00/hr Snowflake Small), Flashpoint ran 360M+ public rows across 100M Polymarket trades, 113.05M Ethereum transactions, 27.6M StackOverflow posts, and 99.997M ClickBench hits:</p>
       </div>
       <div class="cs-table-wrap">
         <table class="cs-table">
           <thead>
             <tr>
-              <th>32-vCPU Workload (360M+ Suite)</th>
+              <th>32-vCPU Workload (360M+ Public Rows)</th>
               <th>Stock Spark 4.0.2 AQE=true (32 vCPU)</th>
-              <th>Flashpoint #85 + #82 (32 vCPU, $0.82/hr)</th>
+              <th>Flashpoint (32 vCPU Spot, $0.82/hr)</th>
               <th>Cold Cost vs SF Small ($0.0667 min)</th>
               <th>SHA-256 Parity</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td><strong>M1a: 100M Polymarket &times; 6.62M Mkts &times; 627K Wallets</strong></td>
+              <td><strong>100M Polymarket &times; 6.62M Markets &times; 627K Wallets</strong></td>
               <td class="mono"><s>32,081.0 ms</s></td>
               <td class="mono" style="color:var(--green)">18,937.6 ms cold &middot; 14,572.5 ms warm (2.20&times;)</td>
               <td class="mono">$0.0043 vs <s>$0.0667</s> (15&times; cheaper)</td>
               <td class="mono">2480c17ceea7</td>
             </tr>
             <tr>
-              <td><strong>M1b: 100M Polymarket &times; 50K &plusmn;15m Windows (5T pairs)</strong></td>
-              <td class="mono"><s>27,520.7 ms</s> (R2 driver_collect)</td>
+              <td><strong>100M Polymarket &times; 50K &plusmn;15m Windows (5T pairs)</strong></td>
+              <td class="mono"><s>27,520.7 ms</s> (16-vCPU shuffled pre-agg)</td>
               <td class="mono" style="color:var(--accent)">4,388.9 ms cold &middot; 2,787.1 ms warm (9.87&times;)</td>
               <td class="mono">$0.0010 vs <s>$0.0667</s> (67&times; cheaper)</td>
               <td class="mono">dd3c74d4362a</td>
             </tr>
             <tr>
-              <td><strong>M2a: 113.05M ETH &times; 17.78M Addrs 3-Way Skew</strong></td>
+              <td><strong>113.05M ETH &times; 17.78M Addrs 3-Way Skew</strong></td>
               <td class="mono"><s>23,888.4 ms</s></td>
               <td class="mono" style="color:var(--green)">12,025.1 ms cold &middot; 11,538.0 ms warm (2.07&times;)</td>
               <td class="mono">$0.0027 vs <s>$0.0667</s> (24&times; cheaper)</td>
               <td class="mono">56cc4f384dc1</td>
             </tr>
             <tr>
-              <td><strong>M2b: 113.05M ETH &times; 100K &plusmn;30m Windows (11.3T pairs)</strong></td>
-              <td class="mono"><s>6,874.8 ms</s> (16-vCPU driver_collect)</td>
+              <td><strong>113.05M ETH &times; 100K &plusmn;30m Windows (11.3T pairs)</strong></td>
+              <td class="mono"><s>6,874.8 ms</s> (16-vCPU pre-agg collect)</td>
               <td class="mono" style="color:var(--accent)">4,019.7 ms cold &middot; 3,977.2 ms warm (1.73&times;)</td>
               <td class="mono">$0.0009 vs <s>$0.0667</s> (73&times; cheaper)</td>
               <td class="mono">aabe22285441</td>
             </tr>
             <tr>
-              <td><strong>M3: 27.6M StackOverflow 5-Way Cyclic Join</strong></td>
+              <td><strong>27.6M StackOverflow 5-Way Cyclic Join</strong></td>
               <td class="mono"><s>7,877.4 ms</s></td>
               <td class="mono" style="color:var(--green)">4,204.0 ms cold &middot; 3,773.5 ms warm (2.09&times;)</td>
               <td class="mono">$0.0010 vs <s>$0.0667</s> (70&times; cheaper)</td>
@@ -896,7 +896,7 @@
         <p>On the same Xeon Ice Lake NVMe hosts, <code>flashpoint-native-engine bench-physics</code> tested four admission-routed Rust kernels in <code>driver/native-engine/src/physics/</code> over 10,000,000 real Ethereum rows. <strong>L2-tiled prefix sums</strong> ran 2.17&times; faster than a 10M-row global sparse table (650.1 ms vs <s>1,413.0 ms</s>, SHA <code>37c03e5aef25</code>). <strong>Shredded Yannakakis (SYA)</strong> row-group dictionary bitsets cut probes 2.0&times; (5.09M vs 10.0M, 438.8 ms vs <s>609.1 ms</s>, SHA <code>8440e5aac747</code>). <strong>LeCo</strong> piecewise-linear residual coding compressed integer timestamps <strong>27.41&times;</strong> alongside <strong>2.10&times;</strong> <code>[u8; 20]</code> binary address packing, falling back losslessly to Frame-of-Reference or UTF-8 on noise and EIP-55 mixed-case strings. <strong>Primal-dual MoE skew routing</strong> flattened 16-worker hash skew from <strong>1.57&times; to 1.00&times;</strong> (SHA <code>14bca49c6b70</code>). <code>PhysicsAdmissionRouter</code> checks block entropy and dictionary selectivity first before activating a kernel.</p>
       </div>
       <figure class="diagram" style="margin:18px 0">
-        <img src="art/v4/physics-kernels-v4.svg" width="1200" height="800" loading="lazy" alt="Four-column summary of Round 3 Rust kernels and 32-vCPU Spot results: LeCo 27.41x integer residual ratio plus 2.10x Hex20 packing, SYA semi-join 438.8 ms versus 609.1 ms eager with 2.0x fewer probes, primal-dual MoE skew router dropping worker skew from 1.57x to 1.00x, and 32-vCPU Aqora plus NVMe running 113M ETH in 11.54s versus 23.89s stock.">
+        <img src="art/v4/physics-kernels-v4.svg" width="1200" height="800" loading="lazy" alt="Four-column summary of native Rust kernels and 32-vCPU Spot results: LeCo 27.41x integer residual ratio plus 2.10x Hex20 packing, SYA semi-join 438.8 ms versus 609.1 ms eager with 2.0x fewer probes, primal-dual MoE skew router dropping worker skew from 1.57x to 1.00x, and 32-vCPU Aqora plus NVMe running 113M ETH in 11.54s versus 23.89s stock.">
         <figcaption>Admission-routed Rust kernels (<code>driver/native-engine/src/physics/</code>) measured on 10M Xeon Ice Lake rows and 32-vCPU Spot.</figcaption>
       </figure>
 
@@ -2110,7 +2110,7 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
       { k: 'ClickBench Warm NVMe', ratio: wf.clickbench.sf_sm_warm_s / wf.clickbench.fp_warm_s, win: true, c: '#F3701E', txt: '1.77x faster warm (' + wf.clickbench.fp_warm_s + 's vs 31.7s)', tip: wf.clickbench.detail_warm },
       { k: '8-Client BI Burst', ratio: wf.burst8.sf_sm_wall_s / wf.burst8.fp_wall_s, win: true, c: '#F3701E', txt: '53.3s vs 52.3s wall \u00b7 $0.0049 vs $0.067 (13.7x cheaper)', tip: 'Flashpoint 53.3s ($0.0049) vs Snowflake Small warm 52.3s ($0.067 min)' },
       { k: '560M Warm NVMe', ratio: wf.taxi560m.sf_sm_warm_s / wf.taxi560m.fp_warm_s, win: false, c: '#4B607F', txt: '0.97x speed (31.6s vs 30.6s · 8.2x cheaper/hr)', tip: wf.taxi560m.detail_warm },
-      { k: '280M Warm (pre-NVMe)', ratio: wf.taxi280m.sf_sm_warm_s / wf.taxi280m.fp_warm_s, win: false, c: '#4B607F', txt: 'SF Small 1.38x (25.0s vs 34.5s RAM)', tip: 'Pre-NVMe RAM baseline: Snowflake Small warm (97.2% SSD) 25.0s vs Spark RAM 34.5s' }
+      { k: '280M Warm (RAM-only)', ratio: wf.taxi280m.sf_sm_warm_s / wf.taxi280m.fp_warm_s, win: false, c: '#4B607F', txt: 'SF Small 1.38x (25.0s vs 34.5s RAM)', tip: 'RAM-only baseline: Snowflake Small warm (97.2% SSD) 25.0s vs Spark RAM 34.5s' }
     ];
 
     var w = 840, h = rows.length * 32 + 54, m = { t: 22, r: 225, b: 30, l: 175 };
@@ -2303,7 +2303,7 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
       hero: { kick: 'Raw data', title: 'Every number.<br>Including the losses.',
         sub: 'Cold, warm, and cost tabs for six workloads against Snowflake — the appendix bears the burden of proof.',
         stats: [['32.3×', 'fastest cold speedup — 10.3s vs 333.0s Snowflake Small'], ['1.77×', 'ClickBench warm — 17.9s vs 31.7s Small'], ['264×', 'cheapest cold query — $0.0014 vs $0.3700']],
-        bullets: [['Cold —', 'cache off, warehouse just resumed: Flashpoint’s strongest axis. <a class="cite" href="#ref-anyblob">[AnyBlob]</a>'], ['Warm —', 'repeat queries are close; Snowflake Small leads the pre-NVMe 280M repeat, NVMe warm leads ClickBench + range.'], ['Cost —', 'fractions of a cent vs dimes at list prices.']] } },
+        bullets: [['Cold —', 'cache off, warehouse just resumed: Flashpoint’s strongest axis. <a class="cite" href="#ref-anyblob">[AnyBlob]</a>'], ['Warm —', 'repeat queries are close; Snowflake Small leads the RAM-only 280M repeat, NVMe warm leads ClickBench + range.'], ['Cost —', 'fractions of a cent vs dimes at list prices.']] } },
     { id: 'platform', n: '08', t: 'Worksheet, DAG, payback', sub: 'The product around the engine',
       hero: { kick: 'The product', title: 'Worksheet. Profile.<br>Payback.',
         sub: 'The warehouse surface Spark always lacked — built on the same Spot engine the benchmarks ran on.',

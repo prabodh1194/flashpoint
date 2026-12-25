@@ -199,7 +199,7 @@ spark.sql(<span class="s">"SELECT region, sum(amount) FROM orders GROUP BY regio
             <li><strong>Query profiles:</strong> top-down operator trees pulled directly from Spark UI <code>:4040</code>.</li>
             <li><strong>Per-second metering:</strong> DynamoDB/Firestore meter ticks beside Cost Explorer on <code>/costs</code>.</li>
             <li><strong>Direct gRPC:</strong> Spark Connect endpoints for PySpark notebooks and DataFrame scripts.</li>
-            <li><strong>Spot shuffle survival &amp; Rust V2:</strong> <code>CometHybridShuffleManager</code> recovers preempted Spot workers from S3/GCS manifests (verified under live <code>SIGKILL</code> in 11.10s), and <code>driver/native-engine/</code> adds L2-tiled <code>RangePrefixAggExec</code> plus <code>.fpsidecar</code>/<code>.fplqcol</code> NVMe scans.</li>
+            <li><strong>Spot shuffle survival &amp; Rust NVMe scans:</strong> <code>CometHybridShuffleManager</code> recovers preempted Spot workers from S3/GCS manifests (verified under live <code>SIGKILL</code> in 11.10s), and <code>driver/native-engine/</code> adds L2-tiled <code>RangePrefixAggExec</code> plus <code>.fpsidecar</code>/<code>.fplqcol</code> NVMe scans.</li>
           </ul>
         </div>
       </div>
