@@ -78,7 +78,7 @@
     <section class="step slide-paper" id="step-0">
       <span class="num">step 0</span>
       <h2>Prerequisites</h2>
-      <p>You need <code>git</code>, Python 3.12+ with <code>uv</code> (<a href="https://docs.astral.sh/uv/#installation">install uv</a>), and JDK 17 or 21 (Spark 4.0.2 fails on Java 24+). Plan on about 8 GB of free disk for the demo parquet files and about 4 GB of free RAM for the JVM.</p>
+      <p>You need <code>git</code>, Python 3.12+ with <code>uv</code> (<a href="https://docs.astral.sh/uv/#installation">install uv</a>), and JDK 17 or 21 (Spark 4.0.2 fails on Java 24+). Budget ~8 GB free disk for the parquet files and ~4 GB free RAM for the JVM.</p>
       <pre data-label="Terminal · check"><span class="c"># check what you have</span>
 git --version
 python3 --version
@@ -86,7 +86,7 @@ uv --version
 java -version</pre>
       <div class="stuck">
         <div class="head"><b>Stuck?</b></div>
-        <p>Homebrew installs newer JDKs by default, so point <code>JAVA_HOME</code> at <code>openjdk@17</code> or <code>openjdk@21</code> if Spark refuses to start.</p>
+        <p>On macOS, Homebrew defaults to a newer JDK. Set <code>JAVA_HOME</code> to <code>openjdk@17</code> or <code>openjdk@21</code> if Spark exits on boot.</p>
         <a class="ds" href="https://chat.deepseek.com/" target="_blank" rel="noopener">Open DeepSeek chat</a>
         <pre>macOS: I installed JDK via `brew install openjdk` and need JDK 17 or 21 for Apache Spark 4.0.2. What's the exact Homebrew command to install openjdk@17, and how do I point Spark at it (JAVA_HOME + PATH)?</pre>
       </div>
@@ -109,9 +109,9 @@ cd flashpoint</pre>
     <section class="step slide-dark" id="step-2">
       <span class="num">step 2</span>
       <h2>Run the one-shot script</h2>
-      <p>Run <code>python3 scripts/e2e_demo.py</code> to boot Spark Connect, seed the data, start the gateway, and run the join query.</p>
+      <p>Run <code>python3 scripts/e2e_demo.py</code>. It starts Spark Connect on <code>:15002</code>, seeds customers and orders, boots the FastAPI gateway on <code>:8080</code>, and runs the join.</p>
       <pre>python3 scripts/e2e_demo.py</pre>
-      <p>Expected end of output (durations vary by machine):</p>
+      <p>Tail of stdout (timings depend on CPU):</p>
       <pre>── step 5/5 ── running the join/group-by query
 query id:   faae3bb101fa8e1e
 columns:    ['region', 'cnt']
@@ -121,10 +121,10 @@ profile:    21 nodes, 17 with column treatments
 plan tree root: AdaptiveSparkPlan
 
 done.</pre>
-      <p>Pass <code>--keep</code> to leave the servers running, <code>--reseed</code> to regenerate demo data, or <code>--skip-seed</code> if the files already exist, and press <code>Ctrl-C</code> to tear everything down.</p>
+      <p>Flags: <code>--keep</code> leaves servers running after exit, <code>--reseed</code> regenerates <code>/tmp/spark-data</code>, and <code>--skip-seed</code> reuses existing parquet files. Press <code>Ctrl-C</code> to stop.</p>
       <div class="stuck">
         <div class="head"><b>Stuck?</b></div>
-        <p>Logs go to <code>/tmp/flashpoint-demo/*.log</code>, and most failures come from a stale server holding port 15002 or 8080 or from a mismatched JDK.</p>
+        <p>Check <code>/tmp/flashpoint-demo/*.log</code> on errors. Usually a leftover process holds port <code>15002</code> or <code>8080</code>, or <code>java -version</code> isn't 17 or 21.</p>
         <a class="ds" href="https://chat.deepseek.com/" target="_blank" rel="noopener">Open DeepSeek chat</a>
         <pre>I ran `python3 scripts/e2e_demo.py` from the flashpoint repo root. It fails at booting the Spark Connect server: [paste the last 15 lines of /tmp/flashpoint-demo/spark-connect.log here]. I'm on macOS with Homebrew JDK [your java -version]. What's wrong?</pre>
       </div>
@@ -133,7 +133,7 @@ done.</pre>
     <section class="step slide-gallery" id="step-3">
       <span class="num">step 3</span>
       <h2>Manual path</h2>
-      <p>If you want to start each process by hand, sync gateway dependencies with <code>uv</code> and open terminals A to D:</p>
+      <p>To launch each process manually, sync <code>gateway/</code> with <code>uv</code> and open four terminals:</p>
       <pre data-label="Terminal · gateway deps">uv sync --directory gateway</pre>
       <p><b>Terminal A:</b> Boot the Spark Connect server using JDK 17 or 21.</p>
       <pre data-label="Terminal · JAVA_HOME">export JAVA_HOME=$(/usr/libexec/java_home -v 21)   <span class="c"># or 17</span>
@@ -143,7 +143,7 @@ bin/spark-class org.apache.spark.deploy.SparkSubmit \
   --conf spark.ui.port=4040 \
   --class org.apache.spark.sql.connect.service.SparkConnectServer \
   spark-internal</pre>
-      <p><b>Terminal B:</b> Seed the demo parquet data (this connects to the server and then exits).</p>
+      <p><b>Terminal B:</b> Seed <code>/tmp/spark-data/customers</code> and <code>orders</code> (connects to <code>:15002</code> and exits).</p>
       <pre>cd flashpoint
 gateway/.venv/bin/python -c "
 from pyspark.sql import SparkSession
@@ -159,11 +159,11 @@ s.range(10000000).selectExpr(
     \"CAST(date_add(CAST('2024-01-01' AS DATE), CAST(id % 365 AS INT)) AS STRING) AS order_date\",
 ).write.mode('overwrite').parquet('/tmp/spark-data/orders')
 print('seeded')"</pre>
-      <p><b>Terminal C:</b> Start <code>gateway/local_dev.py</code> with cloud calls mocked and an in-memory store.</p>
+      <p><b>Terminal C:</b> Start <code>gateway/local_dev.py</code> (mocked AWS/GCP calls, in-memory store).</p>
       <pre>cd gateway
 .venv/bin/python local_dev.py</pre>
       <div class="note"><b>Register views via the gateway:</b> Spark Connect sessions are isolated, so a temporary view created by your seeding client isn't visible to the gateway's session.</div>
-      <p><b>Terminal D:</b> Create the <code>demo</code> warehouse, register the parquet paths as temporary views via the gateway, and run the join query.</p>
+      <p><b>Terminal D:</b> POST <code>/warehouses</code> for <code>demo</code>, register the parquet views on <code>:8080</code>, and run the join.</p>
       <pre data-label="Terminal · warehouse API">curl -s -X POST localhost:8080/warehouses -H 'Content-Type: application/json' \
   -d '{"name":"demo","size":"S"}'
 
@@ -179,8 +179,8 @@ curl -s -X POST localhost:8080/warehouses/demo/query -H 'Content-Type: applicati
 
     <section class="step slide-paper" id="step-4">
       <span class="num">step 4</span>
-      <h2>Open the UI and view the profile</h2>
-      <p>With the gateway running (from <code>--keep</code> or terminal C), install and start the web app:</p>
+      <h2>Start the Vite web UI</h2>
+      <p>Leave <code>--keep</code> or Terminal C running, then boot <code>web/</code>:</p>
       <pre>cd web
 npm install
 npm run dev</pre>
@@ -190,7 +190,7 @@ npm run dev</pre>
     <section class="step slide-ember" id="step-5">
       <span class="num">step 5</span>
       <h2>Teardown</h2>
-      <p>If you ran the script, pressing <code>Ctrl-C</code> in its terminal stops everything. If you started processes by hand, kill the listeners on ports 15002 and 8080.</p>
+      <p>Press <code>Ctrl-C</code> in the <code>e2e_demo.py</code> terminal, or kill listeners on ports <code>15002</code> and <code>8080</code> if started manually.</p>
       <pre data-label="Terminal · stop"><span class="c"># if you used the script: Ctrl-C in its terminal is enough</span>
 # by hand: stop each process, then free the ports
 lsof -nP -iTCP:15002 -sTCP:LISTEN | awk 'NR==2{print $2}' | xargs kill
@@ -207,7 +207,7 @@ lsof -nP -iTCP:8080  -sTCP:LISTEN | awk 'NR==2{print $2}' | xargs kill</pre>
   <section class="slide slide-dark">
     <div class="wrap">
       <div id="waitlist" style="margin-top:48px;border:1px solid var(--hairline-strong);border-radius:16px;padding:48px 28px;background:#14161D;border-top:8px solid #F3701E">
-        <h2 class="poster-title" style="font-size:clamp(36px,5vw,72px)">See your queries<br>beat your bill.</h2>
+        <h2 class="poster-title" style="font-size:clamp(36px,5vw,72px)">Hosted access<br>waitlist.</h2>
         <form class="waitlist-form" action="https://waitlist.flashpointdb.com" method="post" aria-label="Join the waitlist" style="max-width:560px;margin-top:26px">
           <label class="hp" for="wl-hp">Leave this field empty</label>
           <input class="hp" id="wl-hp" type="text" name="company_url" tabindex="-1" autocomplete="off">
@@ -215,8 +215,8 @@ lsof -nP -iTCP:8080  -sTCP:LISTEN | awk 'NR==2{print $2}' | xargs kill</pre>
           <input id="wl-email" type="email" name="email" required placeholder="you@company.com" autocomplete="email">
           <button class="btn primary" type="submit">Join the waitlist</button>
         </form>
-        <p class="form-note">One email when your early-access batch opens. No spam, ever.</p>
-        <p class="foot-note">Engineers: <a href="/quickstart.html">run the local demo →</a> · <a href="/deploy.html">deploy guide →</a></p>
+        <p class="form-note">Early-access batch invites go out by email.</p>
+        <p class="foot-note">Self-host: <a href="/quickstart.html">local laptop demo →</a> · <a href="/deploy.html">OpenTofu deploy guide →</a></p>
       </div>
     </div>
   </section>

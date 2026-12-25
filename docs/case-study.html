@@ -72,7 +72,7 @@
     <div class="wrap">
       <p class="eyebrow">LLM-synthesized Spark plans &middot; 16-vCPU Spot $0.33/hr vs Snowflake Small $4.00/hr</p>
       <h1 style="max-width:19ch"><em>303M dataset rows</em> on four VMs for under half a cent per query.</h1>
-      <p class="sub" style="max-width:60ch">Flashpoint feeds raw <code>EXPLAIN</code> plans to an LLM off the query path (your key, your chosen provider) to write per-pipeline Spark hooks, and every hook must pass SHA-256 parity before it runs. A cold 280M-row join drops to ~$0.004; a 14.3-minute range join drops to 3.1s.</p>
+      <p class="sub" style="max-width:60ch">Flashpoint feeds raw <code>EXPLAIN</code> plans to an LLM off the query path (your key, your chosen provider) to write per-pipeline Spark hooks, and every hook must pass SHA-256 parity before it runs. A cold 280M-row join drops to ~$0.004, and a 14.3-minute range join drops to 3.1s.</p>
       <div class="cta">
         <a class="btn primary" href="deploy.html">Deploy on AWS / GCP</a>
         <a class="alt" href="#data">Jump to benchmarks &rsaquo;</a>
@@ -133,7 +133,7 @@
           <div class="story-body">
             <span class="story-state">Active &middot; Verify</span>
             <h3>Check SHA-256 parity before any rule ever ships</h3>
-            <p>A broken optimization fails in staging, never in production. Both plans run cold on unbuffered GCS Parquet under identical inputs, and the gateway hashes the collected columns and rows as returned into a 16-character SHA-256 digest (<code>fda85eadf412</code> on 22 corridor rows, <code>b7e9caa1de73</code> on 48 range rows; float-summation order on stock 200-partition runs is the one documented exception). Unverified guesses stay out: an unchecked pre-aggregation caused Comet <code>exit 134</code> on ClickBench and OOM errors on 560M Taxi.</p>
+            <p>A broken optimization fails in staging, never in production. Both plans run cold on unbuffered GCS Parquet under identical inputs, and the gateway hashes the collected columns and rows as returned into a 16-character SHA-256 digest (<code>fda85eadf412</code> on 22 corridor rows, <code>b7e9caa1de73</code> on 48 range rows, with float-summation order on stock 200-partition runs as the one exception). Unverified guesses stay out: an unchecked pre-aggregation caused Comet <code>exit 134</code> on ClickBench and OOM errors on 560M Taxi.</p>
           </div>
         </article>
 
@@ -141,7 +141,7 @@
           <div class="step-n">04</div>
           <div class="story-body">
             <span class="story-state">Verified &middot; Drop shuffle &amp; warm cache</span>
-            <h3>280.64M drops 3.08&times; cold (3.62&times; warm vs cold stock); 41.17M range drops 272.9&times;</h3>
+            <h3>280.64M drops 3.08&times; cold (3.62&times; warm vs cold stock), 41.17M range drops 272.9&times;</h3>
             <p>Once verified, the hook cuts 5.26 GB of cross-node shuffle down to <code>232.3 MB</code> cold (and shares one <code>BroadcastStageCache</code> copy in worker RAM across warm repeats). Non-equi time windows split into 1-hour floor buckets automatically inside <code>RangeBucketOptimizerRule</code>.</p>
             <div class="meters">
               <div class="mbox">
@@ -164,7 +164,7 @@
           <div class="story-body">
             <span class="story-state">Active &middot; Auto-tune live queries</span>
             <h3>Closed-loop telemetry arms safe flags by Run 2</h3>
-            <p>Even with no LLM call at all, setting <code>autoTelemetry=true</code> inspects Run 1 in the driver JVM and arms direct broadcasts with 128 MB runtime filters, broadcast reuse, plus 16 shuffle partitions for Run 2 (<code>129.5s &rarr; 49.0s</code> end-to-end; the SortExec stage is gone from the plan).</p>
+            <p>Even with no LLM call at all, setting <code>autoTelemetry=true</code> inspects Run 1 in the driver JVM and arms direct broadcasts with 128 MB runtime filters, broadcast reuse, plus 16 shuffle partitions for Run 2 (<code>129.5s &rarr; 49.0s</code> end-to-end, with SortExec gone from the plan).</p>
             <pre data-label="Telemetry JSON · run 1" class="codeblk">[FP-TELEMETRY] { "wall_ms": 128947.1, "sort_ms": 732932, "shuffle_written_mb": 5264.69, "bottleneck": "HashAggregate",
   <span class="hi">"armed"</span>: ["directBroadcastJoin", "runtimeBroadcastMb=128", "runtimeFilter", "reuseBroadcast(cached=1)", "tightShufflePartitions=16"] }</pre>
           </div>
@@ -297,7 +297,7 @@
             <tr>
               <td>1. Baseline (Stock Spark)</td>
               <td>Apache Spark 4.0.2 (JVM)</td>
-              <td>Default AQE on with a 10 MB broadcast cap, 200 shuffle partitions, and cold GCS reads, zero SQL hints.</td>
+              <td>Default AQE on with a 10 MB broadcast cap and 200 shuffle partitions on cold GCS reads, zero SQL hints.</td>
               <td>Control group</td>
             </tr>
             <tr>
@@ -342,12 +342,12 @@
         <div class="chart-head">
           <div>
             <h3>Spot Cluster Shuffle Visualizer</h3>
-            <p class="chart-caption">Same 4-node cluster, four plans: stock shuffles 5,264.7 MB worker-to-worker; tuned plans read locally and broadcast once (349 MB plain Spark · 232.3 MB with Comet).</p>
+            <p class="chart-caption">Same 4-node cluster, four plans: stock shuffles 5,264.7 MB worker-to-worker while tuned plans read locally and broadcast once (349 MB plain Spark · 232.3 MB with Comet).</p>
           </div>
         </div>
         <figure class="diagram" style="margin-top:18px">
           <img src="art/v4/shuffle-visualizer-v4.svg" alt="Four cluster panels to scale: stock mesh shuffle 5.26 GB, Comet alone 3.95 GB, Flashpoint plain local reads 349 MB, Flashpoint+Comet local reads 232 MB." loading="lazy" width="1200" height="800">
-          <figcaption>Mesh density encodes shuffle volume — same cluster, less movement.</figcaption>
+          <figcaption>Mesh density encodes shuffle volume on the same 4-node cluster.</figcaption>
         </figure>
       </div>
       </div>
@@ -377,7 +377,7 @@
     <div class="wrap">
       <div class="cs-prose">
         <p class="eyebrow">04 / 280M Join &amp; BI Burst</p>
-        <h2>First run drops the shuffle; repeat queries share the broadcast.</h2>
+        <h2>First run drops the shuffle, repeat queries share the broadcast.</h2>
         <p>Stage 15 outputs 252.7 MB of compressed shuffle across 14.94M corridor keys. That fits inside 10 GiB Spot workers instead of shuffling 4.15 GB of FHVHV rows across the cluster.</p>
       </div>
 
@@ -409,21 +409,21 @@
           </div>
         </div>
         <div class="chart-svg" id="chart-mega-matrix"></div>
-        <div class="chart-detail" id="mega-detail" role="status"><strong>280.64M Join (Warm Memory)</strong> · 34,485.7 ms ($0.0032) · Exec 355.5s · Shuffle 232.26 MB · SHA-256 fda85eadf412 — tap or focus a bar for its numbers</div>
+        <div class="chart-detail" id="mega-detail" role="status"><strong>280.64M Join (Warm Memory)</strong> · 34,485.7 ms ($0.0032) · Exec 355.5s · Shuffle 232.26 MB · SHA-256 fda85eadf412 · tap or focus a bar for its numbers</div>
         <div class="chart-legend">
           <span><i style="background:#646E7A"></i>Baseline / Comet Alone</span>
           <span><i style="background:#DB5227"></i>Flashpoint &middot; Plain Spark (Cold)</span>
           <span><i style="background:#F3701E"></i>Flashpoint &middot; Plain Spark (Warm)</span>
           <span><i style="background:#F3701E"></i>Flashpoint + Comet (Warm)</span>
         </div>
-        <p style="font-size:12.5px;color:var(--ink-3);margin:10px 0 0;max-width:68ch">Cold rows: first run on a suspended warehouse — the single-query plan-rewrite win (129.5s &rarr; 48.2s). Warm rows: repeat runs reusing NVMe / BroadcastStageCache — no rewrite, cache only (36.6s / 34.5s). *Comet-alone digest <code>10a99ebdf4ad</code> flips with IEEE-754 AVG summation order over 200 shuffle partitions — same values, different float accumulation order; broadcast-rewritten runs converge to <code>fda85eadf412</code> on both engines (parity note below).</p>
+        <p style="font-size:12.5px;color:var(--ink-3);margin:10px 0 0;max-width:68ch">Cold rows: first run on a suspended warehouse, showing the single-query plan-rewrite win (129.5s &rarr; 48.2s). Warm rows: repeat runs reusing NVMe / BroadcastStageCache with cache only (36.6s / 34.5s). *Comet-alone digest <code>10a99ebdf4ad</code> flips with IEEE-754 AVG summation order over 200 shuffle partitions (same values, different float accumulation order), and broadcast-rewritten runs converge to <code>fda85eadf412</code> on both engines (parity note below).</p>
       </div>
 
       <div class="chart-box">
         <div class="chart-head">
           <div>
             <h3>Interactive Physical Operator Plan Diff (280.64M Corridor Join)</h3>
-            <p class="chart-caption">Step through Spark's physical plan before and after the rewrite; hover or click any node for Spark UI metrics.</p>
+            <p class="chart-caption">Step through Spark's physical plan before and after the rewrite, and hover or click any node for Spark UI metrics.</p>
           </div>
           <div class="chart-controls" aria-label="Operator plan diff toggle">
             <button class="chart-btn" type="button" data-dag="stock">Baseline Plan (21 stages)</button>
@@ -496,8 +496,8 @@
   <div class="cs-prose">
         <p class="eyebrow">Live Linux x86_64 GCP · 16-vCPU parity</p>
         <h3>Native Rust kernel: range joins without exploding rows</h3>
-        <p><code>RangePrefixAggExec</code> replaces join-then-explode with FIRAS prefix sums plus a disjoint sparse table answered in a cached-handle Rust JNI kernel (<code>catch_unwind</code> + <code>SUM_F64</code> non-finite guarded): <strong>0 exploded rows</strong> where stock Spark materializes pair explosions. Live on 16-vCPU GCP Spot over 8.12M real Ethereum rows &times; 14,300 minute windows (116B candidate pairs), <code>RangePrefixAggExec</code> cut latency from 5,872.2 ms (<code>RangeBucket</code>) to <strong>1,123.9 ms cold / 1,125.7 ms warm</strong> — beating Native Snowflake FDN <code>SMALL</code> (3,550.3 ms cold / 2,007.8 ms warm) by <strong>3.16&times; cold / 1.78&times; warm</strong> with bit-exact SHA-256 <code>8aa3eeb9bdbb</code>. On 28.25M ETH &times; 20,000 windows (565B pairs), it beat <code>RangeBucket</code> 3.0&times; (3.54s vs 10.60s).</p>
-        <p>The same Rust library ships as Spark DataSource V2 (<code>format("flashpoint-liquid")</code>) and was verified live on 8.12M Linux x86_64 ETH rows: an unseen block range <code>[5550000, 5551500]</code> after warming <code>[5545000, 5546500]</code> ran <strong>3.06&times;</strong> faster via driver <code>.fpsidecar</code> pruning (784.6 ms vs 2,399.1 ms) and <strong>4.02&times;</strong> via filter-agnostic <code>.fplqcol</code> (596.4 ms); negative Bloom probes launched <strong>0 tasks</strong> (173.8 ms vs 539.9 ms, 3.11&times;); and V2 L3 direct-array <code>GROUP BY</code> eliminated <code>HashAggregateExec</code> across 103,951 groups (<strong>713.0 ms warm vs 1,938.9 ms</strong> stock, 2.72&times;).</p>
+        <p><code>RangePrefixAggExec</code> replaces join-then-explode with FIRAS prefix sums plus a disjoint sparse table answered in a cached-handle Rust JNI kernel (<code>catch_unwind</code> + <code>SUM_F64</code> non-finite guarded): <strong>0 exploded rows</strong> where stock Spark materializes pair explosions. Live on 16-vCPU GCP Spot over 8.12M real Ethereum rows &times; 14,300 minute windows (116B candidate pairs), <code>RangePrefixAggExec</code> cut latency from 5,872.2 ms (<code>RangeBucket</code>) to <strong>1,123.9 ms cold / 1,125.7 ms warm</strong>, beating Native Snowflake FDN <code>SMALL</code> (3,550.3 ms cold / 2,007.8 ms warm) by <strong>3.16&times; cold / 1.78&times; warm</strong> with bit-exact SHA-256 <code>8aa3eeb9bdbb</code>. On 28.25M ETH &times; 20,000 windows (565B pairs), it beat <code>RangeBucket</code> 3.0&times; (3.54s vs 10.60s).</p>
+        <p>The same Rust library ships as Spark DataSource V2 (<code>format("flashpoint-liquid")</code>) and was verified live on 8.12M Linux x86_64 ETH rows: an unseen block range <code>[5550000, 5551500]</code> after warming <code>[5545000, 5546500]</code> ran <strong>3.06&times;</strong> faster via driver <code>.fpsidecar</code> pruning (784.6 ms vs 2,399.1 ms) and <strong>4.02&times;</strong> via filter-agnostic <code>.fplqcol</code> (596.4 ms), negative Bloom probes launched <strong>0 tasks</strong> (173.8 ms vs 539.9 ms, 3.11&times;), and V2 L3 direct-array <code>GROUP BY</code> eliminated <code>HashAggregateExec</code> for 103,951 groups (<strong>713.0 ms warm vs 1,938.9 ms</strong> stock, 2.72&times;).</p>
         <p>Live Linux <code>CometNativeShuffle</code> Spot durability (#77) also passed on 16-vCPU GCP: with <code>CometNativeScan</code> + <code>CometExchange</code> + <code>CometNativeShuffle</code> + <code>CometSortMergeJoin</code> active in <code>EXPLAIN</code>, <code>worker-2</code> (<code>10.10.0.4</code>, executor 0) was killed via <code>SIGKILL</code> mid-query, triggering <code>[FP-HYDRATE-PROACTIVE] dead=0 relocating=28 map outputs</code> across 31 GCS manifests and finishing in <strong>11.10s</strong> (vs 11.39s clean, <code>max_stage_attempts = 1</code>, exact SHA <code>d9d4da188801</code>).</p>
       </div>
 
@@ -508,7 +508,7 @@
     <div class="wrap">
       <div class="cs-prose">
         <p class="eyebrow">06 / Adaptive Tuning</p>
-        <h2>Run #1 learns; Run #2 tunes itself from one flag.</h2>
+        <h2>Run #1 learns, Run #2 tunes itself from one flag.</h2>
         <p>Pass <code>autoTelemetry=true</code> on the driver with no SQL edits or manual config work. An observer watches Run #1 stage counters, caches small lookups under a 128 MB cap, and turns on matching plan rules before Run #2 starts.</p>
       </div>
 
@@ -638,7 +638,7 @@
               <td class="mono">160,831.2 ms cold<br>153,970.8 ms warm</td>
               <td class="mono" style="color:var(--green)">76,497.0 ms cold<br>64,660.7 ms warm (v2: 45.3s*)</td>
               <td class="mono" style="color:var(--green)">61,943.5 ms cold<br>54,012.3 ms warm @ 12g</td>
-              <td style="font-size:12.5px">Earlier run (pre-NVMe, older Comet) — Comet 1.2.0 + NVMe lands 38.6s cold in the Snowflake table below. <code>512 MB</code> <code>BroadcastStageCache</code> and <code>ShuffleQueryStageExec</code> unwrap restored <code>[FP-SWAP-HIT]</code> on both engines: Comet cut shuffle <code>8,330.0 &rarr; 528.9 MB</code> (0 MB spill vs 9,737.8 MB JVM SMJ), while plain JVM hit <code>689.9 MB</code> shuffle (an earlier <code>v2</code> slice ran 45.3s* warm at 181.9 MB shuf).</td>
+              <td style="font-size:12.5px">Earlier run (pre-NVMe, older Comet): Comet 1.2.0 + NVMe lands 38.6s cold in the Snowflake table below. <code>512 MB</code> <code>BroadcastStageCache</code> and <code>ShuffleQueryStageExec</code> unwrap restored <code>[FP-SWAP-HIT]</code> on both engines: Comet cut shuffle <code>8,330.0 &rarr; 528.9 MB</code> (0 MB spill vs 9,737.8 MB JVM SMJ), while plain JVM hit <code>689.9 MB</code> shuffle (an earlier <code>v2</code> slice ran 45.3s* warm at 181.9 MB shuf).</td>
             </tr>
             <tr>
               <td><strong>ClickBench (99.997M &times; 105 cols)</strong><br><span style="color:var(--ink-3);font-size:12px">14.8 GB hits.parquet &middot; sha dfd27c2250eb</span></td>
@@ -646,7 +646,7 @@
               <td class="mono">48,796.8 ms cold<br>36,935.0 ms warm</td>
               <td class="mono">51,439.0 ms cold<br><span style="color:var(--green)">40,321.1 ms warm</span></td>
               <td class="mono" style="color:var(--green)">49,600.7 ms cold<br>35,591.4 ms warm</td>
-              <td style="font-size:12.5px">Earlier run (pre-NVMe) — Comet 1.2.0 + NVMe lands 26.9s cold in the Snowflake table below. Async <code>/dev/shm</code> caching in <code>FlashpointCachedGcsFS</code> plus <code>readVectored</code> cut JVM ClickBench to 51.4s / 40.3s, ahead of stock. Comet + Hooks ran 49.6s / 35.6s warm to beat Comet alone at 36.9s warm; an earlier bespoke JVM <code>BroadcastStageCache</code> hit 31.2s* warm.</td>
+              <td style="font-size:12.5px">Earlier run (pre-NVMe): Comet 1.2.0 + NVMe lands 26.9s cold in the Snowflake table below. Async <code>/dev/shm</code> caching in <code>FlashpointCachedGcsFS</code> plus <code>readVectored</code> cut JVM ClickBench to 51.4s / 40.3s, ahead of stock. Comet + Hooks ran 49.6s / 35.6s warm to beat Comet alone at 36.9s warm, and an earlier bespoke JVM <code>BroadcastStageCache</code> hit 31.2s* warm.</td>
             </tr>
             <tr>
               <td><strong>FineWeb 10BT (28.5 GB, ~15.7M pages)</strong><br><span style="color:var(--ink-3);font-size:12px">15 Parquet shards &middot; sha 74c45458ec89</span></td>
@@ -748,7 +748,7 @@
           </div>
         </div>
         <div class="chart-svg" id="chart-snowflake"></div>
-        <div class="chart-detail" id="winloss-detail" role="status"><strong>280M Warm (pre-NVMe)</strong> · SF Small 1.38x (25.0s vs 34.5s RAM) — the loss we still show; tap or focus a bar for its numbers</div>
+        <div class="chart-detail" id="winloss-detail" role="status"><strong>280M Warm (pre-NVMe)</strong> · SF Small 1.38x (25.0s vs 34.5s RAM) · the loss we still show; tap or focus a bar for its numbers</div>
         <div class="chart-legend" id="sf-chart-legend">
           <span><i style="background:#4B607F"></i>Snowflake Warm SSD Lead (&lt;1.0x)</span>
           <span><i style="background:#76828E"></i>Snowflake X-Small ($2.00/hr list)</span>
@@ -765,7 +765,7 @@
         </div>
       </details>
 
-      <p style="font-size:13.5px;color:var(--ink-2);margin:14px 0 0;max-width:74ch">Cold GCS scans favor Flashpoint across every join and range test above, and Flashpoint's bucket rewrite holds warm range leads too (13.6&times; vs Small warm 42.3s; 157&times; vs X-Small warm 492.5s). Repeat warm non-range scans: Snowflake Small still leads the pre-NVMe 280M repeat (25.0s vs 34.5s); with NVMe, Flashpoint warm leads ClickBench (17.9s vs 31.7s). Ratios computed from millisecond timings. <a href="https://github.com/prabodh1194/flashpoint/blob/main/docs/adr-0002-nvme-warm-cache.md" target="_blank" rel="noopener">See ADR-0002</a> for the consistent-hash NVMe columnar cache design targeting that warm gap.</p>
+      <p style="font-size:13.5px;color:var(--ink-2);margin:14px 0 0;max-width:74ch">Cold GCS scans favor Flashpoint on every join and range test above, and Flashpoint's bucket rewrite keeps warm range leads too (13.6&times; vs Small warm 42.3s, 157&times; vs X-Small warm 492.5s). Repeat warm non-range scans: Snowflake Small still leads the pre-NVMe 280M repeat (25.0s vs 34.5s), while with NVMe, Flashpoint warm leads ClickBench (17.9s vs 31.7s). Ratios computed from millisecond timings. <a href="https://github.com/prabodh1194/flashpoint/blob/main/docs/adr-0002-nvme-warm-cache.md" target="_blank" rel="noopener">See ADR-0002</a> for the consistent-hash NVMe columnar cache design targeting that warm gap.</p>
 
       <div class="econ-callout" id="unit-economics">
         <div class="econ-head">
@@ -801,13 +801,13 @@
             </ul>
           </div>
         </div>
-        <p class="econ-foot">Per-query cost divides compute-only wall seconds by cluster rate, with Snowflake's documented 60-second minimum credit charge per warehouse resume applied to cold starts and minimum single-query bursts.</p>
+        <p class="econ-foot">Per-query cost divides compute-only wall seconds by cluster rate, with Snowflake's 60-second minimum credit charge per warehouse resume applied to cold starts and minimum single-query bursts.</p>
       </div>
 
             <div class="cs-prose">
         <p class="eyebrow">Live cloud · 16-vCPU parity (4-for-4 vs Native FDN)</p>
         <h3>Zero-migration Snowflake FDN offload</h3>
-        <p>Already on Snowflake? The same tables mirror to your bucket via verbatim <code>gateway/planner/fdn_ddl.py</code> Dynamic Iceberg Table DDL (<code>REFRESH_MODE = INCREMENTAL INITIALIZE = ON_CREATE</code>, 15-minute lag; live QID <code>01c90452-...507e</code>, 8,118,122 rows in 22.02s) while a fail-closed router (<code>gateway/planner/fdn_*.py</code>) allows only allowlisted SQL shapes to execute on Spot Spark — everything else stays on Snowflake. Mirrors promote <code>CANARY &rarr; ACTIVE</code> only on SHA-256 proof, RAP/DDM tables are refused outright, and GCP STS <code>CredentialAccessBoundary</code> tokens enforce prefix isolation (<code>200 OK</code> Tenant A, <code>403 Forbidden</code> Tenant B).</p>
+        <p>Already on Snowflake? The same tables mirror to your bucket via verbatim <code>gateway/planner/fdn_ddl.py</code> Dynamic Iceberg Table DDL (<code>REFRESH_MODE = INCREMENTAL INITIALIZE = ON_CREATE</code>, 15-minute lag, live QID <code>01c90452-...507e</code>, 8,118,122 rows in 22.02s) while a fail-closed router (<code>gateway/planner/fdn_*.py</code>) allows only allowlisted SQL shapes to execute on Spot Spark, leaving everything else on Snowflake. Mirrors promote <code>CANARY &rarr; ACTIVE</code> only on SHA-256 proof, RAP/DDM tables are refused outright, and GCP STS <code>CredentialAccessBoundary</code> tokens enforce prefix isolation (<code>200 OK</code> Tenant A, <code>403 Forbidden</code> Tenant B).</p>
         <table>
           <thead><tr><th>Mode (B4: 8.12M ETH &times; 14,300 Min Windows)</th><th>Measured</th><th>Cost</th><th>Proof</th></tr></thead>
           <tbody>
@@ -899,15 +899,15 @@ Warm + Comet      : 34,485.7 ms |  355.5s exec | 232.26 MB shuf (13 stages)</cod
           </div>
         </div>
         <div class="autopsy-notes">
-          <p><strong>Autopsy — where stock Catalyst blunders (highlighted) and the patch for each:</strong></p>
+          <p><strong>Autopsy: where stock Catalyst blunders (highlighted) and the patch for each:</strong></p>
           <ul>
-            <li><strong>L022 SortMergeJoin LeftOuter</strong> — both sides are sorted and shuffled to implement the distance inequality as a merge. Patch: <code>DirectBroadcastRule</code> rewrites it to a BroadcastHashJoin with the inequality as a TimeAdd condition over 265 broadcast rows.</li>
-            <li><strong>L023 Sort (7) [11.7m CPU]</strong> — sorting 239M probe rows to feed that merge. Patch: stage deleted; the probe streams straight into the broadcast join.</li>
-            <li><strong>L025 + L030</strong> — exchanges shuffle 4,150.6 MB and 252.7 MB into the join. Patch: build side broadcasts (1,026.1 KiB); nothing shuffles on the probe side.</li>
-            <li><strong>L015</strong> — a second full aggregation (29.3M rows at L017 Exchange) builds before the join even starts. Patch: aggregations collapse above the broadcast join; one HashAggregate remains.</li>
-            <li><strong>L007</strong> — final Window/Sort ranking over 22 rows; retained as-is (cheap).</li>
+            <li><strong>L022 SortMergeJoin LeftOuter:</strong> both sides are sorted and shuffled to implement the distance inequality as a merge. Patch: <code>DirectBroadcastRule</code> rewrites it to a BroadcastHashJoin with the inequality as a TimeAdd condition over 265 broadcast rows.</li>
+            <li><strong>L023 Sort (7) [11.7m CPU]:</strong> sorting 239M probe rows to feed that merge. Patch: stage deleted, so the probe streams straight into the broadcast join.</li>
+            <li><strong>L025 + L030:</strong> exchanges shuffle 4,150.6 MB and 252.7 MB into the join. Patch: build side broadcasts (1,026.1 KiB) and nothing shuffles on the probe side.</li>
+            <li><strong>L015:</strong> a second full aggregation (29.3M rows at L017 Exchange) builds before the join even starts. Patch: aggregations collapse above the broadcast join into one HashAggregate.</li>
+            <li><strong>L007:</strong> final Window/Sort ranking over 22 rows, retained as-is (cheap).</li>
           </ul>
-          <p>Lines shown are the join subtree of the 113-line stock plan (node ids as printed). Tuned plan runs the identical SQL; SHA-256 <code>fda85eadf412</code> on both (22 corridor rows).</p>
+          <p>Lines shown are the join subtree of the 113-line stock plan (node ids as printed). Tuned plan runs the identical SQL with SHA-256 <code>fda85eadf412</code> on both (22 corridor rows).</p>
         </div>
       </div>
 
@@ -1162,7 +1162,7 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
           <input id="payback-runs" type="range" min="1000" max="50000" step="1000" value="10000">
         </div>
         <div class="cs-strip-3" style="margin:0 0 14px" id="payback-cards">
-          <div class="cs-chip"><span>Monthly compute — stock cold vs tuned warm (best case)</span><strong id="pb-spend">$114.40 &rarr; $31.61</strong></div>
+          <div class="cs-chip"><span>Monthly compute: stock cold vs tuned warm (best case)</span><strong id="pb-spend">$114.40 &rarr; $31.61</strong></div>
           <div class="cs-chip hot"><span>Dollars Saved</span><strong id="pb-save">$82.79 (72%)</strong></div>
           <div class="cs-chip hot"><span>Cluster Compute Freed</span><strong id="pb-hours">250.9 hrs</strong></div>
         </div>
@@ -1188,7 +1188,7 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
         <div class="cs-card">
           <p class="cs-card-k">Setup Time &amp; Fit</p>
           <h3>Minutes via OpenTofu on AWS / GCP</h3>
-          <p>Deployment takes minutes via OpenTofu on AWS or GCP. Flashpoint targets multi-table scans for Parquet or Iceberg analytics; sub-millisecond OLTP sits out of scope.</p>
+          <p>Deployment takes minutes via OpenTofu on AWS or GCP. Flashpoint targets multi-table scans for Parquet or Iceberg analytics, while sub-millisecond OLTP sits out of scope.</p>
         </div>
         <div class="cs-card">
           <p class="cs-card-k">Cost Boundaries</p>
@@ -1198,7 +1198,7 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
         <div class="cs-card">
           <p class="cs-card-k">LLM Synthesis Overhead</p>
           <h3>One-time tokens, $0 per query run</h3>
-          <p>Vertex AI runs (benchmark research synthesis — not the product query path) spent 15,263 tokens (821 in / 1,794 out / 12,648 thinking) on reasoning and 6,397 tokens (1,397 in / 5,000 out) on rewrite proposals, paid once per template. Compiled Scala rules and <code>autoTelemetry=true</code> add $0 per run.</p>
+          <p>Vertex AI runs (benchmark research synthesis outside the product query path) spent 15,263 tokens (821 in / 1,794 out / 12,648 thinking) on reasoning and 6,397 tokens (1,397 in / 5,000 out) on rewrite proposals, paid once per template. Compiled Scala rules and <code>autoTelemetry=true</code> add $0 per run.</p>
         </div>
         <div class="cs-card">
           <p class="cs-card-k">Model Verification Gate</p>
@@ -1214,56 +1214,55 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
       <div class="cs-prose">
         <p class="eyebrow">09 / Bibliography</p>
         <h2>Where to start reading.</h2>
-        <p>Every mechanism in this case study stands in a literature. These are the papers and systems screened while designing the verification-gated planner loop and the storage layer —
-        grouped by the question each one answers. Screened from live sources, November 2026. Start with Bao, LEAP, and Vuppalapati — the three load-bearing references.</p>
+        <p>These papers and systems were screened in November 2026 while designing the verification-gated planner loop and storage layer, grouped by the question each answers. Start with Bao and LEAP on learned optimization plus Vuppalapati et al. on disaggregated caching.</p>
       </div>
 
       <h3 class="bib-group">Learned &amp; LLM-assisted query optimization</h3>
       <div class="cs-grid-3">
-        <div class="cs-card" id="ref-bao"><p class="cs-card-k">SIGMOD 2021</p><h3>Bao — Making Learned Query Optimization Practical</h3><p>Tree-search steering over a fixed candidate plan set; the practical baseline every learned optimizer since compares against.</p></div>
-        <div class="cs-card"><p class="cs-card-k">2023</p><h3>Lero — A Learning-to-Rank Query Optimizer</h3><p>Ranks candidate plans from execution feedback instead of trusting cost estimates.</p></div>
-        <div class="cs-card"><p class="cs-card-k">2023</p><h3>LEON — A New Framework for ML-Aided Query Optimization</h3><p>ML models inside the optimizer loop for plan selection.</p></div>
-        <div class="cs-card"><p class="cs-card-k">2023</p><h3>LOGER — Robust Learned Plan Generation</h3><p>Learned optimizer aimed at efficient, robust execution plans under drift.</p></div>
-        <div class="cs-card"><p class="cs-card-k">2023</p><h3>AutoSteer — Learned Optimization for Any SQL Database</h3><p>Steering as a general, database-agnostic service.</p></div>
+        <div class="cs-card" id="ref-bao"><p class="cs-card-k">SIGMOD 2021</p><h3>Bao: Making Learned Query Optimization Practical</h3><p>Tree-search steering over a fixed candidate plan set, the practical baseline every learned optimizer since compares against.</p></div>
+        <div class="cs-card"><p class="cs-card-k">2023</p><h3>Lero: A Learning-to-Rank Query Optimizer</h3><p>Ranks candidate plans from execution feedback instead of trusting cost estimates.</p></div>
+        <div class="cs-card"><p class="cs-card-k">2023</p><h3>LEON: A New Framework for ML-Aided Query Optimization</h3><p>ML models inside the optimizer loop for plan selection.</p></div>
+        <div class="cs-card"><p class="cs-card-k">2023</p><h3>LOGER: Drift-Resilient Learned Plan Generation</h3><p>Learned optimizer aimed at efficient, stable execution plans under drift.</p></div>
+        <div class="cs-card"><p class="cs-card-k">2023</p><h3>AutoSteer: Learned Optimization for Any SQL Database</h3><p>Steering as a general, database-agnostic service.</p></div>
         <div class="cs-card"><p class="cs-card-k">Microsoft · 2021</p><h3>Steering Query Optimizers: A Practical Take on Big Data Workloads</h3><p>Field report on steering production big-data optimizers with learned components.</p></div>
         <div class="cs-card"><p class="cs-card-k">2021–2022</p><h3>Learned Cardinality Estimation &amp; Warper</h3><p>Learned estimators, including drift adaptation when data distributions move.</p></div>
-        <div class="cs-card"><p class="cs-card-k">2017–2023</p><h3>Self-Driving DBMS · MB2 · RL Join Ordering</h3><p>Reinforcement-learning join ordering and self-driving database designs — steering and ranking, not authorship.</p></div>
-        <div class="cs-card"><p class="cs-card-k">NeurIPS · OpenReview</p><h3>MARQ — Meta-Prompted LLM SQL Rewrites</h3><p>Iteratively refined LLM prompts for SQL rewriting, gated by query-equivalence checks before acceptance.</p></div>
-        <div class="cs-card" id="ref-lqrs"><p class="cs-card-k">IEEE TKDE 2026</p><h3>LQRS — Runtime-Aware RL Optimization for Spark</h3><p>Reinforcement learning plugged into Spark AQE to reorder joins mid-flight.</p></div>
-        <div class="cs-card" id="ref-leap"><p class="cs-card-k">VLDB 2025 · PVLDB 18</p><h3>LEAP — Pairwise Comparison Optimization for Spark SQL</h3><p>Estimation-free pairwise comparison of candidate join plans.</p></div>
-        <div class="cs-card"><p class="cs-card-k">EDBT 2026</p><h3>LITHE — LLM-Based SQL Rewrite Advisor</h3><p>LLM-generated rewrite suggestions for production SQL.</p></div>
-        <div class="cs-card"><p class="cs-card-k">VLDB 2026 · PVLDB 19</p><h3>OBELISK — Training-Free Offline Planning</h3><p>Timeout-constrained Bayesian optimization with an LLM reasoner over plan knobs.</p></div>
-        <div class="cs-card"><p class="cs-card-k">2024–2025</p><h3>DB-GPT · GPTuner · DB-BERT</h3><p>LLM-based database tuning systems, including manual-reading tuners — advisory, human-in-loop.</p></div>
-        <div class="cs-card"><p class="cs-card-k">Microsoft</p><h3>SCOPE / RoPE — Telemetry-Fed Re-Optimization</h3><p>Runtime cardinality and cost telemetry from recurring jobs fed back into future compilations. Statistics in, fixed optimizer out.</p></div>
+        <div class="cs-card"><p class="cs-card-k">2017–2023</p><h3>Self-Driving DBMS · MB2 · RL Join Ordering</h3><p>Reinforcement-learning join ordering and self-driving database designs focused on steering and ranking existing optimizer hints.</p></div>
+        <div class="cs-card"><p class="cs-card-k">NeurIPS · OpenReview</p><h3>MARQ: Meta-Prompted LLM SQL Rewrites</h3><p>Iteratively refined LLM prompts for SQL rewriting, gated by query-equivalence checks before acceptance.</p></div>
+        <div class="cs-card" id="ref-lqrs"><p class="cs-card-k">IEEE TKDE 2026</p><h3>LQRS: Runtime-Aware RL Optimization for Spark</h3><p>Reinforcement learning plugged into Spark AQE to reorder joins mid-flight.</p></div>
+        <div class="cs-card" id="ref-leap"><p class="cs-card-k">VLDB 2025 · PVLDB 18</p><h3>LEAP: Pairwise Comparison Optimization for Spark SQL</h3><p>Estimation-free pairwise comparison of candidate join plans.</p></div>
+        <div class="cs-card"><p class="cs-card-k">EDBT 2026</p><h3>LITHE: LLM-Based SQL Rewrite Advisor</h3><p>LLM-generated rewrite suggestions for production SQL.</p></div>
+        <div class="cs-card"><p class="cs-card-k">VLDB 2026 · PVLDB 19</p><h3>OBELISK: Training-Free Offline Planning</h3><p>Timeout-constrained Bayesian optimization with an LLM reasoner over plan knobs.</p></div>
+        <div class="cs-card"><p class="cs-card-k">2024–2025</p><h3>DB-GPT · GPTuner · DB-BERT</h3><p>LLM database tuning systems, including manual-reading advisory tuners with a human in the loop.</p></div>
+        <div class="cs-card"><p class="cs-card-k">Microsoft</p><h3>SCOPE / RoPE: Telemetry-Fed Re-Optimization</h3><p>Runtime cardinality and cost telemetry from recurring jobs fed back into future compilations. Statistics in, fixed optimizer out.</p></div>
       </div>
 
       <h3 class="bib-group">Disaggregated storage &amp; local caching</h3>
       <div class="cs-grid-3">
-        <div class="cs-card" id="ref-vuppalapati"><p class="cs-card-k">NSDI 2020</p><h3>Building an Elastic Query Engine on Disaggregated Storage</h3><p>Vuppalapati et al. (Cornell / Snowflake) — ephemeral local SSD cache in front of remote storage, the architecture this case study measures against.</p></div>
+        <div class="cs-card" id="ref-vuppalapati"><p class="cs-card-k">NSDI 2020</p><h3>Building an Elastic Query Engine on Disaggregated Storage</h3><p>Vuppalapati et al. (Cornell / Snowflake): ephemeral local SSD cache in front of remote storage, the architecture this case study measures against.</p></div>
         <div class="cs-card" id="ref-anyblob"><p class="cs-card-k">VLDB 2023</p><h3>AnyBlob</h3><p>Object-store retrieval engine for analytics over disaggregated storage.</p></div>
-        <div class="cs-card" id="ref-raptorx"><p class="cs-card-k">VLDB / PrestoCon 2021</p><h3>Presto RaptorX — Hierarchical Caching</h3><p>Meta’s tiered SSD caching for Presto over remote storage.</p></div>
+        <div class="cs-card" id="ref-raptorx"><p class="cs-card-k">VLDB / PrestoCon 2021</p><h3>Presto RaptorX: Hierarchical Caching</h3><p>Meta’s tiered SSD caching for Presto over remote storage.</p></div>
         <div class="cs-card"><p class="cs-card-k">Meta</p><h3>Velox &amp; Aria Scan Cache</h3><p>Columnar execution with NVMe scan caching for Parquet on object storage.</p></div>
-        <div class="cs-card"><p class="cs-card-k">Meta</p><h3>CacheLib</h3><p>General-purpose SSD/hybrid cache engine underpinning Meta’s serving tiers.</p></div>
-        <div class="cs-card"><p class="cs-card-k">Databricks</p><h3>Disk Cache for Parquet/Delta</h3><p>Local SSD caching of cloud table files in managed Spark serving.</p></div>
+        <div class="cs-card"><p class="cs-card-k">Meta</p><h3>CacheLib</h3><p>General-purpose SSD/hybrid cache engine underneath Meta’s production tiers.</p></div>
+        <div class="cs-card"><p class="cs-card-k">Databricks</p><h3>Disk Cache for Parquet/Delta</h3><p>Local SSD caching of cloud table files in managed Spark clusters.</p></div>
       </div>
 
       <h3 class="bib-group">Tiered storage, shuffle &amp; recovery</h3>
       <div class="cs-grid-3">
         <div class="cs-card"><p class="cs-card-k">2018</p><h3>Alluxio</h3><p>Virtual distributed filesystem tiering memory/SSD over object stores.</p></div>
         <div class="cs-card"><p class="cs-card-k">2018 / 2016</p><h3>SP-Cache · Boldio Burst Buffers</h3><p>Load-balanced cluster caching and Lustre burst-buffer research for intermediate data.</p></div>
-        <div class="cs-card"><p class="cs-card-k">Systems</p><h3>Celeborn · Push-Based Shuffle</h3><p>Remote shuffle services practice — shuffle as a disaggregated service.</p></div>
+        <div class="cs-card"><p class="cs-card-k">Systems</p><h3>Celeborn · Push-Based Shuffle</h3><p>Remote shuffle services running shuffle as a disaggregated service.</p></div>
         <div class="cs-card"><p class="cs-card-k">Systems</p><h3>JuiceFS · Mountpoint for S3 · S3 Files</h3><p>POSIX-over-object-storage practice: fast file semantics, object durability.</p></div>
       </div>
 
       <h3 class="bib-group">Plan governance &amp; industry telemetry practice</h3>
       <div class="cs-grid-3">
-        <div class="cs-card"><p class="cs-card-k">Oracle · Microsoft</p><h3>SQL Plan Management · Query Store</h3><p>Baselining and forcing last-known-good optimizer plans — governance over optimizer-chosen plans.</p></div>
-        <div class="cs-card"><p class="cs-card-k">Industry</p><h3>Expedia Spark MCP · Netflix Agentic Tuning</h3><p>LLM agents over Spark plans and stage metrics: flagging missed broadcasts, skew, and spills; tuning knobs in isolated branches.</p></div>
-        <div class="cs-card"><p class="cs-card-k">Industry</p><h3>Onehouse Quanton · DataFlint</h3><p>Native execution plus AI diagnosis in the Spark UI; telemetry compression for review agents. Diagnosis, not autonomous verified rewrites.</p></div>
+        <div class="cs-card"><p class="cs-card-k">Oracle · Microsoft</p><h3>SQL Plan Management · Query Store</h3><p>Baselining and forcing last-known-good optimizer plans for production SQL governance.</p></div>
+        <div class="cs-card"><p class="cs-card-k">Industry</p><h3>Expedia Spark MCP · Netflix Agentic Tuning</h3><p>LLM agents over Spark plans and stage metrics flagging missed broadcasts or skew and tuning knobs in isolated branches.</p></div>
+        <div class="cs-card"><p class="cs-card-k">Industry</p><h3>Onehouse Quanton · DataFlint</h3><p>Native execution plus AI diagnosis in the Spark UI and telemetry compression for review agents.</p></div>
       </div>
 
 
-      <p class="foot-note" style="margin-top:26px">Venue and year as recorded at screening (November 2026); several 2026 venues were forthcoming then. Reading list behind Chapters 01–08.</p>
+      <p class="foot-note" style="margin-top:26px">Venue and year as recorded at screening (November 2026), when several 2026 venues were forthcoming. Reading list behind Chapters 01–08.</p>
     </div>
   </section>
 
@@ -1298,7 +1297,7 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
 <section class="slide slide-dark">
     <div class="wrap">
       <div id="waitlist" style="margin-top:48px;border:1px solid var(--hairline-strong);border-radius:16px;padding:48px 28px;background:#14161D;border-top:8px solid #F3701E">
-        <h2 class="poster-title" style="font-size:clamp(36px,5vw,72px)">See your queries<br>beat your bill.</h2>
+        <h2 class="poster-title" style="font-size:clamp(36px,5vw,72px)">Hosted access<br>waitlist.</h2>
         <form class="waitlist-form" action="https://waitlist.flashpointdb.com" method="post" aria-label="Join the waitlist" style="max-width:560px;margin-top:26px">
           <label class="hp" for="wl-hp">Leave this field empty</label>
           <input class="hp" id="wl-hp" type="text" name="company_url" tabindex="-1" autocomplete="off">
@@ -1306,8 +1305,8 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
           <input id="wl-email" type="email" name="email" required placeholder="you@company.com" autocomplete="email">
           <button class="btn primary" type="submit">Join the waitlist</button>
         </form>
-        <p class="form-note">One email when your early-access batch opens. No spam, ever.</p>
-        <p class="foot-note">Engineers: <a href="/quickstart.html">run the local demo →</a> · <a href="/deploy.html">deploy guide →</a></p>
+        <p class="form-note">Early-access batch invites go out by email.</p>
+        <p class="foot-note">Self-host: <a href="/quickstart.html">local laptop demo →</a> · <a href="/deploy.html">OpenTofu deploy guide →</a></p>
       </div>
     </div>
   </section>

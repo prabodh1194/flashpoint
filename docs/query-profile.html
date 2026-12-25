@@ -65,9 +65,9 @@
 <main id="main">
 
   <header class="wrap">
-    <p class="kicker">Query profile &middot; Spark UI :4040 &middot; whole-stage codegen &middot; telemetry snapshots</p>
-    <h1>See every operator. <em>Arm hooks from stage telemetry.</em></h1>
-    <p class="sub">Flashpoint pulls completed SQL DAGs from port 4040 on the Spark driver, maps fused WholeStageCodegen treatments back to operator nodes, and captures bottleneck telemetry inside the JVM.</p>
+    <p class="kicker">Query profile &middot; Spark UI :4040 &middot; WholeStageCodegen &middot; driver telemetry</p>
+    <h1>Reading Spark's SQL graph off port 4040.</h1>
+    <p class="sub"><code>gateway/infrastructure/dag_client.py</code> fetches completed SQL execution JSON from Spark driver UI port <code>4040</code>, maps fused <code>WholeStageCodegen</code> text blocks onto operator boxes in <code>dag_treatments.py</code>, and logs a 7-field JSON snapshot via <code>FlashpointTelemetryHook</code> on the driver JVM.</p>
     <div class="pill-row" aria-label="Operator states">
       <span class="pill"><span class="dot" style="background:var(--brand)"></span>ShuffleExchange highlighted</span>
       <span class="pill"><span class="dot" style="background:var(--warn)"></span>SortExec / HashAggregate &gt; 100ms</span>
@@ -82,17 +82,17 @@
     </div>
     <figure class="shot">
       <a href="profile-tree.png"><img src="profile-tree.png" alt="Flashpoint DB operator tree query profile showing stage timings, shuffle edges, and column treatments."></a>
-      <figcaption>Operator-tree Query Profile built from Spark UI :4040 SQL details and plan text. Tap to enlarge.</figcaption>
+      <figcaption>Operator tree built from Spark UI :4040 SQL details and text plan. Click to enlarge.</figcaption>
     </figure>
   </header>
 
   <div class="wrap">
     <section class="step slide-paper" id="dag-fetch">
       <span class="num">01 / spark ui :4040</span>
-      <h2>Fetching the SQL execution graph</h2>
+      <h2>SQL graph fetch (<code>dag_client.py</code>)</h2>
       <div class="surf-rows">
-        <div class="surf-row"><span class="surf-num surf-fire">01</span><span><h3>Poll — every 0.25s on :4040</h3><p>Every Spark driver runs a live UI on port <code>4040</code>. Once a job ends, we poll that REST port every 0.25 seconds (up to 30 seconds) until the run shows up.</p></span></div>
-        <div class="surf-row"><span class="surf-num surf-gallery">02</span><span><h3>Transform — <code>transform_dag</code> in the gateway</h3><p>The raw JSON graph is pulled down and sent to <code>transform_dag</code> in our gateway code. Each operator box gets step durations and median task times next to clear shuffle or spill alerts.</p></span></div>
+        <div class="surf-row"><span class="surf-num surf-fire">01</span><span><h3>Port <code>:4040</code> polling (0.25s, 30s cap)</h3><p><code>gateway/infrastructure/dag_client.py</code> polls <code>http://&lt;driver&gt;:4040/api/v1/applications/&lt;id&gt;/sql</code> every 0.25 seconds up to 30 seconds until the finished execution ID appears.</p></span></div>
+        <div class="surf-row"><span class="surf-num surf-gallery">02</span><span><h3><code>transform_dag</code> in <code>gateway/domain/dag_transform.py</code></h3><p><code>transform_dag</code> converts the flat Spark UI JSON into a top-down tree with step durations, median task times, shuffle write bytes, and disk spill alerts on each box.</p></span></div>
       </div>
 <pre data-label="Pipeline">Spark UI REST -> gateway/infrastructure/dag_client.py -> transform_dag
 Timing keys: duration, scan time, shuffle write time, fetch wait time,
@@ -101,19 +101,19 @@ Timing keys: duration, scan time, shuffle write time, fetch wait time,
 
     <section class="step slide-blue" id="codegen-treatments">
       <span class="num">02 / wholestagecodegen</span>
-      <h2>Matching fused codegen blocks to nodes</h2>
+      <h2><code>WholeStageCodegen</code> text parsing</h2>
       <div class="surf-rows">
-        <div class="surf-row"><span class="surf-num surf-fire">01</span><span><h3>Fused blocks — <code>WholeStageCodegen</code></h3><p>Spark packs chained steps inside numbered <code>WholeStageCodegen</code> blocks in its text plan. Left alone, those fused blocks don&rsquo;t match the boxes drawn in the UI.</p></span></div>
-        <div class="surf-row"><span class="surf-num surf-gold">02</span><span><h3>Mapped back by name — <code>dag_treatments.py</code></h3><p>Text blocks are parsed and mapped back to each box by name. Any step that can&rsquo;t match a child node stays on the parent box so no cost gets lost.</p></span></div>
+        <div class="surf-row"><span class="surf-num surf-fire">01</span><span><h3>Numbered codegen stages</h3><p>Spark bundles chained filters, projections, and hash joins into numbered <code>WholeStageCodegen</code> text blocks that don't line up directly with UI box IDs.</p></span></div>
+        <div class="surf-row"><span class="surf-num surf-gold">02</span><span><h3><code>dag_treatments.py</code> matching</h3><p><code>gateway/domain/dag_treatments.py</code> parses those blocks and attaches expressions to child nodes by operator name. Unmatched steps stay on the parent codegen box so no timing gets dropped.</p></span></div>
       </div>
     </section>
 
     <section class="step slide-ember" id="telemetry-hook">
       <span class="num">03 / driver telemetry</span>
-      <h2>Driver telemetry and bottleneck hooks</h2>
+      <h2>Driver listener (<code>FlashpointTelemetryHook</code>)</h2>
       <div class="surf-rows">
-        <div class="surf-row"><span class="surf-num">01</span><span><h3><code>FlashpointTelemetryHook</code> — one listener per session</h3><p>After a job ends it walks the adaptive plan stages to sum sort time and hash work plus shuffle bytes and disk spill.</p></span></div>
-        <div class="surf-row"><span class="surf-num">02</span><span><h3><code>pickBottleneck</code> — fixed order, 100ms+ first</h3><p>Loop joins first, then sorts or hash work over 100ms, then shuffles before scans. Loads <code>BroadcastStageCache</code> up to 512 MB (the separate cache cap; the 128 MB <code>runtimeBroadcastMb</code> below is the AQE fallback gate) and saves a 7-field JSON snapshot:</p></span></div>
+        <div class="surf-row"><span class="surf-num">01</span><span><h3><code>QueryExecutionListener</code> per session</h3><p><code>FlashpointTelemetryHook</code> attaches once per Spark session on the driver JVM and walks completed AQE stages to total <code>sort_ms</code>, <code>agg_ms</code>, <code>shuffle_written_mb</code>, and <code>spill_mb</code>.</p></span></div>
+        <div class="surf-row"><span class="surf-num">02</span><span><h3><code>pickBottleneck</code> precedence</h3><p>Order checked: nested-loop joins first, sorts or hash aggregates past 100ms, shuffles, then scans. <code>BroadcastStageCache</code> caps at 512 MB separately from the 128 MB <code>runtimeBroadcastMb</code> AQE fallback gate, writing this 7-field JSON snapshot:</p></span></div>
       </div>
       <pre data-label="TelemetrySnapshot JSON">{
   "wall_ms": 1842.5,
@@ -124,14 +124,14 @@ Timing keys: duration, scan time, shuffle write time, fetch wait time,
   "bottleneck": "SortExec",
   "armed": ["directBroadcastJoin", "runtimeBroadcastMb=128", "runtimeFilter", "reuseBroadcast(cached=1)", "tightShufflePartitions=16"]
 }</pre>
-      <p>Those numbers drive rewrite candidates in the <a href="worksheet.html">Worksheet</a> and pair with per-second spend in the <a href="cost-center.html">Cost center</a>.</p>
+      <p>The <a href="worksheet.html">Worksheet</a> reads that snapshot when picking rewrite candidates, and the <a href="cost-center.html">Cost center</a> pairs the run with per-second spend.</p>
     </section>
   </div>
 
   <section class="slide slide-dark">
     <div class="wrap">
       <div id="waitlist" style="margin-top:48px;border:1px solid var(--hairline-strong);border-radius:16px;padding:48px 28px;background:#14161D;border-top:8px solid #F3701E">
-        <h2 class="poster-title" style="font-size:clamp(36px,5vw,72px)">See your queries<br>beat your bill.</h2>
+        <h2 class="poster-title" style="font-size:clamp(36px,5vw,72px)">Hosted access<br>waitlist.</h2>
         <form class="waitlist-form" action="https://waitlist.flashpointdb.com" method="post" aria-label="Join the waitlist" style="max-width:560px;margin-top:26px">
           <label class="hp" for="wl-hp">Leave this field empty</label>
           <input class="hp" id="wl-hp" type="text" name="company_url" tabindex="-1" autocomplete="off">
@@ -139,8 +139,8 @@ Timing keys: duration, scan time, shuffle write time, fetch wait time,
           <input id="wl-email" type="email" name="email" required placeholder="you@company.com" autocomplete="email">
           <button class="btn primary" type="submit">Join the waitlist</button>
         </form>
-        <p class="form-note">One email when your early-access batch opens. No spam, ever.</p>
-        <p class="foot-note">Engineers: <a href="/quickstart.html">run the local demo →</a> · <a href="/deploy.html">deploy guide →</a></p>
+        <p class="form-note">Early-access batch invites go out by email.</p>
+        <p class="foot-note">Self-host: <a href="/quickstart.html">local laptop demo →</a> · <a href="/deploy.html">OpenTofu deploy guide →</a></p>
       </div>
     </div>
   </section>

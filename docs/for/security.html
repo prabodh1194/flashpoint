@@ -44,52 +44,52 @@
 
 <main id="main">
 <header class="wrap">
-  <p class="kicker">For security and compliance</p>
-  <h1>Your data never leaves <em>your account.</em></h1>
-  <p class="sub">Gateway, compute and query results stay inside your VPC; no hosted data processor. The one optional external call is BYOK LLM drafting: SQL + plan text to the provider behind your own key. Unset the key and built-in rules run fully offline.</p>
+  <p class="kicker">For security and compliance teams</p>
+  <h1>Self-hosted in your VPC with <em>no external data processor.</em></h1>
+  <p class="sub"><code>infra/</code> (AWS) and <code>infra-gcp/</code> (GCP) deploy the FastAPI gateway, Spark driver, Spot executors, and S3 or GCS query outputs inside your own cloud VPC. Optional BYOK LLM drafting uses <code>FLASHPOINT_LLM_API_KEY</code> (SQL and <code>EXPLAIN</code> text only); leave the env var unset and built-in Scala rules run offline.</p>
   <div class="cta">
     <a class="btn primary" href="#waitlist">Join the waitlist</a>
     <a class="alt" href="/quickstart.html">or run it locally</a>
   </div>
 </header>
 
-<div class="wrap"><figure class="diagram" style="background:#3F3A42;border-color:#3F3A42"><img src="../art/v3/security-vault.svg" width="1200" height="800" alt="Layered vault strata inside a dashed VPC boundary: bucket, IAM, Spot workers, with MIT exit-free and SHA-256 parity tiles." loading="lazy"><figcaption>Your bucket, your IAM, your workers, all inside one boundary. Leaving is pointing another engine at the same tables.</figcaption></figure></div>
+<div class="wrap"><figure class="diagram" style="background:#3F3A42;border-color:#3F3A42"><img src="../art/v3/security-vault.svg" width="1200" height="800" alt="Layered vault strata inside a dashed VPC boundary: bucket, IAM, Spot workers, with MIT exit-free and SHA-256 parity tiles." loading="lazy"><figcaption>Buckets, IAM policies, and Spot workers stay inside your cloud VPC. Any Iceberg engine can read the same files.</figcaption></figure></div>
   <section class="slide-paper">
   <div class="wrap">
-    <h2><span>01 / the problem</span>A SaaS data platform adds third-party risk</h2>
-    <p class="lede">Every hosted warehouse puts another data processor on your vendor register and opens an egress path you have to review for residency compliance. For many teams, that security review costs more in time and overhead than running the platform itself.</p>
+    <h2><span>01 / vendor scope</span>Third-party SaaS vs your own cloud VPC</h2>
+    <p class="lede">Hosted SaaS warehouses add an external data processor to your vendor list and require egress and residency sign-off before teams can query production tables. Deploying OpenTofu inside your existing AWS or GCP account keeps traffic and storage inside your current cloud compliance boundary.</p>
     
   </div>
 </section>
 
 <section class="slide-blue">
   <div class="wrap">
-    <h2><span>02 / what changes</span>What stays inside your perimeter</h2>
+    <h2><span>02 / perimeter</span>Hosted SaaS vs VPC deployment</h2>
     <div class="ba">
-      <div class="ba-col"><h3>Today</h3><ul><li>A vendor processor to review and contract</li><li>Data egress and residency sign-offs</li><li>Credentials to a system you don't own</li></ul></div>
-      <div class="ba-col after"><h3>With Flashpoint</h3><ul><li>Runs under your IAM on Spot workers with S3 or GCS</li><li>Data stays inside your account by design</li><li>Open source control plane you can build yourself</li></ul></div>
+      <div class="ba-col"><h3>Hosted SaaS</h3><ul><li>Third-party data processor contract and DPA review</li><li>Cross-account data egress and residency sign-offs</li><li>Service credentials outside your IAM boundary</li></ul></div>
+      <div class="ba-col after"><h3>With Flashpoint</h3><ul><li>Fargate Spot or GCE Spot workers under your IAM roles</li><li>Tables and Parquet outputs written only to your S3 or GCS bucket</li><li>MIT-licensed <code>gateway/</code>, <code>driver/</code>, and OpenTofu source</li></ul></div>
     </div>
   </div>
 </section>
 
 <section class="slide-dark">
   <div class="wrap">
-    <h2><span>03 / how it works</span>How deployment and auditing work</h2>
-    <div class="grid2"><div class="card"><h3>Deploy into your account</h3><p>OpenTofu provisions the gateway and compute inside your own cloud account, wired to your own bucket storage.</p></div><div class="card"><h3>Keep your perimeter</h3><p>Compute runs inside your VPC and query results are written to your S3 or GCS bucket. Your IAM policies decide who can reach what.</p></div><div class="card"><h3>Audit the source</h3><p>Your security reviewers read the MIT licensed control plane code directly instead of a vendor whitepaper.</p></div></div>
+    <h2><span>03 / deployment</span>Provisioning and source audit</h2>
+    <div class="grid2"><div class="card"><h3><code>infra/</code> and <code>infra-gcp/</code></h3><p><code>tofu apply -var-file=dev.tfvars</code> creates the gateway, DynamoDB or Firestore state store, and compute inside your AWS or GCP account wired to your own buckets.</p></div><div class="card"><h3>IAM and prefix scoping</h3><p>Workers run inside your VPC under your IAM policies (plus GCP STS <code>CredentialAccessBoundary</code> prefix tokens on multi-tenant buckets) and write Parquet to your bucket.</p></div><div class="card"><h3>MIT source audit</h3><p>Reviewers can read <code>gateway/</code>, <code>driver/ext/</code>, and the OpenTofu HCL modules directly in git.</p></div></div>
   </div>
 </section>
 
 <section class="slide-gallery">
   <div class="wrap">
-    <h2><span>04 / questions</span>Straight answers</h2>
-    <details class="faq"><summary>Do you see our data?</summary><p>No hosted service sits in the path. The gateway and Spot compute run in your cloud account, writing results directly to your bucket.</p></details><details class="faq"><summary>Where does state live?</summary><p>State is kept in your own account's DynamoDB or local metadata store, while the gateway itself stays stateless and rebuilds from that state.</p></details><details class="faq"><summary>Can we run it without public access?</summary><p>Yes, the deployment can sit in private subnets on AWS or GCP, which makes endpoint exposure a networking choice on your end.</p></details><details class="faq"><summary>Is the source auditable?</summary><p>Yes. The control plane is MIT licensed, and the OpenTofu deployments for AWS and GCP are readable end to end.</p></details>
+    <h2><span>04 / security notes</span>Technical review items</h2>
+    <details class="faq"><summary>Does Flashpoint see table data?</summary><p>No hosted service sits in the query path. The gateway and Spot workers run in your cloud account and write Parquet results directly to your S3 or GCS bucket.</p></details><details class="faq"><summary>Metadata storage</summary><p>Warehouse records and meters sit in your account's DynamoDB (AWS) or Firestore (GCP). The FastAPI gateway stays stateless and rebuilds from that store on restart.</p></details><details class="faq"><summary>Private subnet networking</summary><p><code>infra/</code> and <code>infra-gcp/</code> can run inside private subnets on AWS or GCP so gateway port <code>8080</code> never needs public internet exposure.</p></details><details class="faq"><summary>License and auditable code</summary><p>MIT licensed across the FastAPI gateway, Spark extensions, and both OpenTofu modules.</p></details>
   </div>
 </section>
 
 <section class="slide slide-dark">
     <div class="wrap">
       <div id="waitlist" style="margin-top:48px;border:1px solid var(--hairline-strong);border-radius:16px;padding:48px 28px;background:#14161D;border-top:8px solid #F3701E">
-        <h2 class="poster-title" style="font-size:clamp(36px,5vw,72px)">See your queries<br>beat your bill.</h2>
+        <h2 class="poster-title" style="font-size:clamp(36px,5vw,72px)">Hosted access<br>waitlist.</h2>
         <form class="waitlist-form" action="https://waitlist.flashpointdb.com" method="post" aria-label="Join the waitlist" style="max-width:560px;margin-top:26px">
           <label class="hp" for="wl-hp">Leave this field empty</label>
           <input class="hp" id="wl-hp" type="text" name="company_url" tabindex="-1" autocomplete="off">
@@ -97,8 +97,8 @@
           <input id="wl-email" type="email" name="email" required placeholder="you@company.com" autocomplete="email">
           <button class="btn primary" type="submit">Join the waitlist</button>
         </form>
-        <p class="form-note">One email when your early-access batch opens. No spam, ever.</p>
-        <p class="foot-note">Engineers: <a href="/quickstart.html">run the local demo →</a> · <a href="/deploy.html">deploy guide →</a></p>
+        <p class="form-note">Early-access batch invites go out by email.</p>
+        <p class="foot-note">Self-host: <a href="/quickstart.html">local laptop demo →</a> · <a href="/deploy.html">OpenTofu deploy guide →</a></p>
       </div>
     </div>
   </section>

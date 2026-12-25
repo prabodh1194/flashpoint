@@ -63,7 +63,7 @@
 
   <header class="wrap">
     <p class="kicker">AWS &amp; GCP deploy &middot; ~15 minutes &middot; OpenTofu</p>
-    <h1>Boot the real stack <em>on Spot compute and buckets.</em></h1>
+    <h1>Deploy on AWS or GCP <em>with OpenTofu.</em></h1>
     <p class="sub">Pick AWS (<code>infra/</code>) or GCP (<code>infra-gcp/</code>). Both use basic cloud resources: Spot Spark workers, an S3 or GCS bucket, and a stateless FastAPI gateway.</p>
     <div class="outcome">
       <div class="card h-petrol"><b>AWS<br>infra/</b><span>ECS Fargate Spot + S3 + DynamoDB</span></div>
@@ -91,7 +91,7 @@ gcloud auth list              <span class="c"># if deploying GCP (infra-gcp/)</s
     <section class="step slide-blue" id="step-1">
       <span class="num">step 1</span>
       <h2>One apply on AWS or GCP</h2>
-      <p>State stays local and gitignored. Run <code>tofu init</code> and <code>tofu apply -var-file=dev.tfvars -auto-approve</code> in your chosen directory, so you don't need remote state first.</p>
+      <p>Run <code>tofu init</code> and <code>tofu apply -var-file=dev.tfvars -auto-approve</code> in your chosen directory. Local state stays gitignored so you don't need a remote backend first.</p>
       <pre data-label="Terminal · deploy"><span class="c"># Option A: AWS (ECS Fargate Spot + S3 + DynamoDB)</span>
 cd infra
 tofu init
@@ -107,8 +107,8 @@ tofu apply -var-file=dev.tfvars -auto-approve</pre>
 
     <section class="step slide-dark" id="step-2">
       <span class="num">step 2</span>
-      <h2>Wait for first boot</h2>
-      <p>On first boot the gateway installs Python 3.12 with uv, clones the repo, syncs packages, and starts <code>flashpoint-gateway</code> on <code>:8080</code>. That takes about 3 to 6 minutes, and <code>/healthz</code> returns <code>{"status":"ok"}</code> once it's up.</p>
+      <h2>Gateway cloud-init boot</h2>
+      <p>User-data installs Python 3.12 via <code>uv</code>, clones <code>flashpoint</code>, syncs <code>gateway/</code>, and starts <code>flashpoint-gateway</code> on <code>:8080</code> (~3–6 min). Poll <code>/healthz</code> until it returns <code>{"status":"ok"}</code>.</p>
       <pre data-label="Terminal · outputs">tofu output gateway_api     <span class="c"># http://&lt;public-ip&gt;:8080</span>
 curl -s http://$(tofu output -raw gateway_public_ip):8080/healthz</pre>
       <p>Healthy response:</p>
@@ -118,7 +118,7 @@ curl -s http://$(tofu output -raw gateway_public_ip):8080/healthz</pre>
     <section class="step slide-gallery" id="step-3">
       <span class="num">step 3</span>
       <h2>Open the UI</h2>
-      <p>The web app runs on your laptop and points at the live gateway via <code>VITE_GATEWAY_URL</code>. It's one command.</p>
+      <p>The web app runs on your laptop and points at the live gateway via <code>VITE_GATEWAY_URL</code>.</p>
       <pre data-label="Terminal · run the UI">cd web
 npm install
 # AWS: GW=$(cd ../infra && tofu output -raw gateway_public_ip)
@@ -129,8 +129,8 @@ VITE_GATEWAY_URL=http://$GW:8080 npm run dev</pre>
 
     <section class="step slide-paper" id="step-4">
       <span class="num">step 4</span>
-      <h2>First warehouse and query</h2>
-      <p>Create an XS warehouse with an on-demand Fargate driver and one spot executor. A cold Spark JVM start takes about 2 to 3 minutes because the container image has to pull first, while warm resumes get back up in ~30s.</p>
+      <h2>Create an XS warehouse</h2>
+      <p>POST <code>/warehouses</code> for size <code>XS</code> (on-demand driver + 1 Spot executor). First cold JVM boot takes ~2–3 min for the container image pull, while warm resumes come up in ~30s.</p>
       <pre># AWS: infra/ · GCP: infra-gcp/ (same output names)
 GATEWAY=http://$(cd ../infra && tofu output -raw gateway_public_ip):8080
 
@@ -143,18 +143,18 @@ curl -s -X POST $GATEWAY/warehouses/demo/query -H 'Content-Type: application/jso
 
     <section class="step slide-ember" id="step-5">
       <span class="num">step 5</span>
-      <h2>Cost Center on real data</h2>
+      <h2>Cost Center endpoints</h2>
       <ul class="tight">
         <li><b>Resources:</b> Always-on gateway (EC2 on AWS · GCE on GCP) plus drivers and executors joined to the warehouse they serve.</li>
         <li><b>Daily spend:</b> Cost Explorer filtered by <code>Project=flashpoint</code> and merged with live per-warehouse meters for today.</li>
-        <li><b>Budget projection:</b> Trailing 7-day average times days in the month against <code>FLASHPOINT_MONTHLY_BUDGET</code> (default $20).</li>
+        <li><b>Budget projection:</b> Trailing 7-day average scaled to the month against <code>FLASHPOINT_MONTHLY_BUDGET</code> ($20 default).</li>
       </ul>
     </section>
 
     <section class="step slide-paper" id="step-6">
       <span class="num">step 6</span>
       <h2>What it costs and full teardown</h2>
-      <p>On AWS, the always-on <code>t4g.micro</code> gateway EC2 costs ~$6.13/mo, and its 8 GB gp3 root volume adds ~$0.64/mo. Storage and logs (ECR, S3, DynamoDB, log groups) add ~$0.10/mo, and an active XS warehouse runs ~$0.21/h.</p>
+      <p>On AWS, the always-on <code>t4g.micro</code> gateway EC2 costs ~$6.13/mo, and its 8 GB gp3 root volume adds ~$0.64/mo. ECR, S3, DynamoDB, and logs add ~$0.10/mo, while an active XS warehouse runs ~$0.21/hr on Spot.</p>
       <table>
         <thead><tr><th>resource</th><th>detail</th><th>cost</th></tr></thead>
         <tbody>
@@ -164,7 +164,7 @@ curl -s -X POST $GATEWAY/warehouses/demo/query -H 'Content-Type: application/jso
           <tr><td class="mono">infra pennies</td><td>ECR, S3, DynamoDB, log groups</td><td class="mono">~$0.10/mo</td></tr>
         </tbody>
       </table>
-      <p>Zero-spend teardown scripts ship for both clouds. Run <code>bash scripts/teardown.sh</code> on AWS or <code>bash scripts/teardown-gcp.sh</code> on GCP so no compute or storage is left behind; the GCP script verifies 0 VMs, 0 disks, 0 buckets remain.</p>
+      <p>Zero-spend teardown scripts ship for both clouds. Run <code>bash scripts/teardown.sh</code> on AWS or <code>bash scripts/teardown-gcp.sh</code> on GCP so no compute or storage is left behind. The GCP script checks that 0 VMs, 0 disks, and 0 buckets stay active.</p>
       <pre data-label="Terminal · teardown"><span class="c"># AWS zero-spend teardown</span>
 bash scripts/teardown.sh
 
@@ -182,7 +182,7 @@ bash scripts/teardown-gcp.sh</pre>
   <section class="slide slide-dark">
     <div class="wrap">
       <div id="waitlist" style="margin-top:48px;border:1px solid var(--hairline-strong);border-radius:16px;padding:48px 28px;background:#14161D;border-top:8px solid #F3701E">
-        <h2 class="poster-title" style="font-size:clamp(36px,5vw,72px)">See your queries<br>beat your bill.</h2>
+        <h2 class="poster-title" style="font-size:clamp(36px,5vw,72px)">Hosted access<br>waitlist.</h2>
         <form class="waitlist-form" action="https://waitlist.flashpointdb.com" method="post" aria-label="Join the waitlist" style="max-width:560px;margin-top:26px">
           <label class="hp" for="wl-hp">Leave this field empty</label>
           <input class="hp" id="wl-hp" type="text" name="company_url" tabindex="-1" autocomplete="off">
@@ -190,8 +190,8 @@ bash scripts/teardown-gcp.sh</pre>
           <input id="wl-email" type="email" name="email" required placeholder="you@company.com" autocomplete="email">
           <button class="btn primary" type="submit">Join the waitlist</button>
         </form>
-        <p class="form-note">One email when your early-access batch opens. No spam, ever.</p>
-        <p class="foot-note">Engineers: <a href="/quickstart.html">run the local demo →</a> · <a href="/deploy.html">deploy guide →</a></p>
+        <p class="form-note">Early-access batch invites go out by email.</p>
+        <p class="foot-note">Self-host: <a href="/quickstart.html">local laptop demo →</a> · <a href="/deploy.html">OpenTofu deploy guide →</a></p>
       </div>
     </div>
   </section>

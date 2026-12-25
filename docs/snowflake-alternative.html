@@ -92,7 +92,7 @@
     <div class="wrap">
       <h2><span class="mono">01</span>Why not cluster-managed Spark</h2>
       <p>If you already run Apache Spark on AWS or GCP, you've usually had to pick between a long-lived EMR or Dataproc cluster and a managed workspace. Both are cluster-shaped and tie your team to one cloud's control plane.</p>
-      <p>Flashpoint targets the lowest common denominator on either cloud: Spot workers reading S3 or GCS bucket storage. You pick a T-shirt size and run SQL to read the profile; when the warehouse goes idle, it suspends and compute billing stops.</p>
+      <p>Flashpoint targets the lowest common denominator on either cloud: Spot workers reading S3 or GCS bucket storage. Pick a T-shirt size, run SQL, and check the profile, and when the warehouse goes idle it suspends so compute billing stops.</p>
       <h3>Three ways to run Spark in the cloud</h3>
       <div class="table-scroll"><table>
         <thead><tr><th>Approach</th><th>What you manage</th><th>Substrate</th></tr></thead>
@@ -130,9 +130,9 @@
     <div class="wrap">
       <h2><span class="mono">03</span>A serverless SQL warehouse on Spot and buckets</h2>
       <ul class="ticks">
-        <li><strong>T-shirt sizes</strong> map directly to executor counts, so resizing adds or removes executors live without cluster tuning.</li>
-        <li><strong>Idle warehouses suspend</strong> after a TTL timeout, dropping compute charges to $0.</li>
-        <li><strong>Per-second metering</strong> starts at $0.21/hr Spot estimate on XS (metered cap $0.2797/hr; Snowflake Small list is $4.00/hr) in the Cost Center so you don't have to decode credits.</li>
+        <li><strong>T-shirt sizes</strong> set Spot executor counts directly (XS = 1, S = 2, M = 4, L = 8, XL = 16), adding or dropping executors live.</li>
+        <li><strong>Idle warehouses suspend</strong> after their TTL expires, dropping compute charges to $0.</li>
+        <li><strong>Per-second metering</strong> starts at $0.21/hr Spot estimate on XS (metered cap $0.2797/hr vs $4.00/hr Snowflake Small list) in the Cost Center so you don't have to decode credits.</li>
       </ul>
     </div>
   </section>
@@ -148,7 +148,7 @@
         <input id="email-mid" type="email" name="email" required placeholder="you@company.com" autocomplete="email">
         <button type="submit" class="btn primary">Join the waitlist</button>
       </form>
-      <p class="form-note">One email when a slot opens. Stored in Cloudflare Workers KV, never sold or shared.</p>
+      <p class="form-note">Emails stay in Cloudflare Workers KV for batch invites only.</p>
     </div>
   </section>
 
@@ -160,7 +160,7 @@
         <tbody>
           <tr><td>Warehouse</td><td>On-demand driver + spot executors, sized by T-shirt</td></tr>
           <tr><td>Worksheet</td><td>SQL editor with results grid</td></tr>
-          <tr><td>Query Profile</td><td>Operator tree with per-node time, rows and treatments</td></tr>
+          <tr><td>Query Profile</td><td>Operator tree with per-node time and codegen treatments</td></tr>
           <tr><td>Auto-suspend</td><td>Idle TTL reaper suspends the warehouse to $0 compute</td></tr>
           <tr><td>Query History</td><td>Parquet results on S3 or GCS bucket storage</td></tr>
           <tr><td>Credits</td><td>Compute-seconds metered directly in the Cost Center</td></tr>
@@ -182,20 +182,20 @@
           <p>Flashpoint copies Snowflake's core workflow: warehouses and worksheets with query profiles and per-second billing. Because your data stays in open formats on your own S3 or GCS bucket on AWS or GCP, there's nothing to migrate back out of.</p>
         </details>
         <details>
-          <summary>How is Flashpoint different from Databricks?</summary>
-          <p>Databricks is a full managed platform that bundles notebooks and governance over a wide surface. Flashpoint is a small MIT licensed control plane running on Spot workers and bucket storage in your AWS or GCP account.</p>
+          <summary>Databricks vs Flashpoint scope</summary>
+          <p>Databricks bundles notebooks, catalogs, and governance as one managed suite. Flashpoint is an MIT-licensed control plane (<code>gateway/</code>, <code>infra/</code>, and <code>infra-gcp/</code>) on Spot workers and S3 or GCS in your own account.</p>
         </details>
         <details>
-          <summary>Can I run it myself?</summary>
-          <p>Yes. OpenTofu modules exist for both AWS (<code>infra/</code>) and GCP (<code>infra-gcp/</code>), so you can run it in your own cloud or use the local quickstart.</p>
+          <summary>Self-hosting on AWS, GCP, or locally</summary>
+          <p>Run <code>tofu apply -var-file=dev.tfvars</code> in <code>infra/</code> (AWS) or <code>infra-gcp/</code> (GCP), or run <code>python3 scripts/e2e_demo.py</code> locally on a laptop.</p>
         </details>
         <details>
           <summary>How is it priced?</summary>
-          <p>Warehouses are billed per compute-second while running. Once a warehouse suspends, compute drops to zero; you don't buy credits or sign contracts, and there are no per-seat fees.</p>
+          <p>Compute ticks per running second on your AWS or GCP bill and drops to $0 on suspend. There aren't any credit packs, annual contracts, or per-seat fees.</p>
         </details>
         <details>
-          <summary>Is my data portable?</summary>
-          <p>Yes. Tables and query results are stored as open Iceberg or Parquet files on S3 or GCS bucket storage, so any compatible engine can read them.</p>
+          <summary>Data portability</summary>
+          <p>Tables and query exports sit as standard Iceberg or Parquet files on S3 or GCS, readable from Spark, DuckDB, Trino, or BigQuery.</p>
         </details>
       </div>
     </div>
@@ -204,7 +204,7 @@
   <section class="slide slide-dark">
     <div class="wrap">
       <div id="waitlist" style="margin-top:48px;border:1px solid var(--hairline-strong);border-radius:16px;padding:48px 28px;background:#14161D;border-top:8px solid #F3701E">
-        <h2 class="poster-title" style="font-size:clamp(36px,5vw,72px)">See your queries<br>beat your bill.</h2>
+        <h2 class="poster-title" style="font-size:clamp(36px,5vw,72px)">Hosted access<br>waitlist.</h2>
         <form class="waitlist-form" action="https://waitlist.flashpointdb.com" method="post" aria-label="Join the waitlist" style="max-width:560px;margin-top:26px">
           <label class="hp" for="wl-hp">Leave this field empty</label>
           <input class="hp" id="wl-hp" type="text" name="company_url" tabindex="-1" autocomplete="off">
@@ -212,8 +212,8 @@
           <input id="wl-email" type="email" name="email" required placeholder="you@company.com" autocomplete="email">
           <button class="btn primary" type="submit">Join the waitlist</button>
         </form>
-        <p class="form-note">One email when your early-access batch opens. No spam, ever.</p>
-        <p class="foot-note">Engineers: <a href="/quickstart.html">run the local demo →</a> · <a href="/deploy.html">deploy guide →</a></p>
+        <p class="form-note">Early-access batch invites go out by email.</p>
+        <p class="foot-note">Self-host: <a href="/quickstart.html">local laptop demo →</a> · <a href="/deploy.html">OpenTofu deploy guide →</a></p>
       </div>
     </div>
   </section>

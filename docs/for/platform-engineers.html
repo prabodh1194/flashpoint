@@ -44,9 +44,9 @@
 
 <main id="main">
 <header class="wrap">
-  <p class="kicker">For platform and data infra engineers</p>
-  <h1>You already run Spark. <em>Here's the warehouse.</em></h1>
-  <p class="sub">Keep the engine and clusters you already run. Add the SQL worksheet with per-query profiles and the cost view your team keeps asking for.</p>
+  <p class="kicker">For Spark platform teams</p>
+  <h1>SQL worksheet and query profiles on <em>your existing Spark buckets.</em></h1>
+  <p class="sub"><code>infra/</code> (AWS) and <code>infra-gcp/</code> (GCP) deploy a FastAPI gateway on <code>:8080</code>, a React SQL worksheet, Spark UI <code>:4040</code> operator trees, and DynamoDB/Firestore cost meters over your existing S3 or GCS Parquet and Iceberg tables.</p>
   <div class="cta">
     <a class="btn primary" href="#waitlist">Join the waitlist</a>
     <a class="alt" href="/quickstart.html">or run it locally</a>
@@ -55,8 +55,8 @@
 
 <section class="slide-paper">
   <div class="wrap">
-    <h2><span>01 / the problem</span>The engine works; the analyst tools are missing</h2>
-    <p class="lede">You already run Spark clusters and notebooks for your jobs. What you don't have is a worksheet for analysts, a profile for each query, or a way to see what a single query cost. Engineers end up reading job logs while the bill sits as one unattributed line item.</p>
+    <h2><span>01 / context</span>What's missing on raw Spark clusters</h2>
+    <p class="lede">Most teams running EMR, Dataproc, or standalone Spark already have Parquet and Iceberg tables on S3 or GCS, along with PySpark notebooks and batch pipelines. What isn't there out of the box is a browser worksheet for SQL users, a saved Spark UI <code>:4040</code> operator tree per query ID, or a meter that splits EC2/GCE spend by warehouse. Without those, debugging a slow join means reading executor logs directly.</p>
     <figure class="info"><svg viewBox="0 0 640 240" role="img" aria-label="A Spark cluster and job logs on the left, an empty dashed panel labelled worksheet, query profile and cost per query on the right.">
 <g font-family="ui-monospace, 'SF Mono', Menlo, monospace">
 <text x="0" y="16" fill="#9AA6B2" font-size="11" letter-spacing="1.5">TODAY</text>
@@ -76,32 +76,32 @@
 
 <section class="slide-blue">
   <div class="wrap">
-    <h2><span>02 / what changes</span>What your team gets on top of Spark</h2>
+    <h2><span>02 / layout</span>Components added by <code>infra/</code> and <code>infra-gcp/</code></h2>
     <div class="ba">
-      <div class="ba-col"><h3>Today</h3><ul><li>Notebooks pinned to a long-lived cluster</li><li>Job logs in place of a query profile</li><li>A cluster bill you can't break down per query</li></ul></div>
-      <div class="ba-col after"><h3>With Flashpoint</h3><ul><li>A SQL worksheet your analysts can open</li><li>An operator-tree profile per query</li><li>Per-second metering inside a cost center</li></ul></div>
+      <div class="ba-col"><h3>Raw Spark cluster</h3><ul><li>Long-lived EMR or Dataproc nodes shared across notebooks</li><li>Ephemeral Spark UI logs once a driver exits</li><li>One unattributed monthly compute bill</li></ul></div>
+      <div class="ba-col after"><h3>Flashpoint stack</h3><ul><li>Vite + React worksheet (<code>web/</code>) hitting FastAPI on <code>:8080</code></li><li>Saved <code>:4040</code> operator profiles at <code>#/history/&lt;query_id&gt;</code></li><li>60s DynamoDB/Firestore meter ticks beside Cost Explorer on <code>/costs</code></li></ul></div>
     </div>
   </div>
 </section>
 
 <section class="slide-dark">
   <div class="wrap">
-    <h2><span>03 / how it works</span>How a workload connects</h2>
-    <div class="grid2"><div class="card"><h3>Create a warehouse</h3><p>Spin up a warehouse with one REST call or from the UI, where XS gives you a driver plus one executor.</p></div><div class="card"><h3>Attach your client</h3><p>Point any Spark Connect client such as PySpark or a notebook at the endpoint. Your existing DataFrame and Spark SQL code runs without rewrites.</p></div><div class="card"><h3>Read the profile</h3><p>Every query gets an operator tree showing duration and share of execution time at a URL you can paste straight into a ticket.</p></div></div>
+    <h2><span>03 / setup</span>Booting a warehouse and attaching PySpark</h2>
+    <div class="grid2"><div class="card"><h3>POST <code>/warehouses</code></h3><p><code>curl -X POST $GW/warehouses -d '{"name":"demo","size":"XS"}'</code> launches 1 on-demand driver (4 vCPU / 16 GB) + 1 Spot executor (2 vCPU / 8 GB) at ~$0.21/hr Spot est. (cap $0.2797/hr).</p></div><div class="card"><h3>Spark Connect <code>:15002</code></h3><p>Point <code>SparkSession.builder.remote("sc://&lt;driver-ip&gt;:15002")</code> from PySpark 4.0.2 or Jupyter. Standard DataFrame and Spark SQL code runs without rewrites.</p></div><div class="card"><h3><code>#/history/&lt;query_id&gt;</code></h3><p><code>gateway/infrastructure/dag_client.py</code> polls Spark UI <code>:4040</code> and stores stage times, shuffle write bytes, and disk spill at a shareable URL.</p></div></div>
   </div>
 </section>
 
 <section class="slide-gallery">
   <div class="wrap">
-    <h2><span>04 / questions</span>Straight answers</h2>
-    <details class="faq"><summary>Do I have to move my data?</summary><p>No, the warehouse reads whatever your Spark deployment already reads, so there's nothing to migrate before you can use the control plane.</p></details><details class="faq"><summary>Do I have to change my jobs?</summary><p>Nothing changes in your jobs. Existing DataFrame and Spark SQL code is run over stock Spark Connect without edits.</p></details><details class="faq"><summary>Does it replace my cluster?</summary><p>No, it runs next to what you already operate and gives you warehouses on demand that you can adopt one workload at a time.</p></details><details class="faq"><summary>What do I actually run?</summary><p>You run a stateless gateway with an on-demand driver and spot executors in your own cloud account. When you suspend a warehouse, compute stops.</p></details>
+    <h2><span>04 / faq</span>Deployment details</h2>
+    <details class="faq"><summary>Do I have to move existing S3 or GCS tables?</summary><p>No. Point Spark at your existing S3 or GCS Parquet and Iceberg paths, registered in AWS Glue or GCP BigLake Metastore.</p></details><details class="faq"><summary>Do PySpark jobs need code changes?</summary><p>No. The driver runs stock Spark Connect 4.0.2 on port <code>15002</code>, so existing DataFrame and SQL code runs as-is.</p></details><details class="faq"><summary>Can this run next to EMR or Dataproc?</summary><p>Yes. Leave scheduled batch jobs on EMR or Dataproc and use Flashpoint warehouses for ad-hoc SQL or isolated workloads over the same buckets.</p></details><details class="faq"><summary>What does <code>tofu apply</code> create in my AWS or GCP account?</summary><p><code>infra/</code> (AWS) or <code>infra-gcp/</code> (GCP) provisions a stateless FastAPI gateway (<code>t4g.micro</code> ~$6.13/mo on AWS), DynamoDB or Firestore state tables, an on-demand Spark driver, and Spot executors. Suspending a warehouse drops driver and executor compute to $0, and <code>bash scripts/teardown.sh</code> / <code>teardown-gcp.sh</code> removes everything.</p></details>
   </div>
 </section>
 
 <section class="slide slide-dark">
     <div class="wrap">
       <div id="waitlist" style="margin-top:48px;border:1px solid var(--hairline-strong);border-radius:16px;padding:48px 28px;background:#14161D;border-top:8px solid #F3701E">
-        <h2 class="poster-title" style="font-size:clamp(36px,5vw,72px)">See your queries<br>beat your bill.</h2>
+        <h2 class="poster-title" style="font-size:clamp(36px,5vw,72px)">Hosted access<br>waitlist.</h2>
         <form class="waitlist-form" action="https://waitlist.flashpointdb.com" method="post" aria-label="Join the waitlist" style="max-width:560px;margin-top:26px">
           <label class="hp" for="wl-hp">Leave this field empty</label>
           <input class="hp" id="wl-hp" type="text" name="company_url" tabindex="-1" autocomplete="off">
@@ -109,8 +109,8 @@
           <input id="wl-email" type="email" name="email" required placeholder="you@company.com" autocomplete="email">
           <button class="btn primary" type="submit">Join the waitlist</button>
         </form>
-        <p class="form-note">One email when your early-access batch opens. No spam, ever.</p>
-        <p class="foot-note">Engineers: <a href="/quickstart.html">run the local demo →</a> · <a href="/deploy.html">deploy guide →</a></p>
+        <p class="form-note">Early-access batch invites go out by email.</p>
+        <p class="foot-note">Self-host: <a href="/quickstart.html">local laptop demo →</a> · <a href="/deploy.html">OpenTofu deploy guide →</a></p>
       </div>
     </div>
   </section>

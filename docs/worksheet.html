@@ -65,9 +65,9 @@
 <main id="main">
 
   <header class="wrap">
-    <p class="kicker">SQL worksheet &middot; plan pinning</p>
-    <h1>Write SQL once. <em>Verify every plan change.</em></h1>
-    <p class="sub">Run queries in the browser over REST or point notebooks straight at Spark Connect on port 15002. Slow queries get an optional rewrite that must match output hashes before it ever gets pinned.</p>
+    <p class="kicker">SQL worksheet &middot; Spark Connect :15002 &middot; plan pinning</p>
+    <h1>Browser SQL worksheet with <em>SHA-256 plan verification.</em></h1>
+    <p class="sub"><code>web/src/views/Worksheet.jsx</code> sends SQL to <code>POST /warehouses/&lt;name&gt;/query</code> on port <code>8080</code>, while PySpark notebooks attach straight to <code>sc://&lt;driver-ip&gt;:15002</code>. Optional plan rewrites in <code>gateway/api/plan_llm.py</code> pin only after matching stock Spark's 16-char <code>canonical_sha</code> hash.</p>
     <div class="pill-row" aria-label="Execution states">
       <span class="pill"><span class="dot dot-brand"></span>submitted &rarr; running</span>
       <span class="pill"><span class="dot dot-pass"></span>canonical_sha verified</span>
@@ -82,17 +82,17 @@
     </div>
     <figure class="shot">
       <img src="mock-worksheet.png" alt="Flashpoint DB SQL Worksheet showing editor, warehouse picker, result rows, and plan diff.">
-      <figcaption>The React worksheet in web/src/views/Worksheet.jsx keeps query runs and plan diffs on one page.</figcaption>
+      <figcaption><code>web/src/views/Worksheet.jsx</code> renders the SQL editor, result grid, and plan diff side by side.</figcaption>
     </figure>
   </header>
 
   <div class="wrap">
     <section class="step slide-paper" id="rest-and-grpc">
       <span class="num">01 / execution</span>
-      <h2>REST in the browser, Spark Connect in notebooks</h2>
+      <h2>REST (<code>:8080</code>) and Spark Connect (<code>:15002</code>)</h2>
       <div class="surf-rows">
-        <div class="surf-row"><span class="surf-num surf-fire">01</span><span><h3>REST in the browser</h3><p>Formats SQL cleanly and tracks each run from start to result rows, with data tables right next to the plan diff, no raw Spark logs.</p></span></div>
-        <div class="surf-row"><span class="surf-num surf-gallery">02</span><span><h3>Gateway guardrails — 300s cap</h3><p>Each query goes to the FastAPI gateway, which checks tenant limits (60 seconds in try-it mode). In Python or a notebook, point Spark Connect straight at <code>sc://&lt;driver-ip&gt;:15002</code> instead.</p></span></div>
+        <div class="surf-row"><span class="surf-num surf-fire">01</span><span><h3>Browser worksheet</h3><p>Submits SQL to the FastAPI gateway, keeps a 500-entry reloadable history buffer, and renders result tables next to the plan diff.</p></span></div>
+        <div class="surf-row"><span class="surf-num surf-gallery">02</span><span><h3>Sync caps (300s / 60s) and direct gRPC</h3><p>Sync REST calls enforce tenant limits and cap at 300s (60s in try-it mode). PySpark and notebooks bypass REST and attach directly to <code>sc://&lt;driver-ip&gt;:15002</code>.</p></span></div>
       </div>
       <pre data-label="Python · Spark Connect"><span class="c"># Sync SQL over REST or direct Spark Connect from Python</span>
 curl -s -X POST $GATEWAY/warehouses/demo/query \
@@ -105,28 +105,28 @@ spark = SparkSession.builder.remote("sc://&lt;driver-ip&gt;:15002").getOrCreate(
 
     <section class="step slide-blue" id="async-s3">
       <span class="num">02 / async results</span>
-      <h2>Seven-day Parquet exports on S3</h2>
+      <h2>Async queue and 7-day Parquet exports</h2>
       <div class="surf-rows">
-        <div class="surf-row"><span class="surf-num surf-fire">01</span><span><h3>Async queue — 16-char ID, one Parquet file per job</h3><p>Long jobs shouldn&rsquo;t fail on an HTTP wait. Async runs hash the normalized SQL text plus the warehouse <code>created_at</code> timestamp into a 16-char ID and queue in the state store (DynamoDB on AWS · Firestore on GCP); each finished job writes one Parquet file to <code>flashpoint-dev-query-results</code>.</p></span></div>
-        <div class="surf-row"><span class="surf-num surf-gold">02</span><span><h3>Exports — seven days live, 900s URLs</h3><p>Once polling hits <code>done</code>, a fetch links out to a 900-second signed S3 URL; stopped runs are killed right away.</p></span></div>
+        <div class="surf-row"><span class="surf-num surf-fire">01</span><span><h3>16-char job IDs in DynamoDB or Firestore</h3><p>Async submissions hash normalized SQL plus warehouse <code>created_at</code> into a 16-char ID, track state in DynamoDB (AWS) or Firestore (GCP), and write one Parquet output file to <code>flashpoint-dev-query-results</code>.</p></span></div>
+        <div class="surf-row"><span class="surf-num surf-gold">02</span><span><h3>900s signed URLs and cancel</h3><p>Once status hits <code>done</code>, polling returns a 900-second pre-signed S3 URL (Parquet expires after 7 days). Canceling terminates the Spark job immediately.</p></span></div>
       </div>
     </section>
 
     <section class="step slide-ember" id="plan-synthesis">
       <span class="num">03 / optimization</span>
-      <h2>LLM synthesis, off the query path</h2>
+      <h2>Offline drafting (<code>plan_llm.py</code>) and pinning (<code>plans.py</code>)</h2>
       <div class="surf-rows">
-        <div class="surf-row"><span class="surf-num">01</span><span><h3>Capture — EXPLAIN + :4040 DAG, ask <code>deepseek-chat</code></h3><p>On Optimize we capture your run&rsquo;s <code>EXPLAIN FORMATTED</code> plan and DAG stats, then ask (low temp) for faster SQL or <code>spark.flashpoint.*</code> rules. No API key? Built-ins still catch slow loop joins and big sort-merges.</p></span></div>
-        <div class="surf-row"><span class="surf-num">02</span><span><h3><code>_pin_if_verified</code> — pinned or rolled back</h3><p>Hashes schema and row set on both runs into a 16-char SHA-256 tag (<code>canonical_sha</code>). Pinned only on identical tag + no slower than baseline; any later error tags <code>rolled_back</code> and plain Spark takes over.</p></span></div>
+        <div class="surf-row"><span class="surf-num">01</span><span><h3><code>EXPLAIN FORMATTED</code> + <code>:4040</code> DAG stats</h3><p>Clicking Optimize reads <code>EXPLAIN FORMATTED</code> and port <code>4040</code> stats, calling <code>deepseek-chat</code> (BYOK via <code>DEEPSEEK_API_KEY</code>) at low temperature for SQL or <code>spark.flashpoint.*</code> flags. Without a key, built-in Scala rules still catch nested-loop range joins and large sort-merge joins.</p></span></div>
+        <div class="surf-row"><span class="surf-num">02</span><span><h3><code>_pin_if_verified</code> rollback guard</h3><p><code>_pin_if_verified</code> hashes schema and sorted rows on both baseline and candidate runs into 16-char <code>canonical_sha</code>. Pins commit only on identical hash and non-regressing runtime; any later exception tags <code>rolled_back</code> and restores plain Spark.</p></span></div>
       </div>
-      <p>Next: trace stage timings in the <a href="query-profile.html">Query profile</a> or check per-second billing in the <a href="cost-center.html">Cost center</a>.</p>
+      <p>From here, you can inspect stage timings in the <a href="query-profile.html">Query profile</a> or check warehouse spend in the <a href="cost-center.html">Cost center</a>.</p>
     </section>
   </div>
 
   <section class="slide slide-dark">
     <div class="wrap">
       <div id="waitlist" style="margin-top:48px;border:1px solid var(--hairline-strong);border-radius:16px;padding:48px 28px;background:#14161D;border-top:8px solid #F3701E">
-        <h2 class="poster-title" style="font-size:clamp(36px,5vw,72px)">See your queries<br>beat your bill.</h2>
+        <h2 class="poster-title" style="font-size:clamp(36px,5vw,72px)">Hosted access<br>waitlist.</h2>
         <form class="waitlist-form" action="https://waitlist.flashpointdb.com" method="post" aria-label="Join the waitlist" style="max-width:560px;margin-top:26px">
           <label class="hp" for="wl-hp">Leave this field empty</label>
           <input class="hp" id="wl-hp" type="text" name="company_url" tabindex="-1" autocomplete="off">
@@ -134,8 +134,8 @@ spark = SparkSession.builder.remote("sc://&lt;driver-ip&gt;:15002").getOrCreate(
           <input id="wl-email" type="email" name="email" required placeholder="you@company.com" autocomplete="email">
           <button class="btn primary" type="submit">Join the waitlist</button>
         </form>
-        <p class="form-note">One email when your early-access batch opens. No spam, ever.</p>
-        <p class="foot-note">Engineers: <a href="/quickstart.html">run the local demo →</a> · <a href="/deploy.html">deploy guide →</a></p>
+        <p class="form-note">Early-access batch invites go out by email.</p>
+        <p class="foot-note">Self-host: <a href="/quickstart.html">local laptop demo →</a> · <a href="/deploy.html">OpenTofu deploy guide →</a></p>
       </div>
     </div>
   </section>

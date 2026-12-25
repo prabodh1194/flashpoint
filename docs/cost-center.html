@@ -103,9 +103,9 @@
       <span class="num">01 / metering</span>
       <h2>Per-second accounting in the state store</h2>
       <div class="surf-rows">
-        <div class="surf-row"><span class="surf-num surf-fire">01</span><span><h3>Tick — every 60s, <code>accrue_session</code></h3><p>Counts seconds since the last check and writes the delta atomically. Every counter lives in the state store (DynamoDB on AWS · Firestore on GCP), so gateway restarts lose nothing.</p></span></div>
-        <div class="surf-row"><span class="surf-num surf-gallery">02</span><span><h3>Price — seconds × rate</h3><p>Multiplies active hours by <code>REAL_HOURLY_RATE[size]</code> and adds both seconds and dollars to that warehouse&rsquo;s day row.</p></span></div>
-        <div class="surf-row"><span class="surf-num surf-gold">03</span><span><h3>Flush — final slice on suspend</h3><p>Heartbeats fire every 60 seconds while active; suspending or stopping flushes the last slice before containers shut down.</p></span></div>
+        <div class="surf-row"><span class="surf-num surf-fire">01</span><span><h3>60s heartbeat (<code>accrue_session</code>)</h3><p>Counts seconds since the last check and writes the delta atomically. Every counter lives in DynamoDB on AWS or Firestore on GCP, so gateway restarts don't drop billing data.</p></span></div>
+        <div class="surf-row"><span class="surf-num surf-gallery">02</span><span><h3>Rate math (seconds × rate)</h3><p>Multiplies active hours by <code>REAL_HOURLY_RATE[size]</code> and adds both seconds and dollars to that warehouse's day row.</p></span></div>
+        <div class="surf-row"><span class="surf-num surf-gold">03</span><span><h3>Final slice flushed on suspend</h3><p>Heartbeats fire every 60 seconds while active, and suspending or stopping flushes the final slice before containers shut down.</p></span></div>
       </div>
       <figure class="diagram">
         <img src="art/v4/metering-flow.svg" width="1200" height="800" alt="Threaded flow: 60 second tick, seconds times rate, day row dollars in the state store, flush on suspend." loading="lazy">
@@ -120,10 +120,10 @@ Op:    ADD compute_seconds :s, cost_usd :c</pre>
       <span class="num">02 / cloud rates</span>
       <h2>AWS Fargate ARM and GCP Spot rates</h2>
       <div class="ledger-rows">
-        <div class="ledger-row"><span class="ledger-lab">Rate formula — AWS ARM</span><span class="ledger-val">$0.03238<span style="font-size:.45em">/vCPU-hr</span></span><p class="ledger-note">Plus <code>$0.00356</code> per GB-hour (US-East-1 on-demand Fargate, in <code>gateway/config.py</code>).</p></div>
-        <div class="ledger-row"><span class="ledger-lab">Driver — 4 vCPU · 16 GB</span><span class="ledger-val">$0.18648/hr</span><p class="ledger-note">Each 2 vCPU · 8 GB executor adds <code>$0.09324/hr</code>.</p></div>
-        <div class="ledger-row"><span class="ledger-lab">XS warehouse — Spot</span><span class="ledger-val">$0.21/hr est.</span><p class="ledger-note">Spot estimate; <code>REAL_HOURLY_RATE</code> caps metering at the $0.2797/hr on-demand ceiling so budget guards stay safe.</p></div>
-        <div class="ledger-row"><span class="ledger-lab">GCP — 4× n2d-standard-4</span><span class="ledger-val">$0.33/hr</span><p class="ledger-note">One driver + three Spot workers, per-second while running.</p></div>
+        <div class="ledger-row"><span class="ledger-lab">Rate formula: AWS ARM</span><span class="ledger-val">$0.03238<span style="font-size:.45em">/vCPU-hr</span></span><p class="ledger-note">Plus <code>$0.00356</code> per GB-hour (US-East-1 on-demand Fargate, in <code>gateway/config.py</code>).</p></div>
+        <div class="ledger-row"><span class="ledger-lab">Driver: 4 vCPU · 16 GB</span><span class="ledger-val">$0.18648/hr</span><p class="ledger-note">Each 2 vCPU · 8 GB executor adds <code>$0.09324/hr</code>.</p></div>
+        <div class="ledger-row"><span class="ledger-lab">XS warehouse (Spot)</span><span class="ledger-val">$0.21/hr est.</span><p class="ledger-note">Spot estimate is $0.21/hr, and <code>REAL_HOURLY_RATE</code> caps metering at the $0.2797/hr on-demand ceiling so budget guards don't undercount.</p></div>
+        <div class="ledger-row"><span class="ledger-lab">GCP: 4× n2d-standard-4</span><span class="ledger-val">$0.33/hr</span><p class="ledger-note">One driver + three Spot workers, per-second while running.</p></div>
       </div>
             <figure class="diagram" style="background:#023661;border-color:#023661">
         <img src="art/v4/rates-formula.svg" width="1200" height="800" alt="Isometric slabs: 4 vCPU times $0.03238 plus 16 GB times $0.00356 equals a $0.18648 per hour driver; executor $0.09324 per hour." loading="lazy">
@@ -145,14 +145,14 @@ Op:    ADD compute_seconds :s, cost_usd :c</pre>
       <span class="num">03 / endpoints &amp; guards</span>
       <h2>Inventory, daily spend, and auto-suspend</h2>
       <div class="ledger-rows">
-        <div class="ledger-row"><span class="ledger-lab">01 · Inventory — <code>GET /resources</code></span><span class="ledger-val">$0.0084/hr</span><p class="ledger-note">Live join of Fargate tasks + tagged EC2 nodes (like the <code>$0.0084/hr</code> <code>t4g.micro</code> gateway), EBS volumes at <code>$0.08/GB-mo</code>, and tagged storage or network resources.</p></div>
-        <div class="ledger-row"><span class="ledger-lab">02 · Daily spend — <code>GET /costs?days=30</code></span><span class="ledger-val">7–90 days</span><p class="ledger-note">AWS Cost Explorer data, cached 5 minutes, stitched with recent warehouse meter ticks so today&rsquo;s bill stays current. Month-end projection from the trailing week vs your <code>$20.00</code> default budget; any day above 1.5&times; normal spend is flagged.</p></div>
-        <div class="ledger-row"><span class="ledger-lab">03 · Auto-suspend — hard stops</span><span class="ledger-val">7,200s · $2.90</span><p class="ledger-note">Warehouses shut down automatically at the 2-hour age cap or session cap. At <code>$2.90</code> of the <code>$3.00</code> try-it ceiling, a durable <code>kill_switch</code> row in the state store halts all active warehouses.</p></div>
+        <div class="ledger-row"><span class="ledger-lab">01 · Inventory (<code>GET /resources</code>)</span><span class="ledger-val">$0.0084/hr</span><p class="ledger-note"><code>GET /resources</code> joins live Fargate tasks with tagged EC2 nodes (including the <code>$0.0084/hr</code> <code>t4g.micro</code> gateway), EBS volumes at <code>$0.08/GB-mo</code>, and tagged storage or network items.</p></div>
+        <div class="ledger-row"><span class="ledger-lab">02 · Daily spend (<code>GET /costs?days=30</code>)</span><span class="ledger-val">7–90 days</span><p class="ledger-note"><code>GET /costs?days=30</code> caches AWS Cost Explorer for 5 minutes and adds today's live meter ticks. The trailing 7-day average projects month-end spend against <code>$20.00</code> default budget and flags any day past 1.5&times; normal spend.</p></div>
+        <div class="ledger-row"><span class="ledger-lab">03 · Auto-suspend and kill switch</span><span class="ledger-val">7,200s · $2.90</span><p class="ledger-note">Warehouses stop at the 7,200s (2-hour) age cap or session cap. Crossing <code>$2.90</code> of the <code>$3.00</code> try-it ceiling writes a <code>kill_switch</code> row to the state store and halts active warehouses.</p></div>
       </div>
-      <p>You can trace queries in the <a href="worksheet.html">Worksheet</a> or inspect slow stages in the <a href="query-profile.html">Query profile</a>.</p>
+      <p>Open the <a href="worksheet.html">Worksheet</a> to check query runs or the <a href="query-profile.html">Query profile</a> for stage timings.</p>
           <figure class="diagram">
         <img src="art/v4/suspend-gauge.svg" width="1200" height="800" alt="Budget gauge to scale from $0 to $3.00 with a tripwire marker at $2.90, and a 7,200 second age-cap timer ring." loading="lazy">
-        <figcaption>Two hard stops: the 7,200s age cap, and the $2.90 kill switch on the $3.00 try-it ceiling.</figcaption>
+        <figcaption>Two hard stops: 7,200s age cap and the $2.90 kill switch on the $3.00 try-it ceiling.</figcaption>
       </figure>
     </section>
   </div>
@@ -160,7 +160,7 @@ Op:    ADD compute_seconds :s, cost_usd :c</pre>
   <section class="slide slide-dark">
     <div class="wrap">
       <div id="waitlist" style="margin-top:48px;border:1px solid var(--hairline-strong);border-radius:16px;padding:48px 28px;background:#14161D;border-top:8px solid #F3701E">
-        <h2 class="poster-title" style="font-size:clamp(36px,5vw,72px)">See your queries<br>beat your bill.</h2>
+        <h2 class="poster-title" style="font-size:clamp(36px,5vw,72px)">Hosted access<br>waitlist.</h2>
         <form class="waitlist-form" action="https://waitlist.flashpointdb.com" method="post" aria-label="Join the waitlist" style="max-width:560px;margin-top:26px">
           <label class="hp" for="wl-hp">Leave this field empty</label>
           <input class="hp" id="wl-hp" type="text" name="company_url" tabindex="-1" autocomplete="off">
@@ -168,8 +168,8 @@ Op:    ADD compute_seconds :s, cost_usd :c</pre>
           <input id="wl-email" type="email" name="email" required placeholder="you@company.com" autocomplete="email">
           <button class="btn primary" type="submit">Join the waitlist</button>
         </form>
-        <p class="form-note">One email when your early-access batch opens. No spam, ever.</p>
-        <p class="foot-note">Engineers: <a href="/quickstart.html">run the local demo →</a> · <a href="/deploy.html">deploy guide →</a></p>
+        <p class="form-note">Early-access batch invites go out by email.</p>
+        <p class="foot-note">Self-host: <a href="/quickstart.html">local laptop demo →</a> · <a href="/deploy.html">OpenTofu deploy guide →</a></p>
       </div>
     </div>
   </section>
