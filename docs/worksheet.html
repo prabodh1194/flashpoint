@@ -67,7 +67,7 @@
   <header class="wrap">
     <p class="kicker">SQL worksheet &middot; Spark Connect :15002 &middot; plan pinning</p>
     <h1>Browser SQL worksheet with <em>SHA-256 plan verification.</em></h1>
-    <p class="sub"><code>web/src/views/Worksheet.jsx</code> sends SQL to <code>POST /warehouses/&lt;name&gt;/query</code> on port <code>8080</code>, while PySpark notebooks attach straight to <code>sc://&lt;driver-ip&gt;:15002</code>. Optional plan rewrites in <code>gateway/api/plan_llm.py</code> pin only after matching stock Spark's 16-char <code>canonical_sha</code> hash.</p>
+    <p class="sub"><code>web/src/views/Worksheet.jsx</code> posts SQL to <code>POST /warehouses/&lt;name&gt;/query</code> on port <code>8080</code>, and PySpark notebooks connect directly to <code>sc://&lt;driver-ip&gt;:15002</code>. The toolbar also runs <code>Optimize Plan</code> (physical-plan patch synthesis + 16-char <code>canonical_sha</code> check) and <code>Route FDN</code> (fail-closed Snowflake Dynamic Iceberg offload).</p>
     <div class="pill-row" aria-label="Execution states">
       <span class="pill"><span class="dot dot-brand"></span>submitted &rarr; running</span>
       <span class="pill"><span class="dot dot-pass"></span>canonical_sha verified</span>
@@ -108,18 +108,18 @@ spark = SparkSession.builder.remote("sc://&lt;driver-ip&gt;:15002").getOrCreate(
       <h2>Async queue and 7-day Parquet exports</h2>
       <div class="surf-rows">
         <div class="surf-row"><span class="surf-num surf-fire">01</span><span><h3>16-char job IDs in DynamoDB or Firestore</h3><p>Async submissions hash normalized SQL plus warehouse <code>created_at</code> into a 16-char ID, track state in DynamoDB (AWS) or Firestore (GCP), and write one Parquet output file to <code>flashpoint-dev-query-results</code>.</p></span></div>
-        <div class="surf-row"><span class="surf-num surf-gold">02</span><span><h3>900s signed URLs and cancel</h3><p>When job status reaches <code>done</code>, polling returns a 900-second pre-signed S3 URL (Parquet expires after 7 days), and hitting cancel stops the running Spark job.</p></span></div>
+        <div class="surf-row"><span class="surf-num surf-gold">02</span><span><h3>900s signed URLs and cancel</h3><p>Once job status flips to <code>done</code>, <code>GET /queries/&lt;id&gt;</code> returns a 900-second pre-signed S3 or GCS download URL (7-day bucket lifecycle expiry); <code>DELETE /queries/&lt;id&gt;</code> cancels an active Spark job group.</p></span></div>
       </div>
     </section>
 
     <section class="step slide-ember" id="plan-synthesis">
-      <span class="num">03 / optimization</span>
-      <h2>Offline drafting (<code>plan_llm.py</code>) and pinning (<code>plans.py</code>)</h2>
+      <span class="num">03 / optimization &amp; fdn offload</span>
+      <h2>Patch blueprints (<code>patch_cost.py</code>), Gibbs scoring, and <code>Route FDN</code></h2>
       <div class="surf-rows">
-        <div class="surf-row"><span class="surf-num">01</span><span><h3><code>EXPLAIN FORMATTED</code> + <code>:4040</code> DAG stats</h3><p>Clicking Optimize reads <code>EXPLAIN FORMATTED</code> and port <code>4040</code> stats, calling <code>deepseek-chat</code> (BYOK via <code>DEEPSEEK_API_KEY</code>) at low temperature for SQL or <code>spark.flashpoint.*</code> flags. Built-in Scala rules in <code>driver/ext/</code> run even with no API key set.</p></span></div>
-        <div class="surf-row"><span class="surf-num">02</span><span><h3><code>_pin_if_verified</code> rollback guard</h3><p><code>_pin_if_verified</code> in <code>gateway/api/plans.py</code> hashes schema and sorted rows on baseline and candidate runs into 16-char <code>canonical_sha</code>, pinning only on matching hash and faster wall time and tagging <code>rolled_back</code> if a later run throws.</p></span></div>
+        <div class="surf-row"><span class="surf-num">01</span><span><h3>Physical-plan patches + &lt;50 ms SQLite fuzzer</h3><p><code>Optimize Plan</code> inspects <code>EXPLAIN FORMATTED</code> and port <code>4040</code> stage counters, scores candidate AST and join-order patches in <code>gateway/planner/patch_cost.py</code> and <code>thermo/free_energy.py</code> (MinFlow 2N&sup2; shuffle flush cost + Gibbs free energy), and rejects broken <code>NULL</code> or duplicate rewrites in under 50 ms on a 50-row SQLite fuzzer before touching Spark. Compiled Scala and Rust kernels in <code>driver/</code> run with no LLM API key configured.</p></span></div>
+        <div class="surf-row"><span class="surf-num">02</span><span><h3><code>_pin_if_verified</code> and <code>Route FDN</code></h3><p><code>_pin_if_verified</code> in <code>gateway/api/plans.py</code> hashes schema and sorted rows on baseline and candidate runs into 16-char <code>canonical_sha</code>, pinning only on matching hash and faster wall time and tagging <code>rolled_back</code> if a later run throws. Clicking <code>Route FDN</code> calls <code>POST /warehouses/&lt;name&gt;/offload/plan</code> in <code>gateway/planner/fdn_*.py</code> to route allowlisted Snowflake queries onto verified <code>ACTIVE</code> Dynamic Iceberg mirrors.</p></span></div>
       </div>
-      <p>See <a href="query-profile.html">Query profile</a> for <code>:4040</code> operator trees or <a href="cost-center.html">Cost center</a> for per-second warehouse meters.</p>
+      <p>Open <a href="query-profile.html">query-profile.html</a> for port <code>4040</code> operator trees or <a href="cost-center.html">cost-center.html</a> for 60-second DynamoDB and Firestore meter ticks.</p>
     </section>
   </div>
 
@@ -134,7 +134,7 @@ spark = SparkSession.builder.remote("sc://&lt;driver-ip&gt;:15002").getOrCreate(
           <input id="wl-email" type="email" name="email" required placeholder="you@company.com" autocomplete="email">
           <button class="btn primary" type="submit">Join the waitlist</button>
         </form>
-        <p class="form-note">Early-access batch invites go out by email.</p>
+        <p class="form-note">Hosted try-it slots open in small batches; run <code>python3 scripts/e2e_demo.py</code> locally in the meantime.</p>
         <p class="foot-note">Self-host: <a href="/quickstart.html">local laptop demo →</a> · <a href="/deploy.html">OpenTofu deploy guide →</a></p>
       </div>
     </div>

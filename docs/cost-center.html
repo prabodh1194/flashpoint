@@ -123,7 +123,7 @@ Op:    ADD compute_seconds :s, cost_usd :c</pre>
         <div class="ledger-row"><span class="ledger-lab">Rate formula: AWS ARM</span><span class="ledger-val">$0.03238<span style="font-size:.45em">/vCPU-hr</span></span><p class="ledger-note">Plus <code>$0.00356</code> per GB-hour (US-East-1 on-demand Fargate, in <code>gateway/config.py</code>).</p></div>
         <div class="ledger-row"><span class="ledger-lab">Driver: 4 vCPU · 16 GB</span><span class="ledger-val">$0.18648/hr</span><p class="ledger-note">Each 2 vCPU · 8 GB executor adds <code>$0.09324/hr</code>.</p></div>
         <div class="ledger-row"><span class="ledger-lab">XS warehouse (Spot)</span><span class="ledger-val">$0.21/hr est.</span><p class="ledger-note">Spot estimate is $0.21/hr, and <code>REAL_HOURLY_RATE</code> caps metering at the $0.2797/hr on-demand ceiling so budget guards don't undercount.</p></div>
-        <div class="ledger-row"><span class="ledger-lab">GCP: 4× n2d-standard-4</span><span class="ledger-val">$0.33/hr</span><p class="ledger-note">One driver + three Spot workers, per-second while running.</p></div>
+        <div class="ledger-row"><span class="ledger-lab">GCP: 4× n2d-standard-4</span><span class="ledger-val">$0.33/hr</span><p class="ledger-note">16-vCPU Spot (1 driver + 3 workers); 28-vCPU runs ~$0.49/hr and 32-vCPU Highmem + 3 TB NVMe runs ~$0.82/hr.</p></div>
       </div>
             <figure class="diagram" style="background:#023661;border-color:#023661">
         <img src="art/v4/rates-formula.svg" width="1200" height="800" alt="Isometric slabs: 4 vCPU times $0.03238 plus 16 GB times $0.00356 equals a $0.18648 per hour driver; executor $0.09324 per hour." loading="lazy">
@@ -147,9 +147,9 @@ Op:    ADD compute_seconds :s, cost_usd :c</pre>
       <div class="ledger-rows">
         <div class="ledger-row"><span class="ledger-lab">01 · Inventory (<code>GET /resources</code>)</span><span class="ledger-val">$0.0084/hr</span><p class="ledger-note"><code>GET /resources</code> joins live Fargate tasks with tagged EC2 nodes (including the <code>$0.0084/hr</code> <code>t4g.micro</code> gateway), EBS volumes at <code>$0.08/GB-mo</code>, and tagged storage or network items.</p></div>
         <div class="ledger-row"><span class="ledger-lab">02 · Daily spend (<code>GET /costs?days=30</code>)</span><span class="ledger-val">7–90 days</span><p class="ledger-note"><code>GET /costs?days=30</code> caches AWS Cost Explorer for 5 minutes and adds today's live meter ticks. Trailing 7-day spend projects the month against <code>FLASHPOINT_MONTHLY_BUDGET</code> ($20.00 default) and flags days above 1.5&times; average.</p></div>
-        <div class="ledger-row"><span class="ledger-lab">03 · Auto-suspend and kill switch</span><span class="ledger-val">7,200s · $2.90</span><p class="ledger-note"><code>WAREHOUSE_TTL_S</code> shuts down idle warehouses at 7,200s (2 hours). At <code>$2.90</code> of the <code>$3.00</code> try-it cap, a <code>kill_switch</code> row in DynamoDB or Firestore stops active warehouses.</p></div>
+        <div class="ledger-row"><span class="ledger-lab">03 · Auto-suspend and kill switch</span><span class="ledger-val">7,200s · $2.90</span><p class="ledger-note">Idle warehouses stop after <code>WAREHOUSE_TTL_S</code> (7,200s default), and reaching <code>$2.90</code> of the <code>$3.00</code> try-it cap writes a <code>kill_switch</code> record in DynamoDB or Firestore that terminates running executors.</p></div>
       </div>
-      <p>Open the <a href="worksheet.html">Worksheet</a> to check query runs or the <a href="query-profile.html">Query profile</a> for stage timings.</p>
+      <p>Run queries in <a href="worksheet.html">worksheet.html</a> or inspect port <code>:4040</code> stage durations in <a href="query-profile.html">query-profile.html</a>.</p>
           <figure class="diagram">
         <img src="art/v4/suspend-gauge.svg" width="1200" height="800" alt="Budget gauge to scale from $0 to $3.00 with a tripwire marker at $2.90, and a 7,200 second age-cap timer ring." loading="lazy">
         <figcaption>Two hard stops: 7,200s age cap and the $2.90 kill switch on the $3.00 try-it ceiling.</figcaption>
@@ -168,7 +168,7 @@ Op:    ADD compute_seconds :s, cost_usd :c</pre>
           <input id="wl-email" type="email" name="email" required placeholder="you@company.com" autocomplete="email">
           <button class="btn primary" type="submit">Join the waitlist</button>
         </form>
-        <p class="form-note">Early-access batch invites go out by email.</p>
+        <p class="form-note">Hosted try-it slots open in small batches; run <code>python3 scripts/e2e_demo.py</code> locally in the meantime.</p>
         <p class="foot-note">Self-host: <a href="/quickstart.html">local laptop demo →</a> · <a href="/deploy.html">OpenTofu deploy guide →</a></p>
       </div>
     </div>

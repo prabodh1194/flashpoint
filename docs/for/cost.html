@@ -73,8 +73,8 @@
   <div class="wrap">
     <h2><span>02 / comparison</span>Managed credits vs AWS / GCP Spot</h2>
     <div class="ba">
-      <div class="ba-col"><h3>Managed credits</h3><ul><li>Pre-purchased credit packs ($2–$4/hr list + 60s wakeup floor)</li><li>Delayed credit usage reports with weak per-query attribution</li><li>Idle warehouses burning credits until auto-suspend kicks in</li></ul></div>
-      <div class="ba-col after"><h3>With Flashpoint</h3><ul><li>Spot workers with S3 or GCS billed by the second</li><li>Live meters right beside your cloud bill</li><li>Driver and Spot compute drop to $0 on suspend</li></ul></div>
+      <div class="ba-col"><h3>Managed credits</h3><ul><li>$2.00/hr X-Small or $4.00/hr Small list rates plus a 60s resume minimum</li><li>Account-level credit tables that lag behind live query runs</li><li>60-second wakeup charge ($0.0667 on Small) even on a 2-second query</li></ul></div>
+      <div class="ba-col after"><h3>With Flashpoint</h3><ul><li>AWS Fargate Spot (~$0.21/hr XS) or GCP Spot ($0.33–$0.82/hr) billed per second</li><li>60s DynamoDB or Firestore ticks joined with Cost Explorer on <code>/costs</code></li><li>Driver and Spot compute stop on suspend ($0.036 vs $1.67 across 25 offloaded FDN runs)</li></ul></div>
     </div>
   </div>
 </section>
@@ -82,14 +82,14 @@
 <section class="slide-dark">
   <div class="wrap">
     <h2><span>03 / metering</span>Sizing, 60s meter ticks, and Cost Explorer</h2>
-    <div class="grid2"><div class="card"><h3>Live executor sizing</h3><p>XS runs 1 on-demand driver + 1 Spot executor (~$0.21/hr Spot est., $0.2797/hr on-demand cap). Sizes S, M, L, and XL scale executor count up or down via <code>PATCH /warehouses/&lt;name&gt;</code>.</p></div><div class="card"><h3>60s meter ticks</h3><p><code>accrue_session</code> in <code>gateway/application/meters.py</code> writes active seconds into DynamoDB (AWS) or Firestore (GCP) every 60s and flushes the final slice on suspend.</p></div><div class="card"><h3>Cost Explorer merge</h3><p><code>GET /costs?days=30</code> combines AWS Cost Explorer or GCP billing exports with today's warehouse ticks to project month-end spend against <code>FLASHPOINT_MONTHLY_BUDGET</code>.</p></div></div>
+    <div class="grid2"><div class="card"><h3>Live executor sizing</h3><p>XS boots 1 on-demand 4-vCPU driver + 1 Spot 2-vCPU executor (~$0.21/hr Spot est., $0.2797/hr on-demand cap), and <code>PATCH /warehouses/&lt;name&gt;</code> resizes S, M, L, or XL executor counts in place.</p></div><div class="card"><h3>60s meter ticks</h3><p>Every 60 seconds, <code>accrue_session</code> in <code>gateway/application/meters.py</code> adds elapsed seconds to DynamoDB or Firestore and flushes any partial interval before suspend.</p></div><div class="card"><h3>Cost Explorer merge</h3><p><code>GET /costs?days=30</code> combines AWS Cost Explorer or GCP billing exports with today's warehouse ticks to project month-end spend against <code>FLASHPOINT_MONTHLY_BUDGET</code>.</p></div></div>
   </div>
 </section>
 
 <section class="slide-gallery">
   <div class="wrap">
     <h2><span>04 / billing notes</span>Questions</h2>
-    <details class="faq"><summary>How is it priced?</summary><p>It's billed per compute-second on your own AWS or GCP bill, and only while a warehouse is running (MIT license, $0 per-seat fee).</p></details><details class="faq"><summary>What shows up on your AWS or GCP bill</summary><p>You pay for a lightweight gateway, Spot workers plus an on-demand Spark driver while running, and S3 or GCS bucket storage as normal cloud line items.</p></details><details class="faq"><summary>What happens when a warehouse suspends</summary><p>Driver and Spot executor charges drop to $0 on suspend. Bucket storage and the always-on gateway (~$6.13/mo on AWS <code>t4g.micro</code>) continue normally, and the Cost Center tracks both.</p></details><details class="faq"><summary>Running locally at $0 cloud spend</summary><p>Run <code>python3 scripts/e2e_demo.py</code> locally (all cloud calls mocked) or deploy to AWS (<code>infra/</code>) or GCP (<code>infra-gcp/</code>) via <a href="/deploy.html">deploy.html</a>.</p></details>
+    <details class="faq"><summary>How is it priced?</summary><p>It's billed per compute-second on your own AWS or GCP bill, and only while a warehouse is running (MIT license, $0 per-seat fee).</p></details><details class="faq"><summary>What shows up on your AWS or GCP bill</summary><p>You pay for a lightweight gateway, Spot workers plus an on-demand Spark driver while running, and S3 or GCS bucket storage as normal cloud line items.</p></details><details class="faq"><summary>What happens when a warehouse suspends</summary><p>Driver and Spot executor charges drop to $0 on suspend. Bucket storage and the always-on gateway (~$6.13/mo on AWS <code>t4g.micro</code>) continue normally, and the Cost Center tracks both.</p></details><details class="faq"><summary>Local laptop demo ($0 cloud spend)</summary><p>Run <code>python3 scripts/e2e_demo.py</code> locally (all cloud calls mocked) or deploy to AWS (<code>infra/</code>) or GCP (<code>infra-gcp/</code>) via <a href="/deploy.html">deploy.html</a>.</p></details>
   </div>
 </section>
 
@@ -104,7 +104,7 @@
           <input id="wl-email" type="email" name="email" required placeholder="you@company.com" autocomplete="email">
           <button class="btn primary" type="submit">Join the waitlist</button>
         </form>
-        <p class="form-note">Early-access batch invites go out by email.</p>
+        <p class="form-note">Hosted try-it slots open in small batches. Run <code>python3 scripts/e2e_demo.py</code> locally in the meantime.</p>
         <p class="foot-note">Self-host: <a href="/quickstart.html">local laptop demo →</a> · <a href="/deploy.html">OpenTofu deploy guide →</a></p>
       </div>
     </div>

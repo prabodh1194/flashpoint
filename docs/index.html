@@ -96,8 +96,8 @@
       <div class="chart-notes" aria-label="How to read this chart">
         <div class="chart-note"><span class="cn-k">Cold</span><span>First run, empty cache. Warehouse freshly resumed.</span></div>
         <div class="chart-note"><span class="cn-k">Runs</span><span>One run per engine here; repeat NVMe runs live in the case study.</span></div>
-        <div class="chart-note"><span class="cn-k">Prices</span><span>Snowflake Small $4.00/hr list vs Flashpoint Spot $0.33 to $0.49/hr.</span></div>
-        <div class="chart-note"><span class="cn-k">Warm</span><span>Repeat queries are closer; Flashpoint NVMe leads 1.77x on wide scans. <a href="case-study.html#snowflake-iceberg">Full tables →</a></span></div>
+        <div class="chart-note"><span class="cn-k">Prices</span><span>Snowflake Small $4.00/hr list vs Flashpoint Spot $0.33 to $0.82/hr.</span></div>
+        <div class="chart-note"><span class="cn-k">Native FDN &amp; 5T</span><span>16-vCPU parity beat Native SF FDN 1.12s vs 3.55s, and 32-vCPU ran 5T window pairs in 2.79s. <a href="case-study.html#snowflake-iceberg">Full tables →</a></span></div>
       </div>
     </div>
   </section>
@@ -125,12 +125,16 @@
   <section class="slide slide-blue" id="how">
     <div class="wrap">
       <div class="poster-meta"><span>How Spark wins</span><span class="slide-num">[04]</span><span>Your VPC · Your tables</span></div>
-      <h2 class="poster-title" style="font-size:clamp(40px,6vw,84px)">Physical plan rules<br><em>for Spot Spark.</em></h2>
+      <h2 class="poster-title" style="font-size:clamp(40px,6vw,84px)">Plan rules + Rust kernels<br><em>for Spot Spark.</em></h2>
       <div class="thread-steps">
         <div class="ts-step"><span class="ts-num">01</span><div><h3>Unmodified Spark SQL</h3><p>Connect PySpark to <code>sc://&lt;driver-ip&gt;:15002</code> or send SQL to <code>/warehouses/&lt;name&gt;/query</code> over HTTP.</p></div></div>
-        <div class="ts-step"><span class="ts-num">02</span><div><h3>Targeted <code>SparkSessionExtensions</code></h3><p>Scala rules in <code>driver/ext/</code> match the slow physical operator in Spark's <code>EXPLAIN</code> output.</p><div class="ts-stat">5.26 GB → 349 MB</div><p>Measured shuffle reduction on the 280M taxi join. Optional BYOK drafting uses <code>DEEPSEEK_API_KEY</code>, and built-in rules run without a key.</p></div></div>
-        <div class="ts-step"><span class="ts-num">03</span><div><h3>SHA-256 parity gate</h3><p><code>gateway/api/plans.py</code> pins a rule only when its 16-char SHA-256 hash matches stock Spark.</p></div></div>
+        <div class="ts-step"><span class="ts-num">02</span><div><h3><code>driver/ext/</code> + Rust <code>driver/native-engine/</code></h3><p><code>DirectBroadcastRule</code> (5.26 GB &rarr; 232 MB taxi shuffle) and <code>AqoraLogicalBushyRule</code> (2.07&times;&ndash;2.33&times; on 100M–113M multi-joins) pair with Rust <code>.fpsidecar</code>/<code>.fplqcol</code> NVMe scans, <code>LeCo</code> 27.41&times; residual coding, and 11.10s <code>CometNativeShuffle</code> Spot <code>SIGKILL</code> recovery.</p><div class="ts-stat"><s>27.52s</s> → 2.79s</div><p>L2-tiled <code>RangePrefixAggExec</code> on 100M Polymarket &times; 50K windows (5T pairs, 32-vCPU Spot, $0.0010 vs <s>$0.0667</s> Snowflake Small, SHA <code>dd3c74d4362a</code>).</p></div></div>
+        <div class="ts-step"><span class="ts-num">03</span><div><h3>SHA-256 parity gate</h3><p><code>gateway/api/plans.py</code> pins a rule only when its 16-char SHA-256 hash matches stock Spark after a &lt;50 ms SQLite fuzzer and Gibbs check, and <code>fdn_*.py</code> offloads allowlisted Snowflake SQL onto 15m Iceberg mirrors (1.12s vs <s>3.55s</s> Snowflake Small cold).</p></div></div>
       </div>
+      <figure class="diagram" style="margin-top:28px">
+        <img src="art/v4/window-broadcast-v4.svg" width="1200" height="800" loading="lazy" alt="Two-row comparison on 100M Polymarket trades times 50,000 windows (5 trillion pairs): legacy driver-collect prefix aggregation shuffles into executeCollect in 27.52s warm, whereas L2-tiled window broadcast runs with 0 MB shuffle in 4.46s at 16-vCPU and 2.79s at 32-vCPU with exact SHA dd3c74d4362a.">
+        <figcaption>See <a href="case-study.html#range" style="color:#FF9E6B">case-study.html#range</a> for the 100M Polymarket &times; 50,000-window trace (27.52s driver-collect vs 4.46s at 16-vCPU and 2.79s at 32-vCPU).</figcaption>
+      </figure>
       <p class="foot-note">Drivers, Spot workers, and Iceberg/Parquet buckets stay in your AWS or GCP account under your IAM roles.</p>
     </div>
   </section>
@@ -182,7 +186,7 @@
           <span class="calc-sf"><i id="calc-sf-lbl">Snowflake X-Small</i><s id="calc-sf-val">~$200</s></span>
           <span class="mult-badge calc-badge" id="calc-save">90% less</span>
         </div>
-        <p class="calc-note">XS $0.21/hr Spot estimate (on-demand cap $0.2797/hr) vs Snowflake Standard list before Snowflake's 60-second wakeup minimum. Scale by your own Snowflake rate if you have a negotiated contract discount.</p>
+        <p class="calc-note">XS $0.21/hr Spot estimate (on-demand cap $0.2797/hr) vs Snowflake Standard list before Snowflake's 60-second wakeup minimum (if your Snowflake contract is below list, swap in your credit price).</p>
       </div>
 
       <div class="ledger-rows">
@@ -200,6 +204,7 @@
         <tr><td><strong>Starter XS</strong></td><td>Everyday SQL, notebooks, dashboards</td><td>6 vCPU · driver + Spot executor</td><td class="num" data-fact="rates.aws_xs.spot_hr">$0.21/hr</td><td class="num">$0</td></tr>
         <tr><td><strong>Standard 16-vCPU</strong></td><td>Large multi-table joins over hundreds of millions of rows</td><td>16-vCPU Spot cluster (GCP)</td><td class="num" data-fact="rates.gcp_16.hr">$0.33/hr</td><td class="num">$0</td></tr>
         <tr><td><strong>Performance 28-vCPU</strong></td><td>Wide-column scans and heavy NVMe-cached analytics</td><td>28-vCPU Spot + NVMe (GCP)</td><td class="num" data-fact="rates.gcp_28.hr">$0.49/hr</td><td class="num">$0</td></tr>
+        <tr><td><strong>Scale-Out 32-vCPU</strong></td><td>100M–360M+ multi-joins and 5T–11T window analytics</td><td>4&times; n2-highmem-8 + 3 TB NVMe (GCP)</td><td class="num">$0.82/hr</td><td class="num">$0</td></tr>
       </table></div>
       <p class="foot-note">Rates use cloud list compute prices billed per second while running, with XS at $0.21/hr Spot estimate and $0.2797/hr on-demand cap. Snowflake us-central1 Standard list is $2.00/hr X-Small and $4.00/hr Small with a 60-second minimum on every resume. <a href="case-study.html">Benchmark clusters &amp; per-query costs →</a></p>
       <div class="cta"><a class="btn primary" href="#waitlist">Start with XS</a><a class="btn" href="quickstart.html">Run it locally first</a></div>
@@ -225,11 +230,11 @@
     <div class="wrap">
       <div class="poster-meta"><span>Questions</span><span class="slide-num">[08]</span><span>Straight answers</span></div>
       <div class="faq-list">
-        <details class="faq"><summary>Is Spark really faster than Snowflake?</summary><p>On cold GCS Iceberg scans and range joins, tuned Spark on Spot VMs ran faster in our tests: 280M join 40.5s vs 112.6s, flights range 10.3s vs 333.0s. On warm repeats, results split: Snowflake Small led the pre-NVMe 280M repeat at 25.0s vs 34.5s and edged 560M warm, while Flashpoint NVMe led ClickBench (17.9s vs 31.7s) and range warm. Full tables, wins and losses, live in the <a href="case-study.html">case study</a>.</p></details>
-        <details class="faq"><summary>Why are there three hourly prices?</summary><p>Each tier matches a cluster shape: $0.21/hr Spot estimate (on-demand cap $0.2797/hr) is the 6-vCPU AWS XS default, while $0.33/hr and $0.49/hr are the 16-vCPU and 28-vCPU GCP Spot clusters used in the 280M and 560M benchmarks.</p></details>
-        <details class="faq"><summary>Data migration and SQL compatibility</summary><p>Tables stay in your S3 or GCS bucket as Parquet or Iceberg. PySpark notebooks and SQL clients connect over Spark Connect (<code>:15002</code>) or REST without edits.</p></details>
-        <details class="faq"><summary>How SHA-256 parity checks work</summary><p>Every candidate rule runs against stock Spark on the same input tables, and the gateway checks a 16-char SHA-256 hash over schema and rows before pinning.</p></details>
-        <details class="faq"><summary>BYOK LLM drafting vs offline rules</summary><p>An LLM key isn't required. Set <code>FLASHPOINT_LLM_API_KEY</code>, <code>DEEPSEEK_API_KEY</code>, or <code>OPENAI_API_KEY</code> (DeepSeek default, or any OpenAI-compatible URL in <code>FLASHPOINT_LLM_BASE_URL</code>) for off-path rewrite drafting, or leave all keys unset to run the compiled Scala rules and <code>autoTelemetry=true</code> locally.</p></details>
+        <details class="faq"><summary>Is Spark really faster than Snowflake?</summary><p>On cold GCS Iceberg scans, range joins, and the 16-vCPU 8M/4.5M Native FDN rematch, tuned Spark + Rust kernels ran faster: 280M join 40.5s vs 112.6s, 14M flights range 10.3s vs 333.0s, and 8.12M ETH &times; 14,300 windows 1.12s vs 3.55s Native Snowflake FDN Small. On 260M+ in-memory Native FDN joins and the pre-NVMe 280M warm repeat (25.0s vs 34.5s), Snowflake Small led raw wall time while 16–32 vCPU Spot stayed 15&times;&ndash;104&times; cheaper per cold query. Full wins and losses sit in <a href="case-study.html">case-study.html</a>.</p></details>
+        <details class="faq"><summary>Why are there four hourly prices?</summary><p>Each tier matches a cluster shape: $0.21/hr Spot estimate (on-demand cap $0.2797/hr) is the 6-vCPU AWS XS default, and $0.33/hr, $0.49/hr, and $0.82/hr are the 16-vCPU, 28-vCPU, and 32-vCPU GCP Spot clusters used in the 280M, 560M, and 360M+ benchmarks.</p></details>
+        <details class="faq"><summary>Data migration and Snowflake FDN offload</summary><p>Existing Parquet and Iceberg tables stay in your S3 or GCS bucket, and existing Snowflake base tables can mirror incrementally via Dynamic Iceberg Tables (<code>gateway/planner/fdn_ddl.py</code>) so PySpark (<code>:15002</code>) and allowlisted SQL queries run on Spot without table rewrites.</p></details>
+        <details class="faq"><summary>How SHA-256 parity checks work</summary><p>Every candidate rule runs against stock Spark on the same input tables, and <code>gateway/api/plans.py</code> checks a 16-char SHA-256 hash over schema and rows before pinning.</p></details>
+        <details class="faq"><summary>BYOK LLM drafting vs offline rules</summary><p>Set <code>FLASHPOINT_LLM_API_KEY</code>, <code>DEEPSEEK_API_KEY</code>, or <code>OPENAI_API_KEY</code> (DeepSeek default, or any OpenAI-compatible URL in <code>FLASHPOINT_LLM_BASE_URL</code>) for off-path rewrite drafting, or leave all keys unset to run the compiled Scala rules, Rust JNI kernels, and <code>autoTelemetry=true</code> locally.</p></details>
         <details class="faq"><summary>Where table data and results sit</summary><p>All tables, buckets, IAM roles, and Spark workers stay in your AWS or GCP VPC with no copy sent to external Flashpoint servers.</p></details>
       </div>
 
@@ -242,7 +247,7 @@
           <input id="wl-email" type="email" name="email" required placeholder="you@company.com" autocomplete="email">
           <button class="btn primary" type="submit">Join the waitlist</button>
         </form>
-        <p class="form-note">Early-access batch invites go out by email.</p>
+        <p class="form-note">Hosted try-it slots open in small batches; run <code>python3 scripts/e2e_demo.py</code> locally in the meantime.</p>
         <p class="foot-note">Self-host: <a href="quickstart.html">local laptop demo →</a> · <a href="deploy.html">OpenTofu deploy guide →</a></p>
       </div>
     </div>

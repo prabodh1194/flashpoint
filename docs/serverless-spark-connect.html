@@ -199,6 +199,7 @@ spark.sql(<span class="s">"SELECT region, sum(amount) FROM orders GROUP BY regio
             <li><strong>Query profiles:</strong> top-down operator trees pulled directly from Spark UI <code>:4040</code>.</li>
             <li><strong>Per-second metering:</strong> DynamoDB/Firestore meter ticks beside Cost Explorer on <code>/costs</code>.</li>
             <li><strong>Direct gRPC:</strong> Spark Connect endpoints for PySpark notebooks and DataFrame scripts.</li>
+            <li><strong>Spot shuffle survival &amp; Rust V2:</strong> <code>CometHybridShuffleManager</code> recovers preempted Spot workers from S3/GCS manifests (verified under live <code>SIGKILL</code> in 11.10s), and <code>driver/native-engine/</code> adds L2-tiled <code>RangePrefixAggExec</code> plus <code>.fpsidecar</code>/<code>.fplqcol</code> NVMe scans.</li>
           </ul>
         </div>
       </div>
@@ -216,8 +217,8 @@ spark.sql(<span class="s">"SELECT region, sum(amount) FROM orders GROUP BY regio
           <p>The gateway boots the driver and Spot workers, waits for gRPC port <code>15002</code> to answer, returns the endpoint, and stops compute when the idle TTL expires.</p></details>
         <details class="faq"><summary>Spark version pinning</summary>
           <p><code>driver/</code> and <code>gateway/</code> pin Spark 4.0.2 together, and any compatible Spark Connect 4.0 client attaches over port <code>15002</code>.</p></details>
-        <details class="faq"><summary>Compute billing</summary>
-          <p>You pay AWS or GCP directly per compute-second while a warehouse is up ($0 compute when suspended), and <code>GET /costs</code> shows live meters next to your billing export.</p></details>
+        <details class="faq"><summary>Compute billing on AWS and GCP</summary>
+          <p>AWS or GCP bills running executor and driver seconds directly on your cloud invoice ($0 compute when suspended). Calling <code>GET /costs?days=30</code> in <code>gateway/api/costs.py</code> combines 60-second meter rows with Cost Explorer or GCP billing exports.</p></details>
       </div>
     </div>
   </section>
@@ -234,7 +235,7 @@ spark.sql(<span class="s">"SELECT region, sum(amount) FROM orders GROUP BY regio
           <input id="wl-email" type="email" name="email" required placeholder="you@company.com" autocomplete="email">
           <button class="btn primary" type="submit">Join the waitlist</button>
         </form>
-        <p class="form-note">Early-access batch invites go out by email.</p>
+        <p class="form-note">Hosted try-it slots open in small batches. Run <code>python3 scripts/e2e_demo.py</code> locally in the meantime.</p>
         <p class="foot-note">Self-host: <a href="/quickstart.html">local laptop demo →</a> · <a href="/deploy.html">OpenTofu deploy guide →</a></p>
       </div>
     </div>

@@ -131,9 +131,14 @@
       <h2><span class="mono">03</span>A serverless SQL warehouse on Spot and buckets</h2>
       <ul class="ticks">
         <li><strong>T-shirt sizes</strong> set Spot executor counts directly (XS = 1, S = 2, M = 4, L = 8, XL = 16), adding or dropping executors live.</li>
-        <li><strong>Idle warehouses suspend</strong> after their TTL expires, dropping compute charges to $0.</li>
+        <li><strong>Idle warehouses suspend</strong> when <code>WAREHOUSE_TTL_S</code> expires, so compute charges stop at $0.</li>
         <li><strong>Per-second metering</strong> starts at $0.21/hr Spot estimate on XS (metered cap $0.2797/hr vs $4.00/hr Snowflake Small list) in the Cost Center so you don't have to decode credits.</li>
+        <li><strong>Snowflake Dynamic Iceberg offload</strong> uses <code>gateway/planner/fdn_ddl.py</code> (<code>REFRESH_MODE = INCREMENTAL INITIALIZE = ON_CREATE</code>, 15m lag) to mirror base Snowflake tables into your S3 or GCS bucket and routes allowlisted queries onto 16-vCPU Spot Spark + Rust <code>RangePrefixAggExec</code> after 16-char <code>SHA-256</code> verification (1.12s cold vs <s>3.55s</s> Native Snowflake FDN Small on 8.12M Ethereum &times; 14,300 minute windows, and $0.036 vs <s>$1.67</s> across 25 repeat queries per 15m window).</li>
       </ul>
+      <figure class="diagram">
+        <img src="art/v4/fdn-offload-v4.svg" width="1200" height="800" loading="lazy" alt="Four-step zero-migration Snowflake FDN offload flow from Snowflake incremental Dynamic Iceberg Table DDL to GCS or S3 with STS prefix tokens, fail-closed AST router, and 16-vCPU Spot Spark plus Rust RangePrefixAggExec running B4 in 1,123.9 ms cold versus 3,550.3 ms on Native Snowflake FDN Small.">
+        <figcaption><code>gateway/planner/fdn_*.py</code> keeps base tables in Snowflake, refreshes Iceberg mirrors every 15 minutes, and fails closed to Snowflake on non-allowlisted SQL.</figcaption>
+      </figure>
     </div>
   </section>
 
@@ -164,6 +169,7 @@
           <tr><td>Auto-suspend</td><td>Idle TTL reaper suspends the warehouse to $0 compute</td></tr>
           <tr><td>Query History</td><td>Parquet results on S3 or GCS bucket storage</td></tr>
           <tr><td>Credits</td><td>Compute-seconds metered directly in the Cost Center</td></tr>
+          <tr><td>Native FDN Tables</td><td>Optional 15m incremental Dynamic Iceberg mirror + fail-closed <code>Route FDN</code> router</td></tr>
         </tbody>
       </table></div>
       <figure class="shot">
@@ -212,7 +218,7 @@
           <input id="wl-email" type="email" name="email" required placeholder="you@company.com" autocomplete="email">
           <button class="btn primary" type="submit">Join the waitlist</button>
         </form>
-        <p class="form-note">Early-access batch invites go out by email.</p>
+        <p class="form-note">Hosted try-it slots open in small batches. Run <code>python3 scripts/e2e_demo.py</code> locally in the meantime.</p>
         <p class="foot-note">Self-host: <a href="/quickstart.html">local laptop demo →</a> · <a href="/deploy.html">OpenTofu deploy guide →</a></p>
       </div>
     </div>

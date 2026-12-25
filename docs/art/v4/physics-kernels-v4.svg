@@ -1,0 +1,212 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" role="img" aria-label="Round 3 Rust physics and AI kernels plus 32-vCPU Spot ($0.82/hr) guarded by PhysicsAdmissionRouter: LeCo plus Hex20 learned residual codec reaches 27.41x on int64 residuals and 2.10x on binary Hex20; SYA semi-join dict-bitset pruning runs in 438.8 ms versus 609.1 ms eager (1.39x) with 5.09M versus 10.0M probes; Primal-Dual MoE online skew router flattens 1.57x hash skew to 1.00x across 16 cores; and 32-vCPU AQORA plus 3 TB NVMe runs 113M ETH in 11.54s versus 23.89s stock (2.07x) and 100M ClickBench Q17 in 2.62s versus 7.12s (2.72x)."><style><![CDATA[@font-face{font-family:'Anton';font-style:normal;font-weight:400;src:url(data:font/woff2;base64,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) format('woff2');}]]></style>
+  <title>Admission-routed physics and AI kernels — Round 3 Rust and 32-vCPU Spot</title>
+  <rect width="1200" height="800" fill="#14161D"/>
+
+  <text x="48" y="50" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" letter-spacing="1.2" fill="#9AA6B2">ROUND 3 RUST KERNELS &amp; 32-VCPU SPOT ($0.82/HR) · 10M ICE LAKE + 360M+ PUBLIC ROWS</text>
+  <text x="48" y="96" font-family="Anton,'Arial Narrow',sans-serif" font-size="42" fill="#EDEFF2">ADMISSION-ROUTED <tspan fill="#FF9E6B">PHYSICS &amp; AI</tspan></text>
+
+  <!-- ==================== COL 1: LECO + HEX20 ==================== -->
+  <rect x="48" y="122" width="264" height="576" rx="16" fill="#20232E" stroke="#F3701E" stroke-width="2.5"/>
+  <text x="68" y="162" font-family="Anton,'Arial Narrow',sans-serif" font-size="24" fill="#EDEFF2">LECO + HEX20</text>
+  <text x="68" y="186" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#FF9E6B">LEARNED RESIDUAL CODEC</text>
+  <line x1="68" y1="202" x2="292" y2="202" stroke="#2A2D38" stroke-width="2"/>
+
+  <!-- Diagram 1 -->
+  <rect x="66" y="214" width="228" height="248" rx="10" fill="#14161D" stroke="#2A2D38" stroke-width="1.5"/>
+  <text x="80" y="240" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#FF9E6B">a*i + b</text>
+  <text x="280" y="240" text-anchor="end" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#87A878">Δ residuals</text>
+  <line x1="80" y1="332" x2="280" y2="332" stroke="#4B607F" stroke-width="2"/>
+  <line x1="80" y1="252" x2="80" y2="332" stroke="#4B607F" stroke-width="2"/>
+  <line x1="88" y1="322" x2="272" y2="254" stroke="#F3701E" stroke-width="3"/>
+  <line x1="108" y1="315" x2="108" y2="303" stroke="#87A878" stroke-width="2.5"/>
+  <circle cx="108" cy="303" r="4" fill="#EDEFF2"/>
+  <line x1="140" y1="303" x2="140" y2="313" stroke="#87A878" stroke-width="2.5"/>
+  <circle cx="140" cy="313" r="4" fill="#EDEFF2"/>
+  <line x1="172" y1="291" x2="172" y2="280" stroke="#87A878" stroke-width="2.5"/>
+  <circle cx="172" cy="280" r="4" fill="#EDEFF2"/>
+  <line x1="204" y1="279" x2="204" y2="290" stroke="#87A878" stroke-width="2.5"/>
+  <circle cx="204" cy="290" r="4" fill="#EDEFF2"/>
+  <line x1="236" y1="267" x2="236" y2="257" stroke="#87A878" stroke-width="2.5"/>
+  <circle cx="236" cy="257" r="4" fill="#EDEFF2"/>
+  <line x1="264" y1="257" x2="264" y2="267" stroke="#87A878" stroke-width="2.5"/>
+  <circle cx="264" cy="267" r="4" fill="#EDEFF2"/>
+
+  <line x1="80" y1="350" x2="280" y2="350" stroke="#20232E" stroke-width="2"/>
+  <rect x="80" y="362" width="200" height="26" rx="5" fill="#4B607F"/>
+  <text x="180" y="380" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#EDEFF2">42B UTF-8 "0x..."</text>
+  <rect x="80" y="396" width="95" height="28" rx="5" fill="#F3701E"/>
+  <text x="127.5" y="415" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#16181D">[u8; 20]</text>
+  <text x="186" y="415" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#FF9E6B">20B RAW</text>
+  <text x="180" y="448" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#9AA6B2">SIMD BIT-PACKED BLOCK</text>
+
+  <!-- Stats 1 -->
+  <line x1="68" y1="476" x2="292" y2="476" stroke="#2A2D38" stroke-width="2"/>
+  <text x="68" y="524" font-family="Anton,'Arial Narrow',sans-serif" font-size="38" fill="#FF9E6B">27.41×</text>
+  <text x="68" y="550" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#C3CAD3">INT64 RESIDUALS</text>
+  <text x="68" y="570" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#9AA6B2">vs 64-BIT RAW WIDTH</text>
+
+  <line x1="68" y1="586" x2="292" y2="586" stroke="#2A2D38" stroke-width="1.5"/>
+  <text x="68" y="632" font-family="Anton,'Arial Narrow',sans-serif" font-size="38" fill="#EDEFF2">2.10×</text>
+  <text x="68" y="658" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#C3CAD3">1.00 MB vs 2.10 MB</text>
+  <text x="68" y="678" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#9AA6B2">BINARY vs UTF-8 HEX</text>
+
+  <!-- ==================== COL 2: SYA SEMI-JOIN ==================== -->
+  <rect x="328" y="122" width="264" height="576" rx="16" fill="#20232E" stroke="#A0C9CB" stroke-width="2.5"/>
+  <text x="348" y="162" font-family="Anton,'Arial Narrow',sans-serif" font-size="24" fill="#EDEFF2">SYA SEMI-JOIN</text>
+  <text x="348" y="186" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#A0C9CB">DICT-BITSET PRUNING</text>
+  <line x1="348" y1="202" x2="572" y2="202" stroke="#2A2D38" stroke-width="2"/>
+
+  <!-- Diagram 2 -->
+  <rect x="346" y="214" width="228" height="248" rx="10" fill="#14161D" stroke="#2A2D38" stroke-width="1.5"/>
+  <rect x="360" y="226" width="200" height="50" rx="8" fill="#023661" stroke="#A0C9CB" stroke-width="2"/>
+  <text x="460" y="248" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#EDEFF2">4,096-ENTRY RG DICT</text>
+  <text x="460" y="266" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#A0C9CB">unique keys only</text>
+
+  <line x1="460" y1="276" x2="460" y2="298" stroke="#A0C9CB" stroke-width="2.5"/>
+
+  <rect x="360" y="298" width="200" height="44" rx="8" fill="#20232E" stroke="#A0C9CB" stroke-width="2"/>
+  <g font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" text-anchor="middle">
+    <rect x="368" y="307" width="20" height="26" rx="4" fill="#A0C9CB"/><text x="378" y="325" fill="#16181D">1</text>
+    <rect x="391" y="307" width="20" height="26" rx="4" fill="#0A0C12"/><text x="401" y="325" fill="#76828E">0</text>
+    <rect x="414" y="307" width="20" height="26" rx="4" fill="#0A0C12"/><text x="424" y="325" fill="#76828E">0</text>
+    <rect x="437" y="307" width="20" height="26" rx="4" fill="#A0C9CB"/><text x="447" y="325" fill="#16181D">1</text>
+    <rect x="460" y="307" width="20" height="26" rx="4" fill="#0A0C12"/><text x="470" y="325" fill="#76828E">0</text>
+    <rect x="483" y="307" width="20" height="26" rx="4" fill="#A0C9CB"/><text x="493" y="325" fill="#16181D">1</text>
+    <rect x="506" y="307" width="20" height="26" rx="4" fill="#0A0C12"/><text x="516" y="325" fill="#76828E">0</text>
+    <rect x="529" y="307" width="20" height="26" rx="4" fill="#0A0C12"/><text x="539" y="325" fill="#76828E">0</text>
+  </g>
+
+  <line x1="420" y1="342" x2="407" y2="368" stroke="#87A878" stroke-width="2.5"/>
+  <line x1="500" y1="342" x2="513" y2="368" stroke="#76828E" stroke-width="2" stroke-dasharray="4 3"/>
+
+  <rect x="360" y="368" width="94" height="52" rx="8" fill="#20232E" stroke="#87A878" stroke-width="2"/>
+  <text x="407" y="391" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#87A878">DECODE</text>
+  <text x="407" y="410" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#EDEFF2">HIT CODES</text>
+
+  <rect x="466" y="368" width="94" height="52" rx="8" fill="#0A0C12" stroke="#4B607F" stroke-width="2" stroke-dasharray="5 4"/>
+  <text x="513" y="391" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#9AA6B2">PRUNED</text>
+  <text x="513" y="410" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#76828E">SKIP COL</text>
+
+  <text x="460" y="448" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#9AA6B2">FILTER BEFORE PAYLOAD</text>
+
+  <!-- Stats 2 -->
+  <line x1="348" y1="476" x2="572" y2="476" stroke="#2A2D38" stroke-width="2"/>
+  <text x="348" y="524" font-family="Anton,'Arial Narrow',sans-serif" font-size="38" fill="#A0C9CB">438.8 ms</text>
+  <text x="348" y="550" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#C3CAD3">vs 609.1 ms EAGER</text>
+  <text x="348" y="570" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#A0C9CB">1.39× FASTER SCAN</text>
+
+  <line x1="348" y1="586" x2="572" y2="586" stroke="#2A2D38" stroke-width="1.5"/>
+  <text x="348" y="632" font-family="Anton,'Arial Narrow',sans-serif" font-size="38" fill="#EDEFF2">5.09M</text>
+  <text x="348" y="658" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#C3CAD3">vs 10.0M PROBES</text>
+  <text x="348" y="678" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#9AA6B2">2.0× LESS DECODE</text>
+
+  <!-- ==================== COL 3: PRIMAL-DUAL MOE ==================== -->
+  <rect x="608" y="122" width="264" height="576" rx="16" fill="#20232E" stroke="#E8C86A" stroke-width="2.5"/>
+  <text x="628" y="162" font-family="Anton,'Arial Narrow',sans-serif" font-size="24" fill="#EDEFF2">PRIMAL-DUAL MOE</text>
+  <text x="628" y="186" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#E8C86A">ONLINE SKEW ROUTER</text>
+  <line x1="628" y1="202" x2="852" y2="202" stroke="#2A2D38" stroke-width="2"/>
+
+  <!-- Diagram 3 -->
+  <rect x="626" y="214" width="228" height="248" rx="10" fill="#14161D" stroke="#2A2D38" stroke-width="1.5"/>
+  <text x="640" y="238" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#93A9BC">HASH · 1.57× SPIKE</text>
+  <line x1="640" y1="286" x2="840" y2="286" stroke="#76828E" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <g>
+    <rect x="641" y="294" width="9" height="28" rx="2" fill="#4B607F"/>
+    <rect x="653.5" y="290" width="9" height="32" rx="2" fill="#4B607F"/>
+    <rect x="666" y="265" width="9" height="57" rx="2" fill="#DB5227"/>
+    <rect x="678.5" y="296" width="9" height="26" rx="2" fill="#4B607F"/>
+    <rect x="691" y="292" width="9" height="30" rx="2" fill="#4B607F"/>
+    <rect x="703.5" y="298" width="9" height="24" rx="2" fill="#4B607F"/>
+    <rect x="716" y="268" width="9" height="54" rx="2" fill="#DB5227"/>
+    <rect x="728.5" y="293" width="9" height="29" rx="2" fill="#4B607F"/>
+    <rect x="741" y="297" width="9" height="25" rx="2" fill="#4B607F"/>
+    <rect x="753.5" y="291" width="9" height="31" rx="2" fill="#4B607F"/>
+    <rect x="766" y="295" width="9" height="27" rx="2" fill="#4B607F"/>
+    <rect x="778.5" y="265" width="9" height="57" rx="2" fill="#DB5227"/>
+    <rect x="791" y="296" width="9" height="26" rx="2" fill="#4B607F"/>
+    <rect x="803.5" y="292" width="9" height="30" rx="2" fill="#4B607F"/>
+    <rect x="816" y="298" width="9" height="24" rx="2" fill="#4B607F"/>
+    <rect x="828.5" y="294" width="9" height="28" rx="2" fill="#4B607F"/>
+  </g>
+  <line x1="638" y1="322" x2="842" y2="322" stroke="#4B607F" stroke-width="2"/>
+
+  <text x="640" y="354" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#E8C86A">MOE · 1.00× FLAT (16W)</text>
+  <g fill="#E8C86A">
+    <rect x="641" y="384" width="9" height="36" rx="2"/>
+    <rect x="653.5" y="384" width="9" height="36" rx="2"/>
+    <rect x="666" y="384" width="9" height="36" rx="2"/>
+    <rect x="678.5" y="384" width="9" height="36" rx="2"/>
+    <rect x="691" y="384" width="9" height="36" rx="2"/>
+    <rect x="703.5" y="384" width="9" height="36" rx="2"/>
+    <rect x="716" y="384" width="9" height="36" rx="2"/>
+    <rect x="728.5" y="384" width="9" height="36" rx="2"/>
+    <rect x="741" y="384" width="9" height="36" rx="2"/>
+    <rect x="753.5" y="384" width="9" height="36" rx="2"/>
+    <rect x="766" y="384" width="9" height="36" rx="2"/>
+    <rect x="778.5" y="384" width="9" height="36" rx="2"/>
+    <rect x="791" y="384" width="9" height="36" rx="2"/>
+    <rect x="803.5" y="384" width="9" height="36" rx="2"/>
+    <rect x="816" y="384" width="9" height="36" rx="2"/>
+    <rect x="828.5" y="384" width="9" height="36" rx="2"/>
+  </g>
+  <line x1="638" y1="384" x2="842" y2="384" stroke="#87A878" stroke-width="2"/>
+  <line x1="638" y1="420" x2="842" y2="420" stroke="#4B607F" stroke-width="2"/>
+  <text x="740" y="448" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#9AA6B2">16 WORKERS AT PARITY</text>
+
+  <!-- Stats 3 -->
+  <line x1="628" y1="476" x2="852" y2="476" stroke="#2A2D38" stroke-width="2"/>
+  <text x="628" y="524" font-family="Anton,'Arial Narrow',sans-serif" font-size="38" fill="#E8C86A">1.00×</text>
+  <text x="628" y="550" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#C3CAD3">vs 1.57× HASH SKEW</text>
+  <text x="628" y="570" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#9AA6B2">MAX-TO-MEAN RATIO</text>
+
+  <line x1="628" y1="586" x2="852" y2="586" stroke="#2A2D38" stroke-width="1.5"/>
+  <text x="628" y="632" font-family="Anton,'Arial Narrow',sans-serif" font-size="38" fill="#EDEFF2">16 CORES</text>
+  <text x="628" y="658" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#C3CAD3">9 HOT KEYS SPLIT</text>
+  <text x="628" y="678" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#87A878">SHA 14BCA49C6B70</text>
+
+  <!-- ==================== COL 4: 32-VCPU SCALE ==================== -->
+  <rect x="888" y="122" width="264" height="576" rx="16" fill="#20232E" stroke="#87A878" stroke-width="2.5"/>
+  <text x="908" y="162" font-family="Anton,'Arial Narrow',sans-serif" font-size="24" fill="#EDEFF2">32-VCPU SCALE</text>
+  <text x="908" y="186" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" letter-spacing="-0.3" fill="#87A878">AQORA + 3 TB NVME ($0.82/HR)</text>
+  <line x1="908" y1="202" x2="1132" y2="202" stroke="#2A2D38" stroke-width="2"/>
+
+  <!-- Diagram 4: Geometric Join Tree (Wallets + Trades + Markets) -->
+  <rect x="906" y="214" width="228" height="248" rx="10" fill="#14161D" stroke="#2A2D38" stroke-width="1.5"/>
+  <line x1="963" y1="264" x2="956" y2="296" stroke="#F3701E" stroke-width="2.5"/>
+  <line x1="1077" y1="264" x2="984" y2="296" stroke="#F3701E" stroke-width="2.5"/>
+  <line x1="965" y1="336" x2="998" y2="368" stroke="#87A878" stroke-width="3"/>
+  <line x1="1077" y1="336" x2="1042" y2="368" stroke="#87A878" stroke-width="3"/>
+
+  <rect x="916" y="226" width="94" height="38" rx="7" fill="#023661" stroke="#A0C9CB" stroke-width="2"/>
+  <text x="963" y="250" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#EDEFF2">Wallets</text>
+
+  <rect x="1030" y="226" width="94" height="38" rx="7" fill="#023661" stroke="#A0C9CB" stroke-width="2"/>
+  <text x="1077" y="250" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#EDEFF2">Trades</text>
+
+  <rect x="916" y="296" width="98" height="40" rx="7" fill="#C34811" stroke="#F3701E" stroke-width="2"/>
+  <text x="965" y="321" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#EDEFF2">AQORA ⋈</text>
+
+  <rect x="1030" y="296" width="94" height="40" rx="7" fill="#023661" stroke="#A0C9CB" stroke-width="2"/>
+  <text x="1077" y="321" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#EDEFF2">Markets</text>
+
+  <rect x="926" y="368" width="188" height="48" rx="8" fill="#20232E" stroke="#87A878" stroke-width="2.5"/>
+  <text x="1020" y="389" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#87A878">32-vCPU · 3 TB NVMe</text>
+  <text x="1020" y="407" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#EDEFF2">local shuffle · $0.82/hr</text>
+
+  <text x="1020" y="448" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" fill="#9AA6B2">DPJOIN ORDER + NVME</text>
+
+  <!-- Stats 4 -->
+  <line x1="908" y1="476" x2="1132" y2="476" stroke="#2A2D38" stroke-width="2"/>
+  <text x="908" y="524" font-family="Anton,'Arial Narrow',sans-serif" font-size="38" fill="#87A878">11.54s</text>
+  <text x="908" y="550" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#C3CAD3">113M ETH vs 23.89s STOCK</text>
+  <text x="908" y="570" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#87A878">2.07× FASTER</text>
+
+  <line x1="908" y1="586" x2="1132" y2="586" stroke="#2A2D38" stroke-width="1.5"/>
+  <text x="908" y="632" font-family="Anton,'Arial Narrow',sans-serif" font-size="38" fill="#EDEFF2">2.62s</text>
+  <text x="908" y="658" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#C3CAD3">100M CB Q17 vs 7.12s</text>
+  <text x="908" y="678" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" fill="#87A878">2.72× FASTER</text>
+
+  <!-- Footer -->
+  <line x1="48" y1="724" x2="1152" y2="724" stroke="#2A2D38" stroke-width="2"/>
+  <text x="600" y="758" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700" letter-spacing="0.3" fill="#9AA6B2"><tspan fill="#FF9E6B">PhysicsAdmissionRouter</tspan> GUARDS EVERY KERNEL · AUTO-FALLS BACK WHEN ENTROPY OR SELECTIVITY GAIN <tspan fill="#87A878">&lt;= 1.0×</tspan></text>
+</svg>

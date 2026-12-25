@@ -70,9 +70,9 @@
 
   <section class="hero">
     <div class="wrap">
-      <p class="eyebrow">LLM-synthesized Spark plans &middot; 16-vCPU Spot $0.33/hr vs Snowflake Small $4.00/hr</p>
-      <h1 style="max-width:19ch"><em>303M dataset rows</em> on four VMs for under half a cent per query.</h1>
-      <p class="sub" style="max-width:60ch">Flashpoint feeds raw <code>EXPLAIN</code> plans to an LLM off the query path (your key, your chosen provider) to write per-pipeline Spark hooks, and every hook must pass SHA-256 parity before it runs. A cold 280M-row join drops to ~$0.004, and a 14.3-minute range join drops to 3.1s.</p>
+      <p class="eyebrow">Spark plan patches + Rust JNI kernels &middot; 16–32 vCPU Spot $0.33–$0.82/hr vs Snowflake Small $4.00/hr</p>
+      <h1 style="max-width:19ch"><em>303M to 360M+ rows</em> on four Spot VMs for under half a cent.</h1>
+      <p class="sub" style="max-width:60ch"><code>gateway/planner/</code> scores physical-plan patches and compiled Scala + Rust JNI kernels off the hot path, gating every pin on a 16-char SHA-256 digest. A cold 280M-row join runs in 40.5s (~$0.0037), a 41M range join drops from 14.3 min to 3.1s, and 100M Polymarket trades &times; 50,000 windows (5 trillion pairs) finishes in 2.79s on 32-vCPU Spot.</p>
       <div class="cta">
         <a class="btn primary" href="deploy.html">Deploy on AWS / GCP</a>
         <a class="alt" href="#data">Jump to benchmarks &rsaquo;</a>
@@ -92,7 +92,7 @@
       <div class="cs-prose">
         <p class="eyebrow">01 / Engineering Story</p>
         <h2>How an unedited SQL query gets its own physical plan.</h2>
-        <p class="cs-sub" style="margin-top:6px">No cluster-wide hints get baked into your notebooks. Each slow pipeline is profiled on real stages, given a narrow Scala rule drafted off the query path, and pinned only when both outputs carry the identical 16-char SHA-256 tag.</p>
+        <p class="cs-sub" style="margin-top:6px">You don't add <code>/*+ BROADCAST */</code> hints to notebooks. <code>gateway/api/plans.py</code> reads stage counters from port <code>4040</code>, tests candidate Scala/AST patches in <code>gateway/planner/patch_cost.py</code>, and pins a plan only when baseline and candidate runs return the same 16-char SHA-256 hash.</p>
       </div>
 
       <div class="story-rail">
@@ -100,8 +100,8 @@
           <div class="step-n">01</div>
           <div class="story-body">
             <span class="story-state">Active &middot; Inspect</span>
-            <h3>Pull the live EXPLAIN plan and Spark UI counters</h3>
-            <p>When a warehouse runs slow, <code>FlashpointTelemetryHook</code> grabs stage durations and shuffle counts from Spark UI port <code>4040</code> next to the raw text plan. On the stock 280.64M corridor join, Spark stalled for <code>124.8s</code> moving <code>5,264.7 MB</code> across nodes. On the 41.17M range join, it fell into a <code>857.3s</code> nested-loop scan.</p>
+            <h3>Read <code>EXPLAIN FORMATTED</code> and port <code>:4040</code> stage counters</h3>
+            <p><code>FlashpointTelemetryHook</code> attaches on the driver JVM and pulls stage timings plus shuffle write bytes from Spark UI port <code>4040</code>. On the stock 280.64M corridor join, Spark spent <code>124.8s</code> shuffling <code>5,264.7 MB</code> across workers. On the 41.17M range join, <code>BroadcastNestedLoopJoinExec</code> stalled for <code>857.3s</code>.</p>
             <div class="loop-chips">
               <span class="loop-chip"><b>0 SQL edits</b> in caller queries</span>
               <span class="loop-chip"><b>:4040</b> stage telemetry hook</span>
@@ -113,8 +113,8 @@
           <div class="step-n">02</div>
           <div class="story-body">
             <span class="story-state">Active &middot; Write hook</span>
-            <h3>Synthesize a tiny Scala plan rule outside the query path</h3>
-            <p>We send only the slow SQL and physical explain tree to a drafting step off the production query path (your own key, your chosen provider). Instead of rewriting your SQL string, it drafts a narrow <code>SparkSessionExtensions</code> pass that targets the exact bad operator (here switching a sort-merge join onto a grouped right-hand table into a direct broadcast).</p>
+            <h3>Draft a physical-plan patch + score Gibbs free energy</h3>
+            <p>Off the hot query path, <code>gateway/planner/ast_rewriter.py</code> and <code>patch_cost.py</code> score localized operator patches using MinFlow 2N&sup2; shuffle flush cost, Gibbs free energy (<code>thermo/free_energy.py</code>), and a &lt;50 ms 50-row SQLite <code>NULL</code>/duplicate counterexample fuzzer. On the 280M corridor join, <code>DirectBroadcastRule</code> replaces <code>SortMergeJoinExec</code> over a grouped build stage with <code>BroadcastHashJoinExec</code>:</p>
             <pre data-label="Scala · FlashpointPlanExtensions" class="codeblk"><span class="dimc">// driver/ext/src/main/scala/io/flashpoint/FlashpointPlanExtensions.scala</span>
 <span class="hi">case class DirectBroadcastRule(spark: SparkSession)</span> extends Rule[SparkPlan] {
   override def apply(plan: SparkPlan): SparkPlan = plan.transformUp {
@@ -132,8 +132,8 @@
           <div class="step-n">03</div>
           <div class="story-body">
             <span class="story-state">Active &middot; Verify</span>
-            <h3>Check SHA-256 parity before any rule ever ships</h3>
-            <p>A broken optimization fails in staging, never in production. Both plans run cold on unbuffered GCS Parquet under identical inputs, and the gateway hashes the collected columns and rows as returned into a 16-character SHA-256 digest (<code>fda85eadf412</code> on 22 corridor rows, <code>b7e9caa1de73</code> on 48 range rows, with float-summation order on stock 200-partition runs as the one exception). Unverified guesses stay out: an unchecked pre-aggregation caused Comet <code>exit 134</code> on ClickBench and OOM errors on 560M Taxi.</p>
+            <h3>Gate on 16-char SHA-256 parity before pinning</h3>
+            <p><code>_pin_if_verified</code> in <code>gateway/api/plans.py</code> runs baseline and candidate plans on identical GCS Parquet files and compares their 16-char SHA-256 schema-and-row digests (<code>fda85eadf412</code> on 22 corridor rows and <code>b7e9caa1de73</code> on 48 range rows, with 200-partition float <code>AVG</code> order noted below). That gate caught a bad pre-aggregation guess that crashed Comet with <code>exit 134</code> on ClickBench and OOMed 560M Taxi.</p>
           </div>
         </article>
 
@@ -142,7 +142,7 @@
           <div class="story-body">
             <span class="story-state">Verified &middot; Drop shuffle &amp; warm cache</span>
             <h3>280.64M drops 3.08&times; cold (3.62&times; warm vs cold stock), 41.17M range drops 272.9&times;</h3>
-            <p>Once verified, the hook cuts 5.26 GB of cross-node shuffle down to <code>232.3 MB</code> cold (and shares one <code>BroadcastStageCache</code> copy in worker RAM across warm repeats). Non-equi time windows split into 1-hour floor buckets automatically inside <code>RangeBucketOptimizerRule</code>.</p>
+            <p><code>DirectBroadcastRule</code> cuts cross-node shuffle from 5,264.7 MB to <code>232.3 MB</code> cold with Comet and reuses one <code>BroadcastStageCache</code> handle in executor RAM across warm runs. On time-window joins, <code>RangeBucketOptimizerRule</code> and Rust <code>RangePrefixAggExec</code> remove quadratic nested loops.</p>
             <div class="meters">
               <div class="mbox">
                 <div class="mbox-top"><strong>280.64M Corridor Join (16 Spot vCPUs @ $0.33/hr)</strong><span>22 rows &middot; sha fda85eadf412</span></div>
@@ -499,6 +499,13 @@
         <p><code>RangePrefixAggExec</code> replaces join-then-explode with FIRAS prefix sums plus a disjoint sparse table answered in a cached-handle Rust JNI kernel (<code>catch_unwind</code> + <code>SUM_F64</code> non-finite guarded): <strong>0 exploded rows</strong> where stock Spark materializes pair explosions. Live on 16-vCPU GCP Spot over 8.12M real Ethereum rows &times; 14,300 minute windows (116B candidate pairs), <code>RangePrefixAggExec</code> cut latency from 5,872.2 ms (<code>RangeBucket</code>) to <strong>1,123.9 ms cold / 1,125.7 ms warm</strong>, beating Native Snowflake FDN <code>SMALL</code> (3,550.3 ms cold / 2,007.8 ms warm) by <strong>3.16&times; cold / 1.78&times; warm</strong> with bit-exact SHA-256 <code>8aa3eeb9bdbb</code>. On 28.25M ETH &times; 20,000 windows (565B pairs), it beat <code>RangeBucket</code> 3.0&times; (3.54s vs 10.60s).</p>
         <p>The same Rust library ships as Spark DataSource V2 (<code>format("flashpoint-liquid")</code>) and was verified live on 8.12M Linux x86_64 ETH rows: an unseen block range <code>[5550000, 5551500]</code> after warming <code>[5545000, 5546500]</code> ran <strong>3.06&times;</strong> faster via driver <code>.fpsidecar</code> pruning (784.6 ms vs 2,399.1 ms) and <strong>4.02&times;</strong> via filter-agnostic <code>.fplqcol</code> (596.4 ms), negative Bloom probes launched <strong>0 tasks</strong> (173.8 ms vs 539.9 ms, 3.11&times;), and V2 L3 direct-array <code>GROUP BY</code> eliminated <code>HashAggregateExec</code> for 103,951 groups (<strong>713.0 ms warm vs 1,938.9 ms</strong> stock, 2.72&times;).</p>
         <p>Live Linux <code>CometNativeShuffle</code> Spot durability (#77) also passed on 16-vCPU GCP: with <code>CometNativeScan</code> + <code>CometExchange</code> + <code>CometNativeShuffle</code> + <code>CometSortMergeJoin</code> active in <code>EXPLAIN</code>, <code>worker-2</code> (<code>10.10.0.4</code>, executor 0) was killed via <code>SIGKILL</code> mid-query, triggering <code>[FP-HYDRATE-PROACTIVE] dead=0 relocating=28 map outputs</code> across 31 GCS manifests and finishing in <strong>11.10s</strong> (vs 11.39s clean, <code>max_stage_attempts = 1</code>, exact SHA <code>d9d4da188801</code>).</p>
+        <p><strong>Round 3 zero-shuffle L2-tiled window broadcast (<code>#85</code> / <code>#86</code>):</strong> Ethereum blocks share 14-second timestamps (~868K unique values across 113M rows), whereas 100M Polymarket trades contain tens of millions of unique timestamps and trip the 2,000,000-timestamp <code>driver_collect</code> cap in <code>RangePrefixAggExec.scala</code>, forcing a distributed <code>HashAggregate</code> shuffle (31,947.5 ms cold / 27,520.7 ms warm at 16-vCPU). Flipping duality in <code>physics/tiled_prefix.rs</code> (<code>evalShardWindowsTiled</code> JNI) broadcasts the 50,000 query windows (800 KB) to every executor so each Rust thread runs L2-tiled prefix sums and disjoint sparse tables locally with <strong>0 MB stream shuffle</strong> and <strong>0 exploded rows</strong>: <strong>5,360.4 ms cold / 4,456.3 ms warm</strong> at 16-vCPU parity (6.18&times; warm vs <s>27,520.7 ms</s> <code>driver_collect</code>) and <strong>4,388.9 ms cold / 2,787.1 ms warm</strong> on 32-vCPU Spot (9.87&times; warm, $0.0010 vs <s>$0.0667</s> Snowflake Small wakeup, exact SHA <code>dd3c74d4362a</code>). On 113.05M ETH &times; 100,000 windows (11.3T pairs), 32-vCPU Spot ran <strong>4,019.7 ms cold / 3,977.2 ms warm</strong> (SHA <code>aabe22285441</code>).</p>
+      </div>
+      <div class="wrap">
+        <figure class="diagram" style="margin-top:18px">
+          <img src="art/v4/window-broadcast-v4.svg" width="1200" height="800" loading="lazy" alt="Two-row comparison on 100M Polymarket trades times 50,000 windows (5 trillion pairs): legacy driver-collect prefix aggregation shuffles into executeCollect in 27.52s warm, whereas L2-tiled window broadcast runs with 0 MB shuffle in 4.46s at 16-vCPU and 2.79s at 32-vCPU with exact SHA dd3c74d4362a.">
+          <figcaption><code>evalShardWindowsTiled</code> broadcasts the 800 KB window vector to workers instead of shuffling 100M timestamps to the driver.</figcaption>
+        </figure>
       </div>
 
       </section>
@@ -807,7 +814,7 @@
             <div class="cs-prose">
         <p class="eyebrow">Live cloud · 16-vCPU parity (4-for-4 vs Native FDN)</p>
         <h3>Zero-migration Snowflake FDN offload</h3>
-        <p>Already on Snowflake? The same tables mirror to your bucket via verbatim <code>gateway/planner/fdn_ddl.py</code> Dynamic Iceberg Table DDL (<code>REFRESH_MODE = INCREMENTAL INITIALIZE = ON_CREATE</code>, 15-minute lag, live QID <code>01c90452-...507e</code>, 8,118,122 rows in 22.02s) while a fail-closed router (<code>gateway/planner/fdn_*.py</code>) allows only allowlisted SQL shapes to execute on Spot Spark, leaving everything else on Snowflake. Mirrors promote <code>CANARY &rarr; ACTIVE</code> only on SHA-256 proof, RAP/DDM tables are refused outright, and GCP STS <code>CredentialAccessBoundary</code> tokens enforce prefix isolation (<code>200 OK</code> Tenant A, <code>403 Forbidden</code> Tenant B).</p>
+        <p>Existing Snowflake base tables do not need a one-shot migration. <code>gateway/planner/fdn_ddl.py</code> generates <code>CREATE DYNAMIC ICEBERG TABLE</code> DDL with <code>REFRESH_MODE = INCREMENTAL INITIALIZE = ON_CREATE</code> at a 15-minute lag (verified live on Snowflake QID <code>01c90452-...507e</code>, 8,118,122 rows materialized to GCS in 22.02s). <code>gateway/planner/fdn_*.py</code> blocks any table carrying Row Access or Dynamic Data Masking policies, promotes <code>CANARY &rarr; ACTIVE</code> only after 16-char SHA-256 verification, mints GCP STS <code>CredentialAccessBoundary</code> prefix tokens (<code>200 OK</code> Tenant A, <code>403 Forbidden</code> Tenant B), and routes only allowlisted SQL shapes onto Spot Spark.</p>
         <table>
           <thead><tr><th>Mode (B4: 8.12M ETH &times; 14,300 Min Windows)</th><th>Measured</th><th>Cost</th><th>Proof</th></tr></thead>
           <tbody>
@@ -816,8 +823,82 @@
             <tr><td>Live DIIT + Flashpoint <code>RangePrefixAggExec</code></td><td>22.02s one-time init + <strong>1,123.9 ms cold &middot; 1,125.7 ms warm</strong></td><td>$0.0333 once / 15m + <strong>$0.0001 / query</strong></td></tr>
           </tbody>
         </table>
-        <p>At strict 16-vCPU parity (<code>4&times; n2d-standard-4</code> Spot vs Snowflake <code>SMALL</code>), Flashpoint swept all four 8M/4.5M Native FDN benchmarks: <strong>B1</strong> (1.58s/1.08s vs 1.85s/1.87s), <strong>B2</strong> (1.61s vs 1.94s warm), <strong>B3</strong> StackOverflow 3-way (1.54s/1.20s vs 4.92s/1.97s), and <strong>B4</strong> (1.12s/1.13s vs 3.55s/2.01s). Scaling up to <strong>260M+ real public rows</strong> (<code>100M</code> Polymarket 3-way, <code>113.05M</code> ETH &times; <code>17.78M</code> addrs, <code>27.6M</code> StackOverflow 5-way cyclic graph), Flashpoint's mid-flight <code>AqoraLogicalBushyRule</code> (#82) fired live star &amp; bushy rotations to beat Stock Spark <code>AQE=true</code> <strong>2.08&times;&ndash;2.33&times;</strong> (13.19s vs 30.68s, 17.69s vs 41.00s, 4.62s vs 9.59s) and ran <code>113.05M</code> ETH &times; 100K windows (11.3T virtual pairs) in <strong>4.60s</strong> via <code>RangePrefixAggExec</code>. Honest scale tradeoff: Native Snowflake FDN <code>SMALL</code> kept all 260M+ queries in RAM (0 B spill, 1.04&ndash;4.66s cold) and led raw latency, while Flashpoint 16-vCPU Spot over open GCS Parquet stayed <strong>30&ndash;104&times; cheaper per cold query</strong> ($0.0006&ndash;$0.0022 vs $0.0667 SF 60s wakeup). Break-even over 25 repeat queries per 15m DIIT window: <strong>$0.036</strong> vs <strong>$1.67</strong>.</p>
+        <figure class="diagram" style="margin:18px 0">
+          <img src="art/v4/fdn-offload-v4.svg" width="1200" height="800" loading="lazy" alt="Four-step zero-migration Snowflake FDN offload pipeline from incremental Dynamic Iceberg DDL to GCS or S3 with GCP STS prefix boundary, fail-closed AST router, and 16-vCPU Spot Spark running 8.12M ETH times 14,300 windows in 1,123.9 ms cold versus 3,550.3 ms on Native Snowflake FDN Small.">
+          <figcaption>Fail-closed Dynamic Iceberg offload: 1,123.9 ms cold vs <s>3,550.3 ms</s> Native Snowflake FDN Small ($0.036 vs <s>$1.67</s> across 25 repeat queries per 15m window).</figcaption>
+        </figure>
+        <p>At strict 16-vCPU parity (<code>4&times; n2d-standard-4</code> Spot vs Snowflake <code>SMALL</code>), Flashpoint swept all four 8M/4.5M Native FDN benchmarks: <strong>B1</strong> (1.58s/1.08s vs 1.85s/1.87s), <strong>B2</strong> (1.61s vs 1.94s warm), <strong>B3</strong> StackOverflow 3-way (1.54s/1.20s vs 4.92s/1.97s), and <strong>B4</strong> (1.12s/1.13s vs 3.55s/2.01s). Scaling up to <strong>260M+ real public rows</strong> on 16-vCPU Spot (<code>100M</code> Polymarket 3-way, <code>113.05M</code> ETH &times; <code>17.78M</code> addrs, <code>27.6M</code> StackOverflow 5-way cyclic graph), <code>AqoraLogicalBushyRule</code> (#82) rotated star and bushy joins mid-flight to beat Stock Spark <code>AQE=true</code> <strong>2.08&times;&ndash;2.33&times;</strong> (13.19s vs 30.68s, 17.69s vs 41.00s, 4.62s vs 9.59s). Native Snowflake FDN <code>SMALL</code> kept those 260M+ queries in RAM (0 B spill, 1.04&ndash;4.66s cold) and led raw latency, whereas Flashpoint 16-vCPU Spot over open GCS Parquet cost <strong>$0.0006&ndash;$0.0022 vs <s>$0.0667</s></strong> per cold query (30&times;&ndash;104&times; cheaper; 25-query 15m DIIT window: <strong>$0.036 vs <s>$1.67</s></strong>).</p>
       </div>
+
+      <div class="cs-prose" id="round3-physics" style="margin-top:30px">
+        <p class="eyebrow">Cloud Round 3 · 32-vCPU Spot ($0.82/hr) &amp; Admission-Routed Rust Kernels (#85 / #86)</p>
+        <h3>360M+ public rows on 32-vCPU Spot + 3 TB RAID-0 NVMe</h3>
+        <p>Round 3 scaled up to <code>4&times; n2-highmem-8</code> in GCP <code>us-central1-a</code> (1 driver + 3 Spot workers = 32 vCPUs, 256 GB RAM, 3.0 TB local RAID-0 NVMe, ~$0.82/hr Spot vs $4.00/hr Snowflake Small) across 100M Polymarket trades, 113.05M Ethereum transactions, 27.6M StackOverflow posts, and 99.997M ClickBench hits:</p>
+      </div>
+      <div class="cs-table-wrap">
+        <table class="cs-table">
+          <thead>
+            <tr>
+              <th>32-vCPU Workload (360M+ Suite)</th>
+              <th>Stock Spark 4.0.2 AQE=true (32 vCPU)</th>
+              <th>Flashpoint #85 + #82 (32 vCPU, $0.82/hr)</th>
+              <th>Cold Cost vs SF Small ($0.0667 min)</th>
+              <th>SHA-256 Parity</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>M1a: 100M Polymarket &times; 6.62M Mkts &times; 627K Wallets</strong></td>
+              <td class="mono"><s>32,081.0 ms</s></td>
+              <td class="mono" style="color:var(--green)">18,937.6 ms cold &middot; 14,572.5 ms warm (2.20&times;)</td>
+              <td class="mono">$0.0043 vs <s>$0.0667</s> (15&times; cheaper)</td>
+              <td class="mono">2480c17ceea7</td>
+            </tr>
+            <tr>
+              <td><strong>M1b: 100M Polymarket &times; 50K &plusmn;15m Windows (5T pairs)</strong></td>
+              <td class="mono"><s>27,520.7 ms</s> (R2 driver_collect)</td>
+              <td class="mono" style="color:var(--accent)">4,388.9 ms cold &middot; 2,787.1 ms warm (9.87&times;)</td>
+              <td class="mono">$0.0010 vs <s>$0.0667</s> (67&times; cheaper)</td>
+              <td class="mono">dd3c74d4362a</td>
+            </tr>
+            <tr>
+              <td><strong>M2a: 113.05M ETH &times; 17.78M Addrs 3-Way Skew</strong></td>
+              <td class="mono"><s>23,888.4 ms</s></td>
+              <td class="mono" style="color:var(--green)">12,025.1 ms cold &middot; 11,538.0 ms warm (2.07&times;)</td>
+              <td class="mono">$0.0027 vs <s>$0.0667</s> (24&times; cheaper)</td>
+              <td class="mono">56cc4f384dc1</td>
+            </tr>
+            <tr>
+              <td><strong>M2b: 113.05M ETH &times; 100K &plusmn;30m Windows (11.3T pairs)</strong></td>
+              <td class="mono"><s>6,874.8 ms</s> (16-vCPU driver_collect)</td>
+              <td class="mono" style="color:var(--accent)">4,019.7 ms cold &middot; 3,977.2 ms warm (1.73&times;)</td>
+              <td class="mono">$0.0009 vs <s>$0.0667</s> (73&times; cheaper)</td>
+              <td class="mono">aabe22285441</td>
+            </tr>
+            <tr>
+              <td><strong>M3: 27.6M StackOverflow 5-Way Cyclic Join</strong></td>
+              <td class="mono"><s>7,877.4 ms</s></td>
+              <td class="mono" style="color:var(--green)">4,204.0 ms cold &middot; 3,773.5 ms warm (2.09&times;)</td>
+              <td class="mono">$0.0010 vs <s>$0.0667</s> (70&times; cheaper)</td>
+              <td class="mono">4e332dbccb79</td>
+            </tr>
+            <tr>
+              <td><strong>ClickBench 100M &times; 105 (Q01..Q33, e.g. Q17 Group-By)</strong></td>
+              <td class="mono"><s>7,118.8 ms</s> (Q17) &middot; <s>1,435.6 ms</s> (Q01)</td>
+              <td class="mono" style="color:var(--green)">2,620.4 ms warm Q17 (2.72&times;) &middot; 568.5 ms Q01 (2.53&times;)</td>
+              <td class="mono">1.67&times;&ndash;2.72&times; across all 6 queries</td>
+              <td class="mono">f4020245431b</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="cs-prose" style="margin-top:14px">
+        <p>On the same Xeon Ice Lake NVMe hosts, <code>flashpoint-native-engine bench-physics</code> tested four admission-routed Rust kernels in <code>driver/native-engine/src/physics/</code> over 10,000,000 real Ethereum rows. <strong>L2-tiled prefix sums</strong> ran 2.17&times; faster than a 10M-row global sparse table (650.1 ms vs <s>1,413.0 ms</s>, SHA <code>37c03e5aef25</code>). <strong>Shredded Yannakakis (SYA)</strong> row-group dictionary bitsets cut probes 2.0&times; (5.09M vs 10.0M, 438.8 ms vs <s>609.1 ms</s>, SHA <code>8440e5aac747</code>). <strong>LeCo</strong> piecewise-linear residual coding compressed integer timestamps <strong>27.41&times;</strong> alongside <strong>2.10&times;</strong> <code>[u8; 20]</code> binary address packing, falling back losslessly to Frame-of-Reference or UTF-8 on noise and EIP-55 mixed-case strings. <strong>Primal-dual MoE skew routing</strong> flattened 16-worker hash skew from <strong>1.57&times; to 1.00&times;</strong> (SHA <code>14bca49c6b70</code>). <code>PhysicsAdmissionRouter</code> checks block entropy and dictionary selectivity first before activating a kernel.</p>
+      </div>
+      <figure class="diagram" style="margin:18px 0">
+        <img src="art/v4/physics-kernels-v4.svg" width="1200" height="800" loading="lazy" alt="Four-column summary of Round 3 Rust kernels and 32-vCPU Spot results: LeCo 27.41x integer residual ratio plus 2.10x Hex20 packing, SYA semi-join 438.8 ms versus 609.1 ms eager with 2.0x fewer probes, primal-dual MoE skew router dropping worker skew from 1.57x to 1.00x, and 32-vCPU Aqora plus NVMe running 113M ETH in 11.54s versus 23.89s stock.">
+        <figcaption>Admission-routed Rust kernels (<code>driver/native-engine/src/physics/</code>) measured on 10M Xeon Ice Lake rows and 32-vCPU Spot.</figcaption>
+      </figure>
 
 <div class="cs-prose" id="sql-diffs">
         <h3>Live GCP EXPLAIN FORMATTED plans &amp; SQL</h3>
@@ -1176,24 +1257,24 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
 
       <div class="cs-grid-2" style="margin-top:24px">
         <div class="cs-card">
-          <p class="cs-card-k">SQL Dialect &amp; Client Protocol</p>
-          <h3>Apache Spark SQL &amp; Connect gRPC</h3>
-          <p>The workspace runs standard Spark SQL and DataFrames over Spark Connect gRPC. Snowflake SQL syntax is not supported.</p>
+          <p class="cs-card-k">SQL Dialect &amp; FDN Offload</p>
+          <h3>Spark SQL + Fail-Closed Snowflake Offload</h3>
+          <p><code>sc://&lt;driver&gt;:15002</code> runs standard Spark 4.0.2 SQL and DataFrames. <code>gateway/planner/fdn_*.py</code> offloads allowlisted Snowflake SELECT queries over incremental Dynamic Iceberg mirrors and fails closed to Snowflake on unsupported constructs.</p>
         </div>
         <div class="cs-card">
           <p class="cs-card-k">Spot Interruptions</p>
-          <h3>On-demand driver + Spot workers</h3>
-          <p>The driver stays on-demand so active sessions and broadcast caches stay up while stateless workers run on Spot.</p>
+          <h3>On-demand driver + durable Spot shuffle</h3>
+          <p>The driver stays on-demand, and <code>FlashpointShuffleDurability</code> + <code>CometHybridShuffleManager</code> recover killed Spot workers from GCS/S3 manifests without map-stage recompute (verified live under <code>SIGKILL</code> in 11.10s).</p>
         </div>
         <div class="cs-card">
           <p class="cs-card-k">Setup Time &amp; Fit</p>
-          <h3>Minutes via OpenTofu on AWS / GCP</h3>
-          <p>Deployment takes minutes via OpenTofu on AWS or GCP. Flashpoint targets multi-table scans for Parquet or Iceberg analytics, while sub-millisecond OLTP sits out of scope.</p>
+          <h3>~15 min via OpenTofu on AWS / GCP</h3>
+          <p><code>tofu apply -var-file=dev.tfvars</code> in <code>infra/</code> or <code>infra-gcp/</code> stands up the stack for multi-table Parquet and Iceberg analytics (sub-millisecond OLTP is out of scope).</p>
         </div>
         <div class="cs-card">
           <p class="cs-card-k">Cost Boundaries</p>
           <h3>Cloud VMs at pass-through cost</h3>
-          <p>$0.33/hr covers 4 GCP compute VMs: 1 driver plus 3 Spot workers. Storage and egress vary by bucket setup, along with idle time.</p>
+          <p>$0.33/hr covers 16-vCPU GCP Spot (4 VMs) and $0.82/hr covers 32-vCPU Highmem + 3 TB NVMe. S3/GCS bucket storage and egress sit directly on your cloud invoice.</p>
         </div>
         <div class="cs-card">
           <p class="cs-card-k">LLM Synthesis Overhead</p>
@@ -1221,18 +1302,18 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
       <div class="cs-grid-3">
         <div class="cs-card" id="ref-bao"><p class="cs-card-k">SIGMOD 2021</p><h3>Bao: Making Learned Query Optimization Practical</h3><p>Tree-search steering over a fixed candidate plan set, the practical baseline every learned optimizer since compares against.</p></div>
         <div class="cs-card"><p class="cs-card-k">2023</p><h3>Lero: A Learning-to-Rank Query Optimizer</h3><p>Ranks candidate plans from execution feedback instead of trusting cost estimates.</p></div>
-        <div class="cs-card"><p class="cs-card-k">2023</p><h3>LEON: A New Framework for ML-Aided Query Optimization</h3><p>ML models inside the optimizer loop for plan selection.</p></div>
+        <div class="cs-card"><p class="cs-card-k">arXiv 2026</p><h3>DBPlanBench: Physical-Plan Patch Synthesis</h3><p>Localized post-optimizer JSON and AST plan patches scored by execution feedback (implemented in <code>gateway/planner/ast_rewriter.py</code> and <code>patch_cost.py</code>).</p></div>
         <div class="cs-card"><p class="cs-card-k">2023</p><h3>LOGER: Drift-Resilient Learned Plan Generation</h3><p>Learned optimizer aimed at efficient, stable execution plans under drift.</p></div>
-        <div class="cs-card"><p class="cs-card-k">2023</p><h3>AutoSteer: Learned Optimization for Any SQL Database</h3><p>Steering as a general, database-agnostic service.</p></div>
+        <div class="cs-card"><p class="cs-card-k">arXiv 2025</p><h3>AQORA: Mid-Flight AQE Join Re-Planning</h3><p>Stage-boundary bushy and star join reordering inside Spark AQE (implemented in <code>AqoraLogicalBushyRule</code>).</p></div>
         <div class="cs-card"><p class="cs-card-k">Microsoft · 2021</p><h3>Steering Query Optimizers: A Practical Take on Big Data Workloads</h3><p>Field report on steering production big-data optimizers with learned components.</p></div>
         <div class="cs-card"><p class="cs-card-k">2021–2022</p><h3>Learned Cardinality Estimation &amp; Warper</h3><p>Learned estimators, including drift adaptation when data distributions move.</p></div>
         <div class="cs-card"><p class="cs-card-k">2017–2023</p><h3>Self-Driving DBMS · MB2 · RL Join Ordering</h3><p>Reinforcement-learning join ordering and self-driving database designs focused on steering and ranking existing optimizer hints.</p></div>
         <div class="cs-card"><p class="cs-card-k">NeurIPS · OpenReview</p><h3>MARQ: Meta-Prompted LLM SQL Rewrites</h3><p>Iteratively refined LLM prompts for SQL rewriting, gated by query-equivalence checks before acceptance.</p></div>
         <div class="cs-card" id="ref-lqrs"><p class="cs-card-k">IEEE TKDE 2026</p><h3>LQRS: Runtime-Aware RL Optimization for Spark</h3><p>Reinforcement learning plugged into Spark AQE to reorder joins mid-flight.</p></div>
         <div class="cs-card" id="ref-leap"><p class="cs-card-k">VLDB 2025 · PVLDB 18</p><h3>LEAP: Pairwise Comparison Optimization for Spark SQL</h3><p>Estimation-free pairwise comparison of candidate join plans.</p></div>
-        <div class="cs-card"><p class="cs-card-k">EDBT 2026</p><h3>LITHE: LLM-Based SQL Rewrite Advisor</h3><p>LLM-generated rewrite suggestions for production SQL.</p></div>
+        <div class="cs-card"><p class="cs-card-k">VLDB 2025 &middot; PVLDB 18</p><h3>Shredded Yannakakis (SYA): Zero-Waste Semi-Joins</h3><p>Two-pass lookup-and-expand semi-join reduction over dictionary bitsets before payload decode (implemented in <code>physics/sya_semijoin.rs</code>).</p></div>
         <div class="cs-card"><p class="cs-card-k">VLDB 2026 · PVLDB 19</p><h3>OBELISK: Training-Free Offline Planning</h3><p>Timeout-constrained Bayesian optimization with an LLM reasoner over plan knobs.</p></div>
-        <div class="cs-card"><p class="cs-card-k">2024–2025</p><h3>DB-GPT · GPTuner · DB-BERT</h3><p>LLM database tuning systems, including manual-reading advisory tuners with a human in the loop.</p></div>
+        <div class="cs-card"><p class="cs-card-k">arXiv 2024 &middot; 2026</p><h3>DeepSeek-V3 Auxiliary-Loss-Free MoE Routing</h3><p>Online primal-dual bias vector <code>b_p</code> load balancing adapted for skewed distributed hash partitions in <code>physics/moe_skew.rs</code>.</p></div>
         <div class="cs-card"><p class="cs-card-k">Microsoft</p><h3>SCOPE / RoPE: Telemetry-Fed Re-Optimization</h3><p>Runtime cardinality and cost telemetry from recurring jobs fed back into future compilations. Statistics in, fixed optimizer out.</p></div>
       </div>
 
@@ -1242,16 +1323,16 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
         <div class="cs-card" id="ref-anyblob"><p class="cs-card-k">VLDB 2023</p><h3>AnyBlob</h3><p>Object-store retrieval engine for analytics over disaggregated storage.</p></div>
         <div class="cs-card" id="ref-raptorx"><p class="cs-card-k">VLDB / PrestoCon 2021</p><h3>Presto RaptorX: Hierarchical Caching</h3><p>Meta’s tiered SSD caching for Presto over remote storage.</p></div>
         <div class="cs-card"><p class="cs-card-k">Meta</p><h3>Velox &amp; Aria Scan Cache</h3><p>Columnar execution with NVMe scan caching for Parquet on object storage.</p></div>
-        <div class="cs-card"><p class="cs-card-k">Meta</p><h3>CacheLib</h3><p>General-purpose SSD/hybrid cache engine underneath Meta’s production tiers.</p></div>
-        <div class="cs-card"><p class="cs-card-k">Databricks</p><h3>Disk Cache for Parquet/Delta</h3><p>Local SSD caching of cloud table files in managed Spark clusters.</p></div>
+        <div class="cs-card"><p class="cs-card-k">VLDB 2025 &middot; PVLDB 18</p><h3>LiquidCache: Transcoding NVMe Columnar Cache</h3><p>Filter-agnostic bitpacked NVMe column cache with cascading late filter materialization (implemented in <code>.fplqcol</code> / <code>liquid_col.rs</code>).</p></div>
+        <div class="cs-card"><p class="cs-card-k">SIGMOD 2024 &middot; CWI 2026</p><h3>LeCo &amp; DictionaryVector Hash Joins</h3><p>Learned piecewise-linear integer residual coding (27.41&times; in <code>leco_hex.rs</code>) and dictionary-code hash probing without UTF-8 expansion (<code>dict_join.rs</code>).</p></div>
       </div>
 
       <h3 class="bib-group">Tiered storage, shuffle &amp; recovery</h3>
       <div class="cs-grid-3">
-        <div class="cs-card"><p class="cs-card-k">2018</p><h3>Alluxio</h3><p>Virtual distributed filesystem tiering memory/SSD over object stores.</p></div>
+        <div class="cs-card"><p class="cs-card-k">SIGMOD 2026 &middot; EDBT 2024</p><h3>FIRAS &amp; HINT^m Interval Indexing</h3><p>Prefix-sum / disjoint-sparse-table temporal aggregation and hierarchical interval partitioning with zero pair explosion (<code>RangePrefixAggExec</code>, <code>hint_join.rs</code>).</p></div>
         <div class="cs-card"><p class="cs-card-k">2018 / 2016</p><h3>SP-Cache · Boldio Burst Buffers</h3><p>Load-balanced cluster caching and Lustre burst-buffer research for intermediate data.</p></div>
         <div class="cs-card"><p class="cs-card-k">Systems</p><h3>Celeborn · Push-Based Shuffle</h3><p>Remote shuffle services running shuffle as a disaggregated service.</p></div>
-        <div class="cs-card"><p class="cs-card-k">Systems</p><h3>JuiceFS · Mountpoint for S3 · S3 Files</h3><p>POSIX-over-object-storage practice: fast file semantics, object durability.</p></div>
+        <div class="cs-card"><p class="cs-card-k">NeurIPS 2022 &middot; USENIX FAST 2024</p><h3>FlashAttention SRAM Tiling &amp; MinFlow Shuffle</h3><p>IO-aware L2-tiled window broadcast (<code>evalShardWindowsTiled</code>) and coalesced 2N&sup2; object-store shuffle blocks (<code>patch_cost.py</code>).</p></div>
       </div>
 
       <h3 class="bib-group">Plan governance &amp; industry telemetry practice</h3>
@@ -1305,7 +1386,7 @@ private def rewriteJoinSides(streamPlan: LogicalPlan, buildPlan: LogicalPlan,
           <input id="wl-email" type="email" name="email" required placeholder="you@company.com" autocomplete="email">
           <button class="btn primary" type="submit">Join the waitlist</button>
         </form>
-        <p class="form-note">Early-access batch invites go out by email.</p>
+        <p class="form-note">Hosted try-it slots open in small batches. Run <code>python3 scripts/e2e_demo.py</code> locally in the meantime.</p>
         <p class="foot-note">Self-host: <a href="/quickstart.html">local laptop demo →</a> · <a href="/deploy.html">OpenTofu deploy guide →</a></p>
       </div>
     </div>

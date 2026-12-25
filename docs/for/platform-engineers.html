@@ -94,7 +94,7 @@
 <section class="slide-gallery">
   <div class="wrap">
     <h2><span>04 / faq</span>Deployment details</h2>
-    <details class="faq"><summary>Do I have to move existing S3 or GCS tables?</summary><p>No. Point Spark at your existing S3 or GCS Parquet and Iceberg paths, registered in AWS Glue or GCP BigLake Metastore.</p></details><details class="faq"><summary>Do PySpark jobs need code changes?</summary><p>No. The driver runs stock Spark Connect 4.0.2 on port <code>15002</code>, so existing DataFrame and SQL code runs as-is.</p></details><details class="faq"><summary>Can this run next to EMR or Dataproc?</summary><p>Yes. Leave scheduled batch jobs on EMR or Dataproc and use Flashpoint warehouses for ad-hoc SQL or isolated workloads over the same buckets.</p></details><details class="faq"><summary>What does <code>tofu apply</code> create in my AWS or GCP account?</summary><p><code>infra/</code> (AWS) or <code>infra-gcp/</code> (GCP) provisions a stateless FastAPI gateway (<code>t4g.micro</code> ~$6.13/mo on AWS), DynamoDB or Firestore state tables, an on-demand Spark driver, and Spot executors. Suspending a warehouse drops driver and executor compute to $0, and <code>bash scripts/teardown.sh</code> / <code>teardown-gcp.sh</code> removes everything.</p></details>
+    <details class="faq"><summary>Do I have to move existing S3 or GCS tables?</summary><p>Point Spark directly at your existing S3 or GCS Parquet and Iceberg paths in AWS Glue or GCP BigLake Metastore without copying files.</p></details><details class="faq"><summary>Do PySpark jobs need code changes?</summary><p><code>driver/</code> runs stock Spark Connect 4.0.2 on port <code>15002</code>, so existing PySpark DataFrame and SQL scripts attach without changes.</p></details><details class="faq"><summary>Can this run next to EMR or Dataproc?</summary><p>Leave scheduled batch jobs on EMR or Dataproc and start separate Flashpoint warehouses on the same S3 or GCS buckets for interactive SQL.</p></details><details class="faq"><summary>What does <code>tofu apply</code> create in my AWS or GCP account?</summary><p><code>infra/</code> (AWS) or <code>infra-gcp/</code> (GCP) provisions a stateless FastAPI gateway (<code>t4g.micro</code> ~$6.13/mo on AWS), DynamoDB or Firestore state tables, an on-demand Spark driver, and Spot executors. Suspending a warehouse drops driver and executor compute to $0, and <code>bash scripts/teardown.sh</code> / <code>teardown-gcp.sh</code> removes everything.</p></details>
   </div>
 </section>
 
@@ -109,7 +109,7 @@
           <input id="wl-email" type="email" name="email" required placeholder="you@company.com" autocomplete="email">
           <button class="btn primary" type="submit">Join the waitlist</button>
         </form>
-        <p class="form-note">Early-access batch invites go out by email.</p>
+        <p class="form-note">Hosted try-it slots open in small batches. Run <code>python3 scripts/e2e_demo.py</code> locally in the meantime.</p>
         <p class="foot-note">Self-host: <a href="/quickstart.html">local laptop demo →</a> · <a href="/deploy.html">OpenTofu deploy guide →</a></p>
       </div>
     </div>

@@ -130,7 +130,7 @@ VITE_GATEWAY_URL=http://$GW:8080 npm run dev</pre>
     <section class="step slide-paper" id="step-4">
       <span class="num">step 4</span>
       <h2>Create an XS warehouse</h2>
-      <p>POST <code>/warehouses</code> for size <code>XS</code> (on-demand driver + 1 Spot executor). First cold JVM boot takes ~2–3 min for the container image pull, while warm resumes come up in ~30s.</p>
+      <p>Send <code>POST /warehouses</code> with <code>{"name":"demo","size":"XS"}</code> to boot 1 on-demand driver + 1 Spot executor. Pulling the container image on the first boot takes ~2–3 minutes; subsequent resumes take ~30 seconds.</p>
       <pre># AWS: infra/ · GCP: infra-gcp/ (same output names)
 GATEWAY=http://$(cd ../infra && tofu output -raw gateway_public_ip):8080
 
@@ -154,7 +154,7 @@ curl -s -X POST $GATEWAY/warehouses/demo/query -H 'Content-Type: application/jso
     <section class="step slide-paper" id="step-6">
       <span class="num">step 6</span>
       <h2>What it costs and full teardown</h2>
-      <p>On AWS, the always-on <code>t4g.micro</code> gateway EC2 costs ~$6.13/mo, and its 8 GB gp3 root volume adds ~$0.64/mo. ECR, S3, DynamoDB, and logs add ~$0.10/mo, while an active XS warehouse runs ~$0.21/hr on Spot.</p>
+      <p>On AWS, the always-on <code>t4g.micro</code> gateway EC2 costs ~$6.13/mo, and its 8 GB gp3 root volume adds ~$0.64/mo. ECR, S3, DynamoDB, and CloudWatch logs add ~$0.10/mo; running an XS warehouse adds ~$0.21/hr on Spot ($0/hr when suspended).</p>
       <table>
         <thead><tr><th>resource</th><th>detail</th><th>cost</th></tr></thead>
         <tbody>
@@ -190,7 +190,7 @@ bash scripts/teardown-gcp.sh</pre>
           <input id="wl-email" type="email" name="email" required placeholder="you@company.com" autocomplete="email">
           <button class="btn primary" type="submit">Join the waitlist</button>
         </form>
-        <p class="form-note">Early-access batch invites go out by email.</p>
+        <p class="form-note">Hosted try-it slots open in small batches; run <code>python3 scripts/e2e_demo.py</code> locally in the meantime.</p>
         <p class="foot-note">Self-host: <a href="/quickstart.html">local laptop demo →</a> · <a href="/deploy.html">OpenTofu deploy guide →</a></p>
       </div>
     </div>

@@ -53,7 +53,7 @@
   </div>
 </header>
 
-<div class="wrap"><figure class="diagram" style="background:#3F3A42;border-color:#3F3A42"><img src="../art/v3/security-vault.svg" width="1200" height="800" alt="Layered vault strata inside a dashed VPC boundary: bucket, IAM, Spot workers, with MIT exit-free and SHA-256 parity tiles." loading="lazy"><figcaption>Buckets, IAM policies, and Spot workers stay inside your cloud VPC. Any Iceberg engine can read the same files.</figcaption></figure></div>
+<div class="wrap"><figure class="diagram" style="background:#3F3A42;border-color:#3F3A42"><img src="../art/v3/security-vault.svg" width="1200" height="800" alt="Layered vault strata inside a dashed VPC boundary: bucket, IAM, Spot workers, with MIT exit-free and SHA-256 parity tiles." loading="lazy"><figcaption>Buckets, IAM policies, and Spot workers stay inside your cloud VPC, so DuckDB, Trino, or BigQuery can read the same Iceberg files directly.</figcaption></figure></div>
   <section class="slide-paper">
   <div class="wrap">
     <h2><span>01 / vendor scope</span>Third-party SaaS vs your own cloud VPC</h2>
@@ -97,7 +97,7 @@
           <input id="wl-email" type="email" name="email" required placeholder="you@company.com" autocomplete="email">
           <button class="btn primary" type="submit">Join the waitlist</button>
         </form>
-        <p class="form-note">Early-access batch invites go out by email.</p>
+        <p class="form-note">Hosted try-it slots open in small batches. Run <code>python3 scripts/e2e_demo.py</code> locally in the meantime.</p>
         <p class="foot-note">Self-host: <a href="/quickstart.html">local laptop demo →</a> · <a href="/deploy.html">OpenTofu deploy guide →</a></p>
       </div>
     </div>
