@@ -91,7 +91,7 @@ gcloud auth list              <span class="c"># if deploying GCP (infra-gcp/)</s
     <section class="step slide-blue" id="step-1">
       <span class="num">step 1</span>
       <h2>One apply on AWS or GCP</h2>
-      <p>Run <code>tofu init</code> and <code>tofu apply -var-file=dev.tfvars -auto-approve</code> in your chosen directory. Local state stays gitignored so you don't need a remote backend first.</p>
+      <p>Run <code>tofu init</code> and <code>tofu apply -var-file=dev.tfvars -auto-approve</code> in your chosen directory (state stays in the local gitignored directory, no remote backend required).</p>
       <pre data-label="Terminal · deploy"><span class="c"># Option A: AWS (ECS Fargate Spot + S3 + DynamoDB)</span>
 cd infra
 tofu init
@@ -164,7 +164,7 @@ curl -s -X POST $GATEWAY/warehouses/demo/query -H 'Content-Type: application/jso
           <tr><td class="mono">infra pennies</td><td>ECR, S3, DynamoDB, log groups</td><td class="mono">~$0.10/mo</td></tr>
         </tbody>
       </table>
-      <p>Zero-spend teardown scripts ship for both clouds. Run <code>bash scripts/teardown.sh</code> on AWS or <code>bash scripts/teardown-gcp.sh</code> on GCP so no compute or storage is left behind. The GCP script checks that 0 VMs, 0 disks, and 0 buckets stay active.</p>
+      <p>Zero-spend teardown scripts ship for both clouds. Run <code>bash scripts/teardown.sh</code> on AWS or <code>bash scripts/teardown-gcp.sh</code> on GCP so no compute or storage is left behind. The GCP teardown verifies zero remaining VMs, disks, or buckets.</p>
       <pre data-label="Terminal · teardown"><span class="c"># AWS zero-spend teardown</span>
 bash scripts/teardown.sh
 

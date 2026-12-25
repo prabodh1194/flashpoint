@@ -92,7 +92,7 @@
       <h2>REST (<code>:8080</code>) and Spark Connect (<code>:15002</code>)</h2>
       <div class="surf-rows">
         <div class="surf-row"><span class="surf-num surf-fire">01</span><span><h3>Browser worksheet</h3><p>Submits SQL to the FastAPI gateway, keeps a 500-entry reloadable history buffer, and renders result tables next to the plan diff.</p></span></div>
-        <div class="surf-row"><span class="surf-num surf-gallery">02</span><span><h3>Sync caps (300s / 60s) and direct gRPC</h3><p>Sync REST calls enforce tenant limits and cap at 300s (60s in try-it mode). PySpark and notebooks bypass REST and attach directly to <code>sc://&lt;driver-ip&gt;:15002</code>.</p></span></div>
+        <div class="surf-row"><span class="surf-num surf-gallery">02</span><span><h3>Sync caps (300s / 60s) and direct gRPC</h3><p>Sync REST calls on <code>:8080</code> default to a 300s timeout (60s in try-it mode). PySpark and notebooks bypass REST and attach directly to <code>sc://&lt;driver-ip&gt;:15002</code>.</p></span></div>
       </div>
       <pre data-label="Python · Spark Connect"><span class="c"># Sync SQL over REST or direct Spark Connect from Python</span>
 curl -s -X POST $GATEWAY/warehouses/demo/query \
@@ -108,7 +108,7 @@ spark = SparkSession.builder.remote("sc://&lt;driver-ip&gt;:15002").getOrCreate(
       <h2>Async queue and 7-day Parquet exports</h2>
       <div class="surf-rows">
         <div class="surf-row"><span class="surf-num surf-fire">01</span><span><h3>16-char job IDs in DynamoDB or Firestore</h3><p>Async submissions hash normalized SQL plus warehouse <code>created_at</code> into a 16-char ID, track state in DynamoDB (AWS) or Firestore (GCP), and write one Parquet output file to <code>flashpoint-dev-query-results</code>.</p></span></div>
-        <div class="surf-row"><span class="surf-num surf-gold">02</span><span><h3>900s signed URLs and cancel</h3><p>Once status hits <code>done</code>, polling returns a 900-second pre-signed S3 URL (Parquet expires after 7 days). Canceling terminates the Spark job immediately.</p></span></div>
+        <div class="surf-row"><span class="surf-num surf-gold">02</span><span><h3>900s signed URLs and cancel</h3><p>When job status reaches <code>done</code>, polling returns a 900-second pre-signed S3 URL (Parquet expires after 7 days), and hitting cancel stops the running Spark job.</p></span></div>
       </div>
     </section>
 
@@ -116,10 +116,10 @@ spark = SparkSession.builder.remote("sc://&lt;driver-ip&gt;:15002").getOrCreate(
       <span class="num">03 / optimization</span>
       <h2>Offline drafting (<code>plan_llm.py</code>) and pinning (<code>plans.py</code>)</h2>
       <div class="surf-rows">
-        <div class="surf-row"><span class="surf-num">01</span><span><h3><code>EXPLAIN FORMATTED</code> + <code>:4040</code> DAG stats</h3><p>Clicking Optimize reads <code>EXPLAIN FORMATTED</code> and port <code>4040</code> stats, calling <code>deepseek-chat</code> (BYOK via <code>DEEPSEEK_API_KEY</code>) at low temperature for SQL or <code>spark.flashpoint.*</code> flags. Without a key, built-in Scala rules still catch nested-loop range joins and large sort-merge joins.</p></span></div>
-        <div class="surf-row"><span class="surf-num">02</span><span><h3><code>_pin_if_verified</code> rollback guard</h3><p><code>_pin_if_verified</code> hashes schema and sorted rows on both baseline and candidate runs into 16-char <code>canonical_sha</code>. Pins commit only on identical hash and non-regressing runtime; any later exception tags <code>rolled_back</code> and restores plain Spark.</p></span></div>
+        <div class="surf-row"><span class="surf-num">01</span><span><h3><code>EXPLAIN FORMATTED</code> + <code>:4040</code> DAG stats</h3><p>Clicking Optimize reads <code>EXPLAIN FORMATTED</code> and port <code>4040</code> stats, calling <code>deepseek-chat</code> (BYOK via <code>DEEPSEEK_API_KEY</code>) at low temperature for SQL or <code>spark.flashpoint.*</code> flags. Built-in Scala rules in <code>driver/ext/</code> run even with no API key set.</p></span></div>
+        <div class="surf-row"><span class="surf-num">02</span><span><h3><code>_pin_if_verified</code> rollback guard</h3><p><code>_pin_if_verified</code> in <code>gateway/api/plans.py</code> hashes schema and sorted rows on baseline and candidate runs into 16-char <code>canonical_sha</code>, pinning only on matching hash and faster wall time and tagging <code>rolled_back</code> if a later run throws.</p></span></div>
       </div>
-      <p>From here, you can inspect stage timings in the <a href="query-profile.html">Query profile</a> or check warehouse spend in the <a href="cost-center.html">Cost center</a>.</p>
+      <p>See <a href="query-profile.html">Query profile</a> for <code>:4040</code> operator trees or <a href="cost-center.html">Cost center</a> for per-second warehouse meters.</p>
     </section>
   </div>
 

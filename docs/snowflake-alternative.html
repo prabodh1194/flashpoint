@@ -183,19 +183,19 @@
         </details>
         <details>
           <summary>Databricks vs Flashpoint scope</summary>
-          <p>Databricks bundles notebooks, catalogs, and governance as one managed suite. Flashpoint is an MIT-licensed control plane (<code>gateway/</code>, <code>infra/</code>, and <code>infra-gcp/</code>) on Spot workers and S3 or GCS in your own account.</p>
+          <p>Databricks is a full managed workspace (notebooks, Unity Catalog, ML tooling). Flashpoint is a small MIT-licensed control plane (<code>gateway/</code>, <code>infra/</code>, <code>infra-gcp/</code>) running Spark SQL on Spot workers and S3 or GCS in your own account.</p>
         </details>
         <details>
           <summary>Self-hosting on AWS, GCP, or locally</summary>
           <p>Run <code>tofu apply -var-file=dev.tfvars</code> in <code>infra/</code> (AWS) or <code>infra-gcp/</code> (GCP), or run <code>python3 scripts/e2e_demo.py</code> locally on a laptop.</p>
         </details>
         <details>
-          <summary>How is it priced?</summary>
-          <p>Compute ticks per running second on your AWS or GCP bill and drops to $0 on suspend. There aren't any credit packs, annual contracts, or per-seat fees.</p>
+          <summary>Billing and warehouse suspension</summary>
+          <p>Active warehouses accrue compute-seconds on your AWS or GCP bill (~$0.21/hr XS Spot est., cap $0.2797/hr) and stop compute charges on suspend, with no credit packs or per-seat license fees.</p>
         </details>
         <details>
-          <summary>Data portability</summary>
-          <p>Tables and query exports sit as standard Iceberg or Parquet files on S3 or GCS, readable from Spark, DuckDB, Trino, or BigQuery.</p>
+          <summary>Open file formats on S3 and GCS</summary>
+          <p>Tables and saved query results sit as standard Iceberg or Parquet files in your S3 or GCS bucket, so Spark, DuckDB, Trino, or BigQuery can read them directly.</p>
         </details>
       </div>
     </div>

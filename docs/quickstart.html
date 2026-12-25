@@ -64,7 +64,7 @@
   <header class="wrap">
     <p class="kicker">Local e2e · ~10 minutes · laptop only</p>
     <h1>Quickstart: run the whole demo <em>on your laptop.</em></h1>
-    <p class="sub">This local run boots a Spark Connect server, seeds demo data (1M customers and 10M orders), starts the gateway, and prints a 21-node query profile. All cloud calls are mocked locally, so nothing touches AWS or GCP.</p>
+    <p class="sub">Runs Spark Connect on <code>:15002</code> and the gateway on <code>:8080</code> against 1M customers and 10M orders in <code>/tmp/spark-data</code>, printing a 21-node query profile with AWS and GCP calls mocked locally.</p>
     <div class="outcome">
       <div class="card h-ember"><b>21</b><span>nodes in the query profile</span></div>
       <div class="card"><b>10M</b><span>orders plus 1M customers seeded</span></div>
@@ -74,11 +74,11 @@
   </header>
 
   <div class="wrap">
-    <figure class="diagram"><img src="art/v3/quickstart-ladder.svg" alt="Four ascending steps: clone, local demo, seed 11M rows, run SQL in 2-3 seconds, zero cloud dollars." loading="lazy"><figcaption>Local first: mocked cloud, seeded data, a real query profile: $0 cloud spend.</figcaption></figure>
+    <figure class="diagram"><img src="art/v3/quickstart-ladder.svg" alt="Four ascending steps: clone, local demo, seed 11M rows, run SQL in 2-3 seconds, zero cloud dollars." loading="lazy"><figcaption>Local laptop setup with mocked cloud APIs, seeded parquet data, and $0 cloud spend.</figcaption></figure>
     <section class="step slide-paper" id="step-0">
       <span class="num">step 0</span>
       <h2>Prerequisites</h2>
-      <p>You need <code>git</code>, Python 3.12+ with <code>uv</code> (<a href="https://docs.astral.sh/uv/#installation">install uv</a>), and JDK 17 or 21 (Spark 4.0.2 fails on Java 24+). Budget ~8 GB free disk for the parquet files and ~4 GB free RAM for the JVM.</p>
+      <p>You need <code>git</code>, Python 3.12+ with <code>uv</code> (<a href="https://docs.astral.sh/uv/#installation">install uv</a>), and JDK 17 or 21 (Spark 4.0.2 fails on Java 24+), plus about 8 GB free disk for the parquet files and 4 GB RAM for the JVM.</p>
       <pre data-label="Terminal · check"><span class="c"># check what you have</span>
 git --version
 python3 --version
@@ -86,7 +86,7 @@ uv --version
 java -version</pre>
       <div class="stuck">
         <div class="head"><b>Stuck?</b></div>
-        <p>On macOS, Homebrew defaults to a newer JDK. Set <code>JAVA_HOME</code> to <code>openjdk@17</code> or <code>openjdk@21</code> if Spark exits on boot.</p>
+        <p>If <code>java -version</code> shows Java 24 from Homebrew, export <code>JAVA_HOME</code> to <code>openjdk@17</code> or <code>openjdk@21</code> before running Spark.</p>
         <a class="ds" href="https://chat.deepseek.com/" target="_blank" rel="noopener">Open DeepSeek chat</a>
         <pre>macOS: I installed JDK via `brew install openjdk` and need JDK 17 or 21 for Apache Spark 4.0.2. What's the exact Homebrew command to install openjdk@17, and how do I point Spark at it (JAVA_HOME + PATH)?</pre>
       </div>
@@ -100,7 +100,7 @@ java -version</pre>
 cd flashpoint</pre>
       <div class="stuck">
         <div class="head"><b>Stuck?</b></div>
-        <p>If <code>git clone</code> fails, check your SSH keys or use <code>Download ZIP</code> on GitHub.</p>
+        <p>If <code>git clone</code> hits a permissions error, check your GitHub SSH key or grab the repo with <code>Download ZIP</code>.</p>
         <a class="ds" href="https://chat.deepseek.com/" target="_blank" rel="noopener">Open DeepSeek chat</a>
         <pre>`git clone https://github.com/prabodh1194/flashpoint.git` fails with a permission/network error on macOS. The repo is public. What should I check (SSH keys, proxy, git config)?</pre>
       </div>
@@ -111,7 +111,7 @@ cd flashpoint</pre>
       <h2>Run the one-shot script</h2>
       <p>Run <code>python3 scripts/e2e_demo.py</code>. It starts Spark Connect on <code>:15002</code>, seeds customers and orders, boots the FastAPI gateway on <code>:8080</code>, and runs the join.</p>
       <pre>python3 scripts/e2e_demo.py</pre>
-      <p>Tail of stdout (timings depend on CPU):</p>
+      <p>The end of stdout looks like this (times depend on your CPU):</p>
       <pre>── step 5/5 ── running the join/group-by query
 query id:   faae3bb101fa8e1e
 columns:    ['region', 'cnt']
@@ -121,10 +121,10 @@ profile:    21 nodes, 17 with column treatments
 plan tree root: AdaptiveSparkPlan
 
 done.</pre>
-      <p>Flags: <code>--keep</code> leaves servers running after exit, <code>--reseed</code> regenerates <code>/tmp/spark-data</code>, and <code>--skip-seed</code> reuses existing parquet files. Press <code>Ctrl-C</code> to stop.</p>
+      <p>Use <code>--keep</code> to leave the gateway and Spark Connect running after the script exits (hit <code>Ctrl-C</code> to stop them), <code>--skip-seed</code> to reuse <code>/tmp/spark-data</code>, or <code>--reseed</code> to write fresh parquet files.</p>
       <div class="stuck">
         <div class="head"><b>Stuck?</b></div>
-        <p>Check <code>/tmp/flashpoint-demo/*.log</code> on errors. Usually a leftover process holds port <code>15002</code> or <code>8080</code>, or <code>java -version</code> isn't 17 or 21.</p>
+        <p>Check <code>/tmp/flashpoint-demo/*.log</code>. Startup failures are usually an old listener on port <code>15002</code> or <code>8080</code>, or Java 24 on <code>PATH</code>.</p>
         <a class="ds" href="https://chat.deepseek.com/" target="_blank" rel="noopener">Open DeepSeek chat</a>
         <pre>I ran `python3 scripts/e2e_demo.py` from the flashpoint repo root. It fails at booting the Spark Connect server: [paste the last 15 lines of /tmp/flashpoint-demo/spark-connect.log here]. I'm on macOS with Homebrew JDK [your java -version]. What's wrong?</pre>
       </div>
@@ -159,7 +159,7 @@ s.range(10000000).selectExpr(
     \"CAST(date_add(CAST('2024-01-01' AS DATE), CAST(id % 365 AS INT)) AS STRING) AS order_date\",
 ).write.mode('overwrite').parquet('/tmp/spark-data/orders')
 print('seeded')"</pre>
-      <p><b>Terminal C:</b> Start <code>gateway/local_dev.py</code> (mocked AWS/GCP calls, in-memory store).</p>
+      <p><b>Terminal C:</b> Run <code>gateway/local_dev.py</code> with mocked cloud calls and an in-memory store.</p>
       <pre>cd gateway
 .venv/bin/python local_dev.py</pre>
       <div class="note"><b>Register views via the gateway:</b> Spark Connect sessions are isolated, so a temporary view created by your seeding client isn't visible to the gateway's session.</div>
@@ -180,7 +180,7 @@ curl -s -X POST localhost:8080/warehouses/demo/query -H 'Content-Type: applicati
     <section class="step slide-paper" id="step-4">
       <span class="num">step 4</span>
       <h2>Start the Vite web UI</h2>
-      <p>Leave <code>--keep</code> or Terminal C running, then boot <code>web/</code>:</p>
+      <p>With <code>--keep</code> or Terminal C still running, start the Vite app in <code>web/</code>:</p>
       <pre>cd web
 npm install
 npm run dev</pre>

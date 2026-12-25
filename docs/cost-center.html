@@ -105,7 +105,7 @@
       <div class="surf-rows">
         <div class="surf-row"><span class="surf-num surf-fire">01</span><span><h3>60s heartbeat (<code>accrue_session</code>)</h3><p>Counts seconds since the last check and writes the delta atomically. Every counter lives in DynamoDB on AWS or Firestore on GCP, so gateway restarts don't drop billing data.</p></span></div>
         <div class="surf-row"><span class="surf-num surf-gallery">02</span><span><h3>Rate math (seconds × rate)</h3><p>Multiplies active hours by <code>REAL_HOURLY_RATE[size]</code> and adds both seconds and dollars to that warehouse's day row.</p></span></div>
-        <div class="surf-row"><span class="surf-num surf-gold">03</span><span><h3>Final slice flushed on suspend</h3><p>Heartbeats fire every 60 seconds while active, and suspending or stopping flushes the final slice before containers shut down.</p></span></div>
+        <div class="surf-row"><span class="surf-num surf-gold">03</span><span><h3>Final slice flushed on suspend</h3><p>Active warehouses send a tick every 60 seconds, and suspending or stopping flushes the remaining partial slice before ECS or GCE stops the tasks.</p></span></div>
       </div>
       <figure class="diagram">
         <img src="art/v4/metering-flow.svg" width="1200" height="800" alt="Threaded flow: 60 second tick, seconds times rate, day row dollars in the state store, flush on suspend." loading="lazy">
@@ -146,8 +146,8 @@ Op:    ADD compute_seconds :s, cost_usd :c</pre>
       <h2>Inventory, daily spend, and auto-suspend</h2>
       <div class="ledger-rows">
         <div class="ledger-row"><span class="ledger-lab">01 · Inventory (<code>GET /resources</code>)</span><span class="ledger-val">$0.0084/hr</span><p class="ledger-note"><code>GET /resources</code> joins live Fargate tasks with tagged EC2 nodes (including the <code>$0.0084/hr</code> <code>t4g.micro</code> gateway), EBS volumes at <code>$0.08/GB-mo</code>, and tagged storage or network items.</p></div>
-        <div class="ledger-row"><span class="ledger-lab">02 · Daily spend (<code>GET /costs?days=30</code>)</span><span class="ledger-val">7–90 days</span><p class="ledger-note"><code>GET /costs?days=30</code> caches AWS Cost Explorer for 5 minutes and adds today's live meter ticks. The trailing 7-day average projects month-end spend against <code>$20.00</code> default budget and flags any day past 1.5&times; normal spend.</p></div>
-        <div class="ledger-row"><span class="ledger-lab">03 · Auto-suspend and kill switch</span><span class="ledger-val">7,200s · $2.90</span><p class="ledger-note">Warehouses stop at the 7,200s (2-hour) age cap or session cap. Crossing <code>$2.90</code> of the <code>$3.00</code> try-it ceiling writes a <code>kill_switch</code> row to the state store and halts active warehouses.</p></div>
+        <div class="ledger-row"><span class="ledger-lab">02 · Daily spend (<code>GET /costs?days=30</code>)</span><span class="ledger-val">7–90 days</span><p class="ledger-note"><code>GET /costs?days=30</code> caches AWS Cost Explorer for 5 minutes and adds today's live meter ticks. Trailing 7-day spend projects the month against <code>FLASHPOINT_MONTHLY_BUDGET</code> ($20.00 default) and flags days above 1.5&times; average.</p></div>
+        <div class="ledger-row"><span class="ledger-lab">03 · Auto-suspend and kill switch</span><span class="ledger-val">7,200s · $2.90</span><p class="ledger-note"><code>WAREHOUSE_TTL_S</code> shuts down idle warehouses at 7,200s (2 hours). At <code>$2.90</code> of the <code>$3.00</code> try-it cap, a <code>kill_switch</code> row in DynamoDB or Firestore stops active warehouses.</p></div>
       </div>
       <p>Open the <a href="worksheet.html">Worksheet</a> to check query runs or the <a href="query-profile.html">Query profile</a> for stage timings.</p>
           <figure class="diagram">

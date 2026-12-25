@@ -155,7 +155,7 @@
     <div class="wrap">
       <p class="eyebrow">02 / Connect</p>
       <h2>Connecting from PySpark in two lines</h2>
-      <p class="lede">Boot a warehouse, copy its driver IP, and hand it to <code>SparkSession.builder.remote()</code>. You don't have to install a local JVM or match Hadoop JARs on your laptop just to query a 100M-row table.</p>
+      <p class="lede">Start a warehouse via <code>POST /warehouses</code>, copy the driver IP, and pass <code>sc://&lt;driver-ip&gt;:15002</code> to <code>SparkSession.builder.remote()</code>. You don't need a local JVM or matching Hadoop JARs on your laptop to query S3 or GCS tables.</p>
       <pre data-label="Python · Spark Connect" class="code"><code><span class="c"># launch a warehouse with the REST gateway, then attach a stock client</span>
 <span class="k">from</span> pyspark.sql <span class="k">import</span> SparkSession
 
@@ -164,40 +164,40 @@ spark = (SparkSession.builder
          .getOrCreate())
 
 spark.sql(<span class="s">"SELECT region, sum(amount) FROM orders GROUP BY region"</span>).show()</code></pre>
-      <p class="note"><b>Control plane vs engine:</b> the FastAPI gateway on <code>:8080</code> handles warehouse lifecycle and browser SQL, while port <code>15002</code> on the driver runs Spark itself. Both hit the exact same running warehouse.</p>
+      <p class="note"><b>Control plane vs engine:</b> the FastAPI gateway on <code>:8080</code> handles warehouse lifecycle and browser SQL, and port <code>15002</code> on the driver serves Spark Connect gRPC for the same running warehouse.</p>
     </div>
   </section>
 
   <section class="slide-dark" id="why">
     <div class="wrap">
       <p class="eyebrow">03 / Runtime</p>
-      <h2>What runs inside your cloud account</h2>
+      <h2>What runs inside your AWS or GCP account</h2>
       <div class="grid3">
         <div class="card">
           <div class="ic">01</div>
-          <h3>Spot workers + auto-suspend</h3>
-          <p>The gateway starts Fargate Spot tasks on AWS or Spot GCE instances on GCP next to one on-demand driver. Once the idle TTL runs out, the warehouse suspends on its own.</p>
+          <h3>Spot workers and idle TTL</h3>
+          <p>The gateway starts Fargate Spot tasks on AWS or Spot GCE instances on GCP next to one on-demand driver, and <code>WAREHOUSE_TTL_S</code> shuts them down after idle timeout.</p>
         </div>
         <div class="card">
           <div class="ic">02</div>
-          <h3>Workspace on your cloud invoice</h3>
-          <p>You get a SQL worksheet with saved query history, operator profiles from port 4040, and a cost center. Compute ticks per second directly on your AWS or GCP bill.</p>
+          <h3>SQL worksheet and billing</h3>
+          <p>Includes <code>web/</code> SQL worksheet with history, <code>:4040</code> operator trees, and per-second compute ticks directly on your AWS or GCP bill.</p>
         </div>
         <div class="card">
           <div class="ic">03</div>
           <h3>Plain Spark Connect gRPC</h3>
-          <p>There aren't any custom JDBC wrappers or vendor SDKs to install. Any stock Spark Connect client can attach directly to port <code>15002</code>.</p>
+          <p>Any stock Spark Connect 4.0.2 client (PySpark, Scala, or notebooks) attaches directly to port <code>15002</code> without custom JDBC wrappers.</p>
         </div>
       </div>
 
       <div class="split">
         <div>
-          <h3 style="margin-top:0">What's in the repo today</h3>
+          <h3 style="margin-top:0">Included components</h3>
           <ul class="ticks">
             <li><strong>Warehouse lifecycle:</strong> create, suspend, resume, or resize executors live.</li>
             <li><strong>SQL worksheet:</strong> result grids, CSV/Parquet exports, and reloadable history.</li>
             <li><strong>Query profiles:</strong> top-down operator trees pulled directly from Spark UI <code>:4040</code>.</li>
-            <li><strong>Per-second metering:</strong> live warehouse ticks lined up next to your cloud billing export.</li>
+            <li><strong>Per-second metering:</strong> DynamoDB/Firestore meter ticks beside Cost Explorer on <code>/costs</code>.</li>
             <li><strong>Direct gRPC:</strong> Spark Connect endpoints for PySpark notebooks and DataFrame scripts.</li>
           </ul>
         </div>
@@ -212,12 +212,12 @@ spark.sql(<span class="s">"SELECT region, sum(amount) FROM orders GROUP BY regio
       <div style="margin-top:20px">
         <details class="faq"><summary>How Spark Connect is provisioned on AWS and GCP</summary>
           <p>OpenTofu modules in <code>infra/</code> and <code>infra-gcp/</code> wire an on-demand Spark driver to Fargate Spot on AWS or Spot GCE VMs on GCP, pointed at your S3 or GCS buckets.</p></details>
-        <details class="faq"><summary>Do I have to manage cluster nodes myself?</summary>
-          <p>No. The gateway boots the driver and Spot workers, waits for gRPC port <code>15002</code> to answer, hands back the endpoint, and shuts everything down once the idle TTL expires.</p></details>
+        <details class="faq"><summary>Cluster lifecycle and idle suspend</summary>
+          <p>The gateway boots the driver and Spot workers, waits for gRPC port <code>15002</code> to answer, returns the endpoint, and stops compute when the idle TTL expires.</p></details>
         <details class="faq"><summary>Spark version pinning</summary>
-          <p>The driver container and gateway pin the same Spark release (Spark 4.0.2), while any compatible Spark Connect client can attach over gRPC.</p></details>
-        <details class="faq"><summary>What does running a warehouse cost?</summary>
-          <p>You pay AWS or GCP directly per compute-second while a warehouse is up. Suspended warehouses bill $0 for compute, and the Cost Center tracks live ticks next to your billing export.</p></details>
+          <p><code>driver/</code> and <code>gateway/</code> pin Spark 4.0.2 together, and any compatible Spark Connect 4.0 client attaches over port <code>15002</code>.</p></details>
+        <details class="faq"><summary>Compute billing</summary>
+          <p>You pay AWS or GCP directly per compute-second while a warehouse is up ($0 compute when suspended), and <code>GET /costs</code> shows live meters next to your billing export.</p></details>
       </div>
     </div>
   </section>
@@ -234,8 +234,8 @@ spark.sql(<span class="s">"SELECT region, sum(amount) FROM orders GROUP BY regio
           <input id="wl-email" type="email" name="email" required placeholder="you@company.com" autocomplete="email">
           <button class="btn primary" type="submit">Join the waitlist</button>
         </form>
-        <p class="form-note">Drop your email if you want a note when the next hosted batch opens.</p>
-        <p class="foot-note">Run it yourself: <a href="/quickstart.html">local laptop quickstart →</a> · <a href="/deploy.html">AWS / GCP deploy guide →</a></p>
+        <p class="form-note">Early-access batch invites go out by email.</p>
+        <p class="foot-note">Self-host: <a href="/quickstart.html">local laptop demo →</a> · <a href="/deploy.html">OpenTofu deploy guide →</a></p>
       </div>
     </div>
   </section>

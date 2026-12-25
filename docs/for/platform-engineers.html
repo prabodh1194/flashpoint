@@ -56,7 +56,7 @@
 <section class="slide-paper">
   <div class="wrap">
     <h2><span>01 / context</span>What's missing on raw Spark clusters</h2>
-    <p class="lede">Most teams running EMR, Dataproc, or standalone Spark already have Parquet and Iceberg tables on S3 or GCS, along with PySpark notebooks and batch pipelines. What isn't there out of the box is a browser worksheet for SQL users, a saved Spark UI <code>:4040</code> operator tree per query ID, or a meter that splits EC2/GCE spend by warehouse. Without those, debugging a slow join means reading executor logs directly.</p>
+    <p class="lede">Most teams running EMR, Dataproc, or standalone Spark already have Parquet and Iceberg tables on S3 or GCS, along with PySpark notebooks and batch pipelines. What isn't there out of the box is a browser worksheet for SQL users, a saved Spark UI <code>:4040</code> operator tree per query ID, or a meter that splits EC2/GCE spend by warehouse, so slow joins usually end up being debugged in raw executor logs.</p>
     <figure class="info"><svg viewBox="0 0 640 240" role="img" aria-label="A Spark cluster and job logs on the left, an empty dashed panel labelled worksheet, query profile and cost per query on the right.">
 <g font-family="ui-monospace, 'SF Mono', Menlo, monospace">
 <text x="0" y="16" fill="#9AA6B2" font-size="11" letter-spacing="1.5">TODAY</text>
@@ -76,18 +76,18 @@
 
 <section class="slide-blue">
   <div class="wrap">
-    <h2><span>02 / layout</span>Components added by <code>infra/</code> and <code>infra-gcp/</code></h2>
+    <h2><span>02 / layout</span>What <code>infra/</code> and <code>infra-gcp/</code> add</h2>
     <div class="ba">
-      <div class="ba-col"><h3>Raw Spark cluster</h3><ul><li>Long-lived EMR or Dataproc nodes shared across notebooks</li><li>Ephemeral Spark UI logs once a driver exits</li><li>One unattributed monthly compute bill</li></ul></div>
-      <div class="ba-col after"><h3>Flashpoint stack</h3><ul><li>Vite + React worksheet (<code>web/</code>) hitting FastAPI on <code>:8080</code></li><li>Saved <code>:4040</code> operator profiles at <code>#/history/&lt;query_id&gt;</code></li><li>60s DynamoDB/Firestore meter ticks beside Cost Explorer on <code>/costs</code></li></ul></div>
+      <div class="ba-col"><h3>Raw Spark cluster</h3><ul><li>Long-lived EMR or Dataproc nodes shared by notebooks</li><li>Spark UI logs that disappear after the driver exits</li><li>One monthly compute invoice with no per-warehouse split</li></ul></div>
+      <div class="ba-col after"><h3>Flashpoint stack</h3><ul><li>Vite + React worksheet (<code>web/</code>) talking to FastAPI on <code>:8080</code></li><li>Query profiles pulled from Spark UI <code>:4040</code> at <code>#/history/&lt;query_id&gt;</code></li><li>Per-second DynamoDB or Firestore ticks beside Cost Explorer on <code>/costs</code></li></ul></div>
     </div>
   </div>
 </section>
 
 <section class="slide-dark">
   <div class="wrap">
-    <h2><span>03 / setup</span>Booting a warehouse and attaching PySpark</h2>
-    <div class="grid2"><div class="card"><h3>POST <code>/warehouses</code></h3><p><code>curl -X POST $GW/warehouses -d '{"name":"demo","size":"XS"}'</code> launches 1 on-demand driver (4 vCPU / 16 GB) + 1 Spot executor (2 vCPU / 8 GB) at ~$0.21/hr Spot est. (cap $0.2797/hr).</p></div><div class="card"><h3>Spark Connect <code>:15002</code></h3><p>Point <code>SparkSession.builder.remote("sc://&lt;driver-ip&gt;:15002")</code> from PySpark 4.0.2 or Jupyter. Standard DataFrame and Spark SQL code runs without rewrites.</p></div><div class="card"><h3><code>#/history/&lt;query_id&gt;</code></h3><p><code>gateway/infrastructure/dag_client.py</code> polls Spark UI <code>:4040</code> and stores stage times, shuffle write bytes, and disk spill at a shareable URL.</p></div></div>
+    <h2><span>03 / setup</span>Start a warehouse and point PySpark at it</h2>
+    <div class="grid2"><div class="card"><h3>POST <code>/warehouses</code></h3><p>Run <code>curl -X POST $GW/warehouses -d '{"name":"demo","size":"XS"}'</code> to launch 1 on-demand driver (4 vCPU / 16 GB) and 1 Spot executor (2 vCPU / 8 GB) at ~$0.21/hr Spot est. (cap $0.2797/hr).</p></div><div class="card"><h3>Spark Connect <code>:15002</code></h3><p>Point <code>SparkSession.builder.remote("sc://&lt;driver-ip&gt;:15002")</code> from PySpark 4.0.2 or Jupyter so existing DataFrame and SQL code runs unmodified.</p></div><div class="card"><h3><code>#/history/&lt;query_id&gt;</code></h3><p>Open <code>#/history/&lt;query_id&gt;</code> in <code>web/</code> to inspect stage durations, shuffle write bytes, and spill captured by <code>gateway/infrastructure/dag_client.py</code> from port <code>:4040</code>.</p></div></div>
   </div>
 </section>
 
